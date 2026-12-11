@@ -456,3 +456,5 @@ dialog.settings::backdrop { background: rgba(5,10,8,.6); }
   .sr-v .vchip { font-family: var(--sans); font-size: 11px; padding: 2px 8px; }
   .note { font-size: 12px; }
 }
+/* 桌面：資料載入前先保留落點區與方法卡的高度，避免下方圖表被往下推（版面位移 CLS） */
+@media (min-width: 721px) { .top { min-height: 280px; } .mtiles:empty { min-height: 196px; } #method-desc:empty { min-height: 21px; } }
