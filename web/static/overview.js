@@ -38,12 +38,12 @@ function gauge(s) {
     <div class="g-z g-exp" style="left:${x(s.exp)};right:0"></div>
     <div class="mg-now" style="left:${x(s.price)}"></div>
   </div>
-  <div class="mg-ticks"><span>便宜 $${fmt(s.cheap, 0)}</span><span>合理 $${fmt(s.fair, 0)}</span><span>昂貴 $${fmt(s.exp, 0)}</span></div>`;
+  <div class="mg-ticks"><span class="pos"><i>便宜 </i>$${fmt(s.cheap, 0)}</span><span class="mid"><i>合理 </i>$${fmt(s.fair, 0)}</span><span class="neg"><i>昂貴 </i>$${fmt(s.exp, 0)}</span></div>`;
 }
 
-/** 近 52 週小走勢：股價（白）vs 綜合合理價（藍虛線），共用同一個 y 軸。mini＝手機精簡列用（不含圖例）。 */
-function spark(s, mini = false) {
-  const pts = s.spark, W = mini ? 64 : 200, H = mini ? 24 : 40;
+/** 近 52 週小走勢：股價（白）vs 綜合合理價（藍虛線），共用同一個 y 軸。 */
+function spark(s) {
+  const pts = s.spark, W = 200, H = 40;
   const ys = pts.flat().filter((v) => v != null && v > 0);
   if (pts.length < 2 || !ys.length) return "";
   const lo = Math.min(...ys), hi = Math.max(...ys), span = hi - lo || 1;
@@ -57,21 +57,22 @@ function spark(s, mini = false) {
     });
     return d;
   };
-  const svg = `<svg class="spark${mini ? " mini" : ""}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="近一年股價與合理價走勢">
+  const svg = `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="近一年股價與合理價走勢">
     <path d="${path(1)}" class="sp-fair"/><path d="${path(0)}" class="sp-price"/></svg>`;
-  if (mini) return svg;
   return svg + `
     <div class="sp-leg muted"><span><i class="lp"></i>股價</span><span><i class="lf"></i>合理價</span><span>近 1 年</span></div>`;
 }
 
-/** 手機精簡列：代號／名稱、近 1 年小走勢、股價＋週漲跌、結論＋相對合理價。 */
+/** 手機精簡列：左邊代號／名稱；右邊股價＋結論，下面是卡片同款迷你量尺（指針＝股價）與便宜／合理／昂貴三個價格。
+    週漲跌與走勢只在桌面卡片和個股頁，手機列保持寬鬆。 */
 function row(s) {
-  const w = week(s), lv = s.level;
+  const lv = s.level;
   return `<a class="sr" href="stock.html#/${encodeURIComponent(s.ticker)}">
     <div class="sr-l">${LOGO(s)}<b>${esc(s.ticker)}</b>${s.trap ? `<i class="sr-trap" title="價值陷阱">⚠</i>` : ""}<span>${esc(s.name)}</span></div>
-    <div class="sr-m">${spark(s, true)}</div>
-    <div class="sr-p"><b>$${fmt(s.price)}</b><span class="${w > 0 ? "up" : w < 0 ? "down" : "muted"}">${pct(w, 1)}</span></div>
-    <div class="sr-v"><span class="vchip lv${lv ?? "x"}">${lv == null ? "無法判斷" : LV[lv]}</span><span class="${lv < 0 ? "pos" : lv > 0 ? "neg" : "mid"}">${s.fair > 0 ? pct(s.prem, 0) : "—"}</span></div>
+    <div class="sr-r">
+      <div class="sr-top"><b>$${fmt(s.price)}</b><span class="vchip lv${lv ?? "x"}">${lv == null ? "無法判斷" : LV[lv]}</span>${s.fair > 0 ? `<span class="${zcls(s)}">${pct(s.prem, 0)}</span>` : ""}</div>
+      ${gauge(s)}
+    </div>
   </a>`;
 }
 

@@ -109,10 +109,71 @@ def from_si(s, idx):
     path = re.search(rb'<path d="([^"]+)"', svg).group(1).decode()
     r, g, b = (int(icon["hex"][i:i + 2], 16) / 255 for i in (0, 2, 4))
     ink = "#111" if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6 else "#fff"  # 淺色品牌改用深色圖形
+    # 依圖形實際長寬比縮放：方形圖約佔 65%；一般橫向圖寬度上限 19/24；
+    # 很扁的字標（長寬比 > 2.5，如可口可樂）可以拉到 22/24，不會只剩一條細字
+    x0, y0, x1, y1 = bbox(path)
+    w, h = max(x1 - x0, 0.01), max(y1 - y0, 0.01)
+    k = min((22 if w / h > 2.5 else 19) / w, 15.6 / h)
+    tx, ty = 12 - (x0 + w / 2) * k, 12 - (y0 + h / 2) * k
     out = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><title>{icon["title"]}</title>'
            f'<rect width="24" height="24" fill="#{icon["hex"]}"/>'
-           f'<path transform="translate(4.2 4.2) scale(.65)" fill="{ink}" d="{path}"/></svg>\n')
+           f'<path transform="translate({tx:.3f} {ty:.3f}) scale({k:.4f})" fill="{ink}" d="{path}"/></svg>\n')
     return out.encode(), icon["slug"]
+
+
+NUM = re.compile(r"[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?")
+ARGS = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2, "A": 7, "Z": 0}
+
+
+def bbox(d):
+    """SVG path 的外框（用端點與控制點估算，夠用來置中縮放）。Simple Icons 的 path 很精簡：數字黏在一起、弧線旗標不加分隔。"""
+    i, n, xs, ys = 0, len(d), [], []
+    x = y = sx = sy = 0.0
+    cmd = None
+
+    def num(flag=False):
+        nonlocal i
+        while i < n and d[i] in " ,\t\n":
+            i += 1
+        if flag:  # 弧線的兩個旗標只會是單一字元 0/1
+            i += 1
+            return float(d[i - 1])
+        m = NUM.match(d, i)
+        i = m.end()
+        return float(m.group())
+
+    while True:
+        while i < n and d[i] in " ,\t\n":
+            i += 1
+        if i >= n:
+            break
+        if d[i].isalpha():
+            cmd = d[i]; i += 1
+            if cmd in "Zz":
+                x, y = sx, sy
+                continue
+        elif cmd is None:
+            break
+        up, rel = cmd.upper(), cmd.islower()
+        if up == "A":
+            a = [num(), num(), num(), num(True), num(True), num(), num()]
+            nx, ny = a[5] + (x if rel else 0), a[6] + (y if rel else 0)
+            pts = [(nx, ny)]
+        elif up == "H":
+            nx, ny = num() + (x if rel else 0), y; pts = [(nx, ny)]
+        elif up == "V":
+            nx, ny = x, num() + (y if rel else 0); pts = [(nx, ny)]
+        else:
+            v = [num() for _ in range(ARGS[up])]
+            pts = [(v[k] + (x if rel else 0), v[k + 1] + (y if rel else 0)) for k in range(0, len(v), 2)]
+            nx, ny = pts[-1]
+        for px, py in pts:
+            xs.append(px); ys.append(py)
+        x, y = nx, ny
+        if up == "M":
+            sx, sy = x, y
+            cmd = "l" if rel else "L"  # M 之後的連續座標視為 L
+    return min(xs), min(ys), max(xs), max(ys)
 
 
 def put(tk, b, ext, src):
