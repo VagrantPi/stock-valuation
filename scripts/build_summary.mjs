@@ -44,10 +44,13 @@ for (const s of watch.stocks) {
     trap: E.isTrap(last), peak: !!q?.peak,
     spark: res.rows.slice(-52).map((r) => [r2(r.price), r2(r.v.mix)]),
     built: data.built,
+    priceDate: data.price_date || null,  // 最近一個交易日（美東）；舊資料沒有時網頁退回「當週」寫法
   });
 }
 
-const out = { built: new Date().toLocaleString("sv-SE").slice(0, 16)  /* 本機時間 */, markets: watch.markets, groups: watch.groups, stocks };
+const out = { built: new Date().toLocaleString("sv-SE").slice(0, 16)  /* 本機時間 */,
+              priceDate: stocks.map((s) => s.priceDate).filter(Boolean).sort().at(-1) || null,
+              markets: watch.markets, groups: watch.groups, stocks };
 const dst = path.join(ROOT, "data/summary.json");
 fs.writeFileSync(dst + ".tmp", JSON.stringify(out));
 fs.renameSync(dst + ".tmp", dst);

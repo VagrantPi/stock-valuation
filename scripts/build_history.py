@@ -193,12 +193,17 @@ def build(tk, rf=None, peer=False):
         keep = ("end", "filed", "eps", "sps", "revenue", "net_income", "fcf", "gross_profit", "op_income", "shares")
         return {"ticker": tk, "name": name, "prices": prices,
                 "quarters": [{k: q[k] for k in keep if k in q} for q in quarters]}
+    # 週線最後一根（本週）的收盤＝最近一個交易日收盤；另抓日線記下是哪一天（美東交易日），網頁標示「X/X 收盤」
+    d1 = t.history(period="5d", interval="1d", auto_adjust=False).dropna(subset=["Close"])
+    price_date = str(d1.index[-1].date()) if len(d1) else None
+    if len(d1) and prices and abs(float(d1.Close.iloc[-1]) - prices[-1][1]) > 0.01:
+        print(f"  ⚠ {tk} 日線收盤 {float(d1.Close.iloc[-1]):.2f} 與週線最後收盤 {prices[-1][1]:.2f} 不同")
     peers = []
     for p in PEERS.get(tk, []):
         time.sleep(0.3)
         peers.append(build(p, peer=True))
     # beta 與無風險利率供網頁自動推折現率（CAPM）；兩者都是建檔當下的值，非逐期
-    doc = {"ticker": tk, "name": name, "built": str(date.today()),
+    doc = {"ticker": tk, "name": name, "built": str(date.today()), "price_date": price_date,
            "beta": info.get("beta"), "rf": rf, "quarters": quarters, "prices": prices, "peers": peers}
     OUT.mkdir(parents=True, exist_ok=True)
     # 先寫暫存檔再改名（原子替換），排程更新時網頁不會讀到寫一半的檔案

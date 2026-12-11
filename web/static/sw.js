@@ -5,7 +5,24 @@
 const VERSION = "__V__";
 const CACHE = `sv-${VERSION}`;
 
-self.addEventListener("install", () => self.skipWaiting());
+// 安裝時預先快取本版的頁面、CSS/JS、字體、圖表程式與「全部資料」：第一次開任一頁之後，換頁、換股票都直接讀快取。
+// 只在正式發布（VERSION 已被替換）時做；個別檔案失敗不影響安裝（之後用到時再抓）。
+// ⚠ 資料（data/*.json?v=版本）同版本內一律走快取＝一天只更新一次。改成即時股價前先看 docs/development.md「快取」。
+const DEV = VERSION.startsWith("__");
+async function precache() {
+  if (DEV) return;
+  const q = `?v=${VERSION}`, cache = await caches.open(CACHE);
+  const urls = ["./", "index.html", "stock.html", "calendar.html",
+    ...["style.css", "glossary.js", "overview.js", "engine.js", "app.js", "calendar.js", "settings.js"].map((f) => f + q),
+    "vendor/fonts/archivo-latin-wdth-normal.woff2", "vendor/echarts.min.js",
+    `data/summary.json${q}`, `data/events.json${q}`];
+  try {
+    const sum = await (await fetch(`data/summary.json${q}`)).json();
+    for (const s of sum.stocks) urls.push(`data/history/${encodeURIComponent(s.ticker)}.json${q}`);
+  } catch {}
+  await Promise.allSettled(urls.map(async (u) => { const r = await fetch(u); if (r.ok) await cache.put(u, r); }));
+}
+self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(precache()); });
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
     for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);

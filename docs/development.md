@@ -1,0 +1,119 @@
+# 開發文件：股價合理性看板
+
+網站：https://vagrantpi.github.io/stock-valuation/ （GitHub Pages，`gh-pages` 分支）
+程式碼：`main` 分支。使用說明與指標意義見 `README.md`、`docs/valuation-guide.md`。
+
+---
+
+## 1. 架構
+
+```
+SEC EDGAR 財報 + yfinance 股價
+   │  scripts/build_history.py   → data/history/<代號>.json（季度 TTM、週股價、同業、price_date）
+   │  scripts/build_summary.mjs  → data/summary.json（總覽卡片；用 web/static/engine.js 在 Node vm 裡算）
+   │  scripts/build_events.py    → data/events.json（行事曆）
+   ▼
+web/static/（純靜態網頁，全部在瀏覽器計算）
+   index.html + overview.js      總覽（全體量尺、卡片／手機精簡列）
+   stock.html + engine.js + app.js  個股估值（engine.js＝計算、app.js＝畫面）
+   calendar.html + calendar.js   行事曆
+   glossary.js                   名詞「?」說明抽屜
+   settings.js                   設定（漲跌顏色、安裝成 App）、頁尾免責、註冊 service worker
+   sw.js / manifest.webmanifest  PWA 與快取
+```
+
+- **engine.js 是前後端共用**：瀏覽器直接載入；`build_summary.mjs` 用 Node `vm` 執行同一份檔案，總覽數字才會跟個股頁一致。
+  不要在 engine.js 用瀏覽器專屬 API；改了計算一定要做「估值 baseline 比對」（第 8 節）。
+- 網頁一律用**相對路徑**讀 `data/*.json`，所以本機伺服器與 Pages 是同一套檔案。
+- `config/watchlist.json`：追蹤清單、市場、分組、同業、CIK。
+
+## 2. 每日排程與發布
+
+- launchd `com.stockval.daily`：台灣時間週二～週六 07:37 跑 `scripts/daily_update.sh`
+  順序：`build_history.py` → `build_summary.mjs` → `build_events.py` → `publish_pages.sh`（前兩段成功才發布）。紀錄在 `logs/daily_update.log`。
+- 排程跑在本機 Mac；Mac 睡眠或關機時可能延後或跳過，網站會停在前一天的資料。
+- `scripts/publish_pages.sh`：
+  1. 把 `web/static/` ＋ data 組成 `_site/`（不帶隱藏檔）
+  2. HTML 裡的 CSS/JS 網址加 `?v=<YYYYMMDDHHMM>`
+  3. **把 `_site/sw.js` 與 `_site/*.html` 裡的 `__V__` 換成同一個版本號**（快取機制的開關，見第 3 節）
+  4. `gh-pages` 單一 commit force push
+- 本機伺服器：launchd `com.stockval.web`，`web/server.py`，http://127.0.0.1:8788 （`/data/` 只開白名單檔案）。
+  重啟：`launchctl kickstart -k gui/$(id -u)/com.stockval.web`
+
+## 3. 快取機制（⚠ 改成即時股價前必讀）
+
+**前提：資料一天只在每日發布時變一次。** 因此資料網址帶「發布版本號」，同一版本內一律用快取。
+
+| 項目 | 位置 | 行為 |
+|---|---|---|
+| 版本號 | 三頁 `<head>` 的 `window.SV_Q`／`SV_OPT` | 發布後 `SV_Q = "?v=<版本>"`、`SV_OPT = {}`；本機（`__V__` 未替換）`SV_Q = ""`、`SV_OPT = {cache:"no-cache"}` |
+| 資料請求 | head 預抓（`window.SV_PRE`）、`overview.js`、`app.js`（route 換股票、init）、`calendar.js` | 一律 `data/xxx.json + SV_Q` |
+| Service worker | `web/static/sw.js` | 帶 `?v=` 的請求與 `vendor/`：**cache-first**；其餘（HTML、本機開發）：network-first，斷線退回快取 |
+| 預先快取 | `sw.js` 的 `precache()` | 安裝時抓本版的三頁 HTML、CSS/JS、字體、echarts、summary、events、**所有個股歷史 JSON** |
+| 換版 | `publish_pages.sh` 換掉 `__V__` | HTML（network-first）帶新版本號 → 資料網址變了 → 自動抓新資料；新 SW 啟用時刪除舊版快取 |
+
+注意事項：
+- 新增 JS 檔或頁面時，要把檔名加進 `sw.js` 的 `precache()` 清單（不加也能用，只是不會預先快取）。
+- 本機開發不受快取影響（不帶版本號、network-first），改檔重新整理即生效。
+- 使用者看到的資料最多晚到「下次開啟網頁」；HTML 本身仍走網路，所以發布後第一次開啟就會拿到新版本。
+
+### 改成即時／盤中股價時必做（否則頁面整天不會動）
+
+1. **股價資料不能再用「發布版本號」快取**：把會即時變動的資料（例如另開 `data/quote.json` 或 API）改成 network-first
+   或很短的快取時間；不要帶 `SV_Q`，也不要放進 `precache()`。
+2. 若仍沿用 `summary.json`／`history/*.json` 放即時價：拿掉這些檔案的 `SV_Q`、把 `SV_OPT` 改回 `{cache:"no-cache"}`，
+   並把 `sw.js` 裡 `data/` 的請求排除在 cache-first 之外。
+3. Pages 的 HTTP 快取是 10 分鐘（`max-age=600`）；更即時的資料需要其他來源（直接呼叫報價 API）。
+4. 更新畫面上的時效標記：`overview.js` 的 `#asof` 與狀態列、`app.js` 大股價旁「收盤，非即時」、`settings.js` 頁尾免責文字、
+   `README.md`／本文件的更新頻率說明。
+5. 改完用第 8 節方法驗證：線上連續兩次開啟，資料時間要會變。
+
+## 4. 資料時效標記（網站有分享給別人看）
+
+- `build_history.py` 存 `price_date`：最近一個交易日（日線最後一筆，美東日期）；週線最後一根的收盤就是這天收盤（腳本會比對、不同時印警告）。
+- `build_summary.mjs` 帶出每檔 `priceDate` 與頂層 `priceDate`。
+- 畫面：總覽狀態列「美股 12/10（四）收盤」、主視覺下方「不是即時報價；每個交易日隔天早上 8 點前更新」、
+  個股大股價旁「收盤，非即時」、每頁底部免責。舊資料沒有 `price_date` 時退回「YYYY-MM-DD 當週」。
+
+## 5. 設計系統
+
+詳見 `web/static/style.css` 檔頭。重點：
+- 概念「量尺」：股價落在合理價量尺的哪裡；量尺與黃銅指針是唯一主角。
+- 色票：底 `#0F1A17`、面 `#15231F`、凸起 `#1C2C27`；文字 `#E7EEE8`／`#A9B8B0`／`#7D8F86`；黃銅 `#C9A35B`。
+- **顏色語意分三組不混用**：
+  - 估值 `.pos/.mid/.neg`＝便宜藍 `--cheap`／合理沙 `--fairc`／偏貴橙 `--exp`（類別名沿用 engine.js `verdict()` 的回傳值）
+  - 股價漲跌 `.up/.down`＝`--up/--down`，依 `<html data-updown="tw|us">` 切換（設定存 localStorage `sv.updown`，head 內聯腳本先套用不閃爍）
+  - 品質 `.ok/.so/.bad`（F 分數、持有檢查；`app.js` 的 `qClass()` 把 engine 的 `fClass()` 轉過來），一律搭配 ✓✗ 或分數
+- 字體：數字與拉丁字用自架 Archivo 可變字體（`vendor/fonts/`，OFL），中文用系統字；不用等寬字。
+- 動態：只有總覽量尺第一次載入時指針從合理價滑入；`prefers-reduced-motion` 全關。
+
+## 6. 手機版（≤720px，同一份程式）
+
+- `MOBILE = matchMedia("(max-width: 720px)")`；CSS `.m-only`／`.d-only`。
+- 底部分頁列 `.tabbar`（總覽｜行事曆｜設定）；總覽精簡列 `.sr` ＋「排序與篩選」底部抽屜。
+- 個股頁：`#stocknav` 與 `#subtabs` 頂部固定，`[data-mp]` 分頁一次顯示一塊；`stackTables()` 把寬表格轉成一列一張卡。
+
+## 7. PWA 與分享預覽
+
+- `manifest.webmanifest`、`icon.svg`、`icon-192/512.png`、`icon-maskable-512.png`、`apple-touch-icon.png`。
+- 設定面板「安裝成 App」：Android／桌面 Chrome 用 `beforeinstallprompt` 顯示安裝按鈕；iPhone 顯示「分享 → 加入主畫面」；已安裝顯示提示。
+- og／twitter 標籤在三頁 `<head>`；`og:image` 是寫死的 Pages 絕對網址 `…/og.png`（1200×630，靜態品牌圖）。改 repo 名稱時要一起改。
+- 圖示與預覽圖是用 HTML 排版後以 browse 截圖產生，原始 HTML 未進 repo；要改就重做一張同尺寸 PNG。
+
+## 8. 驗證方法
+
+- **估值 baseline 比對**（改了 engine.js、app.js 計算或資料流程時必做）：在個股頁 console 執行，四檔結果要與改版前相同
+  ```js
+  const r=state.lastRes,l=r.rows.at(-1),v={};for(const k in l.v) if(l.v[k]!=null) v[k]=+l.v[k].toFixed(4);
+  const t=threePrices(r);JSON.stringify({v,t:{cheap:t.cheap,fair:t.fair,exp:t.exp},h:holdChecks(state.holdN).score,f:state.qs.at(-1).f.score})
+  ```
+- **模擬正式發布測快取**：照 `publish_pages.sh` 步驟把 `_site` 組到暫存資料夾、`__V__` 換成假版本，`python3 -m http.server` 開起來；
+  載入一次後關掉伺服器，未造訪的個股與行事曆仍能開＝預快取正常。
+- 版面：390／768／1440 三種寬度無橫向捲動（`document.documentElement.scrollWidth`）、無 console error。
+- Lighthouse（本機 Chromium：`~/Library/Caches/ms-playwright/chromium-*/…/Google Chrome for Testing`，設 `CHROME_PATH`）：
+  `npx lighthouse@12` 量效能／無障礙；`npx lighthouse@11 --only-categories=pwa` 量可安裝性。本機伺服器不壓縮，效能以線上為準。
+
+## 9. 新增股票
+
+在 `config/watchlist.json` 的 `stocks` 加一筆（ticker、market、group、cik、peers；同業 CIK 補進 `peer_cik`），新分組加進 `groups`，
+再跑 `scripts/daily_update.sh`（或依序跑三個 build 腳本後 `publish_pages.sh`）。service worker 會從 summary 自動預快取新股票。

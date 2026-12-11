@@ -26,9 +26,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script>
   // 資料提早並行下載：HTML 一解析就開始抓，不等 JS 下載完（JS 有預抓就直接用）
-  window.SV_PRE = { summary: fetch("data/summary.json", { cache: "no-cache" }).catch(() => null) };
+  // 資料網址帶「發布版本號」：資料一天只在發布時變一次，同版本內可放心快取（service worker 先用快取）。
+  // "__V__" 由 scripts/publish_pages.sh 換成版本；本機沒換時不加版本、照舊每次重抓。改成即時股價前務必先看 docs/development.md「快取」
+  { const v = "__V__"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }
+  window.SV_PRE = { summary: fetch("data/summary.json" + SV_Q, SV_OPT).catch(() => null) };
   { const t = decodeURIComponent(location.hash.split("/")[1] || "").toUpperCase();
-    if (/^[A-Z.\-]{1,10}$/.test(t)) SV_PRE.hist = { t, r: fetch(`data/history/${t}.json`, { cache: "no-cache" }).catch(() => null) }; }
+    if (/^[A-Z.\-]{1,10}$/.test(t)) SV_PRE.hist = { t, r: fetch(`data/history/${t}.json${SV_Q}`, SV_OPT).catch(() => null) }; }
 </script>
 <!-- echarts 本地載入（與 polymarket-btc-5m/dashboard 同一份，sha256 e84270bd…，npm echarts@5.5.1） -->
 <script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>

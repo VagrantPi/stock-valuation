@@ -32,6 +32,8 @@ const tip = () => ({ trigger: "axis", backgroundColor: css("--surface"), borderC
 const EC = window.echarts ? Promise.resolve() : new Promise((ok) => {
   const s = document.createElement("script"); s.src = "vendor/echarts.min.js"; s.onload = ok; document.head.append(s);
 });
+/** "2026-12-10" → "12/10（三）"：股價日期是美東交易日 */
+const mdw = (d) => { const t = new Date(d + "T00:00:00Z"); return `${t.getUTCMonth() + 1}/${t.getUTCDate()}（${"日一二三四五六"[t.getUTCDay()]}）`; };
 function chart(id) {
   if (state.charts[id]) state.charts[id].dispose();
   $(id).innerHTML = "";
@@ -342,7 +344,7 @@ function drawParams(res) {
 /** 股價落點：對數刻度上的便宜／合理／昂貴三區＋目前股價與安全邊際買進價。 */
 function drawGauge(res) {
   const box = $("gauge"), last = res.rows.at(-1), t = threePrices(res);
-  const head = `<div class="g-price"><span class="k">最新股價${Q("price")}</span><b>$${fmt(last.price)}</b><span class="muted">${last.date} 當週</span></div>`;
+  const head = `<div class="g-price"><span class="k">最新股價${Q("price")}</span><b>$${fmt(last.price)}</b><span class="muted">${state.data.price_date ? `美股 ${mdw(state.data.price_date)}收盤，非即時` : `${last.date} 當週`}</span></div>`;
   if (!t) { box.innerHTML = head + `<p class="muted">此方法沒有三價區間${state.m === "epv" ? "，看右側卡片" : ""}。</p>`; return; }
   const buy = t.fair * state.mos;
   const vals = [t.cheap, t.exp, last.price, buy];
@@ -477,7 +479,7 @@ async function route() {
     // <head> 已預抓網址上的那檔就直接用（只用一次）；其餘照常下載
     const pre = window.SV_PRE?.hist?.t === tk ? window.SV_PRE.hist.r : null;
     if (pre) window.SV_PRE.hist = null;
-    const r = state.tickers.some((x) => x.ticker === tk) ? await (pre || fetch(`data/history/${encodeURIComponent(tk)}.json`, { cache: "no-cache" })) : null;
+    const r = state.tickers.some((x) => x.ticker === tk) ? await (pre || fetch(`data/history/${encodeURIComponent(tk)}.json${window.SV_Q || ""}`, window.SV_OPT || { cache: "no-cache" })) : null;
     if (!r?.ok) { $("status").textContent = `找不到 ${tk}`; return; }
     state.data = await r.json();
     state.qs = enrich(state.data.quarters);
@@ -494,7 +496,7 @@ async function route() {
 }
 
 async function init() {
-  state.tickers = (await (await (window.SV_PRE?.summary || fetch("data/summary.json", { cache: "no-cache" }))).json()).stocks;  // 追蹤清單＝總覽資料的順序
+  state.tickers = (await (await (window.SV_PRE?.summary || fetch("data/summary.json" + (window.SV_Q || ""), window.SV_OPT || { cache: "no-cache" }))).json()).stocks;  // 追蹤清單＝總覽資料的順序
   $("mos").onchange = (e) => { state.mos = +e.target.value; render(); };
   if (MOBILE.matches) state.pane = "ov";  // 手機預設先看概覽
   document.querySelectorAll("#subtabs button").forEach((b) => (b.onclick = () => {

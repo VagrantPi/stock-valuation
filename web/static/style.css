@@ -254,6 +254,9 @@ dialog.settings::backdrop { background: rgba(5,10,8,.6); }
 .hero-h::after { content: none; }
 .hero-h .big { font-family: var(--num); font-stretch: 80%; font-weight: 700; font-size: 1.5em; line-height: 1; padding: 0 .06em; vertical-align: -.06em; }
 .hero-s { margin-top: 8px; font-size: 13px; color: var(--ink-mut); }
+.hero-asof { margin-top: 4px; font-size: 12.5px; color: var(--ink-mut); }
+.hero-asof::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--brass); margin-right: 7px; vertical-align: 1px; }
+.disc { margin-top: 10px; font-size: 12px; color: var(--ink-mut); }
 .rl { position: relative; margin-top: 34px; user-select: none; }
 .rl-pins { position: relative; overflow-x: clip; }  /* 標籤已推回框內，裁掉的只是指針外框 */
 .pin { position: absolute; bottom: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; text-decoration: none; color: var(--ink);

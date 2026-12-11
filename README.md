@@ -7,7 +7,8 @@
 ```
 stock-valuation/
 ├── docs/
-│   └── valuation-guide.md   # 指標總覽、財報三表重點、檢查流程、資料來源、常見誤區
+│   ├── valuation-guide.md   # 指標總覽、財報三表重點、檢查流程、資料來源、常見誤區
+│   └── development.md       # 開發文件：架構、發布、快取機制（改即時股價前必讀）、設計系統、驗證方法
 ├── research/
 │   ├── _template.md         # 個股研究範本（複製後改名為 <代號>-<名稱>.md）
 │   ├── TSLA-Tesla.md        # 2026-12-04
@@ -44,7 +45,8 @@ python3 web/server.py                                    # → http://127.0.0.1:
 - **設計系統**（`web/static/style.css` 檔頭有說明）：深雲杉墨底＋黃銅指針；數字用自架 Archivo 可變字體（`vendor/fonts/`，OFL 授權）。
   顏色語意分三組不混用：估值（便宜→合理→偏貴）藍→沙→橙 `.pos/.mid/.neg`、股價漲跌 `.up/.down`、品質（F 分數、持有檢查）`.ok/.so/.bad`
 - **設定**（桌面頁尾、手機底部分頁列）：漲跌顏色可選台股習慣（紅漲綠跌，預設）或美股習慣（綠漲紅跌），存在瀏覽器 localStorage；另有「安裝成 App」說明（Android／桌面 Chrome 有安裝按鈕，iPhone 用 Safari「分享 → 加入主畫面」）
-- **可安裝（PWA）與快取**：`manifest.webmanifest`＋`sw.js`。service worker 對帶 `?v=` 的 CSS/JS 與 `vendor/` 先用快取，HTML 與 `data/*.json` 先走網路、斷線時用快取；
+- **資料時效**：股價為前一個交易日（美東）收盤價、非即時，畫面上有標示；每個交易日隔天早上更新
+- **可安裝（PWA）與快取**：`manifest.webmanifest`＋`sw.js`。service worker 對帶 `?v=` 的 CSS/JS 與 `vendor/` 先用快取，HTML 先走網路；`data/*.json` 網址帶發布版本號，同版本內用快取並在安裝時預先快取全部資料（詳見 `docs/development.md` 第 3 節）；
   `publish_pages.sh` 會把 `sw.js` 的 `__V__` 換成發布版本，舊快取自動清掉。各頁 `<head>` 會先並行預抓資料（`window.SV_PRE`），不等 JS 下載完
 - **分享預覽**：各頁有 og／twitter 標籤，預覽圖 `og.png`（1200×630）與圖示 `icon.svg`、`icon-*.png`、`apple-touch-icon.png` 都在 `web/static/`；og 網址寫死為 Pages 網址
 - **GitHub Pages**：https://vagrantpi.github.io/stock-valuation/ 。網頁全部在瀏覽器計算、用相對路徑讀 `data/*.json`，

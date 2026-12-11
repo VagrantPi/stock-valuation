@@ -1,0 +1,33 @@
+# stock-valuation 專案指引
+
+美股估值看板：Python／Node 腳本每天產生 `data/*.json`，`web/static/` 純靜態網頁在瀏覽器計算，發布到 GitHub Pages
+（https://vagrantpi.github.io/stock-valuation/ ）。完整開發文件：**`docs/development.md`**（動手前先讀相關章節）。
+
+## ⚠ 資料有快取（改成即時股價前必讀）
+
+資料目前**一天只更新一次**，所以做了積極快取：資料網址帶發布版本號（三頁 `<head>` 的 `window.SV_Q`），
+service worker（`web/static/sw.js`）對帶 `?v=` 的請求 **cache-first**，安裝時還會**預先快取所有資料**。
+若要改成即時／盤中股價，不處理快取的話**頁面整天不會動**。必改清單在 `docs/development.md` 第 3 節「改成即時／盤中股價時必做」：
+- 即時資料不可帶 `SV_Q`、不可進 `precache()`、在 `sw.js` 改 network-first
+- 更新畫面上的「收盤，非即時」標記與更新頻率說明（`overview.js` `#asof`、`app.js`、`settings.js` 頁尾、README）
+
+## 硬規則
+
+- `web/static/engine.js` 前後端共用（`build_summary.mjs` 用 Node vm 執行），不可用瀏覽器專屬 API。
+  改到計算或資料流程時，用 `docs/development.md` 第 8 節的 baseline 比對確認四檔估值數字不變（或說明為何變）。
+- 顏色語意不混用：估值 `.pos/.mid/.neg`（藍／沙／橙）、股價漲跌 `.up/.down`（隨設定）、品質 `.ok/.so/.bad`。
+- 網頁一律用相對路徑讀 `data/`；本機伺服器 `web/server.py` 的 `/data/` 是白名單。
+- `data/` 不進版控（`data/macro_dates.json` 除外）；發布只透過 `scripts/publish_pages.sh`（會替換 `__V__` 版本號）。
+- 新增 JS 檔／頁面時，記得加進 `sw.js` 的 `precache()` 清單，並在三種寬度（390／768／1440）檢查版面。
+- 網站會分享給別人：資料時效標記與「不構成投資建議」不可拿掉。
+- SEC／yfinance 請求維持既有 User-Agent 與節流，不偽裝 UA。
+
+## 常用指令
+
+```bash
+.venv/bin/python scripts/build_history.py     # 財報＋股價 → data/history/
+node scripts/build_summary.mjs                # 總覽 → data/summary.json
+.venv/bin/python scripts/build_events.py      # 行事曆 → data/events.json
+scripts/publish_pages.sh                      # 發布到 gh-pages
+launchctl kickstart -k gui/$(id -u)/com.stockval.web   # 重啟本機伺服器（127.0.0.1:8788）
+```

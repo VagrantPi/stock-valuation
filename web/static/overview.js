@@ -5,6 +5,8 @@ const $ = (id) => document.getElementById(id);
 const MOBILE = matchMedia("(max-width: 720px)");  // 手機：精簡列＋排序篩選放底部抽屜
 const fmt = (x, d = 2) => (x == null || !isFinite(x) ? "—" : x.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d }));
 const pct = (x, d = 1) => (x == null || !isFinite(x) ? "—" : (x > 0 ? "+" : "") + (x * 100).toFixed(d) + "%");
+/** "2026-12-10" → "12/10（三）"：股價日期是美東交易日 */
+const mdw = (d) => { const t = new Date(d + "T00:00:00Z"); return `${t.getUTCMonth() + 1}/${t.getUTCDate()}（${"日一二三四五六"[t.getUTCDay()]}）`; };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // level：-2 明顯低於合理價 … +2 明顯高於（同詳情頁 verdict 的 ±10%／±30% 門檻）
@@ -227,12 +229,14 @@ function layout() {
 function sheet(open) { document.body.classList.toggle("sheet-open", open); }
 
 async function init() {
-  const r = await (window.SV_PRE?.summary || fetch("data/summary.json", { cache: "no-cache" }).catch(() => null));
+  const r = await (window.SV_PRE?.summary || fetch("data/summary.json" + (window.SV_Q || ""), window.SV_OPT || { cache: "no-cache" }).catch(() => null));
   if (!r?.ok) { $("status").textContent = "還沒有總覽資料：請先跑 node scripts/build_summary.mjs"; return; }
   S = await r.json();
   if (!S.markets[st.market]) st.market = "US";
   const latest = S.stocks.map((s) => s.date).sort().at(-1);
-  $("status").textContent = `${S.stocks.length} 檔｜股價為 ${latest || "—"} 當週｜整理於 ${S.built}`;
+  // 分享給別人看：明確標出是哪天的收盤、不是即時報價、多久更新（舊資料沒有 priceDate 時退回「當週」）
+  $("status").textContent = `${S.stocks.length} 檔｜${S.priceDate ? `美股 ${mdw(S.priceDate)}收盤` : `股價為 ${latest || "—"} 當週`}｜整理於 ${S.built}`;
+  $("asof").textContent = `${S.priceDate ? `股價是美股 ${mdw(S.priceDate)}的收盤價` : `股價是 ${latest || "—"} 當週最新收盤價`}，不是即時報價；每個交易日隔天早上 8 點前（台灣時間）更新。`;
   $("market").onclick = (e) => { const b = e.target.closest("button"); if (b) { st.market = b.dataset.m; st.group = ""; st.bucket = ""; render(); } };
   $("groups").onclick = (e) => { const b = e.target.closest("button"); if (b) { st.group = b.dataset.g; render(); } };
   $("sum").onclick = (e) => { const b = e.target.closest("button"); if (b) { st.bucket = st.bucket === b.dataset.b ? "" : b.dataset.b; render(); } };
