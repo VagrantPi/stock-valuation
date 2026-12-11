@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>股價合理性看板</title>
+<!-- echarts 本地載入（與 polymarket-btc-5m/dashboard 同一份，sha256 e84270bd…，npm echarts@5.5.1） -->
+<script src="vendor/echarts.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>股價合理性 <span class="mono">VALUATION</span></h1>
+  <span class="statusline" id="status">載入中…</span>
+  <nav class="pages"><a href="./" class="on">總覽</a><a href="calendar.html">行事曆</a></nav>
+</header>
+<nav id="stocknav" aria-label="切換股票"></nav>
+
+<div class="top">
+  <div class="gauge" id="gauge"></div>
+  <div class="cards" id="cards"></div>
+</div>
+<div class="mtiles" id="mtiles" aria-label="估值方法"></div>
+<p class="lede" id="method-desc"></p>
+<div class="controls">
+  <label>區間<span class="q" role="button" tabindex="0" data-g="range">?</span>
+    <span class="seg" id="range">
+      <button data-r="5">5 年</button>
+      <button data-r="10">10 年</button>
+      <button data-r="0">全部</button>
+    </span>
+  </label>
+  <label>安全邊際<span class="q" role="button" tabindex="0" data-g="mos">?</span>
+    <select id="mos">
+      <option value="1">不打折</option><option value="0.95">95 折</option><option value="0.9">9 折</option>
+      <option value="0.85">85 折</option><option value="0.8">8 折</option><option value="0.7">7 折</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="log" checked> 對數座標<span class="q" role="button" tabindex="0" data-g="log">?</span></label>
+</div>
+<div class="chart" id="main"></div>
+
+<nav class="subtabs" id="subtabs">
+  <button data-p="bd">估值拆解</button><button data-p="hold">長期持有 &amp; 體質</button><button data-p="peers">同業</button>
+  <button data-p="mult">倍數歷史</button><button data-p="q">季度財報</button><button data-p="notes">說明</button>
+</nav>
+<section data-p="bd"><div id="params"></div><div id="breakdown"></div></section>
+<section data-p="hold" hidden><div id="hold"></div><div id="fscore"></div></section>
+<section data-p="peers" hidden><div id="peers"></div></section>
+<section data-p="mult" hidden><h2 id="mult-title">估值倍數歷史</h2><div class="chart" id="mult"></div></section>
+<section data-p="q" hidden><h2>季度財報（TTM，SEC EDGAR）</h2><div class="tbl-wrap"><table id="qtbl"></table></div></section>
+<section data-p="notes" hidden>
+<ul class="note">
+  <li><b>當時已知（point-in-time）</b>：每一週只使用該週之前已公布的財報（以首次申報日計，最晚算到季末加 90 天），避免用到未來資訊。</li>
+  <li><b>河流圖區間</b>：用所選期間內的歷史倍數算分位數（10/25/50/75/90），所以區間本身含有事後資訊，只能說明「相對自己的歷史」貴或便宜，不代表內在價值。</li>
+  <li><b>DCF 自動參數</b>：基準 = 每股營收 × 近 12 季「FCF − 股權激勵費用」利潤率中位數（股權激勵是給員工的真實成本；中位數消除一次性支出），最後加上每股淨現金或減去淨負債（現金＋短期投資 − 金融負債，不含租賃）；成長率 g = 近 3 年營收年化成長（限 0～25%），10 年內線性遞減到 3%；折現率 r = 10 年期美債殖利率 + β × 5%（限 7～12%）。β 與利率是建檔當下的值。</li>
+  <li><b>EPV（獲利能力價值）</b>：近 12 季營業利益率中位數 × 每股營收 × (1 − 21% 稅率) ÷ r ＋ 每股淨現金。假設零成長、不扣維持性資本支出與折舊的差異，是簡化版。</li>
+  <li><b>同業倍數</b>：每週取同業「當時已知」財報算出的本益比（只計獲利同業）或 P/S 中位數。同業名單由人工指定，選得不同結論就會不同（例：TSLA 拿車廠比 vs 拿科技股比）。</li>
+  <li><b>F 分數</b>：Piotroski (2000) 的 9 項財報檢查，資料不足的項目不計分，顯示為「得分 / 可計算項目數」。負債只計金融負債。</li>
+  <li><b>綜合權重</b>：逐季依「近 8 季是否都獲利、近 3 年營收成長是否 ≥ 15%、是否配息」把公司分成 4 類，各類有固定權重（見拆解表）。這是經驗法則，不是學術標準。</li>
+  <li><b>高峰盈餘還原</b>：營收年增 ≥ 50%，或 TTM 淨利率 ≥ 近 5 年（至少 3 年）淨利率中位數的 1.5 倍時（中位數 < 5% 時基準不可靠，不還原），本益比河流與同業倍數在綜合計算中改用「每股營收 × 長期淨利率中位數」當 EPS（只會往下調），避免把景氣高峰的盈餘乘上成長期的倍數。河流圖本身仍畫實際 EPS。</li>
+  <li><b>股價落點與安全邊際</b>：便宜／合理／昂貴三價——綜合、同業、DCF、股利折現用合理價 ×0.7／×1.0／×1.3（與「明顯便宜／明顯偏貴」門檻一致）；河流類方法用自己歷史倍數的 P25／P50／P75；高低價法用近幾年低點／中點／高點平均。買進參考價 = 合理價 × 安全邊際折數，替估錯留緩衝。</li>
+  <li><b>本淨比、殖利率法、高低價法</b>：參考台股 app 常見的估價法，<b>不計入綜合合理價</b>。美股大量庫藏股與無形資產讓 P/B 失真；美股殖利率普遍低，殖利率法只適合穩定配息股；高低價法只看股價歷史。</li>
+  <li><b>長期持有檢查</b>：市值 ≥ 100 億美元、近 4 季 EPS 與營收高於近 N 年平均、N 年內每季都有配息、N 年平均殖利率 ≥ 3%、目前本益比低於 N 年平均。門檻是為美股調整的經驗值（台股 app 常用殖利率 5%）。股數一律用稀釋加權股數（TSLA 近期新發股票，流通股數比加權股數多約 12%，市值與每股淨值會有落差）。</li>
+  <li><b>價值陷阱警示</b>：綜合合理價高出股價 30% 以上、但 F 分數 ≤ 4 時，卡片會提示「看似便宜，體質轉弱」。</li>
+  <li><b>一次性項目</b>：GAAP EPS 含減損、稅改等一次性費用時，本益比河流會出現斷崖（例：KO 2017～2018 年），此時應改看 P/S 或自行剔除該期。</li>
+  <li>EPS = TTM 淨利 ÷ 當季稀釋加權股數；股數已依股票分割調整。研究與學習用途，不構成投資建議。</li>
+</ul>
+</section>
+
+<script src="glossary.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

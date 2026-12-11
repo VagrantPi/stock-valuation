@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 股價合理性看板：每日更新資料（台灣時間週二～週六 07:37，對應美股週一～週五收盤後）。安裝：
+     cp scripts/launchd/com.stockval.daily.plist ~/Library/LaunchAgents/
+     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.stockval.daily.plist
+     立即手動跑一次：launchctl kickstart gui/$(id -u)/com.stockval.daily
+     停用：launchctl bootout gui/$(id -u)/com.stockval.daily
+     紀錄：stock-valuation/logs/daily_update.log
+     電腦睡眠錯過時間點時，launchd 會在喚醒後補跑一次。 -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.stockval.daily</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/kais/WS/claude/trading/stock-valuation/scripts/daily_update.sh</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>37</integer></dict>
+    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>37</integer></dict>
+    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>37</integer></dict>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>37</integer></dict>
+    <dict><key>Weekday</key><integer>6</integer><key>Hour</key><integer>7</integer><key>Minute</key><integer>37</integer></dict>
+  </array>
+  <key>RunAtLoad</key><false/>
+  <key>StandardOutPath</key><string>/tmp/stockval_daily.launchd.log</string>
+  <key>StandardErrorPath</key><string>/tmp/stockval_daily.launchd.log</string>
+</dict>
+</plist>

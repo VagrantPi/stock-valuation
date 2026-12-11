@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>行事曆｜股價合理性看板</title>
+<script src="vendor/echarts.min.js"></script>
+<link rel="stylesheet" href="style.css">
+<style>
+.cal-wrap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); gap: 16px; margin-top: 14px; align-items: start; }
+.cal-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cal-head .title { font-size: 17px; color: var(--ink); font-family: var(--mono); min-width: 110px; }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12.5px; color: var(--ink-mut); }
+.filters label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; overflow: hidden; }
+.grid .dow { font-size: 11px; color: var(--ink-mut); text-align: center; padding: 6px 0; border-bottom: 1px solid var(--grid); }
+.day { min-height: 88px; padding: 5px 5px 6px; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); cursor: pointer; }
+.day:nth-child(7n) { border-right: 0; }
+.day:hover { background: rgba(255,255,255,.03); }
+.day.out { opacity: .35; }
+.day.sel { background: rgba(57,135,229,.14); outline: 1px solid var(--s1); outline-offset: -1px; }
+.day .n { font-size: 11.5px; font-family: var(--mono); color: var(--ink-mut); }
+.day.today .n { color: #fff; background: var(--s1); border-radius: 9px; padding: 0 6px; }
+.chip { display: block; font-size: 10.5px; line-height: 1.35; margin-top: 3px; padding: 1px 5px; border-radius: 4px; color: #fff;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip.future { background: transparent !important; border: 1px dashed currentColor; }
+.panel { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 14px 16px; }
+.panel h3 { font-size: 15px; color: var(--ink); margin-bottom: 2px; }
+.ev + .ev { border-top: 1px solid var(--grid); margin-top: 16px; padding-top: 16px; }
+.ev .tag { font-size: 11px; padding: 1px 7px; border-radius: 4px; color: #fff; margin-right: 6px; }
+.ev .meta { font-size: 12px; color: var(--ink-mut); margin: 4px 0 8px; }
+.ev dl { font-size: 13px; }
+.ev dt { color: var(--ink-mut); font-size: 11px; letter-spacing: .08em; margin-top: 8px; }
+.ev dd { color: var(--ink-2); }
+.result { background: rgba(255,255,255,.04); border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-size: 13px; color: var(--ink); }
+.result .sub { color: var(--ink-mut); font-size: 12px; }
+.stat { font-size: 12.5px; margin-top: 10px; color: var(--ink-2); }
+.ev table { margin-top: 8px; font-size: 12px; }
+.ev .tbl-wrap { max-height: 300px; }
+.scatter { height: 230px; margin-top: 10px; }
+.upcoming { margin-top: 10px; font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--ink-mut); }
+.upcoming a { color: var(--ink-2); text-decoration: none; cursor: pointer; }
+.upcoming a:hover { color: var(--ink); text-decoration: underline; }
+td.l { text-align: left; font-family: var(--sans); }
+.ev th:nth-child(2) { text-align: left; }
+@media (max-width: 1000px) { .cal-wrap { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .day { min-height: 64px; padding: 3px; } .chip { font-size: 9.5px; padding: 0 3px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>股價合理性 <span class="mono">CALENDAR</span></h1>
+  <span class="statusline" id="status">載入中…</span>
+  <nav class="pages"><a href="./">總覽</a><a href="calendar.html" class="on">行事曆</a></nav>
+</header>
+<div class="controls">
+  <div class="cal-head">
+    <span class="seg"><button id="prev" aria-label="上個月">‹</button><button id="today">今天</button><button id="next" aria-label="下個月">›</button></span>
+    <span class="title" id="title"></span>
+  </div>
+  <div class="filters" id="filters"></div>
+</div>
+<div class="upcoming" id="upcoming"></div>
+<div class="cal-wrap">
+  <div class="grid" id="grid"></div>
+  <div class="panel" id="panel"></div>
+</div>
+<h2>說明</h2>
+<ul class="note" id="notes">
+  <li><b>市場反應</b>：總經事件看 S&amp;P 500 當日漲跌與 10 年期公債殖利率變動（bp = 0.01%）；財報看該股票的反應——盤後公布看隔一個交易日、盤前公布看當天；除息看當天漲跌對照理論跌幅（股利 ÷ 前一日收盤）。</li>
+  <li><b>平均波動</b>：同類事件當天「漲跌幅絕對值」的平均，對照一般交易日的平均，用來回答「這種日子波動比平常大多少」。上漲比例接近 50% 代表方向難猜。</li>
+  <li><b>虛線框</b>的事件是尚未發生的預定日期。各事件發生的時間是美東時間；美東早上 8:30 約為台灣晚上 9:30（夏令 8:30）。</li>
+  <li>資料來源：聯準會網站（會議日期與利率決議）、BEA（GDP、PCE 日程）、BLS API（CPI、非農數值）、yfinance（財報、股利、拆分、股價）。每天隨估值資料一起更新。研究與學習用途，不構成投資建議。</li>
+</ul>
+<script src="glossary.js"></script>
+<script src="calendar.js"></script>
+</body>
+</html>

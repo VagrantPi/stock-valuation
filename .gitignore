@@ -1,0 +1,10 @@
+# 本機環境與產生物
+.venv/
+__pycache__/
+.gstack/
+logs/
+_site/
+.DS_Store
+# 資料由排程產生（網站上的資料在 gh-pages 分支）；只追蹤手動維護的 CPI 日程
+data/*
+!data/macro_dates.json

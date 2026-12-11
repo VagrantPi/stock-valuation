@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 股價合理性看板：網頁伺服器，登入後自動啟動、掛掉自動重開（http://127.0.0.1:8788，只綁本機）。安裝：
+     cp scripts/launchd/com.stockval.web.plist ~/Library/LaunchAgents/
+     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.stockval.web.plist
+     重啟：launchctl kickstart -k gui/$(id -u)/com.stockval.web
+     移除：launchctl bootout gui/$(id -u)/com.stockval.web
+           rm ~/Library/LaunchAgents/com.stockval.web.plist -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.stockval.web</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/python3</string>
+    <string>/Users/kais/WS/claude/trading/stock-valuation/web/server.py</string>
+    <string>8788</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>/tmp/stockval_web.launchd.log</string>
+  <key>StandardErrorPath</key><string>/tmp/stockval_web.launchd.log</string>
+</dict>
+</plist>

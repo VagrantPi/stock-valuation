@@ -1,0 +1,95 @@
+{
+  "_說明": "追蹤清單。新增股票：在 stocks 加一筆（cik 查 SEC EDGAR）、同業的 cik 加到 peer_cik；group 必須是 groups 之一。debt_tags 為該公司負債的 XBRL tag（依公司寫法不同，需人工確認）；cash_extra 為額外的現金類 tag。",
+  "markets": {
+    "US": "美股",
+    "TW": "台股"
+  },
+  "groups": [
+    "科技",
+    "消費",
+    "汽車"
+  ],
+  "stocks": [
+    {
+      "ticker": "NVDA",
+      "market": "US",
+      "group": "科技",
+      "cik": 1045810,
+      "peers": [
+        "AMD",
+        "AVGO",
+        "QCOM"
+      ],
+      "debt_tags": [
+        "LongTermDebtNoncurrent",
+        "LongTermDebtCurrent",
+        "CommercialPaper"
+      ],
+      "cash_extra": [
+        "DebtSecuritiesCurrent"
+      ]
+    },
+    {
+      "ticker": "NET",
+      "market": "US",
+      "group": "科技",
+      "cik": 1477333,
+      "peers": [
+        "AKAM",
+        "FSLY",
+        "ZS",
+        "DDOG"
+      ],
+      "debt_tags": [
+        "ConvertibleDebtNoncurrent",
+        "ConvertibleDebtCurrent"
+      ]
+    },
+    {
+      "ticker": "KO",
+      "market": "US",
+      "group": "消費",
+      "cik": 21344,
+      "peers": [
+        "PEP",
+        "MNST",
+        "KDP"
+      ],
+      "debt_tags": [
+        "LongTermDebtAndCapitalLeaseObligations",
+        "LongTermDebtAndCapitalLeaseObligationsCurrent",
+        "CommercialPaper"
+      ]
+    },
+    {
+      "ticker": "TSLA",
+      "market": "US",
+      "group": "汽車",
+      "cik": 1318605,
+      "peers": [
+        "GM",
+        "F",
+        "RIVN"
+      ],
+      "debt_tags": [
+        "LongTermDebt",
+        "DebtCurrent"
+      ]
+    }
+  ],
+  "peer_cik": {
+    "AMD": 2488,
+    "AVGO": 1730168,
+    "QCOM": 804328,
+    "AKAM": 1086222,
+    "FSLY": 1517413,
+    "ZS": 1713683,
+    "DDOG": 1561550,
+    "PEP": 77476,
+    "MNST": 865752,
+    "KDP": 1418135,
+    "GM": 1467858,
+    "F": 37996,
+    "RIVN": 1874178
+  }
+}

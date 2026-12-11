@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>股價合理性看板｜總覽</title>
+<script>
+  // 舊網址 /#/KO/mix 是詳情頁，轉過去
+  const toStock = () => { if (location.hash.startsWith("#/")) location.replace("stock.html" + location.hash); };
+  toStock();
+  window.addEventListener("hashchange", toStock);
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>股價合理性 <span class="mono">OVERVIEW</span></h1>
+  <span class="statusline" id="status">載入中…</span>
+  <nav class="pages"><a href="./" class="on">總覽</a><a href="calendar.html">行事曆</a></nav>
+</header>
+
+<div class="ov-bar">
+  <span class="seg" id="market" aria-label="市場"></span>
+  <span class="chips" id="groups" aria-label="分組"></span>
+  <input type="search" id="search" placeholder="搜尋代號或名稱" aria-label="搜尋代號或名稱">
+</div>
+<div class="ov-bar ov-bar2">
+  <label>排序
+    <select id="sort">
+      <option value="cheap">最便宜優先</option>
+      <option value="hold">長期持有分數</option>
+      <option value="week">本週漲跌</option>
+      <option value="ticker">代號</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="div"> 只看有配息</label>
+  <label><input type="checkbox" id="notrap"> 隱藏價值陷阱</label>
+</div>
+
+<div class="ov-sum" id="sum"></div>
+<div id="list"></div>
+
+<p class="note">卡片數字與詳情頁預設相同：綜合合理價、近 10 年資料、長期持有檢查近 5 年。每天早上排程更新（scripts/build_summary.mjs）。</p>
+
+<script src="glossary.js"></script>
+<script src="overview.js"></script>
+</body>
+</html>
