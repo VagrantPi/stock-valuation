@@ -38,6 +38,9 @@ python3 web/server.py                                    # → http://127.0.0.1:
 ```
 
 - **每日自動更新**：launchd `com.stockval.daily`，台灣時間週二～週六 07:37 跑 `scripts/daily_update.sh`（估值資料 → 總覽卡片 → 行事曆，各段失敗互不影響；紀錄在 `logs/daily_update.log`）；安裝／停用指令寫在 `scripts/launchd/com.stockval.daily.plist` 檔頭
+- **手機版**（螢幕寬 ≤ 720px 自動切換，同一份程式）：底部分頁列（總覽｜行事曆）；總覽改精簡列，排序與篩選收在「排序・篩選」底部抽屜；
+  個股頁頂部固定「← 代號 股價 ◀ ▶」與分頁列（概覽｜走勢｜估值拆解｜長期持有 & 體質｜同業｜倍數歷史｜季度財報｜說明），一次看一塊，寬表格變成一列一張卡；
+  行事曆格子內事件改成彩色小圓點，點日期自動捲到明細
 - **GitHub Pages**：https://vagrantpi.github.io/stock-valuation/ 。網頁全部在瀏覽器計算、用相對路徑讀 `data/*.json`，
   所以本機伺服器和 Pages 是同一套檔案。每日排程最後跑 `scripts/publish_pages.sh`，把 `web/static/` 與資料組成 `_site/` 後
   force push 到 `gh-pages`（估值或總覽失敗時不發布）；`main` 分支只放程式碼，`data/` 不進版控（`data/macro_dates.json` 除外）

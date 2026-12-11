@@ -2,6 +2,7 @@
 // 市場、分組、排序、篩選存 localStorage；目前顯示順序存 sessionStorage，詳情頁的 ◀ ▶ 照這個順序切換。
 
 const $ = (id) => document.getElementById(id);
+const MOBILE = matchMedia("(max-width: 720px)");  // 手機：精簡列＋排序篩選放底部抽屜
 const fmt = (x, d = 2) => (x == null || !isFinite(x) ? "—" : x.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d }));
 const pct = (x, d = 1) => (x == null || !isFinite(x) ? "—" : (x > 0 ? "+" : "") + (x * 100).toFixed(d) + "%");
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -38,9 +39,9 @@ function gauge(s) {
   <div class="mg-ticks"><span>便宜 $${fmt(s.cheap, 0)}</span><span>合理 $${fmt(s.fair, 0)}</span><span>昂貴 $${fmt(s.exp, 0)}</span></div>`;
 }
 
-/** 近 52 週小走勢：股價（白）vs 綜合合理價（藍虛線），共用同一個 y 軸。 */
-function spark(s) {
-  const pts = s.spark, W = 200, H = 40;
+/** 近 52 週小走勢：股價（白）vs 綜合合理價（藍虛線），共用同一個 y 軸。mini＝手機精簡列用（不含圖例）。 */
+function spark(s, mini = false) {
+  const pts = s.spark, W = mini ? 64 : 200, H = mini ? 24 : 40;
   const ys = pts.flat().filter((v) => v != null && v > 0);
   if (pts.length < 2 || !ys.length) return "";
   const lo = Math.min(...ys), hi = Math.max(...ys), span = hi - lo || 1;
@@ -54,9 +55,22 @@ function spark(s) {
     });
     return d;
   };
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="近一年股價與合理價走勢">
-    <path d="${path(1)}" class="sp-fair"/><path d="${path(0)}" class="sp-price"/></svg>
+  const svg = `<svg class="spark${mini ? " mini" : ""}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="近一年股價與合理價走勢">
+    <path d="${path(1)}" class="sp-fair"/><path d="${path(0)}" class="sp-price"/></svg>`;
+  if (mini) return svg;
+  return svg + `
     <div class="sp-leg muted"><span><i class="lp"></i>股價</span><span><i class="lf"></i>合理價</span><span>近 1 年</span></div>`;
+}
+
+/** 手機精簡列：代號／名稱、近 1 年小走勢、股價＋週漲跌、結論＋相對合理價。 */
+function row(s) {
+  const w = week(s), lv = s.level;
+  return `<a class="sr" href="stock.html#/${encodeURIComponent(s.ticker)}">
+    <div class="sr-l"><b>${esc(s.ticker)}</b>${s.trap ? `<i class="sr-trap" title="價值陷阱">⚠</i>` : ""}<span>${esc(s.name)}</span></div>
+    <div class="sr-m">${spark(s, true)}</div>
+    <div class="sr-p"><b>$${fmt(s.price)}</b><span class="${w > 0 ? "pos" : w < 0 ? "neg" : "muted"}">${pct(w, 1)}</span></div>
+    <div class="sr-v"><span class="vchip lv${lv ?? "x"}">${lv == null ? "無法判斷" : LV[lv]}</span><span class="${lv < 0 ? "pos" : lv > 0 ? "neg" : "mid"}">${s.fair > 0 ? pct(s.prem, 0) : "—"}</span></div>
+  </a>`;
 }
 
 function card(s) {
@@ -113,17 +127,31 @@ function render() {
   let html = "";
   if (!mk.length) html = `<div class="ov-empty"><b>${esc(S.markets[st.market])}尚未追蹤任何股票。</b><br>要加入時在 config/watchlist.json 的 stocks 加上代號並設定 market: "${esc(st.market)}"。</div>`;
   else if (!shown.length) html = `<div class="ov-empty">沒有符合條件的股票。</div>`;
-  else if (st.group) html = `<div class="sc-grid">${shown.map(card).join("")}</div>`;
-  else for (const g of groups) {
-    const xs = shown.filter((s) => s.group === g);
-    if (xs.length) html += `<h2>${esc(g)} <span class="n">${xs.length}</span></h2><div class="sc-grid">${xs.map(card).join("")}</div>`;
+  else {
+    const [box, tpl] = MOBILE.matches ? ["sr-list", row] : ["sc-grid", card];
+    if (st.group) html = `<div class="${box}">${shown.map(tpl).join("")}</div>`;
+    else for (const g of groups) {
+      const xs = shown.filter((s) => s.group === g);
+      if (xs.length) html += `<h2>${esc(g)} <span class="n">${xs.length}</span></h2><div class="${box}">${xs.map(tpl).join("")}</div>`;
+    }
   }
   $("list").innerHTML = html;
   // 詳情頁 ◀ ▶ 的順序＝畫面上的順序
-  const order = [...document.querySelectorAll("#list .sc")].map((a) => decodeURIComponent(a.getAttribute("href").split("#/")[1]));
+  const order = [...document.querySelectorAll("#list .sc, #list .sr")].map((a) => decodeURIComponent(a.getAttribute("href").split("#/")[1]));
   sessionStorage.setItem("sv.order", JSON.stringify(order));
+  // 手機「排序・篩選」按鈕：顯示目前排序與啟用中的篩選數
+  const nOn = [st.div, st.notrap, !!needle].filter(Boolean).length;
+  $("optbtn").innerHTML = `排序・篩選<span class="muted">${$("sort").selectedOptions[0].text}${nOn ? `｜${nOn} 項篩選` : ""}</span>`;
   save();
 }
+
+/** 手機／桌面排版切換：手機把市場切換搬到標題列、搜尋框搬進底部抽屜；桌面放回原位。 */
+function layout() {
+  const mob = MOBILE.matches;
+  if (mob) { document.querySelector("header").append($("market")); $("opts").querySelector(".opthead").after($("search")); }
+  else { $("bar1").prepend($("market")); $("bar1").append($("search")); sheet(false); }
+}
+function sheet(open) { document.body.classList.toggle("sheet-open", open); }
 
 async function init() {
   const r = await fetch("data/summary.json", { cache: "no-cache" });
@@ -139,6 +167,10 @@ async function init() {
   $("div").onchange = (e) => { st.div = e.target.checked; render(); };
   $("notrap").onchange = (e) => { st.notrap = e.target.checked; render(); };
   $("search").oninput = (e) => { q = e.target.value; render(); };
+  $("optbtn").onclick = () => sheet(true);
+  $("optclose").onclick = $("optmask").onclick = () => sheet(false);
+  MOBILE.addEventListener("change", () => { layout(); render(); });
+  layout();
   render();
 }
 init();

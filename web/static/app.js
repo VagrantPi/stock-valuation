@@ -5,6 +5,7 @@
 
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const $ = (id) => document.getElementById(id);
+const MOBILE = matchMedia("(max-width: 720px)");  // 手機版排版：頂部固定列＋分頁一次看一塊、表格變卡片
 
 // 名詞 → 說明 key（glossary.js）；文字含關鍵字時自動補「?」
 const GQ = [["ROA", "roa"], ["營業現金流", "ocf"], ["負債", "lev"], ["流動比率", "cr"], ["股數", "shares"], ["毛利率", "gm"],
@@ -102,11 +103,11 @@ function drawMain(res) {
   }
   series.push(line("股價", rows.map((r) => [r.date, r.price]), css("--s1"), { lineStyle: { width: 2 }, z: 5 }));
 
-  const narrow = innerWidth <= 720;  // 手機：圖例改單行可左右捲，避免換行蓋到線
+  const narrow = MOBILE.matches;  // 手機：圖例改單行可左右捲，避免換行蓋到線
   chart("main").setOption({
     animation: false,
     grid: { left: narrow ? 44 : 56, right: narrow ? 10 : 16, top: 40, bottom: 56 },
-    legend: { top: 4, textStyle: { color: INK().m, fontSize: 11 }, selected, ...(narrow ? { type: "scroll", left: 6, right: 0, itemGap: 8,
+    legend: { top: 4, textStyle: { color: INK().m, fontSize: 11 }, selected, ...(narrow ? { type: "scroll", left: 0, right: 0, itemGap: 10, itemWidth: 14, itemHeight: 8,
               pageIconColor: INK().s, pageIconInactiveColor: INK().grid, pageTextStyle: { color: INK().m } } : {}),
               data: series.filter((s) => !s.name.startsWith("_")).map((s) => s.name) },
     tooltip: { ...tip(), formatter: (ps) => {
@@ -390,9 +391,12 @@ function drawNav() {
   const i = order.indexOf(state.t), n = order.length;
   const name = state.tickers.find((t) => t.ticker === state.t)?.name || "";
   const go = (k) => `#/${order[(i + k + n) % n]}${state.m && state.m !== "mix" ? "/" + state.m : ""}`;
-  $("stocknav").innerHTML = `<a class="back" href="./">← 總覽</a>
+  const res = state.lastRes, last = res?.rows.at(-1), t = res ? threePrices(res) : null;
+  const prem = t && last ? last.price / t.fair - 1 : null;
+  $("stocknav").innerHTML = `<a class="back" href="./" aria-label="回總覽">← <span class="d-only">總覽</span></a>
     <span class="cur"><b>${state.t}</b> <span class="muted">${name}</span></span>
-    ${n > 1 ? `<span class="pn"><a href="${go(-1)}" title="上一檔（${order[(i - 1 + n) % n]}）">◀ ${order[(i - 1 + n) % n]}</a><span class="muted">${i + 1} / ${n}</span><a href="${go(1)}" title="下一檔（${order[(i + 1) % n]}）">${order[(i + 1) % n]} ▶</a></span>` : ""}`;
+    ${last ? `<span class="np m-only"><b>$${fmt(last.price)}</b>${prem != null ? `<span class="${verdict(prem)[0]}">${pct(prem, 0)}</span>` : ""}</span>` : ""}
+    ${n > 1 ? `<span class="pn"><a href="${go(-1)}" title="上一檔（${order[(i - 1 + n) % n]}）">◀<span class="d-only"> ${order[(i - 1 + n) % n]}</span></a><span class="muted">${i + 1} / ${n}</span><a href="${go(1)}" title="下一檔（${order[(i + 1) % n]}）"><span class="d-only">${order[(i + 1) % n]} </span>▶</a></span>` : ""}`;
 }
 
 /** 長期持有檢查明細。 */
@@ -410,10 +414,24 @@ function drawHold() {
 
 /** 下方分頁：一次只顯示一塊；隱藏中的圖表在切換顯示後要 resize。 */
 function showPane() {
+  const mob = MOBILE.matches;
+  // 「概覽」「走勢」只有手機版是分頁；桌面上這兩塊永遠顯示，選中它們時退回「估值拆解」
+  if (!mob && (state.pane === "ov" || state.pane === "chart")) state.pane = "bd";
   document.querySelectorAll("#subtabs button").forEach((b) => b.classList.toggle("on", b.dataset.p === state.pane));
   document.querySelectorAll("section[data-p]").forEach((sec) => (sec.hidden = sec.dataset.p !== state.pane));
+  document.querySelectorAll("[data-mp]").forEach((el) => (el.hidden = mob && el.dataset.mp !== state.pane));
+  // 隱藏時 echarts 量不到尺寸，顯示後要 resize
   if (state.pane === "mult" && state.charts.mult) state.charts.mult.resize();
+  if ((!mob || state.pane === "chart") && state.charts.main) state.charts.main.resize();
   subtabEdge();
+}
+/** 寬表格在手機上變成一列一張卡：把表頭文字寫進每格的 data-label（CSS 用 ::before 顯示）。 */
+function stackTables() {
+  document.querySelectorAll("section[data-p] table").forEach((tb) => {
+    const heads = [...tb.querySelectorAll("thead th")].map((th) => th.textContent.replace(/\?/g, "").trim());
+    tb.querySelectorAll("tbody tr").forEach((tr) => [...tr.children].forEach((td, i) => { if (heads[i]) td.dataset.label = heads[i]; }));
+    tb.classList.add("stack");
+  });
 }
 /** 下方分頁列在手機上會超出寬度：還沒捲到底時右側顯示漸層，提示可以往右滑。 */
 function subtabEdge() {
@@ -424,11 +442,11 @@ function subtabEdge() {
 function render() {
   const { m } = state;
   document.querySelectorAll("#range button").forEach((b) => b.classList.toggle("on", +b.dataset.r === state.range));
-  drawNav();
   $("log").checked = state.log;
   $("method-desc").textContent = METHODS[m].desc;
   const res = compute();
   state.lastRes = res;
+  drawNav();  // 手機頂部列要顯示股價與相對合理價，所以在 compute 之後畫
   $("mos").value = String(state.mos);
   drawGauge(res);
   drawTiles(res);
@@ -440,6 +458,7 @@ function render() {
   drawMult(res);
   drawPeers();
   drawFscore(res);
+  stackTables();
   showPane();
 }
 
@@ -460,24 +479,26 @@ async function route() {
   state.m = METHODS[m] ? m : "mix";
   const d = state.data;
   const peers = (d.peers || []).map((p) => p.ticker).join("、");
-  $("status").textContent = `${d.name}｜財報 ${state.qs[0].end} ~ ${state.qs.at(-1).end}｜同業 ${peers || "無"}｜資料建立於 ${d.built}`;
+  $("status").textContent = $("status2").textContent = `${d.name}｜財報 ${state.qs[0].end} ~ ${state.qs.at(-1).end}｜同業 ${peers || "無"}｜資料建立於 ${d.built}`;
   render();
 }
 
 async function init() {
   state.tickers = (await (await fetch("data/summary.json", { cache: "no-cache" })).json()).stocks;  // 追蹤清單＝總覽資料的順序
   $("mos").onchange = (e) => { state.mos = +e.target.value; render(); };
-  document.querySelectorAll("#subtabs button").forEach((b) => (b.onclick = () => { state.pane = b.dataset.p; showPane(); b.scrollIntoView({ block: "nearest", inline: "nearest" }); }));
+  if (MOBILE.matches) state.pane = "ov";  // 手機預設先看概覽
+  document.querySelectorAll("#subtabs button").forEach((b) => (b.onclick = () => {
+    state.pane = b.dataset.p; showPane();
+    b.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (MOBILE.matches) scrollTo(0, 0);
+  }));
   $("subtabs").addEventListener("scroll", subtabEdge, { passive: true });
   document.querySelectorAll("#range button").forEach((b) => (b.onclick = () => { state.range = +b.dataset.r; render(); }));
   $("log").onchange = (e) => { state.log = e.target.checked; render(); };
   window.addEventListener("hashchange", route);
-  let wasNarrow = innerWidth <= 720;  // 跨過手機斷點（例如轉橫向）才重畫，主圖圖例樣式要跟著換
-  window.addEventListener("resize", () => {
-    Object.values(state.charts).forEach((c) => c.resize());
-    subtabEdge();
-    if ((innerWidth <= 720) !== wasNarrow && state.lastRes) { wasNarrow = !wasNarrow; render(); }
-  });
+  window.addEventListener("resize", () => { Object.values(state.charts).forEach((c) => c.resize()); subtabEdge(); });
+  // 跨過手機斷點（轉橫向、縮放視窗）：換排版並重畫（主圖圖例樣式要跟著換）
+  MOBILE.addEventListener("change", () => { if (MOBILE.matches && state.pane === "bd") state.pane = "ov"; if (state.lastRes) render(); });
   route();
 }
 init();

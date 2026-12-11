@@ -43,7 +43,11 @@ function drawGrid() {
       `</div>`;
   }
   $("grid").innerHTML = html;
-  document.querySelectorAll(".day").forEach((el) => (el.onclick = () => { location.hash = el.dataset.d; }));
+  document.querySelectorAll(".day").forEach((el) => (el.onclick = () => {
+    location.hash = el.dataset.d;
+    // 手機上明細在月曆下方，點了日期自動捲過去
+    if (matchMedia("(max-width: 720px)").matches) setTimeout(() => $("panel").scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  }));
 }
 
 function drawFilters() {
