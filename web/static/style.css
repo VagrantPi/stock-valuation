@@ -505,3 +505,4 @@ dialog.settings::backdrop { background: rgba(5,10,8,.6); }
 /* 手機總覽 CLS：市場切換由 JS 搬進標題列、分組按鈕等資料才畫，先保留載入後的高度，主視覺不會被往下推 */
 @media (max-width: 720px) { .pg-ov header { min-height: 64px; } .pg-ov #bar1 { min-height: 65px; } }
 .hero-asof:empty { visibility: hidden; }
+.disc .credit { color: var(--ink-mut); }

@@ -10,7 +10,7 @@
 ```
 SEC EDGAR 財報 + yfinance 股價
    │  scripts/build_history.py   → data/history/<代號>.json（季度 TTM、週股價、同業、price_date）
-   │  scripts/build_logos.py     → data/logos/<代號>.png|svg|jpg|ico（公司 logo，只補缺的）
+   │  scripts/build_logos.py     → data/logos/<代號>.svg|png|…（公司 logo，Simple Icons 優先）
    │  scripts/build_summary.mjs  → data/summary.json（總覽卡片；用 web/static/engine.js 在 Node vm 裡算）
    │  scripts/build_events.py    → data/events.json（行事曆）
    ▼
@@ -127,7 +127,9 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 
 在 `config/watchlist.json` 的 `stocks` 加一筆（ticker、market、group、cik、peers；同業 CIK 補進 `peer_cik`），新分組加進 `groups`，
 再跑 `scripts/daily_update.sh`（或依序跑 build 腳本後 `publish_pages.sh`）。service worker 會從 summary 自動預快取新股票。
-- logo 由 `build_logos.py` 自動抓：官網（yfinance `website`）的 apple-touch-icon／icon（≥64px）→ 退回 Google favicon（128px，有時只有 48px）。
-  抓錯或太糊時在該股設定 `"logo": "<圖片網址>"`，刪掉 `data/logos/<代號>.*` 再跑一次。
-  自動來源都不好看時，把手工圖放 `config/logos/<代號>.svg|png`（進版控、最優先、每次覆蓋）。
-  目前 KO 用手工圖：可口可樂官網與 Google 都只給黑色緞帶圖，改用維基共享資源的紅色字標做成紅底白字方塊。
+- logo 由 `build_logos.py` 產生，來源順序：
+  1. `config/logos/<代號>.svg|png`：手工圖（進版控、最優先、每次覆蓋）
+  2. **Simple Icons**（CC0 圖庫，https://simpleicons.org ，`simple-icons@16`）：做成「品牌色底＋白色圖形」方塊 SVG，風格統一（使用者選定的風格）。
+     用公司名比對（去掉 Inc／Corporation／The 等字尾）；比對不到或比錯時在該股設 `"icon": "<slug>"`（slug 查 simpleicons.org）。每次執行重產
+  3. 沒收錄才用：`"logo": "<圖片網址>"` → 官網 apple-touch-icon／icon（≥64px）→ Google favicon（只補缺的，要重抓就刪 `data/logos/<代號>.*`）
+- 商標屬各公司所有；每頁底部有「公司標誌來自 Simple Icons」標示，不要拿掉。

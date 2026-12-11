@@ -1,5 +1,5 @@
 {
-  "_說明": "追蹤清單。新增股票：在 stocks 加一筆（cik 查 SEC EDGAR）、同業的 cik 加到 peer_cik；group 必須是 groups 之一。debt_tags 為該公司負債的 XBRL tag（依公司寫法不同，需人工確認）；cash_extra 為額外的現金類 tag。",
+  "_說明": "追蹤清單。新增股票：在 stocks 加一筆（cik 查 SEC EDGAR）、同業的 cik 加到 peer_cik；group 必須是 groups 之一。debt_tags 為該公司負債的 XBRL tag（依公司寫法不同，需人工確認）；cash_extra 為額外的現金類 tag。可選 icon：Simple Icons 的 slug（公司名比對不到時指定）；可選 logo：圖片網址（Simple Icons 沒收錄時用）。",
   "markets": {
     "US": "美股",
     "TW": "台股"

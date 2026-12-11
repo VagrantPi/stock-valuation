@@ -1,11 +1,14 @@
 """公司 logo → data/logos/<TICKER>.<png|svg|jpg|ico>（網頁顯示在股票代號旁）
 
 來源依序：
-0. config/logos/<TICKER>.<副檔名>（手工做好、進版控的圖；每次都會覆蓋 data/logos，自動來源不好看時用，例：KO）
-1. config/watchlist.json 該檔的 "logo"（手動指定圖片網址，抓錯或太糊時用）
-2. 公司官網（yfinance info["website"]）首頁的 apple-touch-icon／icon link，取最大且 ≥64px 的
-3. Google favicon 服務（s2/favicons?sz=128），有時只有 48px
-已存在的檔案不重抓（要換圖就刪掉檔案或設定 "logo" 後再跑）；任何失敗只警告，不中斷每日流程。
+0. config/logos/<TICKER>.<副檔名>（手工做好、進版控的圖；每次都會覆蓋 data/logos）
+1. Simple Icons 圖庫（CC0，https://simpleicons.org ）：統一做成「品牌色底＋白色圖形」的方塊 SVG，風格一致。
+   watchlist 可用 "icon": "<slug>" 指定；否則用公司名比對。有收錄的每次重產（品牌色更新會跟上）
+以下只在 Simple Icons 沒收錄時使用，且已有檔案就不重抓：
+2. config/watchlist.json 該檔的 "logo"（手動指定圖片網址，抓錯或太糊時用）
+3. 公司官網（yfinance info["website"]）首頁的 apple-touch-icon／icon link，取最大且 ≥64px 的
+4. Google favicon 服務（s2/favicons?sz=128），有時只有 48px
+要換自動抓的圖就刪掉檔案或設定 "logo" 後再跑；任何失敗只警告，不中斷每日流程。
 用法: .venv/bin/python scripts/build_logos.py [TICKER ...]
 """
 import json
@@ -23,6 +26,9 @@ import yfinance as yf
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "logos"
 MANUAL = ROOT / "config" / "logos"
+SI = "https://cdn.jsdelivr.net/npm/simple-icons@16"  # 鎖大版本，避免 slug 大改
+SUFFIX = {"the", "inc", "incorporated", "corporation", "corp", "company", "co", "ltd", "limited", "plc", "holdings", "holding",
+          "group", "sa", "nv", "ag", "se", "class", "a", "b", "c"}
 UA = {"User-Agent": "stock-valuation-research research-script"}
 WATCH = json.loads((ROOT / "config" / "watchlist.json").read_text())
 EXTS = ("png", "svg", "jpg", "ico")
@@ -62,6 +68,62 @@ class Links(HTMLParser):
             m = re.match(r"(\d+)x\d+", a.get("sizes") or "")
             size = int(m.group(1)) if m else (180 if "apple-touch" in rel else 0)
             self.icons.append((size, a["href"]))
+
+
+def norm(name):
+    """公司名 → 比對用字串：小寫、去標點與常見公司字尾。Coca-Cola Company (The) → cocacola"""
+    words = re.sub(r"[^a-z0-9 ]", "", re.sub(r"[-.,()&/']", " ", name.lower().replace("-", ""))).split()
+    while words and words[-1] in SUFFIX:
+        words.pop()
+    while words and words[0] == "the":
+        words.pop(0)
+    return "".join(words)
+
+
+def si_index():
+    try:
+        b, _ = get(f"{SI}/data/simple-icons.json", limit=5_000_000)
+        icons = json.loads(b)
+        icons = icons if isinstance(icons, list) else icons.get("icons", [])
+    except Exception as e:
+        print(f"  Simple Icons 清單抓不到（{e}），改用其他來源")
+        return {}, {}
+    by_slug = {i["slug"]: i for i in icons}
+    by_title = {}
+    for i in icons:
+        by_title.setdefault(norm(i["title"]), i)
+    return by_slug, by_title
+
+
+def from_si(s, idx):
+    by_slug, by_title = idx
+    if s.get("icon"):
+        icon = by_slug.get(s["icon"])
+    else:
+        h = ROOT / "data" / "history" / f"{s['ticker']}.json"
+        name = json.loads(h.read_text()).get("name", "") if h.exists() else ""
+        icon = by_title.get(norm(name)) if name else None
+    if not icon:
+        return None
+    svg, _ = get(f"{SI}/icons/{icon['slug']}.svg")
+    path = re.search(rb'<path d="([^"]+)"', svg).group(1).decode()
+    r, g, b = (int(icon["hex"][i:i + 2], 16) / 255 for i in (0, 2, 4))
+    ink = "#111" if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6 else "#fff"  # 淺色品牌改用深色圖形
+    out = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><title>{icon["title"]}</title>'
+           f'<rect width="24" height="24" fill="#{icon["hex"]}"/>'
+           f'<path transform="translate(4.2 4.2) scale(.65)" fill="{ink}" d="{path}"/></svg>\n')
+    return out.encode(), icon["slug"]
+
+
+def put(tk, b, ext, src):
+    """寫入 data/logos/<tk>.<ext>，清掉其他副檔名的舊圖；內容沒變就不動。"""
+    for e in EXTS:
+        if e != ext:
+            (OUT / f"{tk}.{e}").unlink(missing_ok=True)
+    f = OUT / f"{tk}.{ext}"
+    if not f.exists() or f.read_bytes() != b:
+        f.write_bytes(b)
+        print(f"  {tk}: {ext} {len(b)}B ← {src}")
 
 
 def from_site(site):
@@ -112,25 +174,26 @@ def fetch(s):
 def main():
     want = set(sys.argv[1:])
     OUT.mkdir(parents=True, exist_ok=True)
+    idx = si_index()
     for s in WATCH["stocks"]:
         tk = s["ticker"]
         if want and tk not in want:
             continue
         man = next((MANUAL / f"{tk}.{e}" for e in EXTS if (MANUAL / f"{tk}.{e}").exists()), None)
-        if man:  # 手工圖優先：清掉其他副檔名的舊圖再複製
-            for e in EXTS:
-                if e != man.suffix[1:]:
-                    (OUT / f"{tk}.{e}").unlink(missing_ok=True)
-            if not (OUT / man.name).exists() or (OUT / man.name).read_bytes() != man.read_bytes():
-                (OUT / man.name).write_bytes(man.read_bytes())
-                print(f"  {tk}: 使用手工圖 config/logos/{man.name}")
+        if man:  # 手工圖優先
+            put(tk, man.read_bytes(), man.suffix[1:], f"config/logos/{man.name}")
             continue
+        try:
+            r = from_si(s, idx)
+            if r:
+                put(tk, r[0], "svg", f"simple-icons/{r[1]}")
+                continue
+        except Exception as e:
+            print(f"  {tk}: Simple Icons 失敗（{e}），改用其他來源")
         if any((OUT / f"{tk}.{e}").exists() for e in EXTS):
             continue
         try:
-            b, ext, src = fetch(s)
-            (OUT / f"{tk}.{ext}").write_bytes(b)
-            print(f"  {tk}: {ext} {len(b)}B ← {src}")
+            put(tk, *fetch(s))
         except Exception as e:
             print(f"  {tk}: logo 失敗（{e}），網頁會顯示代號首字")
         time.sleep(0.5)
