@@ -21,7 +21,7 @@ stock-valuation/
 │   ├── reverse_dcf.py       # 反推 DCF：現價隱含的 10 年 FCF 成長率
 │   ├── build_history.py     # SEC EDGAR 季報 TTM + 週股價 → data/history/<TICKER>.json（網頁用）
 │   ├── publish_pages.sh     # 網頁＋資料推到 GitHub Pages（gh-pages 分支，每次只留一個 commit）
-│   ├── build_logos.py       # 公司 logo（官網 icon → Google favicon；可在 watchlist 指定）→ data/logos/
+│   ├── build_logos.py       # 公司 logo（config/logos 手工圖 → watchlist 指定 → 官網 icon → Google favicon）→ data/logos/
 │   ├── build_summary.mjs    # 總覽卡片：用網頁同一份 engine.js 算 → data/summary.json
 │   └── build_events.py      # 行事曆：聯準會/BEA/BLS/yfinance 事件與市場反應 → data/events.json
 ├── web/                     # 歷史股價 vs 歷史合理價看板（架構同 polymarket-btc-5m/dashboard）

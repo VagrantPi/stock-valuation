@@ -129,3 +129,5 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 再跑 `scripts/daily_update.sh`（或依序跑 build 腳本後 `publish_pages.sh`）。service worker 會從 summary 自動預快取新股票。
 - logo 由 `build_logos.py` 自動抓：官網（yfinance `website`）的 apple-touch-icon／icon（≥64px）→ 退回 Google favicon（128px，有時只有 48px）。
   抓錯或太糊時在該股設定 `"logo": "<圖片網址>"`，刪掉 `data/logos/<代號>.*` 再跑一次。
+  自動來源都不好看時，把手工圖放 `config/logos/<代號>.svg|png`（進版控、最優先、每次覆蓋）。
+  目前 KO 用手工圖：可口可樂官網與 Google 都只給黑色緞帶圖，改用維基共享資源的紅色字標做成紅底白字方塊。

@@ -325,7 +325,7 @@ dialog.settings::backdrop { background: rgba(5,10,8,.6); }
 .sc { display: flex; flex-direction: column; gap: 12px; background: var(--surface); border-radius: var(--r-lg); padding: 18px 20px 16px; color: var(--ink-2); text-decoration: none;
       box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .15s, background .15s; }
 .sc:hover { background: var(--raised); box-shadow: inset 0 0 0 1px rgba(201,163,91,.55); }
-.sc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.sc-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 /* 公司 logo：亮底圓角方塊（多數 favicon 是給淺色背景設計的）；沒有圖時是代號首字 */
 .lg { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 6px; background: #fff; overflow: hidden;
       font-style: normal; vertical-align: middle; }
@@ -334,10 +334,12 @@ dialog.settings::backdrop { background: rgba(5,10,8,.6); }
 #stocknav .cur .lg { width: 30px; height: 30px; border-radius: 8px; margin-right: 10px; vertical-align: -6px; font-size: 15px; }
 .pin .lb .lg { width: 18px; height: 18px; border-radius: 5px; align-self: center; font-size: 11px; }
 .sc-id { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.sc-id .lg { width: 38px; height: 38px; border-radius: 10px; font-size: 18px; }
+.sc-id .lg { width: 42px; height: 42px; border-radius: 10px; font-size: 18px; }
+.sc-nm { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sc-nm .sc-name { margin-left: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-tk { font-family: var(--num); font-stretch: 87.5%; font-size: 24px; font-weight: 700; color: var(--ink); letter-spacing: .01em; line-height: 1.1; }
 .sc-name { font-size: 12.5px; color: var(--ink-mut); margin-left: 2px; }
-.sc-tags { display: flex; gap: 10px; margin-top: 4px; font-size: 12px; color: var(--ink-mut); }
+.sc-tags { display: flex; gap: 10px; margin-top: -4px; font-size: 12px; color: var(--ink-mut); }
 .sc-tags span + span::before { content: "／"; margin-right: 10px; color: var(--axis); }
 .vchip { flex: none; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
 .lv-2 { background: var(--cheap); color: #0B1830; } .lv-1 { background: rgba(111,168,255,.16); color: var(--cheap); }
@@ -486,10 +488,10 @@ dialog.settings::backdrop { background: rgba(5,10,8,.6); }
   .sr + .sr { border-top: 1px solid var(--grid); }
   .sr:active { background: var(--raised); }
   .sr-l { min-width: 0; display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; column-gap: 5px; }
-  .sr-l .lg { grid-row: 1 / 3; align-self: center; width: 30px; height: 30px; margin-right: 5px; font-size: 14px; }
+  .sr-l .lg { align-self: center; width: 20px; height: 20px; border-radius: 5px; margin-right: 2px; font-size: 11px; }
   .sr-l b { font-family: var(--num); font-stretch: 87.5%; color: var(--ink); font-size: 19px; font-weight: 700; letter-spacing: .01em; }
   .sr-trap { font-style: normal; color: var(--bad); font-size: 12px; }
-  .sr-l span { grid-column: 2 / -1; font-size: 11.5px; color: var(--ink-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sr-l span { grid-column: 1 / -1; font-size: 11.5px; color: var(--ink-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sr-p, .sr-v { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-family: var(--num); font-size: 12px; font-weight: 600; }
   .sr-p b { color: var(--ink); font-size: 16px; font-weight: 600; }
   .sr-v .vchip { font-family: var(--sans); font-size: 11px; padding: 2px 8px; }

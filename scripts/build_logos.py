@@ -1,6 +1,7 @@
 """公司 logo → data/logos/<TICKER>.<png|svg|jpg|ico>（網頁顯示在股票代號旁）
 
 來源依序：
+0. config/logos/<TICKER>.<副檔名>（手工做好、進版控的圖；每次都會覆蓋 data/logos，自動來源不好看時用，例：KO）
 1. config/watchlist.json 該檔的 "logo"（手動指定圖片網址，抓錯或太糊時用）
 2. 公司官網（yfinance info["website"]）首頁的 apple-touch-icon／icon link，取最大且 ≥64px 的
 3. Google favicon 服務（s2/favicons?sz=128），有時只有 48px
@@ -21,6 +22,7 @@ import yfinance as yf
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "logos"
+MANUAL = ROOT / "config" / "logos"
 UA = {"User-Agent": "stock-valuation-research research-script"}
 WATCH = json.loads((ROOT / "config" / "watchlist.json").read_text())
 EXTS = ("png", "svg", "jpg", "ico")
@@ -113,6 +115,15 @@ def main():
     for s in WATCH["stocks"]:
         tk = s["ticker"]
         if want and tk not in want:
+            continue
+        man = next((MANUAL / f"{tk}.{e}" for e in EXTS if (MANUAL / f"{tk}.{e}").exists()), None)
+        if man:  # 手工圖優先：清掉其他副檔名的舊圖再複製
+            for e in EXTS:
+                if e != man.suffix[1:]:
+                    (OUT / f"{tk}.{e}").unlink(missing_ok=True)
+            if not (OUT / man.name).exists() or (OUT / man.name).read_bytes() != man.read_bytes():
+                (OUT / man.name).write_bytes(man.read_bytes())
+                print(f"  {tk}: 使用手工圖 config/logos/{man.name}")
             continue
         if any((OUT / f"{tk}.{e}").exists() for e in EXTS):
             continue
