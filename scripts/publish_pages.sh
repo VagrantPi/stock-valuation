@@ -15,7 +15,7 @@ fi
 
 rm -rf _site
 mkdir -p _site/data/history
-cp -R web/static/. _site/
+rsync -a --exclude='.*' web/static/ _site/   # 不帶隱藏檔（例：瀏覽器測試工具寫在 web/static/.gstack/ 的紀錄）
 cp data/summary.json data/events.json _site/data/
 cp data/history/*.json _site/data/history/
 touch _site/.nojekyll   # 不讓 GitHub 用 Jekyll 處理（保留原樣）
