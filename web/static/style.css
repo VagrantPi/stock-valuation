@@ -460,3 +460,6 @@ dialog.settings::backdrop { background: rgba(5,10,8,.6); }
 }
 /* 桌面：資料載入前先保留落點區與方法卡的高度，避免下方圖表被往下推（版面位移 CLS） */
 @media (min-width: 721px) { .top { min-height: 280px; } .mtiles:empty { min-height: 196px; } #method-desc:empty { min-height: 21px; } }
+.st-install p { font-size: 13px; color: var(--ink-2); margin-bottom: 12px; }
+.st-install b { color: var(--brass-2); }
+.st-body p + fieldset { margin-top: 20px; }

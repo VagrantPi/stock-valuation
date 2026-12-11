@@ -43,7 +43,10 @@ python3 web/server.py                                    # → http://127.0.0.1:
   行事曆格子內事件改成彩色小圓點，點日期自動捲到明細
 - **設計系統**（`web/static/style.css` 檔頭有說明）：深雲杉墨底＋黃銅指針；數字用自架 Archivo 可變字體（`vendor/fonts/`，OFL 授權）。
   顏色語意分三組不混用：估值（便宜→合理→偏貴）藍→沙→橙 `.pos/.mid/.neg`、股價漲跌 `.up/.down`、品質（F 分數、持有檢查）`.ok/.so/.bad`
-- **設定**（桌面頁尾、手機底部分頁列）：漲跌顏色可選台股習慣（紅漲綠跌，預設）或美股習慣（綠漲紅跌），存在瀏覽器 localStorage
+- **設定**（桌面頁尾、手機底部分頁列）：漲跌顏色可選台股習慣（紅漲綠跌，預設）或美股習慣（綠漲紅跌），存在瀏覽器 localStorage；另有「安裝成 App」說明（Android／桌面 Chrome 有安裝按鈕，iPhone 用 Safari「分享 → 加入主畫面」）
+- **可安裝（PWA）與快取**：`manifest.webmanifest`＋`sw.js`。service worker 對帶 `?v=` 的 CSS/JS 與 `vendor/` 先用快取，HTML 與 `data/*.json` 先走網路、斷線時用快取；
+  `publish_pages.sh` 會把 `sw.js` 的 `__V__` 換成發布版本，舊快取自動清掉。各頁 `<head>` 會先並行預抓資料（`window.SV_PRE`），不等 JS 下載完
+- **分享預覽**：各頁有 og／twitter 標籤，預覽圖 `og.png`（1200×630）與圖示 `icon.svg`、`icon-*.png`、`apple-touch-icon.png` 都在 `web/static/`；og 網址寫死為 Pages 網址
 - **GitHub Pages**：https://vagrantpi.github.io/stock-valuation/ 。網頁全部在瀏覽器計算、用相對路徑讀 `data/*.json`，
   所以本機伺服器和 Pages 是同一套檔案。每日排程最後跑 `scripts/publish_pages.sh`，把 `web/static/` 與資料組成 `_site/` 後
   force push 到 `gh-pages`（估值或總覽失敗時不發布）；`main` 分支只放程式碼，`data/` 不進版控（`data/macro_dates.json` 除外）

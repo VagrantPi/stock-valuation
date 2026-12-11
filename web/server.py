@@ -18,7 +18,8 @@ STATIC = os.path.join(BASE, "static")
 DATA = os.path.join(BASE, "..", "data")
 DATA_OK = re.compile(r"/data/(summary\.json|events\.json|history/[A-Z.\-]{1,10}\.json)")  # 白名單，其餘 data/ 檔案不外流
 CTYPE = {"html": "text/html; charset=utf-8", "js": "text/javascript", "css": "text/css",
-         "json": "application/json; charset=utf-8"}
+         "json": "application/json; charset=utf-8", "png": "image/png", "svg": "image/svg+xml",
+         "webmanifest": "application/manifest+json", "woff2": "font/woff2"}
 
 
 class Handler(BaseHTTPRequestHandler):

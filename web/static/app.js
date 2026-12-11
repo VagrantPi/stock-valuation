@@ -474,7 +474,10 @@ async function route() {
   const tk = (t || state.tickers[0].ticker).toUpperCase();
   if (tk !== state.t) {
     $("status").textContent = `載入 ${tk}…`;
-    const r = state.tickers.some((x) => x.ticker === tk) ? await fetch(`data/history/${encodeURIComponent(tk)}.json`, { cache: "no-cache" }) : null;
+    // <head> 已預抓網址上的那檔就直接用（只用一次）；其餘照常下載
+    const pre = window.SV_PRE?.hist?.t === tk ? window.SV_PRE.hist.r : null;
+    if (pre) window.SV_PRE.hist = null;
+    const r = state.tickers.some((x) => x.ticker === tk) ? await (pre || fetch(`data/history/${encodeURIComponent(tk)}.json`, { cache: "no-cache" })) : null;
     if (!r?.ok) { $("status").textContent = `找不到 ${tk}`; return; }
     state.data = await r.json();
     state.qs = enrich(state.data.quarters);
@@ -491,7 +494,7 @@ async function route() {
 }
 
 async function init() {
-  state.tickers = (await (await fetch("data/summary.json", { cache: "no-cache" })).json()).stocks;  // 追蹤清單＝總覽資料的順序
+  state.tickers = (await (await (window.SV_PRE?.summary || fetch("data/summary.json", { cache: "no-cache" }))).json()).stocks;  // 追蹤清單＝總覽資料的順序
   $("mos").onchange = (e) => { state.mos = +e.target.value; render(); };
   if (MOBILE.matches) state.pane = "ov";  // 手機預設先看概覽
   document.querySelectorAll("#subtabs button").forEach((b) => (b.onclick = () => {

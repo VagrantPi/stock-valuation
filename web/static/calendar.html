@@ -4,9 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>行事曆｜股價合理性看板</title>
+<meta name="description" content="把六種估值方法加權成一個合理價，看股價落在便宜、合理還是偏貴；美股每日更新。">
+<meta name="theme-color" content="#0F1A17">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="股價合理性看板">
+<meta property="og:title" content="股價合理性看板｜行事曆">
+<meta property="og:description" content="把六種估值方法加權成一個合理價，看股價落在便宜、合理還是偏貴；美股每日更新。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/calendar.html">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="股價合理性看板：股價落在合理價量尺的哪裡">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="股價合理性">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>
+  // 資料提早並行下載：HTML 一解析就開始抓，不等 JS 下載完（JS 有預抓就直接用）
+  window.SV_PRE = { events: fetch("data/events.json", { cache: "no-cache" }).catch(() => null) };
+</script>
 <script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
 <link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%230F1A17%22/%3E%3Cpath d=%22M5 24h22M8 24v-4M12 24v-3M16 24v-5M20 24v-3M24 24v-4%22 stroke=%22%237D8F86%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M19 6v20%22 stroke=%22%23C9A35B%22 stroke-width=%223.2%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 <style>
 .cal-wrap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); gap: 16px; margin-top: 14px; align-items: start; }

@@ -227,8 +227,8 @@ function layout() {
 function sheet(open) { document.body.classList.toggle("sheet-open", open); }
 
 async function init() {
-  const r = await fetch("data/summary.json", { cache: "no-cache" });
-  if (!r.ok) { $("status").textContent = "還沒有總覽資料：請先跑 node scripts/build_summary.mjs"; return; }
+  const r = await (window.SV_PRE?.summary || fetch("data/summary.json", { cache: "no-cache" }).catch(() => null));
+  if (!r?.ok) { $("status").textContent = "還沒有總覽資料：請先跑 node scripts/build_summary.mjs"; return; }
   S = await r.json();
   if (!S.markets[st.market]) st.market = "US";
   const latest = S.stocks.map((s) => s.date).sort().at(-1);

@@ -195,8 +195,8 @@ function shiftMonth(n) {
 }
 
 async function init() {
-  const r = await fetch("data/events.json", { cache: "no-cache" });
-  if (!r.ok) { $("status").textContent = "載入失敗：請先執行 scripts/build_events.py"; return; }
+  const r = await (window.SV_PRE?.events || fetch("data/events.json", { cache: "no-cache" }).catch(() => null));
+  if (!r?.ok) { $("status").textContent = "載入失敗：請先執行 scripts/build_events.py"; return; }
   state.doc = await r.json();
   for (const e of state.doc.events) {
     if (!state.byDate.has(e.date)) state.byDate.set(e.date, []);
