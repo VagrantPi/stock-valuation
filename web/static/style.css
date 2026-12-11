@@ -513,3 +513,11 @@ dialog.settings::backdrop { background: rgba(5,10,8,.6); }
 @media (max-width: 720px) { .pg-ov header { min-height: 64px; } .pg-ov #bar1 { min-height: 65px; } }
 .hero-asof:empty { visibility: hidden; }
 .disc .credit { color: var(--ink-mut); }
+/* 年化暫估（剛上市、尚無年報）：黃銅外框，紅色保留給資料時效警示 */
+.est { display: inline-block; font-style: normal; font-weight: 600; font-size: 11px; line-height: 1.5; color: var(--brass); border: 1px solid rgba(201,163,91,.6);
+       border-radius: 999px; padding: 0 7px; white-space: nowrap; }
+.sc-tags .est { margin-left: auto; }
+.sr-mk { display: inline-flex; align-items: center; gap: 5px; font-style: normal; }
+.sr-mk .est { font-size: 10px; padding: 0 5px; }
+.est-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--ink-2); }
+.est-note .est { margin-right: 8px; }

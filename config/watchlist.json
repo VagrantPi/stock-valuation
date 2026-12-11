@@ -1,5 +1,5 @@
 {
-  "_說明": "追蹤清單。新增股票：在 stocks 加一筆（cik 查 SEC EDGAR）、同業的 cik 加到 peer_cik；group 必須是 groups 之一。debt_tags 為該公司負債的 XBRL tag（依公司寫法不同，需人工確認）；cash_extra 為額外的現金類 tag。可選 icon：Simple Icons 的 slug（公司名比對不到時指定）；可選 logo：圖片網址（Simple Icons 沒收錄時用）。",
+  "_說明": "追蹤清單。新增股票：在 stocks 加一筆（cik 查 SEC EDGAR）、同業的 cik 加到 peer_cik；group 必須是 groups 之一。debt_tags 為該公司負債的 XBRL tag（依公司寫法不同，需人工確認）；cash_extra 為額外的現金類 tag。可選 icon：Simple Icons 的 slug（公司名比對不到時指定）；可選 logo：圖片網址（Simple Icons 沒收錄時用）。ttm_annualize: true 只給剛上市、還沒有年報的公司：近四季改用年初至今年化暫估（畫面標「暫估」），有年報後自動改回正規算法。shares_from_eps: true 給多類股公司（如 GOOGL 早年只按類別揭露股數）：缺稀釋股數的期間用淨利 ÷ 稀釋 EPS 推算。",
   "markets": {
     "US": "美股",
     "TW": "台股"
@@ -7,7 +7,9 @@
   "groups": [
     "科技",
     "消費",
-    "汽車"
+    "汽車",
+    "金融",
+    "航太"
   ],
   "stocks": [
     {
@@ -75,6 +77,67 @@
         "LongTermDebt",
         "DebtCurrent"
       ]
+    },
+    {
+      "ticker": "AAPL",
+      "market": "US",
+      "group": "科技",
+      "cik": 320193,
+      "peers": [
+        "MSFT",
+        "DELL",
+        "HPQ"
+      ],
+      "debt_tags": [
+        "LongTermDebtNoncurrent",
+        "LongTermDebtCurrent",
+        "CommercialPaper"
+      ]
+    },
+    {
+      "ticker": "GOOGL",
+      "market": "US",
+      "group": "科技",
+      "cik": 1652044,
+      "peers": [
+        "META",
+        "MSFT",
+        "AMZN"
+      ],
+      "debt_tags": [
+        "LongTermDebtNoncurrent",
+        "LongTermDebtCurrent",
+        "CommercialPaper"
+      ],
+      "icon": "google",
+      "shares_from_eps": true
+    },
+    {
+      "ticker": "AXP",
+      "market": "US",
+      "group": "金融",
+      "cik": 4962,
+      "peers": [
+        "MA",
+        "COF"
+      ]
+    },
+    {
+      "ticker": "SPCX",
+      "market": "US",
+      "group": "航太",
+      "cik": 1181412,
+      "peers": [
+        "RKLB",
+        "LMT",
+        "BA"
+      ],
+      "debt_tags": [
+        "LongTermDebtAndCapitalLeaseObligations",
+        "LongTermDebtAndCapitalLeaseObligationsCurrent"
+      ],
+      "icon": "spacex",
+      "ttm_annualize": true
     }
   ],
   "peer_cik": {
@@ -90,6 +153,16 @@
     "KDP": 1418135,
     "GM": 1467858,
     "F": 37996,
-    "RIVN": 1874178
+    "RIVN": 1874178,
+    "MSFT": 789019,
+    "DELL": 1571996,
+    "HPQ": 47217,
+    "META": 1326801,
+    "AMZN": 1018724,
+    "MA": 1141391,
+    "COF": 927628,
+    "RKLB": 1819994,
+    "LMT": 936468,
+    "BA": 12927
   }
 }

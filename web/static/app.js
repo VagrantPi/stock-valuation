@@ -352,7 +352,8 @@ function drawGauge(res) {
   const x = (v) => `${(((Math.log(v) - lo) / (hi - lo)) * 100).toFixed(2)}%`;
   const prem = last.price / t.fair - 1, [cls, vtext] = verdict(prem);
   const zone = last.price < t.cheap ? ["pos", "便宜區"] : last.price > t.exp ? ["neg", "昂貴區"] : ["mid", "合理區"];
-  box.innerHTML = head + `
+  const est = last.q?.est ? `<p class="est-note"><b class="est">暫估</b>上市未滿一年、還沒有年報：近四季財報數字是用年初至今年化估算（季節性與一次性項目會讓結果偏差），首份年報公布後會自動改用實際數字。</p>` : "";
+  box.innerHTML = head + est + `
     <div class="g-verdict"><span class="${zone[0]}">落在${zone[1]}</span>｜相對${METHODS[state.m].name === "綜合" ? "綜合" : ""}合理價 <b class="${cls}">${pct(prem)}</b> <span class="muted">${vtext}</span></div>
     <div class="g-bar">
       <div class="g-z g-cheap" style="left:0;width:${x(t.cheap)}"></div>

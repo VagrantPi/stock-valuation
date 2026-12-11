@@ -25,7 +25,8 @@ WATCH = json.loads((Path(__file__).resolve().parent.parent / "config" / "watchli
 CIK = {**WATCH["peer_cik"], **{s["ticker"]: s["cik"] for s in WATCH["stocks"]}}
 PEERS = {s["ticker"]: s.get("peers", []) for s in WATCH["stocks"]}
 TAGS = {
-    "revenue": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
+    "revenue": ["Revenues", "RevenuesNetOfInterestExpense",  # 後者是金融業（如 AXP）的總營收；只有部分營收的合約營收 tag 排後面
+                "RevenueFromContractWithCustomerExcludingAssessedTax",
                 "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueNet"],
     "net_income": ["NetIncomeLoss", "NetIncomeLossAvailableToCommonStockholdersBasic", "ProfitLoss"],
     "ocf": ["NetCashProvidedByUsedInOperatingActivities"],
@@ -43,6 +44,10 @@ CASH_TAGS = ["CashAndCashEquivalentsAtCarryingValue", "ShortTermInvestments", "M
 # 負債 tag 各公司寫法不同、不含營業租賃，已與 yfinance Total Debt 對過量級）
 CASH_EXTRA = {s["ticker"]: s["cash_extra"] for s in WATCH["stocks"] if s.get("cash_extra")}
 DEBT_TAGS = {s["ticker"]: s["debt_tags"] for s in WATCH["stocks"] if s.get("debt_tags")}
+# 剛上市還沒有年報的公司（watchlist ttm_annualize）：近四季改用年初至今年化暫估，該季標 est
+ANNUALIZE = {s["ticker"] for s in WATCH["stocks"] if s.get("ttm_annualize")}
+# 多類股公司早年只按類別揭露股數（companyfacts 沒有總數）：watchlist shares_from_eps 時，缺股數的期間用淨利 ÷ 稀釋 EPS 推算
+SHARES_FROM_EPS = {s["ticker"] for s in WATCH["stocks"] if s.get("shares_from_eps")}
 # equity 只用單一 tag：與「含少數股權」的 tag 相加會重複計算
 INSTANT = {"assets": ["Assets"], "assets_current": ["AssetsCurrent"], "liab_current": ["LiabilitiesCurrent"],
            "equity": ["StockholdersEquity"]}
@@ -101,8 +106,8 @@ def days(f):
     return (f["end"] - f["start"]).days
 
 
-def ttm_series(fs):
-    """回傳 {季末: (TTM 值, 申報日)}。"""
+def ttm_series(fs, annualize=False):
+    """回傳 {季末: (TTM 值, 申報日)}；annualize 時找不到上一個年報的季改用年初至今年化，回傳 (值, 申報日, True)。"""
     annual = [f for f in fs if 350 <= days(f) <= 380]
     ytd_by_end = {}
     for f in fs:  # 每個 end 取最長但 < 1 年的期間 = 年初至今
@@ -117,6 +122,8 @@ def ttm_series(fs):
                  if abs((e - f["end"]).days - 365) <= 10 and abs(days(f) - days(y)) <= 15]
         if prev_fy and prior:
             out[e] = (y["val"] + prev_fy[0]["val"] - prior[0]["val"], max(y["filed"], prev_fy[0]["filed"]))
+        elif annualize and not prev_fy:  # 暫估：Q2 ×2、Q3 ×4/3（季節性與一次性費用會讓數字偏差）
+            out[e] = (y["val"] * 365 / days(y), y["filed"], True)
     return out
 
 
@@ -143,13 +150,21 @@ def build(tk, rf=None, peer=False):
     t = yf.Ticker(tk)
     splits = t.splits
     series = {k: collect(g, v) for k, v in TAGS.items()}
+    if tk in SHARES_FROM_EPS:
+        have = {(f["start"], f["end"]) for f in series["shares"]}
+        ni = {(f["start"], f["end"]): f for f in series["net_income"]}
+        for f in collect(g, ["EarningsPerShareDiluted"]):
+            k = (f["start"], f["end"])
+            if k not in have and k in ni and f["val"]:
+                series["shares"].append({"start": f["start"], "end": f["end"], "val": ni[k]["val"] / f["val"],
+                                         "filed": max(f["filed"], ni[k]["filed"]), "val_filed": f["val_filed"]})
     # 分割調整在單筆 fact 上做（依各自數值的申報日），TTM 加減之前就已可比
     for k, mult in (("shares", 1), ("dps", -1)):
         for f in series[k]:
             f["adj"] = split_factor(splits, f["val_filed"]) ** mult
             if k == "dps":
                 f["val"] *= f["adj"]
-    ttm = {k: ttm_series(series[k]) for k in ("revenue", "net_income", "ocf", "capex", "dps",
+    ttm = {k: ttm_series(series[k], tk in ANNUALIZE and not peer) for k in ("revenue", "net_income", "ocf", "capex", "dps",
                                                 "gross_profit", "op_income", "sbc")}
     inst = {k: instants(g, v) for k, v in INSTANT.items()}
     inst["cash"] = instants(g, CASH_TAGS + CASH_EXTRA.get(tk, []))
@@ -166,6 +181,8 @@ def build(tk, rf=None, peer=False):
         row = {"end": str(e), "filed": str(filed), "shares": sh,
                "revenue": ttm["revenue"][e][0], "net_income": ttm["net_income"][e][0],
                "eps": ttm["net_income"][e][0] / sh, "sps": ttm["revenue"][e][0] / sh}
+        if len(ttm["revenue"][e]) > 2 or len(ttm["net_income"][e]) > 2:
+            row["est"] = True  # 年化暫估的季
         if e in ttm["ocf"] and e in ttm["capex"]:
             row["fcf"] = ttm["ocf"][e][0] - ttm["capex"][e][0]
             row["fcfps"] = row["fcf"] / sh
@@ -188,6 +205,11 @@ def build(tk, rf=None, peer=False):
               for i, r in hist.iterrows() if start is None or i.date() >= start]
     info = t.info
     name = info.get("shortName", tk)
+    if not quarters:  # 抓不到可用財報（tag 不同）：同業直接略過，主股明確報錯
+        if peer:
+            print(f"  ⚠ 同業 {tk} 沒有可用的季度財報，略過")
+            return None
+        raise ValueError(f"{tk} 沒有可用的季度財報（營收／淨利／稀釋股數 tag 對不到）")
     print(f"{'  同業 ' if peer else ''}{tk}: {len(quarters)} 季 ({quarters[0]['end']}~{quarters[-1]['end']}), {len(prices)} 週股價")
     if peer:  # 同業只留算倍數與比較表需要的欄位
         keep = ("end", "filed", "eps", "sps", "revenue", "net_income", "fcf", "gross_profit", "op_income", "shares")
@@ -201,7 +223,9 @@ def build(tk, rf=None, peer=False):
     peers = []
     for p in PEERS.get(tk, []):
         time.sleep(0.3)
-        peers.append(build(p, peer=True))
+        pd = build(p, peer=True)
+        if pd:
+            peers.append(pd)
     # beta 與無風險利率供網頁自動推折現率（CAPM）；兩者都是建檔當下的值，非逐期
     doc = {"ticker": tk, "name": name, "built": str(date.today()), "price_date": price_date,
            "beta": info.get("beta"), "rf": rf, "quarters": quarters, "prices": prices, "peers": peers}

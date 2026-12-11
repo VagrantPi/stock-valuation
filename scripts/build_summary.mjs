@@ -43,7 +43,7 @@ for (const s of watch.stocks) {
     hold: { score: hold.score, n: hold.n },
     f: q ? { score: q.f.score, n: q.f.n } : null,
     yield: q && q.dps > 0 ? Math.round((q.dps / last.price) * 1e4) / 1e4 : 0,
-    trap: E.isTrap(last), peak: !!q?.peak,
+    trap: E.isTrap(last), peak: !!q?.peak, est: !!q?.est,  // est：最新一季是年化暫估（剛上市、尚無年報）
     spark: res.rows.slice(-52).map((r) => [r2(r.price), r2(r.v.mix)]),
     built: data.built,
     logo: logoOf(s.ticker),

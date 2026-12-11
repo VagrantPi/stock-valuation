@@ -68,7 +68,7 @@ function spark(s) {
 function row(s) {
   const lv = s.level;
   return `<a class="sr" href="stock.html#/${encodeURIComponent(s.ticker)}">
-    <div class="sr-l">${LOGO(s)}<b>${esc(s.ticker)}</b>${s.trap ? `<i class="sr-trap" title="價值陷阱">⚠</i>` : ""}<span>${esc(s.name)}</span></div>
+    <div class="sr-l">${LOGO(s)}<b>${esc(s.ticker)}</b>${s.trap || s.est ? `<em class="sr-mk">${s.trap ? `<i class="sr-trap" title="價值陷阱">⚠</i>` : ""}${s.est ? `<i class="est" title="上市未滿一年、尚無年報，財報數字為年化暫估">暫估</i>` : ""}</em>` : ""}<span>${esc(s.name)}</span></div>
     <div class="sr-r">
       <div class="sr-top"><b>$${fmt(s.price)}</b><span class="vchip lv${lv ?? "x"}">${lv == null ? "無法判斷" : LV[lv]}</span>${s.fair > 0 ? `<span class="${zcls(s)}">${pct(s.prem, 0)}</span>` : ""}</div>
       ${gauge(s)}
@@ -85,7 +85,7 @@ function card(s) {
       <div class="sc-id">${LOGO(s)}<div class="sc-nm"><b class="sc-tk">${esc(s.ticker)}</b><span class="sc-name" title="${esc(s.name)}">${esc(s.name)}</span></div></div>
       <span class="vchip lv${lv ?? "x"}">${lv == null ? "無法判斷" : LV[lv]}</span>
     </div>
-    <div class="sc-tags"><span>${esc(s.group)}</span>${s.type ? `<span>${esc(s.type)}</span>` : ""}</div>
+    <div class="sc-tags"><span>${esc(s.group)}</span>${s.type ? `<span>${esc(s.type)}</span>` : ""}${s.est ? `<b class="est" title="上市未滿一年、尚無年報，財報數字為年化暫估">暫估（前三季年化）</b>` : ""}</div>
     <div class="sc-price">
       <div><span class="sc-p">$${fmt(s.price)}</span> <span class="${w > 0 ? "up" : w < 0 ? "down" : "muted"} sc-w">${pct(w, 1)}</span><div class="muted">較上週</div></div>
       <div class="sc-rel">${s.fair > 0 ? `<span class="muted">相對合理價</span><b class="${lv < 0 ? "pos" : lv > 0 ? "neg" : "mid"}">${pct(s.prem, 0)}</b>` : ""}</div>

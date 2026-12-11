@@ -129,6 +129,13 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 
 在 `config/watchlist.json` 的 `stocks` 加一筆（ticker、market、group、cik、peers；同業 CIK 補進 `peer_cik`），新分組加進 `groups`，
 再跑 `scripts/daily_update.sh`（或依序跑 build 腳本後 `publish_pages.sh`）。service worker 會從 summary 自動預快取新股票。
+- 新增前先確認 SEC companyfacts 的 tag 對得到（`build_history.py` 會印出季數；同業沒有可用財報會略過並警告，主股則直接報錯）：
+  - 金融業總營收在 `RevenuesNetOfInterestExpense`（已排在營收候選第二順位）；發卡／放款機構不設 `debt_tags`（借款是營運資金）。
+    沒有營收 tag 的銀行（如 SYF）、沒有稀釋股數 tag 的公司（如 V）不適合當同業。
+  - `shares_from_eps: true`：多類股公司早年只按類別揭露股數（GOOGL 2022 年前），缺股數的期間用淨利 ÷ 稀釋 EPS 推算。
+  - `ttm_annualize: true`：剛上市、還沒有年報的公司（SPCX），近四季改用年初至今年化暫估，季資料標 `est`，
+    總覽與個股頁顯示「暫估」；首份年報後新季度自動回到正規算法（之後可把這個設定拿掉）。
+  - ETF（VOO、QQQ）沒有公司財報，目前不支援。
 - logo 由 `build_logos.py` 產生，來源順序：
   1. `config/logos/<代號>.svg|png`：手工圖（進版控、最優先、每次覆蓋）
   2. **Simple Icons**（CC0 圖庫，https://simpleicons.org ，`simple-icons@16`）：做成「品牌色底＋白色圖形」方塊 SVG，風格統一（使用者選定的風格）。
