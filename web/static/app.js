@@ -344,7 +344,7 @@ function drawParams(res) {
 /** 股價落點：對數刻度上的便宜／合理／昂貴三區＋目前股價與安全邊際買進價。 */
 function drawGauge(res) {
   const box = $("gauge"), last = res.rows.at(-1), t = threePrices(res);
-  const head = `<div class="g-price"><span class="k">最新股價${Q("price")}</span><b>$${fmt(last.price)}</b><span class="muted">${state.data.price_date ? `美股 ${mdw(state.data.price_date)}收盤，非即時` : `${last.date} 當週`}</span></div>`;
+  const head = `<div class="g-price"><span class="k">最新股價${Q("price")}</span><b>$${fmt(last.price)}</b>${state.data.price_date ? `<span class="stale">美股 ${mdw(state.data.price_date)}收盤，非即時</span>` : `<span class="muted">${last.date} 當週</span>`}</div>`;
   if (!t) { box.innerHTML = head + `<p class="muted">此方法沒有三價區間${state.m === "epv" ? "，看右側卡片" : ""}。</p>`; return; }
   const buy = t.fair * state.mos;
   const vals = [t.cheap, t.exp, last.price, buy];
@@ -398,12 +398,12 @@ function drawNav() {
   try { order = JSON.parse(sessionStorage.getItem("sv.order") || "[]"); } catch (e) { /* 壞資料就用預設 */ }
   if (!order.includes(state.t)) order = state.tickers.map((t) => t.ticker);
   const i = order.indexOf(state.t), n = order.length;
-  const name = state.tickers.find((t) => t.ticker === state.t)?.name || "";
+  const cur = state.tickers.find((t) => t.ticker === state.t), name = cur?.name || "";
   const go = (k) => `#/${order[(i + k + n) % n]}${state.m && state.m !== "mix" ? "/" + state.m : ""}`;
   const res = state.lastRes, last = res?.rows.at(-1), t = res ? threePrices(res) : null;
   const prem = t && last ? last.price / t.fair - 1 : null;
   $("stocknav").innerHTML = `<a class="back" href="./" aria-label="回總覽">← <span class="d-only">總覽</span></a>
-    <span class="cur"><b>${state.t}</b> <span class="muted">${name}</span></span>
+    <span class="cur">${LOGO(cur || { ticker: state.t })}<b>${state.t}</b> <span class="muted">${name}</span></span>
     ${last ? `<span class="np m-only"><b>$${fmt(last.price)}</b>${prem != null ? `<span class="${verdict(prem)[0]}">${pct(prem, 0)}</span>` : ""}</span>` : ""}
     ${n > 1 ? `<span class="pn"><a href="${go(-1)}" title="上一檔（${order[(i - 1 + n) % n]}）">◀<span class="d-only"> ${order[(i - 1 + n) % n]}</span></a><span class="muted">${i + 1} / ${n}</span><a href="${go(1)}" title="下一檔（${order[(i + 1) % n]}）"><span class="d-only">${order[(i + 1) % n]} </span>▶</a></span>` : ""}`;
 }

@@ -68,7 +68,7 @@ function spark(s, mini = false) {
 function row(s) {
   const w = week(s), lv = s.level;
   return `<a class="sr" href="stock.html#/${encodeURIComponent(s.ticker)}">
-    <div class="sr-l"><b>${esc(s.ticker)}</b>${s.trap ? `<i class="sr-trap" title="價值陷阱">⚠</i>` : ""}<span>${esc(s.name)}</span></div>
+    <div class="sr-l">${LOGO(s)}<b>${esc(s.ticker)}</b>${s.trap ? `<i class="sr-trap" title="價值陷阱">⚠</i>` : ""}<span>${esc(s.name)}</span></div>
     <div class="sr-m">${spark(s, true)}</div>
     <div class="sr-p"><b>$${fmt(s.price)}</b><span class="${w > 0 ? "up" : w < 0 ? "down" : "muted"}">${pct(w, 1)}</span></div>
     <div class="sr-v"><span class="vchip lv${lv ?? "x"}">${lv == null ? "無法判斷" : LV[lv]}</span><span class="${lv < 0 ? "pos" : lv > 0 ? "neg" : "mid"}">${s.fair > 0 ? pct(s.prem, 0) : "—"}</span></div>
@@ -81,8 +81,8 @@ function card(s) {
   const fCls = !s.f || s.f.n < 5 ? "" : s.f.score / s.f.n >= 0.7 ? "ok" : s.f.score / s.f.n >= 0.45 ? "so" : "bad";
   return `<a class="sc" href="stock.html#/${encodeURIComponent(s.ticker)}">
     <div class="sc-head">
-      <div><b class="sc-tk">${esc(s.ticker)}</b> <span class="sc-name">${esc(s.name)}</span>
-        <div class="sc-tags"><span>${esc(s.group)}</span>${s.type ? `<span>${esc(s.type)}</span>` : ""}</div></div>
+      <div class="sc-id">${LOGO(s)}<div><b class="sc-tk">${esc(s.ticker)}</b> <span class="sc-name">${esc(s.name)}</span>
+        <div class="sc-tags"><span>${esc(s.group)}</span>${s.type ? `<span>${esc(s.type)}</span>` : ""}</div></div></div>
       <span class="vchip lv${lv ?? "x"}">${lv == null ? "無法判斷" : LV[lv]}</span>
     </div>
     <div class="sc-price">
@@ -105,6 +105,7 @@ function card(s) {
    每檔股票＝一根指針，位置是「股價 ÷ 綜合合理價」（對數刻度，0 在合理價）。
    色帶與詳情頁 verdict 同門檻：±10% 內合理、±30% 外「明顯」。 */
 const RZ = [0.7, 0.9, 1.1, 1.3];
+const SWARM = 10;  // 超過這個檔數改用點陣分布（每檔一個點，只標最便宜／最貴各 3 檔），否則標籤會疊滿
 let RL = null, firstPaint = true;
 
 function hero(base, shown) {
@@ -116,7 +117,7 @@ function hero(base, shown) {
   $("headline").innerHTML = !xs.length ? "這些股票目前都算不出合理價"
     : nC ? `${xs.length} 檔裡，<span class="big">${nC}</span> 檔股價低於合理價`
     : `${xs.length} 檔裡，目前沒有一檔低於合理價${nE ? `，<span class="big">${nE}</span> 檔偏貴` : ""}`;
-  $("herosub").innerHTML = `每根指針是一檔股票，位置是股價相對綜合合理價${Q("mix")}的高低；±10% 內算合理。${none ? `另有 ${none} 檔算不出合理價，未列在量尺上。` : ""}`;
+  $("herosub").innerHTML = `${xs.length > SWARM ? "每個點" : "每根指針"}是一檔股票，位置是股價相對綜合合理價${Q("mix")}的高低；±10% 內算合理。${none ? `另有 ${none} 檔算不出合理價，未列在量尺上。` : ""}`;
   RL = { xs, keep: new Set(shown.map((s) => s.ticker)) };
   drawRuler();
 }
@@ -137,13 +138,9 @@ function drawRuler() {
   }
   const ticks = kept.map(([p, x]) => `<span class="${p ? "" : "zero"}" style="left:${x}%">${p ? pct(p, 0) : "合理價"}</span>`).join("");
   const intro = firstPaint && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (xs.length > SWARM) { swarm(el, xs, X, keep, bands, ticks, intro); firstPaint = false; return; }
   const from = intro ? X(1) : null;
-  const pins = xs.map((s) => {
-    const x = X(s.price / s.fair), cls = s.level < 0 ? "pos" : s.level > 0 ? "neg" : "mid";
-    return `<a class="pin${keep.has(s.ticker) ? "" : " dim"}" href="stock.html#/${encodeURIComponent(s.ticker)}" data-x="${x}"
-        style="left:${from ?? x}%" title="${esc(s.name)}：股價 $${fmt(s.price)}，合理價 $${fmt(s.fair)}">
-      <span class="lb"><b>${esc(s.ticker)}</b><span class="${cls}">${pct(s.prem, 0)}</span></span><span class="stem"></span></a>`;
-  }).join("");
+  const pins = xs.map((s) => pin(s, X(s.price / s.fair), from, keep)).join("");
   const dots = xs.map((s) => `<i style="left:${from ?? X(s.price / s.fair)}%" data-x="${X(s.price / s.fair)}"></i>`).join("");
   if (intro) el.classList.add("intro");  // 先加再放內容，標籤一開始就是隱藏的
   el.innerHTML = `<div class="rl-pins">${pins}</div><div class="rl-bar" aria-hidden="true">${bands}</div>` +
@@ -158,6 +155,71 @@ function drawRuler() {
       el.querySelectorAll(".rl-dots i").forEach((d) => (d.style.left = d.dataset.x + "%"));
     }));
   }
+}
+
+const zcls = (s) => (s.level < 0 ? "pos" : s.level > 0 ? "neg" : "mid");
+function pin(s, x, from, keep) {
+  return `<a class="pin${keep.has(s.ticker) ? "" : " dim"}" href="stock.html#/${encodeURIComponent(s.ticker)}" data-x="${x}"
+        style="left:${from ?? x}%" title="${esc(s.name)}：股價 $${fmt(s.price)}，合理價 $${fmt(s.fair)}">
+      <span class="lb">${LOGO(s)}<b>${esc(s.ticker)}</b><span class="${zcls(s)}">${pct(s.prem, 0)}</span></span><span class="stem"></span></a>`;
+}
+
+/** 點陣分布（>SWARM 檔）：每檔一個點、同位置往上堆；只有最便宜／最貴各 3 檔掛標籤（從畫面上剩下的股票裡挑），
+    其他點滑過／點一下看提示框，再點一下進個股頁。太高時縮小點徑。 */
+function swarm(el, xs, X, keep, bands, ticks, intro) {
+  const W = el.clientWidth, mob = MOBILE.matches, maxH = mob ? 84 : 112;
+  const ps = xs.map((s) => ({ s, x: X(s.price / s.fair) })).sort((a, b) => a.x - b.x);
+  let d = mob ? 9 : 11, sp, H;
+  for (;;) {  // 由左到右放點：跟同一層已放的點水平距離不夠就往上一層
+    sp = d + 2; const lv = [];
+    for (const p of ps) {
+      p.px = Math.min(Math.max((p.x / 100) * W, d / 2), W - d / 2);
+      let k = 0;
+      while (lv[k] != null && p.px - lv[k] < sp) k++;
+      lv[k] = p.px; p.k = k;
+    }
+    H = lv.length * sp;
+    if (H <= maxH || d <= 5) break;
+    d--;
+  }
+  if (H > maxH) for (const p of ps) p.k = Math.min(p.k, Math.floor(maxH / sp) - 1);  // 極端擠：最上層重疊
+  H = Math.min(H, maxH);
+  const pool = ps.filter((p) => keep.has(p.s.ticker)), use = pool.length ? pool : ps;
+  const tag = new Set([...use.slice(0, 3), ...use.slice(-3)].map((p) => p.s.ticker));
+  const dots = ps.map((p) => {
+    const s = p.s, top = H - p.k * sp - d;
+    return (tag.has(s.ticker) ? `<b class="sw-line" style="left:${p.px}px;height:${top + d / 2}px"></b>` : "") +
+      `<a class="sw ${zcls(s)}${keep.has(s.ticker) ? "" : " dim"}${tag.has(s.ticker) ? " tag" : ""}" href="stock.html#/${encodeURIComponent(s.ticker)}"
+        data-t="${esc(s.ticker)}" style="left:${p.px}px;top:${top}px;width:${d}px;height:${d}px"
+        aria-label="${esc(s.ticker)} ${esc(s.name)}：相對合理價 ${pct(s.prem, 0)}"></a>`;
+  }).join("");
+  const pins = ps.filter((p) => tag.has(p.s.ticker)).map((p) => pin(p.s, (p.px / W) * 100, null, keep)).join("");
+  el.classList.remove("intro");
+  el.innerHTML = `<div class="rl-pins">${pins}</div><div class="rl-swarm${intro ? " in" : ""}" style="height:${H + 4}px">${dots}</div>` +
+    `<div class="rl-bar" aria-hidden="true">${bands}</div><div class="rl-ticks" aria-hidden="true">${ticks}</div><div class="sw-tip" role="tooltip" hidden></div>`;
+  lanes(el);
+  const tip = el.querySelector(".sw-tip"), by = Object.fromEntries(xs.map((s) => [s.ticker, s]));
+  let cur = null, touch = false;
+  const show = (a) => {
+    const s = by[a.dataset.t]; cur = a;
+    tip.innerHTML = `${LOGO(s)}<div><b>${esc(s.ticker)}</b> <span class="${zcls(s)}">${pct(s.prem, 0)}</span><br>` +
+      `<span class="muted">${esc(s.name)}｜$${fmt(s.price)}／合理 $${fmt(s.fair)}</span></div>`;
+    tip.hidden = false;
+    const box = el.getBoundingClientRect(), r = a.getBoundingClientRect(), w = tip.offsetWidth;
+    tip.style.left = Math.min(Math.max(r.left - box.left + r.width / 2 - w / 2, 0), W - w) + "px";
+    tip.style.top = r.top - box.top - tip.offsetHeight - 8 + "px";
+  };
+  const hide = () => { tip.hidden = true; cur = null; };
+  const sw = el.querySelector(".rl-swarm");
+  sw.onpointerdown = (e) => { touch = e.pointerType !== "mouse"; };
+  sw.onpointerover = (e) => { const a = e.target.closest(".sw"); if (a && !touch) show(a); };
+  sw.onpointerleave = () => { if (!touch) hide(); };
+  sw.onfocusin = (e) => { const a = e.target.closest(".sw"); if (a) show(a); };
+  sw.onfocusout = hide;
+  sw.onclick = (e) => {  // 觸控：第一下顯示提示，同一點再點一下才進個股頁
+    const a = e.target.closest(".sw");
+    if (a && touch && cur !== a) { e.preventDefault(); show(a); }
+  };
 }
 
 /** 標籤分層：依最終位置由左到右排，跟前一層重疊就往上一層；靠邊的標籤往內推，不超出畫面。 */
@@ -235,7 +297,7 @@ async function init() {
   if (!S.markets[st.market]) st.market = "US";
   const latest = S.stocks.map((s) => s.date).sort().at(-1);
   // 分享給別人看：明確標出是哪天的收盤、不是即時報價、多久更新（舊資料沒有 priceDate 時退回「當週」）
-  $("status").textContent = `${S.stocks.length} 檔｜${S.priceDate ? `美股 ${mdw(S.priceDate)}收盤` : `股價為 ${latest || "—"} 當週`}｜整理於 ${S.built}`;
+  $("status").innerHTML = `${S.stocks.length} 檔｜<span class="alert">${S.priceDate ? `美股 ${mdw(S.priceDate)}收盤，非即時` : `股價為 ${esc(latest || "—")} 當週`}</span>｜整理於 ${esc(S.built)}`;
   $("asof").textContent = `${S.priceDate ? `股價是美股 ${mdw(S.priceDate)}的收盤價` : `股價是 ${latest || "—"} 當週最新收盤價`}，不是即時報價；每個交易日隔天早上 8 點前（台灣時間）更新。`;
   $("market").onclick = (e) => { const b = e.target.closest("button"); if (b) { st.market = b.dataset.m; st.group = ""; st.bucket = ""; render(); } };
   $("groups").onclick = (e) => { const b = e.target.closest("button"); if (b) { st.group = b.dataset.g; render(); } };

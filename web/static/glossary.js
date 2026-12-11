@@ -201,6 +201,14 @@ const GLOSSARY = {
     rel: ["sp500"] },
 };
 
+/** 公司 logo（亮底圓角方塊，深色背景上才看得清）；沒有 logo 或載入失敗時顯示代號首字。
+    圖檔網址帶發布版本號（SV_Q），跟資料一樣被 service worker 快取。 */
+const LOGO = (s) => {
+  const ch = String(s.ticker || "?")[0];
+  return s.logo
+    ? `<i class="lg" aria-hidden="true"><img src="${s.logo}${window.SV_Q || ""}" alt="" decoding="async" onerror="this.parentNode.classList.add('mono');this.parentNode.textContent='${ch}'"></i>`
+    : `<i class="lg mono" aria-hidden="true">${ch}</i>`;
+};
 const Q = (key) => `<span class="q" role="button" tabindex="0" data-g="${key}" aria-label="說明：${GLOSSARY[key]?.t || key}">?</span>`;
 
 function openGlossary(key) {

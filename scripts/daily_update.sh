@@ -16,6 +16,8 @@ LOG=logs/daily_update.log
   else
     echo "=== $(date '+%F %T') 估值資料失敗"; rc=1; core=1
   fi
+  # 公司 logo：只補缺的，失敗不影響其他步驟
+  .venv/bin/python scripts/build_logos.py 2>&1 | grep -v -i warn
   # 總覽卡片：用網頁同一份 engine.js 算（launchd 的 PATH 沒有 nvm，找不到再到 ~/.nvm 找）
   NODE=$(command -v node || ls -d "$HOME"/.nvm/versions/node/*/bin/node 2>/dev/null | tail -n 1)
   if [ -n "$NODE" ] && "$NODE" scripts/build_summary.mjs; then

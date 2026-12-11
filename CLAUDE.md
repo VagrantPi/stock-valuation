@@ -19,13 +19,14 @@ service worker（`web/static/sw.js`）對帶 `?v=` 的請求 **cache-first**，�
 - 網頁一律用相對路徑讀 `data/`；本機伺服器 `web/server.py` 的 `/data/` 是白名單。
 - `data/` 不進版控（`data/macro_dates.json` 除外）；發布只透過 `scripts/publish_pages.sh`（會替換 `__V__` 版本號）。
 - 新增 JS 檔／頁面時，記得加進 `sw.js` 的 `precache()` 清單，並在三種寬度（390／768／1440）檢查版面。
-- 網站會分享給別人：資料時效標記與「不構成投資建議」不可拿掉。
+- 網站會分享給別人：資料時效標記與「不構成投資建議」不可拿掉，且維持紅色警示樣式（`--alert`）。
 - SEC／yfinance 請求維持既有 User-Agent 與節流，不偽裝 UA。
 
 ## 常用指令
 
 ```bash
 .venv/bin/python scripts/build_history.py     # 財報＋股價 → data/history/
+.venv/bin/python scripts/build_logos.py       # 公司 logo → data/logos/（只補缺的）
 node scripts/build_summary.mjs                # 總覽 → data/summary.json
 .venv/bin/python scripts/build_events.py      # 行事曆 → data/events.json
 scripts/publish_pages.sh                      # 發布到 gh-pages

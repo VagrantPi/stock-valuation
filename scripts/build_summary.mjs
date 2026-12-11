@@ -16,6 +16,8 @@ const E = ctx.E;
 
 const watch = JSON.parse(fs.readFileSync(path.join(ROOT, "config/watchlist.json"), "utf8"));
 const LEVEL = { "明顯低於合理價": -2, "偏便宜": -1, "落在合理區間（±10%）": 0, "偏貴": 1, "明顯高於合理價": 2 };
+// 公司 logo：scripts/build_logos.py 抓到 data/logos/，有檔案才給相對路徑（網頁沒有時顯示代號首字）
+const logoOf = (tk) => ["png", "svg", "jpg", "ico"].map((e) => `data/logos/${tk}.${e}`).find((f) => fs.existsSync(path.join(ROOT, f))) || null;
 const r2 = (x) => (x == null || !isFinite(x) ? null : Math.round(x * 100) / 100);
 
 const stocks = [];
@@ -44,6 +46,7 @@ for (const s of watch.stocks) {
     trap: E.isTrap(last), peak: !!q?.peak,
     spark: res.rows.slice(-52).map((r) => [r2(r.price), r2(r.v.mix)]),
     built: data.built,
+    logo: logoOf(s.ticker),
     priceDate: data.price_date || null,  // 最近一個交易日（美東）；舊資料沒有時網頁退回「當週」寫法
   });
 }

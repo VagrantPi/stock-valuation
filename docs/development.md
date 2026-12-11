@@ -10,6 +10,7 @@
 ```
 SEC EDGAR 財報 + yfinance 股價
    │  scripts/build_history.py   → data/history/<代號>.json（季度 TTM、週股價、同業、price_date）
+   │  scripts/build_logos.py     → data/logos/<代號>.png|svg|jpg|ico（公司 logo，只補缺的）
    │  scripts/build_summary.mjs  → data/summary.json（總覽卡片；用 web/static/engine.js 在 Node vm 裡算）
    │  scripts/build_events.py    → data/events.json（行事曆）
    ▼
@@ -30,7 +31,7 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 ## 2. 每日排程與發布
 
 - launchd `com.stockval.daily`：台灣時間週二～週六 07:37 跑 `scripts/daily_update.sh`
-  順序：`build_history.py` → `build_summary.mjs` → `build_events.py` → `publish_pages.sh`（前兩段成功才發布）。紀錄在 `logs/daily_update.log`。
+  順序：`build_history.py` → `build_logos.py` → `build_summary.mjs` → `build_events.py` → `publish_pages.sh`（估值與總覽成功才發布；logo 失敗不影響）。紀錄在 `logs/daily_update.log`。
 - 排程跑在本機 Mac；Mac 睡眠或關機時可能延後或跳過，網站會停在前一天的資料。
 - `scripts/publish_pages.sh`：
   1. 把 `web/static/` ＋ data 組成 `_site/`（不帶隱藏檔）
@@ -49,7 +50,7 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 | 版本號 | 三頁 `<head>` 的 `window.SV_Q`／`SV_OPT` | 發布後 `SV_Q = "?v=<版本>"`、`SV_OPT = {}`；本機（`__V__` 未替換）`SV_Q = ""`、`SV_OPT = {cache:"no-cache"}` |
 | 資料請求 | head 預抓（`window.SV_PRE`）、`overview.js`、`app.js`（route 換股票、init）、`calendar.js` | 一律 `data/xxx.json + SV_Q` |
 | Service worker | `web/static/sw.js` | 帶 `?v=` 的請求與 `vendor/`：**cache-first**；其餘（HTML、本機開發）：network-first，斷線退回快取 |
-| 預先快取 | `sw.js` 的 `precache()` | 安裝時抓本版的三頁 HTML、CSS/JS、字體、echarts、summary、events、**所有個股歷史 JSON** |
+| 預先快取 | `sw.js` 的 `precache()` | 安裝時抓本版的三頁 HTML、CSS/JS、字體、echarts、summary、events、**所有個股歷史 JSON 與 logo** |
 | 換版 | `publish_pages.sh` 換掉 `__V__` | HTML（network-first）帶新版本號 → 資料網址變了 → 自動抓新資料；新 SW 啟用時刪除舊版快取 |
 
 注意事項：
@@ -74,6 +75,8 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 - `build_summary.mjs` 帶出每檔 `priceDate` 與頂層 `priceDate`。
 - 畫面：總覽狀態列「美股 12/10（四）收盤」、主視覺下方「不是即時報價；每個交易日隔天早上 8 點前更新」、
   個股大股價旁「收盤，非即時」、每頁底部免責。舊資料沒有 `price_date` 時退回「YYYY-MM-DD 當週」。
+- 樣式一律用警示紅 `--alert`（`.hero-asof` 紅框、`.stale` 紅 pill、`.alert` 紅字、`.disc` 紅字），都帶 ⚠ 或底框，
+  與台股「漲」紅（純數字）區隔。使用者要求「要紅字、要明顯」，不要改回灰字。
 
 ## 5. 設計系統
 
@@ -86,6 +89,13 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
   - 品質 `.ok/.so/.bad`（F 分數、持有檢查；`app.js` 的 `qClass()` 把 engine 的 `fClass()` 轉過來），一律搭配 ✓✗ 或分數
 - 字體：數字與拉丁字用自架 Archivo 可變字體（`vendor/fonts/`，OFL），中文用系統字；不用等寬字。
 - 動態：只有總覽量尺第一次載入時指針從合理價滑入；`prefers-reduced-motion` 全關。
+- 總覽量尺兩種模式（`overview.js` `drawRuler()`，門檻 `SWARM = 10`，以篩選後的檔數判斷）：
+  - ≤10 檔：每檔一根帶標籤指針，`lanes()` 把標籤分層避免重疊。
+  - >10 檔：`swarm()` 點陣分布，每檔一個點（顏色＝估值區），同位置往上堆，太高自動縮小點徑；
+    只有最便宜／最貴各 3 檔掛標籤（從按鈕篩選後剩下的股票挑），其他點滑過或觸控點一下顯示提示框，再點一下進個股頁。
+  - 測試多檔：在瀏覽器把 `S.stocks` 換成假資料後呼叫 `render()`（30、100 檔，390／768／1440 寬），不需改程式。
+- 公司 logo：`glossary.js` 的 `LOGO(s)`（三頁共用），白底圓角方塊；沒有圖或載入失敗顯示代號首字。
+  用在總覽卡片、手機列、量尺標籤／提示框、個股頁標題。
 
 ## 6. 手機版（≤720px，同一份程式）
 
@@ -116,4 +126,6 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 ## 9. 新增股票
 
 在 `config/watchlist.json` 的 `stocks` 加一筆（ticker、market、group、cik、peers；同業 CIK 補進 `peer_cik`），新分組加進 `groups`，
-再跑 `scripts/daily_update.sh`（或依序跑三個 build 腳本後 `publish_pages.sh`）。service worker 會從 summary 自動預快取新股票。
+再跑 `scripts/daily_update.sh`（或依序跑 build 腳本後 `publish_pages.sh`）。service worker 會從 summary 自動預快取新股票。
+- logo 由 `build_logos.py` 自動抓：官網（yfinance `website`）的 apple-touch-icon／icon（≥64px）→ 退回 Google favicon（128px，有時只有 48px）。
+  抓錯或太糊時在該股設定 `"logo": "<圖片網址>"`，刪掉 `data/logos/<代號>.*` 再跑一次。

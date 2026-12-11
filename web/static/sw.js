@@ -18,7 +18,7 @@ async function precache() {
     `data/summary.json${q}`, `data/events.json${q}`];
   try {
     const sum = await (await fetch(`data/summary.json${q}`)).json();
-    for (const s of sum.stocks) urls.push(`data/history/${encodeURIComponent(s.ticker)}.json${q}`);
+    for (const s of sum.stocks) urls.push(`data/history/${encodeURIComponent(s.ticker)}.json${q}`, ...(s.logo ? [s.logo + q] : []));
   } catch {}
   await Promise.allSettled(urls.map(async (u) => { const r = await fetch(u); if (r.ok) await cache.put(u, r); }));
 }

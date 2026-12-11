@@ -16,10 +16,11 @@ from urllib.parse import urlparse
 BASE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(BASE, "static")
 DATA = os.path.join(BASE, "..", "data")
-DATA_OK = re.compile(r"/data/(summary\.json|events\.json|history/[A-Z.\-]{1,10}\.json)")  # 白名單，其餘 data/ 檔案不外流
+DATA_OK = re.compile(r"/data/(summary\.json|events\.json|history/[A-Z.\-]{1,10}\.json|logos/[A-Z.\-]{1,10}\.(png|svg|jpg|ico))")  # 白名單，其餘 data/ 檔案不外流
 CTYPE = {"html": "text/html; charset=utf-8", "js": "text/javascript", "css": "text/css",
          "json": "application/json; charset=utf-8", "png": "image/png", "svg": "image/svg+xml",
-         "webmanifest": "application/manifest+json", "woff2": "font/woff2"}
+         "webmanifest": "application/manifest+json", "woff2": "font/woff2",
+         "jpg": "image/jpeg", "ico": "image/x-icon"}
 
 
 class Handler(BaseHTTPRequestHandler):

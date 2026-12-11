@@ -13,6 +13,7 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191-2194, U+2212, U+2215;
 }
 :root {
+  --alert: #FF6468; --alert-bg: rgba(255,100,104,.11);
   color-scheme: dark;
   /* 底色：深雲杉墨 */
   --page: #0F1A17; --surface: #15231F; --raised: #1C2C27; --grid: #26372F; --axis: #34473F; --ring: rgba(214,232,222,.10);
@@ -254,9 +255,14 @@ dialog.settings::backdrop { background: rgba(5,10,8,.6); }
 .hero-h::after { content: none; }
 .hero-h .big { font-family: var(--num); font-stretch: 80%; font-weight: 700; font-size: 1.5em; line-height: 1; padding: 0 .06em; vertical-align: -.06em; }
 .hero-s { margin-top: 8px; font-size: 13px; color: var(--ink-mut); }
-.hero-asof { margin-top: 4px; font-size: 12.5px; color: var(--ink-mut); }
-.hero-asof::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--brass); margin-right: 7px; vertical-align: 1px; }
-.disc { margin-top: 10px; font-size: 12px; color: var(--ink-mut); }
+/* 資料時效警示（網站會分享給別人，「非即時」一定要看得到）：紅字＋⚠＋淡紅底，
+   與台股習慣的「漲」紅區隔——漲跌是純數字，警示一定帶 ⚠ 與底框 */
+.hero-asof { display: inline-block; margin-top: 8px; padding: 6px 12px 6px 10px; font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--alert);
+             background: var(--alert-bg); border-left: 3px solid var(--alert); border-radius: 0 8px 8px 0; }
+.hero-asof::before, .stale::before { content: "⚠ "; }
+.stale { font-size: 12.5px; font-weight: 600; color: var(--alert); background: var(--alert-bg); padding: 2px 9px; border-radius: 999px; }
+.alert { color: var(--alert); font-weight: 600; }
+.disc { margin-top: 10px; font-size: 12px; color: var(--alert); }
 .rl { position: relative; margin-top: 34px; user-select: none; }
 .rl-pins { position: relative; overflow-x: clip; }  /* 標籤已推回框內，裁掉的只是指針外框 */
 .pin { position: absolute; bottom: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; text-decoration: none; color: var(--ink);
@@ -282,6 +288,22 @@ dialog.settings::backdrop { background: rgba(5,10,8,.6); }
 .rl-bar .z3 { background: rgba(242,138,74,.42); } .rl-bar .z4 { background: rgba(242,138,74,.78); }
 .rl-dots { position: relative; height: 0; }
 .rl-dots i { position: absolute; top: -24px; width: 3px; height: 28px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--page); transform: translateX(-1.5px); transition: left .9s cubic-bezier(.2,.8,.2,1); }
+/* 點陣分布（>10 檔）：點色＝估值區，標籤只掛極端值 */
+.rl-swarm { position: relative; }
+.rl-swarm.in { animation: swin .6s ease both; }
+@keyframes swin { from { opacity: 0; transform: translateY(6px); } }
+.sw { position: absolute; transform: translateX(-50%); border-radius: 50%; box-shadow: 0 0 0 1.5px var(--page); transition: transform .12s; }
+.sw.pos { background: var(--cheap); } .sw.mid { background: var(--fairc); } .sw.neg { background: var(--exp); }
+.sw.dim { opacity: .22; }
+.sw.tag { box-shadow: 0 0 0 1.5px var(--page), 0 0 0 3px var(--ink-2); }
+.sw:hover, .sw:focus-visible { transform: translateX(-50%) scale(1.5); outline: none; z-index: 2; box-shadow: 0 0 0 1.5px var(--page), 0 0 0 3px var(--brass); }
+.sw-line { position: absolute; top: 0; width: 1.5px; margin-left: -.75px; background: var(--axis); pointer-events: none; }
+.sw-tip { position: absolute; z-index: 5; display: flex; align-items: center; gap: 9px; padding: 8px 12px; border-radius: 10px; background: var(--raised);
+          box-shadow: inset 0 0 0 1px var(--ring), 0 8px 24px rgba(0,0,0,.35); font-size: 12px; line-height: 1.45; white-space: nowrap; pointer-events: none; }
+.sw-tip[hidden] { display: none; }
+.sw-tip b { font-family: var(--num); font-size: 15px; color: var(--ink); }
+.sw-tip .lg { width: 28px; height: 28px; border-radius: 7px; }
+@media (prefers-reduced-motion: reduce) { .rl-swarm.in { animation: none; } .sw { transition: none; } }
 .rl-ticks { position: relative; height: 22px; margin-top: 4px; }
 .rl-ticks span { position: absolute; transform: translateX(-50%); font-family: var(--num); font-size: 11.5px; color: var(--ink-mut); white-space: nowrap; padding-top: 6px; }
 .rl-ticks span::before { content: ""; position: absolute; left: 50%; top: 0; height: 5px; border-left: 1px solid var(--axis); }
@@ -304,6 +326,15 @@ dialog.settings::backdrop { background: rgba(5,10,8,.6); }
       box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .15s, background .15s; }
 .sc:hover { background: var(--raised); box-shadow: inset 0 0 0 1px rgba(201,163,91,.55); }
 .sc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+/* 公司 logo：亮底圓角方塊（多數 favicon 是給淺色背景設計的）；沒有圖時是代號首字 */
+.lg { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 6px; background: #fff; overflow: hidden;
+      font-style: normal; vertical-align: middle; }
+.lg img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.lg.mono { background: var(--raised); color: var(--brass); font-family: var(--num); font-weight: 700; font-size: 12px; box-shadow: inset 0 0 0 1px var(--grid); }
+#stocknav .cur .lg { width: 30px; height: 30px; border-radius: 8px; margin-right: 10px; vertical-align: -6px; font-size: 15px; }
+.pin .lb .lg { width: 18px; height: 18px; border-radius: 5px; align-self: center; font-size: 11px; }
+.sc-id { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.sc-id .lg { width: 38px; height: 38px; border-radius: 10px; font-size: 18px; }
 .sc-tk { font-family: var(--num); font-stretch: 87.5%; font-size: 24px; font-weight: 700; color: var(--ink); letter-spacing: .01em; line-height: 1.1; }
 .sc-name { font-size: 12.5px; color: var(--ink-mut); margin-left: 2px; }
 .sc-tags { display: flex; gap: 10px; margin-top: 4px; font-size: 12px; color: var(--ink-mut); }
@@ -421,6 +452,8 @@ dialog.settings::backdrop { background: rgba(5,10,8,.6); }
   .hero { margin-top: 20px; }
   .hero-h { font-size: 22px; }
   .rl { margin-top: 18px; }
+  .pin .lb .lg { width: 15px; height: 15px; border-radius: 4px; }
+  #stocknav .cur .lg { width: 24px; height: 24px; margin-right: 7px; vertical-align: -4px; }
   .pin .lb { padding: 3px 8px; } .pin .lb b { font-size: 14px; } .pin .lb span { font-size: 11.5px; }
   .rl-zones { gap: 6px; } .rl-zones button { flex: 1; justify-content: center; padding: 6px 8px; font-size: 12.5px; }
   .rl-zones .hint { display: none; }
@@ -452,10 +485,11 @@ dialog.settings::backdrop { background: rgba(5,10,8,.6); }
         color: var(--ink-2); text-decoration: none; min-height: 64px; }
   .sr + .sr { border-top: 1px solid var(--grid); }
   .sr:active { background: var(--raised); }
-  .sr-l { min-width: 0; display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 5px; }
+  .sr-l { min-width: 0; display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; column-gap: 5px; }
+  .sr-l .lg { grid-row: 1 / 3; align-self: center; width: 30px; height: 30px; margin-right: 5px; font-size: 14px; }
   .sr-l b { font-family: var(--num); font-stretch: 87.5%; color: var(--ink); font-size: 19px; font-weight: 700; letter-spacing: .01em; }
   .sr-trap { font-style: normal; color: var(--bad); font-size: 12px; }
-  .sr-l span { grid-column: 1 / -1; font-size: 11.5px; color: var(--ink-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sr-l span { grid-column: 2 / -1; font-size: 11.5px; color: var(--ink-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sr-p, .sr-v { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-family: var(--num); font-size: 12px; font-weight: 600; }
   .sr-p b { color: var(--ink); font-size: 16px; font-weight: 600; }
   .sr-v .vchip { font-family: var(--sans); font-size: 11px; padding: 2px 8px; }
