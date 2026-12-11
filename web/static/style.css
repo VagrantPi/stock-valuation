@@ -267,6 +267,8 @@ dialog.settings::backdrop { background: rgba(5,10,8,.6); }
 .pin:hover .stem, .pin:focus-visible .stem { background: var(--brass); }
 .pin:focus-visible { outline: none; }
 .pin.dim { opacity: .28; }
+.rl.intro .lb { opacity: 0; }
+.pin .lb { transition: background .15s, box-shadow .15s, opacity .35s; }
 .rl-bar { position: relative; height: 20px; }
 .rl-bar::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: repeating-linear-gradient(90deg, transparent 0 calc(2.5% - 1px), rgba(15,26,23,.35) calc(2.5% - 1px) 2.5%); }

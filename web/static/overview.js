@@ -134,7 +134,8 @@ function drawRuler() {
     if (x > 2 && x < 98 && kept.every((k) => Math.abs(k[1] - x) >= gap)) kept.push([p, x]);
   }
   const ticks = kept.map(([p, x]) => `<span class="${p ? "" : "zero"}" style="left:${x}%">${p ? pct(p, 0) : "合理價"}</span>`).join("");
-  const from = firstPaint ? X(1) : null;
+  const intro = firstPaint && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const from = intro ? X(1) : null;
   const pins = xs.map((s) => {
     const x = X(s.price / s.fair), cls = s.level < 0 ? "pos" : s.level > 0 ? "neg" : "mid";
     return `<a class="pin${keep.has(s.ticker) ? "" : " dim"}" href="stock.html#/${encodeURIComponent(s.ticker)}" data-x="${x}"
@@ -142,11 +143,13 @@ function drawRuler() {
       <span class="lb"><b>${esc(s.ticker)}</b><span class="${cls}">${pct(s.prem, 0)}</span></span><span class="stem"></span></a>`;
   }).join("");
   const dots = xs.map((s) => `<i style="left:${from ?? X(s.price / s.fair)}%" data-x="${X(s.price / s.fair)}"></i>`).join("");
+  if (intro) el.classList.add("intro");  // 先加再放內容，標籤一開始就是隱藏的
   el.innerHTML = `<div class="rl-pins">${pins}</div><div class="rl-bar" aria-hidden="true">${bands}</div>` +
     `<div class="rl-dots" aria-hidden="true">${dots}</div><div class="rl-ticks" aria-hidden="true">${ticks}</div>`;
   lanes(el);
-  if (firstPaint) {
-    firstPaint = false;  // 只有第一次載入：指針從「合理價」滑到實際位置，由左到右錯開
+  firstPaint = false;
+  if (intro) {  // 只有第一次載入：指針從「合理價」滑到實際位置，由左到右錯開；標籤等指針到位才淡入，避免移動中疊在一起
+    setTimeout(() => el.classList.remove("intro"), 900 + xs.length * 60);
     requestAnimationFrame(() => requestAnimationFrame(() => {
       [...el.querySelectorAll(".pin")].sort((a, b) => a.dataset.x - b.dataset.x)
         .forEach((a, k) => { a.style.transitionDelay = `${k * 60}ms`; a.style.left = a.dataset.x + "%"; });
