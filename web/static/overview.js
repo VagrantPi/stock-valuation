@@ -68,15 +68,15 @@ function row(s) {
   return `<a class="sr" href="stock.html#/${encodeURIComponent(s.ticker)}">
     <div class="sr-l"><b>${esc(s.ticker)}</b>${s.trap ? `<i class="sr-trap" title="價值陷阱">⚠</i>` : ""}<span>${esc(s.name)}</span></div>
     <div class="sr-m">${spark(s, true)}</div>
-    <div class="sr-p"><b>$${fmt(s.price)}</b><span class="${w > 0 ? "pos" : w < 0 ? "neg" : "muted"}">${pct(w, 1)}</span></div>
+    <div class="sr-p"><b>$${fmt(s.price)}</b><span class="${w > 0 ? "up" : w < 0 ? "down" : "muted"}">${pct(w, 1)}</span></div>
     <div class="sr-v"><span class="vchip lv${lv ?? "x"}">${lv == null ? "無法判斷" : LV[lv]}</span><span class="${lv < 0 ? "pos" : lv > 0 ? "neg" : "mid"}">${s.fair > 0 ? pct(s.prem, 0) : "—"}</span></div>
   </a>`;
 }
 
 function card(s) {
   const w = week(s), lv = s.level;
-  const holdCls = s.hold.n ? (s.hold.score / s.hold.n >= 0.67 ? "pos" : s.hold.score / s.hold.n >= 0.34 ? "mid" : "neg") : "";
-  const fCls = !s.f || s.f.n < 5 ? "" : s.f.score / s.f.n >= 0.7 ? "pos" : s.f.score / s.f.n >= 0.45 ? "mid" : "neg";
+  const holdCls = s.hold.n ? (s.hold.score / s.hold.n >= 0.67 ? "ok" : s.hold.score / s.hold.n >= 0.34 ? "so" : "bad") : "";
+  const fCls = !s.f || s.f.n < 5 ? "" : s.f.score / s.f.n >= 0.7 ? "ok" : s.f.score / s.f.n >= 0.45 ? "so" : "bad";
   return `<a class="sc" href="stock.html#/${encodeURIComponent(s.ticker)}">
     <div class="sc-head">
       <div><b class="sc-tk">${esc(s.ticker)}</b> <span class="sc-name">${esc(s.name)}</span>
@@ -84,7 +84,7 @@ function card(s) {
       <span class="vchip lv${lv ?? "x"}">${lv == null ? "無法判斷" : LV[lv]}</span>
     </div>
     <div class="sc-price">
-      <div><span class="sc-p">$${fmt(s.price)}</span> <span class="${w > 0 ? "pos" : w < 0 ? "neg" : "muted"} sc-w">${pct(w, 1)}</span><div class="muted">較上週</div></div>
+      <div><span class="sc-p">$${fmt(s.price)}</span> <span class="${w > 0 ? "up" : w < 0 ? "down" : "muted"} sc-w">${pct(w, 1)}</span><div class="muted">較上週</div></div>
       <div class="sc-rel">${s.fair > 0 ? `<span class="muted">相對合理價</span><b class="${lv < 0 ? "pos" : lv > 0 ? "neg" : "mid"}">${pct(s.prem, 0)}</b>` : ""}</div>
     </div>
     ${gauge(s)}
@@ -97,6 +97,79 @@ function card(s) {
     ${s.trap ? `<div class="sc-trap">⚠ 價值陷阱${Q("trap")}：合理價遠高於股價，但體質轉弱</div>` : ""}
     ${s.peak && !s.trap ? `<div class="sc-note muted">盈餘處於高峰${Q("peak")}，本益比類方法已改用正常化 EPS</div>` : ""}
   </a>`;
+}
+
+/* ── 主視覺：全體量尺 ──────────────────────────────────────────
+   每檔股票＝一根指針，位置是「股價 ÷ 綜合合理價」（對數刻度，0 在合理價）。
+   色帶與詳情頁 verdict 同門檻：±10% 內合理、±30% 外「明顯」。 */
+const RZ = [0.7, 0.9, 1.1, 1.3];
+let RL = null, firstPaint = true;
+
+function hero(base, shown) {
+  const xs = base.filter((s) => s.fair > 0 && s.price > 0);
+  const none = base.length - xs.length;
+  $("hero").hidden = !base.length;
+  if (!base.length) return;
+  const nC = xs.filter((s) => s.level < 0).length, nE = xs.filter((s) => s.level > 0).length;
+  $("headline").innerHTML = !xs.length ? "這些股票目前都算不出合理價"
+    : nC ? `${xs.length} 檔裡，<span class="big">${nC}</span> 檔股價低於合理價`
+    : `${xs.length} 檔裡，目前沒有一檔低於合理價${nE ? `，<span class="big">${nE}</span> 檔偏貴` : ""}`;
+  $("herosub").innerHTML = `每根指針是一檔股票，位置是股價相對綜合合理價${Q("mix")}的高低；±10% 內算合理。${none ? `另有 ${none} 檔算不出合理價，未列在量尺上。` : ""}`;
+  RL = { xs, keep: new Set(shown.map((s) => s.ticker)) };
+  drawRuler();
+}
+
+function drawRuler() {
+  const el = $("ruler"), { xs, keep } = RL;
+  if (!xs.length) { el.innerHTML = ""; return; }
+  const rs = xs.map((s) => s.price / s.fair);
+  const lo = Math.log(Math.min(0.6, ...rs) / 1.1), hi = Math.log(Math.max(1.6, ...rs) * 1.1);
+  const X = (r) => ((Math.log(r) - lo) / (hi - lo)) * 100;
+  const edges = [Math.exp(lo), ...RZ, Math.exp(hi)];
+  const bands = edges.slice(0, -1).map((a, i) => `<i class="z${i}" style="left:${X(a)}%;width:${X(edges[i + 1]) - X(a)}%"></i>`).join("");
+  // 刻度：依重要性挑，太擠的丟掉（0＝合理價一定留）
+  const gap = MOBILE.matches ? 13 : 6, kept = [];
+  for (const p of [0, -0.3, 0.3, -0.5, 1, -0.1, 0.1, 2, -0.75, 0.5, 3, 5, 10, 20]) {
+    const x = X(1 + p);
+    if (x > 2 && x < 98 && kept.every((k) => Math.abs(k[1] - x) >= gap)) kept.push([p, x]);
+  }
+  const ticks = kept.map(([p, x]) => `<span class="${p ? "" : "zero"}" style="left:${x}%">${p ? pct(p, 0) : "合理價"}</span>`).join("");
+  const from = firstPaint ? X(1) : null;
+  const pins = xs.map((s) => {
+    const x = X(s.price / s.fair), cls = s.level < 0 ? "pos" : s.level > 0 ? "neg" : "mid";
+    return `<a class="pin${keep.has(s.ticker) ? "" : " dim"}" href="stock.html#/${encodeURIComponent(s.ticker)}" data-x="${x}"
+        style="left:${from ?? x}%" title="${esc(s.name)}：股價 $${fmt(s.price)}，合理價 $${fmt(s.fair)}">
+      <span class="lb"><b>${esc(s.ticker)}</b><span class="${cls}">${pct(s.prem, 0)}</span></span><span class="stem"></span></a>`;
+  }).join("");
+  const dots = xs.map((s) => `<i style="left:${from ?? X(s.price / s.fair)}%" data-x="${X(s.price / s.fair)}"></i>`).join("");
+  el.innerHTML = `<div class="rl-pins">${pins}</div><div class="rl-bar" aria-hidden="true">${bands}</div>` +
+    `<div class="rl-dots" aria-hidden="true">${dots}</div><div class="rl-ticks" aria-hidden="true">${ticks}</div>`;
+  lanes(el);
+  if (firstPaint) {
+    firstPaint = false;  // 只有第一次載入：指針從「合理價」滑到實際位置，由左到右錯開
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      [...el.querySelectorAll(".pin")].sort((a, b) => a.dataset.x - b.dataset.x)
+        .forEach((a, k) => { a.style.transitionDelay = `${k * 60}ms`; a.style.left = a.dataset.x + "%"; });
+      el.querySelectorAll(".rl-dots i").forEach((d) => (d.style.left = d.dataset.x + "%"));
+    }));
+  }
+}
+
+/** 標籤分層：依最終位置由左到右排，跟前一層重疊就往上一層；靠邊的標籤往內推，不超出畫面。 */
+function lanes(el) {
+  const W = el.clientWidth, LH = 34, GAP = 8, ends = [];
+  const pins = [...el.querySelectorAll(".pin")].sort((a, b) => a.dataset.x - b.dataset.x);
+  for (const a of pins) {
+    const lb = a.querySelector(".lb"), w = lb.offsetWidth, c = (a.dataset.x / 100) * W;
+    const left = Math.min(Math.max(c - w / 2, 0), W - w);
+    lb.style.transform = `translateX(${(left - (c - w / 2)).toFixed(1)}px)`;
+    let k = ends.findIndex((e) => e + GAP <= left);
+    if (k < 0) k = ends.push(0) - 1;
+    ends[k] = left + w;
+    a.querySelector(".stem").style.height = 10 + k * LH + "px";
+  }
+  const lh = pins[0]?.querySelector(".lb").offsetHeight || 28;
+  el.querySelector(".rl-pins").style.height = 10 + (ends.length - 1) * LH + lh + "px";
 }
 
 function render() {
@@ -119,21 +192,18 @@ function render() {
   const base = mk.filter((s) => (!st.group || s.group === st.group) && (!st.div || s.yield > 0) && (!st.notrap || !s.trap) &&
     (!needle || s.ticker.toLowerCase().includes(needle) || s.name.toLowerCase().includes(needle)));
   $("sum").innerHTML = Object.entries(BUCKET).map(([k, [n, f]]) =>
-    `<button data-b="${k}" class="b-${k} ${st.bucket === k ? "on" : ""}"><b>${base.filter((s) => f(s.level)).length}</b> 檔${n}</button>`).join("") +
-    `<span class="muted">相對綜合合理價${Q("mix")}：±10% 內算合理${st.bucket ? "｜再點一次取消篩選" : "｜點擊可篩選"}</span>`;
+    `<button data-b="${k}" class="b-${k} ${st.bucket === k ? "on" : ""}" aria-pressed="${st.bucket === k}"><b>${base.filter((s) => f(s.level)).length}</b>檔${n}</button>`).join("") +
+    `<span class="hint">${st.bucket ? "再點一次取消篩選" : "點按鈕只看該區的股票"}</span>`;
   const shown = base.filter((s) => !st.bucket || BUCKET[st.bucket][1](s.level)).sort(SORT[st.sort]);
+  hero(base, shown);
 
-  // 清單：選「全部」時依分組分段，段內照排序；選了某組就一整片
+  // 清單：一整片照排序（分組用上方標籤切換，每張卡也標了所屬分組；分段會讓少量股票留下大片空白）
   let html = "";
   if (!mk.length) html = `<div class="ov-empty"><b>${esc(S.markets[st.market])}尚未追蹤任何股票。</b><br>要加入時在 config/watchlist.json 的 stocks 加上代號並設定 market: "${esc(st.market)}"。</div>`;
-  else if (!shown.length) html = `<div class="ov-empty">沒有符合條件的股票。</div>`;
+  else if (!shown.length) html = `<div class="ov-empty"><b>沒有符合條件的股票。</b><br>試著取消上方的篩選或清空搜尋。</div>`;
   else {
     const [box, tpl] = MOBILE.matches ? ["sr-list", row] : ["sc-grid", card];
-    if (st.group) html = `<div class="${box}">${shown.map(tpl).join("")}</div>`;
-    else for (const g of groups) {
-      const xs = shown.filter((s) => s.group === g);
-      if (xs.length) html += `<h2>${esc(g)} <span class="n">${xs.length}</span></h2><div class="${box}">${xs.map(tpl).join("")}</div>`;
-    }
+    html = `<h2>${esc(st.group || "全部")} <span class="n">${shown.length} 檔，${esc($("sort").selectedOptions[0].text)}</span></h2><div class="${box}">${shown.map(tpl).join("")}</div>`;
   }
   $("list").innerHTML = html;
   // 詳情頁 ◀ ▶ 的順序＝畫面上的順序
@@ -141,7 +211,7 @@ function render() {
   sessionStorage.setItem("sv.order", JSON.stringify(order));
   // 手機「排序・篩選」按鈕：顯示目前排序與啟用中的篩選數
   const nOn = [st.div, st.notrap, !!needle].filter(Boolean).length;
-  $("optbtn").innerHTML = `排序・篩選<span class="muted">${$("sort").selectedOptions[0].text}${nOn ? `｜${nOn} 項篩選` : ""}</span>`;
+  $("optbtn").innerHTML = `排序與篩選<span class="muted">${$("sort").selectedOptions[0].text}${nOn ? `｜${nOn} 項篩選` : ""}</span>`;
   save();
 }
 
@@ -170,6 +240,8 @@ async function init() {
   $("optbtn").onclick = () => sheet(true);
   $("optclose").onclick = $("optmask").onclick = () => sheet(false);
   MOBILE.addEventListener("change", () => { layout(); render(); });
+  let rz = 0;
+  addEventListener("resize", () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => RL && drawRuler()); });
   layout();
   render();
 }

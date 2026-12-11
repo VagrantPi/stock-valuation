@@ -28,10 +28,15 @@ const axis = (extra = {}) => ({
 });
 const tip = () => ({ trigger: "axis", backgroundColor: css("--surface"), borderColor: css("--ring"),
                      textStyle: { color: INK().p, fontSize: 11 } });
+// echarts 約 1MB：非同步載入，不擋首次繪製；數字與量尺先出來，圖表等它載完再畫
+const EC = window.echarts ? Promise.resolve() : new Promise((ok) => {
+  const s = document.createElement("script"); s.src = "vendor/echarts.min.js"; s.onload = ok; document.head.append(s);
+});
 function chart(id) {
   if (state.charts[id]) state.charts[id].dispose();
   $(id).innerHTML = "";
   state.charts[id] = echarts.init($(id), null, { renderer: "canvas" });
+  state.charts[id].setOption({ textStyle: { fontFamily: css("--num") } });  // 圖表文字也用 Archivo
   return state.charts[id];
 }
 function empty(id, msg) {
@@ -58,6 +63,8 @@ function bandSeries(rows, lo, hi, color, opacity = 0.13) {
   ];
 }
 const tick = (v) => fmt(v, v < 1 ? 2 : v < 10 ? 1 : 0);
+/** engine.js 的 fClass 回傳 pos/mid/neg；體質屬「品質」語意，換成 ok/so/bad。 */
+const qClass = (f) => ({ pos: "ok", mid: "so", neg: "bad" })[fClass(f)] ?? "";
 const METHOD_COLOR = () => ({ pe: css("--s4"), ps: css("--s7"), peer: css("--s2"), dcf: css("--s6"), ddm: css("--s3"), epv: css("--s8") });
 
 function drawMain(res) {
@@ -79,14 +86,14 @@ function drawMain(res) {
     }
     series.push(line("綜合合理價", rows.map((r) => [r.date, r.v.mix]), css("--s5"), { lineStyle: { width: 2 } }));
   } else if (m === "hl") {
-    const col = { cheap: css("--good"), fair: css("--s5"), exp: css("--s8") };
+    const col = { cheap: css("--cheap"), fair: css("--s5"), exp: css("--exp") };
     for (const [k, nm] of [["exp", "昂貴價（高點平均）"], ["fair", "合理價（中點）"], ["cheap", "便宜價（低點平均）"]])
       series.push(line(nm, rows.map((r) => [r.date, r.hl ? r.hl[k] : null]), col[k], { lineStyle: { width: k === "fair" ? 1.6 : 1, type: k === "fair" ? "solid" : "dashed" } }));
     series.push(...bandSeries(rows, (r) => r.hl?.cheap, (r) => r.hl?.exp, css("--s5")));
   } else if (m in res.river) {
     const { bands } = res.river[m];
     const key = METHODS[m].metric;
-    const col = [css("--s8"), css("--s4"), css("--s5"), css("--s4"), css("--s8")];
+    const col = [css("--cheap"), css("--cheap"), css("--s5"), css("--exp"), css("--exp")];
     PCTS.forEach((p, i) => series.push(line(`${p} 分位 (${fmt(bands[i], 1)}x)`,
       rows.map((r) => [r.date, r.q && r.q[key] > 0 ? r.q[key] * bands[i] : null]), col[i],
       { lineStyle: { width: i === 2 ? 1.6 : 1, type: i === 2 ? "solid" : "dashed" } })));
@@ -101,7 +108,7 @@ function drawMain(res) {
   } else {
     series.push(line("合理價", rows.map((r) => [r.date, r.v[m] ?? null]), css("--s5"), { lineStyle: { width: 1.8 } }));
   }
-  series.push(line("股價", rows.map((r) => [r.date, r.price]), css("--s1"), { lineStyle: { width: 2 }, z: 5 }));
+  series.push(line("股價", rows.map((r) => [r.date, r.price]), css("--ink"), { lineStyle: { width: 2 }, z: 5 }));
 
   const narrow = MOBILE.matches;  // 手機：圖例改單行可左右捲，避免換行蓋到線
   chart("main").setOption({
@@ -154,7 +161,7 @@ function drawMult(res) {
       .map(([y, t, c]) => ({ yAxis: y, label: { formatter: t, color: INK().m, fontSize: 10 }, lineStyle: { color: c, type: "dashed" } }));
     yAxis = { type: "value", min: (v) => Math.min(v.min, 0), max: 1, ...axis({ axisLabel: { color: INK().m, fontSize: 10, formatter: (v) => pp(v, 0) } }) };
   } else {
-    lines = [[1.3, "偏貴 +30%", css("--s8")], [1, "= 合理價", css("--s5")], [0.7, "便宜 −30%", css("--good")]]
+    lines = [[1.3, "偏貴 +30%", css("--exp")], [1, "= 合理價", css("--s5")], [0.7, "便宜 −30%", css("--cheap")]]
       .map(([y, t, c]) => ({ yAxis: y, label: { formatter: t, color: INK().m, fontSize: 10 }, lineStyle: { color: c, type: "dashed" } }));
     yAxis = { type: "log", ...axis({ axisLabel: { color: INK().m, fontSize: 10, formatter: tick } }),
               min: (v) => Math.min(v.min, 0.6) * 0.9, max: (v) => Math.max(v.max, 1.5) * 1.1 };
@@ -191,11 +198,11 @@ function drawCards(res) {
   }
   if (m === "mix" && q) {
     const h = holdChecks(state.holdN);
-    cards.push({ g: "hold", k: "長期持有檢查", v: `<span class="${h.score >= 4 ? "pos" : h.score >= 2 ? "mid" : "neg"}">${h.score} / ${h.n}</span>`, sub: `近 ${state.holdN} 年 6 項條件符合數（明細在下方「長期持有 & 體質」）` });
+    cards.push({ g: "hold", k: "長期持有檢查", v: `<span class="${h.score >= 4 ? "ok" : h.score >= 2 ? "so" : "bad"}">${h.score} / ${h.n}</span>`, sub: `近 ${state.holdN} 年 6 項條件符合數（明細在下方「長期持有 & 體質」）` });
     cards.push({ g: "type", k: "公司類型（自動判斷）", v: `<span style="font-size:17px">${TYPES[q.type].name}</span>`, sub: TYPES[q.type].why });
     const share = last.v.epv != null ? 1 - last.v.epv / last.price : null;
     cards.push({ g: "epv", k: "為成長付費的比例", v: pp(share, 0), sub: `零成長價值（EPV）$${fmt(last.v.epv)}，詳見「成長拆解」` });
-    cards.push({ g: "fscore", k: "財報體質 F 分數", v: `<span class="${fClass(q.f)}">${q.f.score} / ${q.f.n}</span>`, sub: `${fWord(q.f)}（明細見下方）` });
+    cards.push({ g: "fscore", k: "財報體質 F 分數", v: `<span class="${qClass(q.f)}">${q.f.score} / ${q.f.n}</span>`, sub: `${fWord(q.f)}（明細見下方）` });
 
   }
   if (m === "dcf" && last.P) cards.push({ g: "implied", k: "現價隱含起始成長率", v: pp(impliedG(last.price, last.P.base, last.P.r, q.ncps)), sub: `對照：近 ${fmt(q.revCagrYrs, 1)} 年營收實際年化成長 ${pp(q.revCagr)}` });
@@ -250,7 +257,7 @@ function drawFscore(res) {
   const q = res.rows.at(-1).q;
   if (!q) { box.innerHTML = ""; return; }
   const f = q.f;
-  const mark = (v) => (v == null ? `<span class="muted">資料不足</span>` : v ? `<span class="pos">✓ 通過</span>` : `<span class="neg">✗ 未通過</span>`);
+  const mark = (v) => (v == null ? `<span class="muted">資料不足</span>` : v ? `<span class="ok">✓ 通過</span>` : `<span class="bad">✗ 未通過</span>`);
   box.innerHTML = `<h2>財報體質：Piotroski F 分數${Q("fscore")} ${f.score} / ${f.n}</h2>
     <p class="lede">9 項簡單檢查，拿最新一季（TTM）跟一年前比。7 分以上通常代表體質好且在改善，3 分以下要小心。這不是估值，而是判斷「財報數字值不值得相信、公司在變好還是變壞」。</p>
     <div class="tbl-wrap"><table><thead><tr><th>面向</th><th>檢查項目</th><th>結果</th></tr></thead><tbody>
@@ -297,10 +304,10 @@ function drawTable() {
   const qs = [...state.qs].reverse();
   $("qtbl").innerHTML = `<thead><tr><th>季末</th><th>申報日${Q("filed")}</th><th>營收 TTM${Q("ttm")}</th><th>營收年化成長</th><th>淨利 TTM${Q("netincome")}</th><th>EPS${Q("eps")}</th><th>FCF TTM${Q("fcf")}</th><th>股權激勵 TTM${Q("sbc")}</th><th>淨現金${Q("netcash")}</th><th>營益率(12季中位)${Q("om")}</th><th>F 分數${Q("fscore")}</th><th>類型${Q("type")}</th></tr></thead><tbody>` +
     qs.map((q) => `<tr><td>${q.end}</td><td>${q.filed}</td><td>${big(q.revenue)}</td><td>${pp(q.revCagr)}</td>
-      <td class="${q.net_income < 0 ? "neg" : ""}">${big(q.net_income)}</td><td class="${q.eps < 0 ? "neg" : ""}">${fmt(q.eps)}</td>
-      <td class="${q.fcf < 0 ? "neg" : ""}">${big(q.fcf)}</td><td>${big(q.sbc)}</td>
-      <td class="${q.net_cash < 0 ? "neg" : ""}">${big(q.net_cash)}${q.ncCarried ? "*" : ""}</td><td>${pp(q.opMargin)}</td>
-      <td class="${fClass(q.f)}">${q.f.n >= 5 ? `${q.f.score}/${q.f.n}` : "—"}</td><td>${TYPES[q.type].name}</td></tr>`).join("") + "</tbody>";
+      <td class="${q.net_income < 0 ? "bad" : ""}">${big(q.net_income)}</td><td class="${q.eps < 0 ? "bad" : ""}">${fmt(q.eps)}</td>
+      <td class="${q.fcf < 0 ? "bad" : ""}">${big(q.fcf)}</td><td>${big(q.sbc)}</td>
+      <td class="${q.net_cash < 0 ? "bad" : ""}">${big(q.net_cash)}${q.ncCarried ? "*" : ""}</td><td>${pp(q.opMargin)}</td>
+      <td class="${qClass(q.f)}">${q.f.n >= 5 ? `${q.f.score}/${q.f.n}` : "—"}</td><td>${TYPES[q.type].name}</td></tr>`).join("") + "</tbody>";
 }
 
 function drawParams(res) {
@@ -402,7 +409,7 @@ function drawNav() {
 /** 長期持有檢查明細。 */
 function drawHold() {
   const h = holdChecks(state.holdN);
-  const mark = (v) => (v == null ? `<span class="muted">資料不足</span>` : v ? `<span class="pos">✓ 符合</span>` : `<span class="neg">✗ 不符合</span>`);
+  const mark = (v) => (v == null ? `<span class="muted">資料不足</span>` : v ? `<span class="ok">✓ 符合</span>` : `<span class="bad">✗ 不符合</span>`);
   $("hold").innerHTML = `<h2>長期持有檢查${Q("hold")} ${h.score} / ${h.n}
       <span class="seg" id="holdn">${[5, 10].map((n) => `<button data-n="${n}" class="${n === state.holdN ? "on" : ""}">${n === 5 ? "近期 5 年" : "長期 10 年"}</button>`).join("")}</span></h2>
     <p class="lede">參考台股 app 的「存股評估」改成美股門檻：適不適合長期抱著領息、等成長。和估值無關——便宜不代表值得長抱，反之亦然。</p>
@@ -454,8 +461,8 @@ function render() {
   drawCards(res);
   drawHold();
   drawBreakdown(res);
-  drawMain(res);
-  drawMult(res);
+  if (window.echarts) { drawMain(res); drawMult(res); }
+  else EC.then(() => { if (state.lastRes === res) { drawMain(res); drawMult(res); showPane(); } });
   drawPeers();
   drawFscore(res);
   stackTables();

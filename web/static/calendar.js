@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const pct = (x, d = 2) => (x == null || !isFinite(x) ? "—" : (x > 0 ? "+" : "") + (x * 100).toFixed(d) + "%");
 const bp = (x) => (x == null ? "—" : (x > 0 ? "+" : "") + x.toFixed(1) + "bp");
-const sign = (x) => (x == null ? "" : x > 0 ? "pos" : x < 0 ? "neg" : "");
+const sign = (x) => (x == null ? "" : x > 0 ? "up" : x < 0 ? "down" : "");  // 股價漲跌：顏色跟著設定（台股／美股習慣）
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const TODAY = iso(new Date());
 
@@ -113,7 +113,7 @@ function histTable(e, rows) {
   const head = e.type === "earnings" ? "<th>EPS 驚喜</th>" : "";
   return `<div class="tbl-wrap"><table><thead><tr><th>日期</th><th>結果</th>${head}<th>${e.scope === "macro" ? "S&P 500" : e.scope}</th>${e.scope === "macro" ? "<th>10 年債</th>" : ""}</tr></thead><tbody>` +
     rows.slice(0, 12).map((x) => `<tr><td>${x.date}</td><td class="l">${esc(x.label && x.type !== "fomc" ? x.label : x.result || "")}</td>` +
-      (e.type === "earnings" ? `<td class="${sign(x.surprise)}">${pct(x.surprise, 1)}</td>` : "") +
+      (e.type === "earnings" ? `<td class="${x.surprise > 0 ? "ok" : x.surprise < 0 ? "bad" : ""}">${pct(x.surprise, 1)}</td>` : "") +
       `<td class="${sign(val(x))}">${pct(val(x))}</td>${e.scope === "macro" ? `<td>${bp(x.tnx_bp)}</td>` : ""}</tr>`).join("") +
     `</tbody></table></div>`;
 }
@@ -124,7 +124,7 @@ function drawPanel() {
   const d = state.sel;
   const evs = d ? (state.byDate.get(d) || []).filter(visible) : [];
   if (!d) { $("panel").innerHTML = `<p class="muted">點月曆上的任一天，查看當天事件。</p>`; return; }
-  const title = `<h3>${d}${d === TODAY ? "（今天）" : ""}</h3>`;
+  const title = `<h2 class="ph">${d}${d === TODAY ? "（今天）" : ""}</h2>`;
   if (!evs.length) { $("panel").innerHTML = title + `<p class="muted" style="margin-top:8px">這天沒有已追蹤的事件。</p>`; return; }
   const X = state.doc.explain;
   $("panel").innerHTML = title + evs.map((e, i) => {
@@ -149,7 +149,13 @@ function drawPanel() {
 }
 
 /** 財報：EPS 驚喜% vs 股價反應，看「超預期」是否真的會漲。 */
+// echarts 約 1MB：只有畫財報散佈圖時才需要，第一次用到才載入
+let EC = null;
+const loadEC = () => (EC ||= new Promise((ok) => {
+  const s = document.createElement("script"); s.src = "vendor/echarts.min.js"; s.onload = ok; document.head.append(s);
+}));
 function drawScatter(id, e) {
+  if (!window.echarts) { loadEC().then(() => $(id) && drawScatter(id, e)); return; }
   const pts = state.doc.events.filter((x) => x.type === "earnings" && x.scope === e.scope && x.surprise != null && x.stock != null);
   if (pts.length < 4) { $(id).remove(); return; }
   const c = echarts.init($(id), null, { renderer: "canvas" });
@@ -198,7 +204,7 @@ async function init() {
   }
   state.show = new Set(["macro", ...state.doc.tickers]);
   $("status").textContent = `資料建立於 ${state.doc.built}｜${state.doc.events.length} 個事件`;
-  if (state.doc.warnings.length) $("notes").insertAdjacentHTML("beforeend", state.doc.warnings.map((w) => `<li class="neg">⚠ ${esc(w)}</li>`).join(""));
+  if (state.doc.warnings.length) $("notes").insertAdjacentHTML("beforeend", state.doc.warnings.map((w) => `<li class="bad">⚠ ${esc(w)}</li>`).join(""));
   $("prev").onclick = () => shiftMonth(-1);
   $("next").onclick = () => shiftMonth(1);
   $("today").onclick = () => { location.hash = TODAY; };

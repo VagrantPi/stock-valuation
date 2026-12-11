@@ -4,36 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>行事曆｜股價合理性看板</title>
-<script src="vendor/echarts.min.js"></script>
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%230F1A17%22/%3E%3Cpath d=%22M5 24h22M8 24v-4M12 24v-3M16 24v-5M20 24v-3M24 24v-4%22 stroke=%22%237D8F86%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M19 6v20%22 stroke=%22%23C9A35B%22 stroke-width=%223.2%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 <style>
 .cal-wrap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); gap: 16px; margin-top: 14px; align-items: start; }
 .cal-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.cal-head .title { font-size: 17px; color: var(--ink); font-family: var(--mono); min-width: 110px; }
+.cal-head .title { font-size: 22px; font-weight: 700; font-stretch: 87.5%; color: var(--ink); font-family: var(--num); min-width: 120px; }
 .filters { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12.5px; color: var(--ink-mut); }
 .filters label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
 .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
-.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; overflow: hidden; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--surface); border-radius: var(--r-lg); overflow: hidden; }
 .grid .dow { font-size: 11px; color: var(--ink-mut); text-align: center; padding: 6px 0; border-bottom: 1px solid var(--grid); }
 .day { min-height: 88px; padding: 5px 5px 6px; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); cursor: pointer; }
 .day:nth-child(7n) { border-right: 0; }
-.day:hover { background: rgba(255,255,255,.03); }
-.day.out { opacity: .35; }
-.day.sel { background: rgba(57,135,229,.14); outline: 1px solid var(--s1); outline-offset: -1px; }
-.day .n { font-size: 11.5px; font-family: var(--mono); color: var(--ink-mut); }
-.day.today .n { color: #fff; background: var(--s1); border-radius: 9px; padding: 0 6px; }
-.chip { display: block; font-size: 10.5px; line-height: 1.35; margin-top: 3px; padding: 1px 5px; border-radius: 4px; color: #fff;
+.day:hover { background: var(--raised); }
+.day.out { background: rgba(15,26,23,.45); }
+.day.out .n { color: var(--ink-mut); }
+.day.out .chip { opacity: .45; }
+.day.sel { background: rgba(201,163,91,.10); outline: 1.5px solid var(--brass); outline-offset: -1.5px; }
+.day .n { font-size: 12px; font-family: var(--num); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.day.today .n { color: var(--on-brass); background: var(--brass); font-weight: 700; border-radius: 9px; padding: 0 6px; }
+.chip { display: block; font-size: 11px; font-weight: 600; line-height: 1.4; margin-top: 3px; padding: 1px 6px; border-radius: 4px; color: #0F1A17;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip.future { background: transparent !important; border: 1px dashed currentColor; }
-.panel { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 14px 16px; }
-.panel h3 { font-size: 15px; color: var(--ink); margin-bottom: 2px; }
+.panel { background: var(--surface); border-radius: var(--r-lg); padding: 18px 20px; }
+.panel .ph { display: block; font-size: 17px; color: var(--ink); margin: 0 0 2px; }
+.panel .ph::after { content: none; }
 .ev + .ev { border-top: 1px solid var(--grid); margin-top: 16px; padding-top: 16px; }
-.ev .tag { font-size: 11px; padding: 1px 7px; border-radius: 4px; color: #fff; margin-right: 6px; }
+.ev .tag { font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; color: #0F1A17; margin-right: 6px; }
 .ev .meta { font-size: 12px; color: var(--ink-mut); margin: 4px 0 8px; }
 .ev dl { font-size: 13px; }
-.ev dt { color: var(--ink-mut); font-size: 11px; letter-spacing: .08em; margin-top: 8px; }
+.ev dt { color: var(--ink-mut); font-size: 12px; margin-top: 10px; }
 .ev dd { color: var(--ink-2); }
-.result { background: rgba(255,255,255,.04); border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-size: 13px; color: var(--ink); }
+.result { background: var(--raised); border-radius: var(--r-md); padding: 8px 10px; margin-top: 10px; font-size: 13px; color: var(--ink); }
 .result .sub { color: var(--ink-mut); font-size: 12px; }
 .stat { font-size: 12.5px; margin-top: 10px; color: var(--ink-2); }
 .ev table { margin-top: 8px; font-size: 12px; }
@@ -62,7 +67,7 @@ td.l { text-align: left; font-family: var(--sans); }
 </head>
 <body class="pg-cal">
 <header>
-  <h1>股價合理性 <span class="mono">CALENDAR</span></h1>
+  <h1><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>股價合理性</h1>
   <span class="statusline" id="status">載入中…</span>
   <nav class="pages"><a href="./">總覽</a><a href="calendar.html" class="on">行事曆</a></nav>
 </header>
@@ -91,5 +96,6 @@ td.l { text-align: left; font-family: var(--sans); }
 </nav>
 <script src="glossary.js"></script>
 <script src="calendar.js"></script>
+<script src="settings.js"></script>
 </body>
 </html>

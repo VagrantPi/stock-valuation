@@ -10,11 +10,14 @@
   toStock();
   window.addEventListener("hashchange", toStock);
 </script>
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%230F1A17%22/%3E%3Cpath d=%22M5 24h22M8 24v-4M12 24v-3M16 24v-5M20 24v-3M24 24v-4%22 stroke=%22%237D8F86%22 stroke-width=%222%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M19 6v20%22 stroke=%22%23C9A35B%22 stroke-width=%223.2%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="pg-ov">
 <header>
-  <h1>股價合理性 <span class="mono">OVERVIEW</span></h1>
+  <h1><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>股價合理性</h1>
   <span class="statusline" id="status">載入中…</span>
   <nav class="pages"><a href="./" class="on">總覽</a><a href="calendar.html">行事曆</a></nav>
 </header>
@@ -22,12 +25,12 @@
 <div class="ov-bar" id="bar1">
   <span class="seg" id="market" aria-label="市場"></span>
   <span class="chips" id="groups" aria-label="分組"></span>
-  <button class="optbtn m-only" id="optbtn" aria-haspopup="dialog">排序・篩選</button>
+  <button class="optbtn m-only" id="optbtn" aria-haspopup="dialog">排序與篩選</button>
   <input type="search" id="search" placeholder="搜尋代號或名稱" aria-label="搜尋代號或名稱">
 </div>
 <div class="optmask" id="optmask"></div>
 <div class="ov-bar ov-bar2" id="opts" role="dialog" aria-label="排序與篩選">
-  <div class="opthead m-only"><b>排序・篩選</b><button id="optclose" aria-label="關閉">完成</button></div>
+  <div class="opthead m-only"><b>排序與篩選</b><button id="optclose" aria-label="關閉">完成</button></div>
   <label>排序
     <select id="sort">
       <option value="cheap">最便宜優先</option>
@@ -40,7 +43,12 @@
   <label><input type="checkbox" id="notrap"> 隱藏價值陷阱</label>
 </div>
 
-<div class="ov-sum" id="sum"></div>
+<section class="hero" id="hero" aria-labelledby="headline">
+  <h2 class="hero-h" id="headline"></h2>
+  <p class="hero-s" id="herosub"></p>
+  <div class="rl" id="ruler"></div>
+  <div class="rl-zones" id="sum"></div>
+</section>
 <div id="list"></div>
 
 <p class="note">卡片數字與詳情頁預設相同：綜合合理價、近 10 年資料、長期持有檢查近 5 年。每天早上排程更新（scripts/build_summary.mjs）。</p>
@@ -52,5 +60,6 @@
 
 <script src="glossary.js"></script>
 <script src="overview.js"></script>
+<script src="settings.js"></script>
 </body>
 </html>
