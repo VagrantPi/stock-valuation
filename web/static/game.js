@@ -37,6 +37,7 @@ async function start(old) {
   $("gm-start").disabled = true;
   await kick();
   $("gm-start").disabled = false;
+  if ($("gm-stage").parentNode !== $("gm-play")) $("gm-play").insertBefore($("gm-stage"), $("gm-msg"));  // 結算時被搬走的 3D 畫面
   S = old || G.newGame(C);
   busy = true; $("gm-roll").disabled = true;
   document.body.classList.remove("gm-bust");
@@ -230,28 +231,77 @@ function holdings() {
 function openCard() { const el = $("gm-card"); el.classList.add("on"); el.setAttribute("aria-hidden", "false"); el.scrollTop = 0; el.querySelector("#gm-opts button:not(:disabled)")?.focus({ preventScroll: true }); }
 function closeCard() { const el = $("gm-card"); el.classList.remove("on"); el.setAttribute("aria-hidden", "true"); }
 
-/* ── 結算 ──────────────────────────────────────────────────── */
+/* ── 結算：先從 25 歲重走一遍，決定一條一條出現；走完才蓋章宣布結果 ───────── */
+let hurry = null;  // 回顧進行中時，呼叫它就直接跳到結果
 async function result() {
   closeCard(); view.idle(false);
   if (S.over === "win" && !CALM) { $("gm-msg").innerHTML = "<b>被動收入超過支出，你自由了！</b>"; await view.win(); }
-  if (S.over === "bust") { document.body.classList.add("gm-bust"); if (!CALM) await wait(900); }
   const pas = G.passive(S), exp = G.expenses(S, C), pct = Math.floor((100 * pas) / exp), a = Math.floor(G.age(S, C));
-  const o = load(); o.best = o.best || {}; o.s = null;
-  if (S.over === "win") o.best.age = Math.min(o.best.age || 99, a); else o.best.pct = Math.max(o.best.pct || 0, Math.min(99, pct));
+  const o = load(), b0 = o.best || {}; o.best = { ...b0 }; o.s = null;
+  if (S.over === "win") o.best.age = Math.min(b0.age || 99, a); else o.best.pct = Math.max(b0.pct || 0, Math.min(99, pct));
   store(o);
-  const head = { win: [`${a}<small> 歲財務自由</small>`, "被動收入已經蓋過每月支出。從現在起，你不工作也活得下去，上班變成一種選擇。"],
-    time: [`${pct}<small>% 的路</small>`, `49 歲了，被動收入達到每月支出的 ${pct}%，還沒完全自由。下次試試更早開始買會配息的資產，並避開分期。`],
-    bust: ["破產", `卡債超過 ${fmt(C.rules.bustDebt)} 元，利息已經還不起了。下次先留一筆緊急預備金，並且有錢就先還卡債。`] }[S.over];
-  const mark = (g) => (g === true ? `<i class="ok">✓</i>` : g === false ? `<i class="bad">✗</i>` : `<i>·</i>`);
-  $("gm-result").innerHTML = `<h2>自由之路</h2>
-    <p class="gm-big">${head[0]}</p><p class="gm-lede">${esc(head[1])}</p>
+  const record = S.over === "win" ? !b0.age || a < b0.age : !b0.age && S.over === "time" && pct > (b0.pct || 0);
+
+  const el = $("gm-result"), log = S.log, sc = (d) => (Math.abs(d || 0) >= 0.005 ? `<em class="${d > 0 ? "ok" : "bad"}">${d > 0 ? "+" : "−"}${Math.round(Math.abs(d) * 100)}%</em>` : "");
+  const row = (l) => `<li class="${l.good === true ? "good" : l.good === false ? "badly" : ""}"><span>${Math.floor(l.age)} 歲</span><i aria-hidden="true">${ICON[l.kind] || ICON.hold}</i><div>${esc(l.text)}</div>${sc(l.d)}</li>`;
+  el.className = "playing";
+  el.innerHTML = `<div class="rv-hero" id="rv-hero"><div class="rv-stamp" id="rv-stamp"></div></div>
+    <div class="rv-side">
+      <div class="rv-head" id="rv-head"><div class="rv-now"><b id="rv-age">${C.start.age}</b> 歲<span id="rv-pct">自由進度 0%</span></div>
+        <span class="gm-bar"><i id="rv-fill"></i></span></div>
+      <div id="rv-end"></div>
+      <h3 class="sec">這一局你做的決定</h3>
+      <ol class="gm-log" id="rv-log" tabindex="0" aria-label="這一局你做的決定"></ol>
+      <button type="button" class="rv-skip" id="rv-skip">直接看結果</button>
+    </div>`;
+  if (view !== plain) $("rv-hero").prepend($("gm-stage"));  // 把 3D 畫面搬進結算頁，下一局開始時再搬回去
+  show("gm-result"); scrollTo(0, 0);
+  const list = $("rv-log"), meter = (p) => { $("rv-fill").style.width = Math.min(100, 100 * p) + "%"; $("rv-pct").textContent = `自由進度 ${Math.min(100, Math.floor(100 * p))}%`; };
+  const add = (l) => { list.insertAdjacentHTML("beforeend", row(l)); list.scrollTop = list.scrollHeight; $("rv-age").textContent = Math.floor(l.age); if (l.p != null) meter(l.p); };
+
+  let i = 0, stop = CALM;
+  if (!CALM && log.length) {
+    const skipped = new Promise((r) => (hurry = () => { stop = true; view.skip(); r(); }));
+    $("rv-skip").onclick = $("rv-hero").onclick = () => hurry?.();
+    view.resize(); view.recall(0);
+    const beat = Math.max(330, Math.min(800, 13000 / log.length));  // 決定越多走越快，整段大約不超過 15 秒
+    await Promise.race([wait(500), skipped]);
+    while (i < log.length && !stop) {
+      const l = log[i], at = Math.round((l.age - C.start.age) * 4);
+      await Promise.race([view.recall(at, l.good, beat * 0.6), skipped]);
+      if (stop) break;
+      add(l); i++;
+      await Promise.race([wait(beat * 0.4), skipped]);
+    }
+    hurry = null; $("rv-hero").onclick = null;
+  }
+  for (; i < log.length; i++) add(log[i]);
+  if (!log.length) list.innerHTML = `<li><span></span><i>·</i><div>這一局沒有做任何決定。</div></li>`;
+  verdict({ pas, exp, pct, a, record, sc });
+}
+/** 蓋章：結果、稱號、最關鍵與最傷的一步、數字、按鈕。 */
+function verdict({ pas, exp, pct, a, record, sc }) {
+  const el = $("gm-result"), who = G.persona(S, C), win = S.over === "win";
+  const big = { win: `${a}<small> 歲財務自由</small>`, time: `${pct}<small>% 的路</small>`, bust: "破產" }[S.over];
+  const lede = { win: "被動收入已經蓋過每月支出。從現在起，你不工作也活得下去，上班變成一種選擇。",
+    time: `${C.start.age + C.rules.len / 4} 歲了，被動收入達到每月支出的 ${pct}%，還沒完全自由。下次試試更早開始買會配息的資產，並避開分期。`,
+    bust: `卡債超過 ${fmt(C.rules.bustDebt)} 元，利息已經還不起了。下次先留一筆緊急預備金，並且有錢就先還卡債。` }[S.over];
+  const by = [...S.log].filter((l) => l.d).sort((x, y) => y.d - x.d), best = by[0]?.d >= 0.005 ? by[0] : null, worst = by.at(-1)?.d <= -0.005 ? by.at(-1) : null;
+  const key = (name, l) => (l ? `<div class="rv-key"><small>${name}</small><b>${Math.floor(l.age)} 歲：${esc(l.text)}</b>${sc(l.d)}</div>` : "");
+  $("rv-age").textContent = a; $("rv-fill").style.width = Math.min(100, pct) + "%"; $("rv-pct").textContent = `自由進度 ${Math.min(100, pct)}%`;
+  $("rv-stamp").innerHTML = `<p class="gm-big">${big}</p>${record ? `<span class="rv-new">新紀錄</span>` : ""}`;
+  $("rv-end").innerHTML = `<p class="rv-who"><small>你是</small>${esc(who.name)}</p><p class="gm-lede">${esc(who.desc)}</p>
+    <p class="gm-lede">${esc(lede)}</p>
+    ${key("最關鍵的一步", best)}${key("最傷的一步", worst)}
     <div class="gm-stats"><div>每月被動收入<b>${fmt(pas)}</b></div><div>每月支出<b>${fmt(exp)}</b></div>
       <div>現金<b>${fmt(S.cash)}</b></div><div>資產現值<b>${fmt(G.assetValue(S))}</b></div></div>
-    <div class="gm-act"><button type="button" id="gm-again">再玩一局</button></div>
-    <div class="gm-act"><button type="button" class="alt" id="gm-tolearn">練習名詞是非題</button></div>
-    <h3 class="sec">這一局你做的決定</h3>
-    <ol class="gm-log">${S.log.map((l) => `<li><span>${Math.floor(l.age)} 歲</span>${mark(l.good)}<div>${esc(l.text)}</div></li>`).join("") || `<li><span></span><i>·</i><div>這一局沒有買任何資產。</div></li>`}</ol>`;
-  show("gm-result"); scrollTo(0, 0);
+    <div class="gm-act"><button type="button" class="alt" id="gm-tolearn">練習名詞</button><button type="button" id="gm-again">再玩一局</button></div>`;
+  $("rv-skip").remove();
+  el.className = "done " + S.over;
+  $("rv-log").scrollTop = 0;
+  document.body.classList.toggle("gm-bust", S.over === "bust");
+  view.recallEnd(S.pos, win);
+  $("gm-again").focus({ preventScroll: true });
 }
 
 /* ── 玩法說明彈窗：數字都從 cards.json 帶入，改數值時說明會跟著變 ─────── */
@@ -297,7 +347,7 @@ async function make3d(canvas, stage) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
   scene.background = new THREE.Color(); scene.fog = new THREE.Fog(0, 13, 21);  // 遠處的路淡進天色
   const hemi = new THREE.HemisphereLight(0xffffff, 0x4a5a3a, 1.5), sun = new THREE.DirectionalLight(0xffffff, 3);
-  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 1.5; sun.shadow.normalBias = 0.03;
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 1.5; sun.shadow.normalBias = 0.06; sun.shadow.bias = -0.0008;
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 34 });
   scene.add(hemi, sun, sun.target);
   // 三個人生階段的天色：早晨、午後、傍晚。at 是太陽相對於畫面中心的方向；走到交界附近時平滑過渡（mood）
@@ -320,6 +370,7 @@ async function make3d(canvas, stage) {
     dice: (x, z) => { gEye.set(x * 0.5 + 0.5, 6.4, z + 5); gLook.set(x * 0.5 + 0.5, 0.5, z - 0.3); gFov = 32; },  // 擲骰：靠近一點
     walk: (x, z) => { gEye.set(x * 0.75, 4.3, z + 5.4); gLook.set(x * 0.9, 0.2, z - 1.3); gFov = 35; },           // 走路：壓低跟在後面
     land: (x, z) => { const d = nextDir(); gEye.set(x - d * 2.3, 2.3, z + 4.2); gLook.set(x + d * 0.35, 0.35, z - 0.9); gFov = 34; },  // 落地：低角度特寫，朝著下一格的方向看
+    end: (x, z) => { SHOTS.land(x, z); gLook.y = -0.75; gEye.z += 0.5; },                                         // 結算：同落地，但棋子抬高，下方留給結果文字
     survey: (x, z) => { gEye.set(x * SIDE, 13, z + 4.5); gLook.set(x * SIDE, 0, z - 5.5); gFov = 36; },            // 進入新階段：升高看一眼前面
   };
   const aim = () => SHOTS[shot](pawn.position.x, pawn.position.z - BACK);
@@ -372,10 +423,11 @@ async function make3d(canvas, stage) {
 
   // 這一局的路：每次開局依 S.map 重建（格子、路標、階段拱門、地面、沿路景物）
   const world = new THREE.Group(); scene.add(world);
-  let tiles = [], trash = [];
+  let tiles = [], trash = [], pins = {};
+  const pinGeo = new THREE.SphereGeometry(0.12, 14, 10), pinMat = { ok: lam({ color: 0x4fae7c }), bad: lam({ color: 0xe5484d }), mid: lam({ color: 0xe2c384 }) };
   function build(m) {
     map = m; N = m.t.length - 1;
-    for (const o of trash) o.dispose(); trash = []; world.clear();
+    for (const o of trash) o.dispose(); trash = []; pins = {}; world.clear();
     const per = N / C.stages.length, maxY = m.xy[N][1], used = new Set(m.xy.map((p) => p + ""));
     tiles = m.t.map((t, i) => {
       const [x, z] = at(i), g = new THREE.Group(), k = kind(t), face = new THREE.Mesh(top, k.face);
@@ -557,6 +609,23 @@ async function make3d(canvas, stage) {
       await anim(420, (k) => pawn.position.set(x, BASE + (1 - back(k)) * 3, z + BACK));
       place(here);
     },
+    /** 結算回顧：棋子快步走到第 i 格，插一支小旗（綠＝好、紅＝傷、金＝普通）。不給 ms 就直接擺到起點。 */
+    async recall(i, good, ms) {
+      if (!ms) { place(i); shot = "walk"; return go(); }
+      const a = here; shot = "walk";
+      if (i > a) await anim(ms, (k) => { const f = lerp(a, i, k), j = Math.min(N - 1, Math.floor(f)), u = f - j, [ax, az] = at(j), [bx, bz] = at(j + 1);
+        pawn.position.set(lerp(ax, bx, u), BASE + Math.abs(Math.sin(f * Math.PI)) * 0.25, lerp(az, bz, u) + BACK); });
+      here = i; pawn.position.y = BASE;
+      const [x, z] = at(i), g = new THREE.Group(), n = (pins[i] = (pins[i] || 0) + 1), p = new THREE.Mesh(poleGeo, poleMat), b = new THREE.Mesh(pinGeo, pinMat[good === true ? "ok" : good === false ? "bad" : "mid"]);
+      p.scale.y = 0.5; b.position.y = 0.54; p.castShadow = b.castShadow = true; g.add(p, b); g.position.set(x + 0.36 - ((n - 1) % 4) * 0.2, TH / 2, z - 0.36); world.add(g);
+      anim(260, (k) => g.scale.setScalar(Math.max(0.01, back(k))));
+      flash(i, good === true ? 0x4fae7c : good === false ? 0xe5484d : 0xe2c384);
+    },
+    recallEnd(i, win) {  // 回顧結束：棋子站到最後的位置，鏡頭繞到低角度
+      const [x, z] = at(i); here = i; pawn.position.set(x, BASE, z + BACK); shot = "end";
+      if (win) for (let j = 0; j < 4; j++) setTimeout(() => gain(14), j * 320);
+      go();
+    },
     async win() {  // 獲勝：金幣雨＋鏡頭繞棋子一圈
       free = true;
       for (let i = 0; i < 3; i++) setTimeout(() => gain(14), i * 260);
@@ -567,7 +636,7 @@ async function make3d(canvas, stage) {
     } };
 }
 /** 平面版：路由 cells() 畫成一排格子；開場用 CSS 讓格子依序出現，走路時每格停一下讓入帳看得到。 */
-const plain = { build() {}, survey() {}, resize() {}, place() {}, idle() {}, skip() {}, gain() {}, loss() {}, async win() {},
+const plain = { build() {}, survey() {}, recallEnd() {}, recall: (i, good, ms) => wait(ms || 0), resize() {}, place() {}, idle() {}, skip() {}, gain() {}, loss() {}, async win() {},
   screen() { const r = ($("gm-cells").firstElementChild || $("gm-stage")).getBoundingClientRect(); return { x: r.left + r.width / 2 + scrollX, y: r.top + scrollY - 4 }; },
   async move(r, onStep) { for (let i = 0; i < r.pays.length; i++) { onStep(i); await wait(CALM ? 0 : 180); } },
   async intro() { const c = $("gm-cells"); c.classList.add("deal"); await wait(900); c.classList.remove("deal"); } };

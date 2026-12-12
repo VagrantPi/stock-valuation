@@ -169,13 +169,20 @@
 .gm-stats div { background: var(--surface); border-radius: var(--r-lg); padding: 12px 14px; font-size: 12px; color: var(--ink-mut); }
 .gm-stats b { display: block; font-family: var(--num); font-size: 19px; color: var(--ink); }
 .gm-log { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
-.gm-log li { display: grid; grid-template-columns: 46px 18px 1fr; gap: 6px; background: var(--surface); border-radius: 12px; padding: 10px 14px; font-size: 14px; color: var(--ink-2); }
-.gm-log li span { font-family: var(--num); color: var(--ink-mut); } .gm-log .ok { color: var(--ok); } .gm-log .bad { color: var(--bad); }
+.gm-log li { display: grid; grid-template-columns: 46px 22px 1fr auto; gap: 6px; background: var(--surface); border-radius: 12px; padding: 10px 14px; font-size: 14px; color: var(--ink-2); }
+.gm-log li span { font-family: var(--num); color: var(--ink-mut); } .gm-log li i { font-style: normal; }
 .gm h3.sec { margin-top: 24px; font-size: 14px; color: var(--ink-2); font-weight: 600; }
 /* 電腦寬螢幕：左邊放大的路，右邊狀態、訊息與按鈕；事件卡停在右下角，不蓋住路 */
 @media (min-width: 1000px) {
   .gm { max-width: 1120px; }
-  #gm-intro, #gm-result { max-width: 560px; margin-inline: auto; }
+  #gm-intro { max-width: 560px; margin-inline: auto; }
+  .has3d #gm-result { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 32px; align-items: start; }
+  .has3d #gm-result[hidden] { display: none; }
+  body:not(.has3d) #gm-result { max-width: 560px; margin-inline: auto; }
+  #rv-hero { position: sticky; top: 16px; }
+  #gm-result #rv-hero .gm-stage { height: min(720px, calc(100dvh - 130px)); }
+  #gm-result .rv-head { margin-top: 0; }
+  #gm-result.playing .gm-log { max-height: calc(100dvh - 330px); }
   #gm-play:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto auto auto 1fr; column-gap: 32px; align-items: start; }
   #gm-play > * { grid-column: 2; }
   #gm-play > .gm-stage { grid-column: 1; grid-row: 1 / -1; margin-top: 0; width: min(100%, 440px); }
@@ -184,6 +191,31 @@
   .gm-card { left: auto; right: max(24px, calc(50% - 560px)); bottom: 24px; width: 400px; max-height: calc(100dvh - 330px); border-radius: 22px; transform: translateY(calc(100% + 40px)); }
   .gm-card.on { transform: none; }
 }
+/* 結算：回顧時（.playing）決定一條一條出現，走完（.done）蓋章並展開結果 */
+.rv-hero { position: relative; border-radius: 18px; overflow: hidden; }
+#rv-hero .gm-stage { width: 100%; height: min(38dvh, 360px); aspect-ratio: auto; margin: 0; }
+#rv-hero .gm-mid, #rv-hero .gm-title { display: none; }
+.rv-stamp { display: none; text-align: center; }
+.done .rv-stamp { display: block; padding: 20px 12px; animation: rv-stamp .55s cubic-bezier(.2,1.5,.4,1) both; }
+.has3d .done .rv-stamp { position: absolute; inset: auto 0 0; padding: 34px 12px 14px; background: linear-gradient(transparent, rgba(10,18,16,.88)); }
+.has3d .rv-stamp .gm-big small { color: #fff; }
+@keyframes rv-stamp { from { opacity: 0; transform: scale(2.1) rotate(-7deg); } }
+.rv-new { display: inline-block; margin-top: 8px; padding: 3px 12px; border-radius: 999px; background: var(--brass); color: var(--on-brass); font-size: 13px; font-weight: 700; }
+.rv-head { margin-top: 12px; }
+.rv-now { display: flex; align-items: baseline; gap: 4px; color: var(--ink-2); font-size: 14px; }
+.rv-now b { font-family: var(--num); font-size: 26px; color: var(--ink); } .rv-now span { margin-left: auto; color: var(--brass-2); font-family: var(--num); }
+.playing .gm-log { max-height: max(190px, calc(100dvh - 38dvh - 330px)); overflow-y: auto; scrollbar-width: none; }
+.playing .gm-log li { animation: rv-in .38s cubic-bezier(.2,1.3,.4,1) both; }
+.playing .gm-log li:last-child { box-shadow: inset 0 0 0 1.5px var(--brass); }
+.playing .gm-log li.good:last-child { box-shadow: inset 0 0 0 1.5px var(--ok); } .playing .gm-log li.badly:last-child { box-shadow: inset 0 0 0 1.5px var(--bad); }
+@keyframes rv-in { from { opacity: 0; transform: translateY(22px) scale(.94); } }
+.rv-skip { width: 100%; min-height: 48px; margin-top: 10px; border: 0; border-radius: 16px; background: var(--raised); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.done #rv-end { animation: gm-in .5s .35s both; }
+.rv-who { margin-top: 16px; font-size: 25px; font-weight: 700; line-height: 1.3; color: var(--brass-2); } .rv-who small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-mut); }
+.rv-key { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; margin-top: 10px; padding: 11px 14px; border-radius: 14px; background: var(--raised); }
+.rv-key small { grid-column: 1 / -1; font-size: 12px; color: var(--ink-mut); } .rv-key b { font-size: 15px; font-weight: 600; color: var(--ink); }
+#gm-result em { font-style: normal; font-family: var(--num); font-weight: 600; white-space: nowrap; } #gm-result em.ok { color: var(--ok); } #gm-result em.bad { color: var(--bad); }
+@media (prefers-reduced-motion: reduce) { .done .rv-stamp, .done #rv-end, .playing .gm-log li { animation: none; } }
 @media (max-width: 720px) {
   .gm { margin-top: 6px; } .gm h2 { font-size: 22px; }
   .gm-card { bottom: calc(62px + env(safe-area-inset-bottom)); max-height: calc(72dvh - 62px); }
