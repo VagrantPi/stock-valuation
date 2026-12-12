@@ -154,6 +154,18 @@
 .gm-log li { display: grid; grid-template-columns: 46px 18px 1fr; gap: 6px; background: var(--surface); border-radius: 12px; padding: 10px 14px; font-size: 14px; color: var(--ink-2); }
 .gm-log li span { font-family: var(--num); color: var(--ink-mut); } .gm-log .ok { color: var(--ok); } .gm-log .bad { color: var(--bad); }
 .gm h3.sec { margin-top: 24px; font-size: 14px; color: var(--ink-2); font-weight: 600; }
+/* 電腦寬螢幕：左邊放大的路，右邊狀態、訊息與按鈕；事件卡停在右下角，不蓋住路 */
+@media (min-width: 1000px) {
+  .gm { max-width: 1120px; }
+  #gm-intro, #gm-result { max-width: 560px; margin-inline: auto; }
+  #gm-play:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto auto auto 1fr; column-gap: 32px; align-items: start; }
+  #gm-play > * { grid-column: 2; }
+  #gm-play > .gm-stage { grid-column: 1; grid-row: 1 / -1; margin-top: 0; width: min(100%, 440px); }
+  .has3d #gm-play > .gm-stage { width: min(100%, calc(100dvh - 190px)); }
+  .gm-msg { margin-top: 18px; min-height: 96px; text-align: left; font-size: 15px; }
+  .gm-card { left: auto; right: max(24px, calc(50% - 560px)); bottom: 24px; width: 400px; max-height: calc(100dvh - 330px); border-radius: 22px; transform: translateY(calc(100% + 40px)); }
+  .gm-card.on { transform: none; }
+}
 @media (max-width: 720px) {
   .gm { margin-top: 6px; } .gm h2 { font-size: 22px; }
   .gm-card { bottom: calc(62px + env(safe-area-inset-bottom)); max-height: calc(72dvh - 62px); }
