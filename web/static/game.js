@@ -293,15 +293,55 @@ function verdict({ pas, exp, pct, a, record, sc }) {
   $("rv-end").innerHTML = `<p class="rv-who"><small>你是</small>${esc(who.name)}</p><p class="gm-lede">${esc(who.desc)}</p>
     <p class="gm-lede">${esc(lede)}</p>
     ${key("最關鍵的一步", best)}${key("最傷的一步", worst)}
+    <div class="gm-act"><button type="button" id="gm-toshare" aria-haspopup="dialog">分享結果</button></div>
     <div class="gm-stats"><div>每月被動收入<b>${fmt(pas)}</b></div><div>每月支出<b>${fmt(exp)}</b></div>
       <div>現金<b>${fmt(S.cash)}</b></div><div>資產現值<b>${fmt(G.assetValue(S))}</b></div></div>
-    <div class="gm-act"><button type="button" class="alt" id="gm-tolearn">練習名詞</button><button type="button" id="gm-again">再玩一局</button></div>`;
+    <div class="gm-act"><button type="button" class="alt" id="gm-tolearn">練習名詞</button><button type="button" class="alt" id="gm-again">再玩一局</button></div>`;
+  last = { a, pct, best, worst, who }; card1 = null;
   $("rv-skip").remove();
   el.className = "done " + S.over;
   $("rv-log").scrollTop = 0;
   document.body.classList.toggle("gm-bust", S.over === "bust");
   view.recallEnd(S.pos, win);
   $("gm-again").focus({ preventScroll: true });
+}
+
+/* ── 分享圖卡：先產生圖片放進彈窗，使用者再按「分享圖片」（iPhone 只允許在點擊當下開啟分享選單，不能等產圖） ── */
+const URL1 = "https://vagrantpi.github.io/stock-valuation/game.html";
+let last = null, card1 = null;  // last：這一局的結果；card1：這一局已產生的圖卡 { file, src, text }
+async function share() {
+  const say = (t) => ($("gs-msg").textContent = t), acts = [...$("gm-share").querySelectorAll("[data-s]")];
+  $("gm-share").showModal();
+  if (card1) return;
+  $("gs-img").hidden = true; $("gs-share").hidden = true; for (const b of acts) b.disabled = true;
+  say("正在產生圖卡…");
+  const key = (name, l) => (l ? [{ name, text: `${Math.floor(l.age)} 歲${l.text.replace(/（[^）]*）$/, "")}`, delta: l.d }] : []);
+  const [title, dare] = { win: [`我 ${last.a} 歲財務自由`, "你呢？"], time: [`我離財務自由還差 ${100 - last.pct}%`, "你走得完嗎？"], bust: [`我 ${last.a} 歲就破產了`, "你能撐多久？"] }[S.over];
+  try {
+    const { drawCard } = await import("./game-share.js" + SVQ);
+    const blob = await drawCard({ photo: (w, h) => view.photo(w, h, S.over === "win"), map: S.map, pos: S.pos, colors: TC, icons: ICON, title, dare, who: last.who, bust: S.over === "bust", url: URL1,
+      keys: [...key("最關鍵", last.best), ...key("最傷", last.worst)] });
+    const file = new File([blob], "freedom-road.png", { type: "image/png" });
+    if ($("gs-img").src) URL.revokeObjectURL($("gs-img").src);
+    card1 = { file, src: URL.createObjectURL(blob), text: `${title}，${dare}\n自由之路：5 分鐘的理財桌遊，打開網頁就能玩\n${URL1}` };
+  } catch (e) { console.warn("圖卡產生失敗", e); for (const b of acts) b.disabled = b.dataset.s !== "copy"; return say("圖卡產生失敗，請關掉再試一次。"); }
+  const can = !!navigator.canShare?.({ files: [card1.file] });
+  $("gs-img").src = card1.src; $("gs-img").alt = `分享圖卡：${title}，${dare}我是「${last.who.name}」`; $("gs-img").hidden = false;
+  $("gs-share").hidden = !can; $("gs-save").classList.toggle("alt", can);
+  for (const b of acts) b.disabled = false;
+  say(matchMedia("(pointer: coarse)").matches ? "也可以長按圖片儲存。" : "");
+}
+async function shareAct(kind) {
+  const say = (t) => ($("gs-msg").textContent = t);
+  if (kind === "share") {  // 網址放在文字裡：有些 App 收到圖片就會丟掉文字，所以圖上也有網址與 QR
+    try { await navigator.share({ files: [card1.file], text: card1.text }); }
+    catch (e) { if (e.name !== "AbortError") say("這個瀏覽器無法直接分享，請改用「下載圖片」。"); }
+  } else if (kind === "save") {
+    Object.assign(document.createElement("a"), { href: card1.src, download: card1.file.name }).click();
+  } else {
+    try { await navigator.clipboard.writeText(card1?.text || URL1); say("已複製，可以貼到貼文或聊天室。"); }
+    catch { say(`無法自動複製，請手動複製網址：${URL1}`); }
+  }
 }
 
 /* ── 玩法說明彈窗：數字都從 cards.json 帶入，改數值時說明會跟著變 ─────── */
@@ -626,6 +666,22 @@ async function make3d(canvas, stage) {
       if (win) for (let j = 0; j < 4; j++) setTimeout(() => gain(14), j * 320);
       go();
     },
+    /** 拍一張指定尺寸的照片給分享圖卡用（回傳 2D canvas）。同一個工作內畫完就還原，畫面上看不出來。 */
+    photo(w, h, party) {
+      if (renderer.getContext().isContextLost()) return null;
+      const pr = renderer.getPixelRatio(), keep = [eye.clone(), look.clone(), fov, roll], { x, z } = pawn.position;
+      renderer.setPixelRatio(1); renderer.setSize(w, h, false); cam.aspect = w / h;
+      eye.set(x * 0.7, 2.7, z + 4.7); look.set(x * 0.86, 0.02, z + 0.25); fov = 34.01; roll = 0; applyCam();
+      const was = coins.map((m) => [m.visible, m.position.clone(), m.rotation.clone(), m.scale.x]);
+      coins.forEach((m, i) => { const a = i * 2.4, r = 0.42 + (i % 5) * 0.17;  // 獲勝：金幣撒在棋子四周
+        m.visible = !!party; m.position.set(x + Math.cos(a) * r * 1.25, 0.55 + ((i * 7) % 14) * 0.075, z + Math.sin(a) * r * 0.5); m.rotation.set(1.1 + i, 0, i * 0.8); m.scale.setScalar(1); });
+      draw();
+      const cv = document.createElement("canvas"); cv.width = w; cv.height = h; cv.getContext("2d").drawImage(canvas, 0, 0);
+      coins.forEach((m, i) => { const [v, p, r, k] = was[i]; m.visible = v; m.position.copy(p); m.rotation.copy(r); m.scale.setScalar(k); });
+      eye.copy(keep[0]); look.copy(keep[1]); [, , fov, roll] = keep; applyCam();
+      renderer.setPixelRatio(pr); resize();
+      return cv;
+    },
     async win() {  // 獲勝：金幣雨＋鏡頭繞棋子一圈
       free = true;
       for (let i = 0; i < 3; i++) setTimeout(() => gain(14), i * 260);
@@ -636,7 +692,7 @@ async function make3d(canvas, stage) {
     } };
 }
 /** 平面版：路由 cells() 畫成一排格子；開場用 CSS 讓格子依序出現，走路時每格停一下讓入帳看得到。 */
-const plain = { build() {}, survey() {}, recallEnd() {}, recall: (i, good, ms) => wait(ms || 0), resize() {}, place() {}, idle() {}, skip() {}, gain() {}, loss() {}, async win() {},
+const plain = { photo: () => null, build() {}, survey() {}, recallEnd() {}, recall: (i, good, ms) => wait(ms || 0), resize() {}, place() {}, idle() {}, skip() {}, gain() {}, loss() {}, async win() {},
   screen() { const r = ($("gm-cells").firstElementChild || $("gm-stage")).getBoundingClientRect(); return { x: r.left + r.width / 2 + scrollX, y: r.top + scrollY - 4 }; },
   async move(r, onStep) { for (let i = 0; i < r.pays.length; i++) { onStep(i); await wait(CALM ? 0 : 180); } },
   async intro() { const c = $("gm-cells"); c.classList.add("deal"); await wait(900); c.classList.remove("deal"); } };
@@ -667,11 +723,12 @@ async function init() {
   $("gm-helpbtn").onclick = help;
   $("gm-help-x").onclick = () => $("gm-help").close();
   $("gm-help").onclick = (e) => { if (e.target === $("gm-help")) $("gm-help").close(); };  // 點彈窗外面也能關
+  $("gm-share").onclick = (e) => { const b = e.target.closest("[data-s]"); if (b) shareAct(b.dataset.s); else if (e.target === $("gm-share") || e.target.id === "gs-x") $("gm-share").close(); };
   $("gm-roll").onclick = onRoll;
   $("gm-hold").onclick = () => { if (!busy) holdings(); };
   $("gm-card").onclick = (e) => { const b = e.target.closest("button[data-o]"); if (b && !b.disabled) onOption(b.dataset.o); };
   $("gm-meter").onclick = () => { const st = $("gm-st"); st.hidden = !st.hidden; $("gm-meter").setAttribute("aria-expanded", String(!st.hidden)); hud(true); };
-  $("gm-result").onclick = (e) => { if (e.target.id === "gm-again") start(null); else if (e.target.id === "gm-tolearn") location.href = "learn.html"; };
+  $("gm-result").onclick = (e) => { if (e.target.id === "gm-again") start(null); else if (e.target.id === "gm-toshare") share(); else if (e.target.id === "gm-tolearn") location.href = "learn.html"; };
   intro();
 }
 init();

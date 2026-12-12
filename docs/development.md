@@ -110,6 +110,9 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 - `manifest.webmanifest`、`icon.svg`、`icon-192/512.png`、`icon-maskable-512.png`、`apple-touch-icon.png`。
 - 設定面板「安裝成 App」：Android／桌面 Chrome 用 `beforeinstallprompt` 顯示安裝按鈕；iPhone 顯示「分享 → 加入主畫面」；已安裝顯示提示。
 - og／twitter 標籤在三頁 `<head>`；`og:image` 是寫死的 Pages 絕對網址 `…/og.png`（1200×630，靜態品牌圖）。改 repo 名稱時要一起改。
+  **桌遊頁用自己的 `og-game.png`**（遊戲的 3D 畫面＋「25 歲出發，你幾歲能財務自由？」）。社群平台會快取預覽圖，換圖時用新檔名比較快生效。
+- 桌遊分享圖卡上的 QR Code 是 `game-share.js` 裡的 `QR_N`／`QR` 常數（內容固定是桌遊網址）。網址變了要重新產生，並用解碼工具確認：
+  `uv run --with segno python -c 'import segno; segno.make("<網址>", error="m").save("qr.svg", border=0)'`，把 svg 的 `d` 貼進 `QR`、格數填進 `QR_N`；`game.js` 的 `URL1` 也要改。
 - 圖示與預覽圖是用 HTML 排版後以 browse 截圖產生，原始 HTML 未進 repo；要改就重做一張同尺寸 PNG。
 
 ## 8. 驗證方法
@@ -225,6 +228,10 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
   最關鍵／最傷的一步與數字；再玩一局時 `start()` 把畫面搬回去。「減少動態」時不播，直接列出全部。
   規則端 `s.log` 每筆是 `{age, kind, text, good, p, d}`：`p` 是做完後的自由進度、`d` 是這個決定造成的變化（`mark()` 補上）。
   買得起卻沒買、忍住誘惑、進修答錯也都會記。
+- **分享圖卡**：結算頁「分享結果」→ `share()` 開彈窗並載入 `game-share.js` 的 `drawCard()`，用 canvas 畫 1080×1350 PNG（不上傳）。
+  上方是 `view.photo(w, h, party)` 用當下場景另拍的一張（拍完立刻還原鏡頭與尺寸；獲勝時撒金幣、破產時變灰），平面版改畫這一局的路。
+  版面由下往上排，決定越少、遊戲畫面越大；文字太寬會自動縮小。先產圖再讓使用者按「分享圖片」，因為 iPhone 只允許在點擊當下開啟分享選單。
+  不支援檔案分享的瀏覽器只顯示「下載圖片」與「複製邀請文字」。圖上的「不構成投資建議」與網址／QR 要保留（有些 App 會丟掉附帶文字）。
 - **玩法說明彈窗**：頁首「玩法說明」按鈕打開 `<dialog id="gm-help">`，內容在 `game.js` 的 `help()`，數字取自 `cards.json`；**改規則時要一起改這裡的文字**。
 - **顏色**：格子種類的顏色（`TC`）只用在桌遊，與估值／漲跌色無關；結果好壞與賺賠用品質色 `.ok/.bad`。
 - **改卡片文字**後請給真人新手讀過；金額是虛構的，但殖利率等比例盡量貼近現實。
