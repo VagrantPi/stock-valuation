@@ -52,6 +52,12 @@
 .gm-hud { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 10px; }
 .gm-hud #gm-quit { width: 44px; height: 44px; margin-left: -10px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); font-size: 20px; cursor: pointer; }
 .gm-when { font-size: 13px; color: var(--ink-2); } .gm-when b { color: var(--ink); font-family: var(--num); font-size: 17px; }
+.gm-mood { display: inline-block; margin-left: 6px; font-size: 14px; letter-spacing: 1px; color: #D98BA0; white-space: nowrap; }
+.gm-mood i { font-style: normal; color: var(--axis); }
+.gm-mood.low { color: var(--bad); }
+.gm-mood.pop { animation: gm-pop .5s; }
+@keyframes gm-pop { 40% { transform: scale(1.35); } }
+.gm-card p.perk { padding: 8px 12px; border-radius: 12px; background: rgba(134,201,166,.12); color: var(--ok); font-size: 14px; }
 .gm-cash { text-align: right; font-size: 12px; color: var(--ink-mut); line-height: 1.2; }
 .gm-cash b { display: block; font-family: var(--num); font-size: 22px; font-weight: 700; color: var(--ink); }
 .gm-meter { grid-column: 1 / -1; width: 100%; margin-top: 6px; padding: 10px 14px 12px; border: 0; border-radius: var(--r-lg); background: var(--surface); color: var(--ink-2); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
@@ -137,7 +143,7 @@
 .gm-h button { flex: 1; min-height: 44px; border: 0; border-radius: 12px; background: var(--raised); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1px var(--ring); }
 .gm-h button:hover { box-shadow: inset 0 0 0 2px var(--brass); }
 .gm-bust .gm-stage { filter: grayscale(1) brightness(.7); transition: filter .8s; }
-@media (prefers-reduced-motion: reduce) { .gm-fly, .gm-meter.pulse, .gm-cells.deal > div, #gm-play.enter * { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .gm-fly, .gm-mood.pop, .gm-meter.pulse, .gm-cells.deal > div, #gm-play.enter * { animation: none; } }
 
 .gm-big { font-family: var(--num); font-size: 56px; line-height: 1; font-weight: 700; font-stretch: 80%; color: var(--ink); margin-top: 8px; }
 .gm-big small { font-size: 22px; color: var(--ink-mut); font-weight: 600; }
@@ -170,6 +176,7 @@
       <li><b>擲骰子前進。</b>一條從 25 歲走到 49 歲的路，每一局都不一樣。每走一格過一季，薪水扣掉支出後剩下的錢就存進現金。</li>
       <li><b>把現金換成資產。</b>股利、房租這些「被動收入」每個月自己進來，是通往自由的唯一方法。</li>
       <li><b>小心分期和卡債。</b>它們會讓每月支出變高，終點就離你更遠。</li>
+      <li><b>顧好心情 ♥。</b>該享受的還是要享受：一直忍到心情歸零，會一次報復性消費花更多。有些花費其實是投資自己。</li>
     </ul>
     <div class="gm-act"><button type="button" id="gm-start">開始新的一局</button><button type="button" class="alt" id="gm-resume" hidden>接著上次玩</button></div>
     <p class="gm-best" id="gm-best"></p>
@@ -178,7 +185,7 @@
   <section id="gm-play" hidden>
     <div class="gm-hud">
       <button type="button" id="gm-quit" aria-label="離開這一局（進度會保留）">←</button>
-      <span class="gm-when"><b id="gm-age">25</b> 歲・<span id="gm-stg">起步</span></span>
+      <span class="gm-when"><b id="gm-age">25</b> 歲・<span id="gm-stg">起步</span> <span class="gm-mood" id="gm-mood" role="img" aria-label="心情 3 顆，滿分 5 顆"></span></span>
       <span class="gm-cash">現金<b id="gm-cash">0</b></span>
       <div class="gm-road" id="gm-road" aria-hidden="true"><span>25 歲 起步</span><span>33 歲 成家</span><span>41 歲 衝刺</span><i id="gm-dot"></i></div>
       <button type="button" class="gm-meter" id="gm-meter" aria-expanded="false" aria-controls="gm-st">

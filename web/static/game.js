@@ -17,7 +17,7 @@ const TAG = { start: "起點", goal: "終點", calm: "平安", opp: "機會", wa
 const ICON = { start: "🚩", goal: "🏁", calm: "☕", opp: "💰", want: "🛍️", shock: "⚡", market: "📈", quiz: "🎓", repay: "💳", hold: "💼" };
 
 let G, C, QZ = [], S = null, view = null, kick = () => null, ready = null, busy = false;
-const shown = { cash: 0, pas: 0 };  // 畫面上目前顯示的數字（用來算要播什麼特效）
+const shown = { cash: 0, pas: 0, mood: 3 };  // 畫面上目前顯示的數字（用來算要播什麼特效）
 const fmt = (n) => G.fmt(n), sign = (n) => (n >= 0 ? "+" : "−") + fmt(Math.abs(n));
 const A = (id) => C.assets.find((x) => x.id === id);
 
@@ -42,7 +42,7 @@ async function start(old) {
   document.body.classList.remove("gm-bust");
   show("gm-play");
   $("gm-st").hidden = true; $("gm-meter").setAttribute("aria-expanded", "false");
-  shown.cash = S.cash; shown.pas = G.passive(S);
+  shown.cash = S.cash; shown.pas = G.passive(S); shown.mood = S.mood;
   view.build(S.map); cells(); hud(true); view.resize(); view.place(S.pos);
   $("gm-die").textContent = ""; $("gm-msg").textContent = old ? "接著上次的進度。" : "按「擲骰子」開始。每走一格過一季，領一次結餘。";
   if (!old) await opening();
@@ -78,6 +78,11 @@ function hud(quiet) {
   $("gm-fill").style.width = Math.min(100, pct) + "%";
   $("gm-net").textContent = `每月結餘 ${sign(n)}`;
   $("gm-hold").hidden = !G.held(S).length;
+  const md = $("gm-mood");  // 心情：實心是有的、空心是沒有的；剩 1 顆變紅
+  md.innerHTML = "♥".repeat(S.mood) + `<i>${"♥".repeat(5 - S.mood)}</i>`; md.setAttribute("aria-label", `心情 ${S.mood} 顆，滿分 5 顆`);
+  md.classList.toggle("low", S.mood <= 1);
+  if (S.mood !== shown.mood && !quiet && !CALM) { md.classList.remove("pop"); void md.offsetWidth; md.classList.add("pop"); }
+  shown.mood = S.mood;
   const dc = S.cash - shown.cash, dp = Math.round(pas - shown.pas);
   if (quiet || CALM) $("gm-cash").textContent = fmt(S.cash);
   else {
@@ -126,6 +131,7 @@ function statement() {
       ${S.loans.map((l) => row(`分期：${l.name}`, fmt(l.pay), `還剩 ${l.left} 個月`)).join("")}
       ${cp ? row("卡債利息", fmt(cp), `欠 ${fmt(S.card)} 元，年利率 ${Math.round(C.rules.cardRate * 100)}%`) : ""}</dl>
     <dl class="tot">${row("每月結餘（收入 − 支出）", sign(G.net(S, C)))}</dl>
+    ${S.perks.length ? `<h3>投資自己得到的好處</h3><dl>${S.perks.map((k) => row(C.perks[k], "✓")).join("")}</dl>` : ""}
     <h3>資產（你擁有的）</h3><dl>${row("現金", fmt(S.cash))}
       ${own.map(([id, h]) => row(`${A(id).name} × ${h.n}`, fmt(G.worth(S, id)), h.loan ? `已扣掉房貸 ${fmt(h.loan)} 元` : "現在賣掉能拿到的錢")).join("")}</dl>
     ${S.card || S.loans.length ? `<h3>負債（你欠的）</h3><dl>${S.card ? row("卡債", fmt(S.card)) : ""}${S.loans.map((l) => row(`分期：${l.name}`, fmt(l.pay * l.left))).join("")}</dl>` : ""}`;
@@ -152,7 +158,7 @@ async function onRoll() {
   cells(); hud();
   const stg = G.stage(S, C);
   $("gm-msg").innerHTML = `擲出 <b>${r.d}</b>，走 ${n} 格過了 ${n} 季，每格領一次結餘，現金共 <b>${sign(S.cash - cash)}</b> 元。停在「${TAG[S.map.t[S.pos]]}」。`
-    + (S.salary > sal0 && !S.over ? `<br>又過了 3 年，月薪調高 ${fmt(S.salary - sal0)} 元。` : "");
+    + (S.salary > sal0 && !S.over ? `<br>又過了 3 年，月薪調高 ${fmt(S.salary - sal0)} 元${S.salary - sal0 > C.rules.raise ? "（心情好、工作有勁，多加了一點）" : ""}。` : "");
   if (stg > stg0 && !S.over && !CALM) { $("gm-title").textContent = `${Math.floor(G.age(S, C))} 歲・${C.stages[stg].name}`; await banner(1000); }
   if (S.pending) await wait(CALM ? 0 : 450);  // 先讓人看到落點與加減錢，再滑出事件卡
   next();
@@ -168,7 +174,8 @@ function card() {
   cardHead(p.t, p.t === "quiz" ? "這句話對嗎？" : c.name);
   let body = `<p>${esc(p.t === "quiz" ? c.s : c.desc)}</p>`;
   if (p.t === "quiz") body += `<p>答對就加薪 ${fmt(C.rules.quizRaise)} 元。</p>`;
-  if (p.t === "want") body += `<p>現金價 ${fmt(c.cost)} 元；分期 ${c.months} 期共 ${fmt(c.pay * c.months)} 元。</p>`;
+  if (p.t === "want") body += `<p>現金價 ${fmt(c.cost)} 元；分期 ${c.months} 期共 ${fmt(c.pay * c.months)} 元。</p>`
+    + (c.perk ? `<p class="perk">投資自己：買了之後，${esc(C.perks[c.perk])}。</p>` : "");
   if (p.t === "opp") {
     const f = p.facts, h = S.assets[c.id];
     body = `<p class="kind">${esc(c.kind)}</p>` + body + `<dl class="gm-facts">

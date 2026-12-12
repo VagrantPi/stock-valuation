@@ -1,6 +1,7 @@
 // 桌遊「自由之路」平衡模擬：用幾種玩法各跑 N 局，看獲勝率、破產率與達成年齡。
 // 用法：node scripts/sim_game.mjs [局數=10000]
-// 目標：認真且分散 55–70% 獲勝、亂花贏不了、隨機 10–25%、全押熱門投機股大多失敗。改 game/cards.json 數值後請重跑。
+// 目標：認真且分散 55–72% 獲勝、亂花贏不了、隨機 10–25%、全押熱門投機股大多失敗；
+// 誘惑「量入為出」（付得起的偶爾買、投資自己的卡會買）要比「永遠不買」好至少 3 個百分點。改 game/cards.json 數值後請重跑。
 import { readFileSync } from "node:fs";
 import * as G from "../web/static/game-rules.js";
 const C = JSON.parse(readFileSync(new URL("../web/static/game/cards.json", import.meta.url)));
@@ -9,11 +10,15 @@ const N = +process.argv[2] || 10000;
 const on = (p) => p.opts.filter((o) => !o.off);
 const buy = (p, big) => (big && on(p).some((o) => o.id === "max") ? "max" : on(p)[0].id);
 const SOLID = ["telco", "retail", "bank", "index", "bond", "rent"], HOT = ["chip", "bio", "ship", "paper"];
-const base = (r, ok = true) => ({ want: "skip", market: "ok", shock: "ok", repay: "pay", quizOk: ok });
+// 誘惑怎麼選：量入為出＝投資自己的卡付得起就買；純享受的只在心情 ≤ 2、價格不高、買完還有預備金時用現金買
+const wise = (s, p) => { const c = p.card, ok = s.cash >= c.cost + C.rules.reserve; return ok && (c.perk || (s.mood <= 2 && c.cost <= 100000)) ? "cash" : "skip"; };
+const base = (r, ok = true) => ({ want: wise, market: "ok", shock: "ok", repay: "pay", quizOk: ok });
 const pickOpp = (set, big) => (s, p) => (set.includes(p.card.id) ? buy(p, big) : "skip");
 // 每種玩法：{ opp(s,p) 機會卡怎麼選, sell(s) 擲骰前要賣哪些, 其餘選項 }
 const STRAT = {
   "認真且分散（穩健資產盡量買、不碰投機、不分期）": { ...base(), opp: pickOpp(SOLID, true) },
+  "同上，但誘惑永遠不買（忍到報復性消費）": { ...base(), opp: pickOpp(SOLID, true), want: "skip" },
+  "同上，但誘惑全部用現金買": { ...base(), opp: pickOpp(SOLID, true), want: "cash" },
   "認真但不賣（同上，另外小買熱門股）": { ...base(), opp: (s, p) => (SOLID.includes(p.card.id) ? buy(p, true) : p.card.id === "chip" ? buy(p, false) : "skip") },
   "看到什麼都盡量買": { ...base(), opp: (s, p) => buy(p, true) },
   "看到什麼都買，但賠 20% 就賣": { ...base(), opp: (s, p) => buy(p, true), sell: (s) => G.held(s).filter(([id, h]) => G.worth(s, id) < 0.8 * h.cost).map(([id]) => id) },
@@ -30,7 +35,7 @@ for (const [name, f] of Object.entries(STRAT)) {
       if (f?.sell && !s.pending) for (const id of f.sell(s)) G.sell(s, C, id);
       G.roll(s, C, Q); turns++;
       while (s.pending) { const p = s.pending, o = on(p);
-        const id = !f ? o[Math.floor(r() * o.length)].id : p.t === "opp" ? f.opp(s, p) : p.t === "quiz" ? (p.card.a ? "yes" : "no") : p.t === "want" && f.want === "loan" ? "loan" : f[p.t] || o[0].id;
+        const id = !f ? o[Math.floor(r() * o.length)].id : p.t === "opp" ? f.opp(s, p) : p.t === "quiz" ? (p.card.a ? "yes" : "no") : p.t === "want" ? (typeof f.want === "function" ? f.want(s, p) : f.want) : f[p.t] || o[0].id;
         G.choose(s, C, o.some((z) => z.id === id) ? id : o[o.length - 1].id); }
     }
     cnt[s.over]++; if (s.over === "win") ageSum += G.age(s, C); else prog += Math.min(1, G.progress(s, C));
