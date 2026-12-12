@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>股價合理性看板｜總覽</title>
+<meta name="description" content="把六種估值方法加權成一個合理價，看股價落在便宜、合理還是偏貴；美股每日更新。">
+<meta name="theme-color" content="#0F1A17">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="股價合理性看板">
+<meta property="og:title" content="股價合理性看板">
+<meta property="og:description" content="把六種估值方法加權成一個合理價，看股價落在便宜、合理還是偏貴；美股每日更新。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="股價合理性看板：股價落在合理價量尺的哪裡">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="股價合理性">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>
+  // 資料提早並行下載：HTML 一解析就開始抓，不等 JS 下載完（JS 有預抓就直接用）
+  // 資料網址帶「發布版本號」：資料一天只在發布時變一次，同版本內可放心快取（service worker 先用快取）。
+  // "202612122249" 由 scripts/publish_pages.sh 換成版本；本機沒換時不加版本、照舊每次重抓。改成即時股價前務必先看 docs/development.md「快取」
+  { const v = "202612122249"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }
+  window.SV_PRE = { summary: fetch("data/summary.json" + SV_Q, SV_OPT).catch(() => null) };
+</script>
+<script>
+  // 舊網址 /#/KO/mix 是詳情頁，轉過去
+  const toStock = () => { if (location.hash.startsWith("#/")) location.replace("stock.html" + location.hash); };
+  toStock();
+  window.addEventListener("hashchange", toStock);
+</script>
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=202612122249">
+</head>
+<body class="pg-ov">
+<header>
+  <h1><a href="./" aria-label="股價合理性，回總覽"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>股價合理性</a></h1>
+  <span class="statusline" id="status">載入中…</span>
+  <nav class="pages"><a href="./" class="on">總覽</a><a href="calendar.html">行事曆</a><a href="learn.html">學習</a></nav>
+</header>
+
+<div class="ov-bar" id="bar1">
+  <span class="seg" id="market" aria-label="市場"></span>
+  <span class="chips" id="groups" aria-label="分組"></span>
+  <button class="optbtn m-only" id="optbtn" aria-haspopup="dialog">排序與篩選</button>
+  <input type="search" id="search" placeholder="搜尋代號或名稱" aria-label="搜尋代號或名稱">
+</div>
+<div class="optmask" id="optmask"></div>
+<div class="ov-bar ov-bar2" id="opts" role="dialog" aria-label="排序與篩選">
+  <div class="opthead m-only"><b>排序與篩選</b><button id="optclose" aria-label="關閉">完成</button></div>
+  <label>排序
+    <select id="sort">
+      <option value="cheap">最便宜優先</option>
+      <option value="hold">長期持有分數</option>
+      <option value="week">本週漲跌</option>
+      <option value="ticker">代號</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="div"> 只看有配息</label>
+  <label><input type="checkbox" id="notrap"> 隱藏價值陷阱</label>
+</div>
+
+<section class="hero" id="hero" aria-labelledby="headline">
+  <h2 class="hero-h" id="headline"></h2>
+  <p class="hero-s" id="herosub"></p>
+  <p class="hero-asof" id="asof"></p>
+  <div class="rl" id="ruler"></div>
+  <div class="rl-zones" id="sum"></div>
+</section>
+<aside class="newbie" id="newbie" aria-label="新手提示"><a href="learn.html"><b>第一次看股票？</b>先玩 5 題是非題暖身</a><button type="button" aria-label="關閉提示">×</button></aside>
+<script>/* 寫在 HTML 裡、同步決定要不要顯示：不會造成版面跳動 */
+(function () { var n = document.getElementById("newbie");
+  try { if (localStorage.getItem("sv.hint") || localStorage.getItem("sv.learn")) { n.remove(); return; } } catch (e) {}
+  n.querySelector("button").onclick = function () { try { localStorage.setItem("sv.hint", "1"); } catch (e) {} n.remove(); }; })();
+</script>
+<div id="list"></div>
+
+<p class="note">卡片數字與詳情頁預設相同：綜合合理價、近 10 年資料、長期持有檢查近 5 年。每天早上排程更新（scripts/build_summary.mjs）。</p>
+
+<nav class="tabbar" aria-label="頁面">
+  <a href="./" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>總覽</a>
+  <a href="calendar.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</a>
+  <a href="learn.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
+</nav>
+
+<script src="glossary.js?v=202612122249"></script>
+<script src="overview.js?v=202612122249"></script>
+<script src="settings.js?v=202612122249"></script>
+</body>
+</html>
