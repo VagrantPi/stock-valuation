@@ -145,6 +145,24 @@
 .gm-bust .gm-stage { filter: grayscale(1) brightness(.7); transition: filter .8s; }
 @media (prefers-reduced-motion: reduce) { .gm-fly, .gm-mood.pop, .gm-meter.pulse, .gm-cells.deal > div, #gm-play.enter * { animation: none; } }
 
+/* 玩法說明彈窗：從頁首的按鈕打開，遊戲進行中也能看，不影響進度 */
+.gm-helpbtn { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1px var(--ring); }
+.gm-helpbtn:hover { box-shadow: inset 0 0 0 2px var(--brass); }
+.gm-help { margin: auto; width: min(560px, calc(100vw - 24px)); max-height: min(86dvh, 760px); padding: 0; border: 0; border-radius: 22px; background: var(--raised); color: var(--ink-2); font-size: 15px; line-height: 1.65; overflow: hidden; }
+.gm-help[open] { display: flex; flex-direction: column; }
+.gm-help::backdrop { background: rgba(5,10,8,.65); }
+.gm-help .body { overflow: auto; overscroll-behavior: contain; padding: 20px 20px 8px; }
+.gm-help h2 { margin: 0; font-size: 22px; color: var(--ink); }
+.gm-help h2::after { content: none; }
+.gm-help h3 { margin-top: 20px; font-size: 16px; color: var(--ink); }
+.gm-help p { margin-top: 6px; }
+.gm-help b { color: var(--ink); font-weight: 600; }
+.gm-help ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.gm-help .tiles li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; }
+.gm-help .tiles i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--surface); font-style: normal; font-size: 18px; box-shadow: inset 0 -3px 0 var(--tc); }
+.gm-help .foot-act { padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); }
+.gm-help .foot-act button { width: 100%; min-height: 50px; border: 0; border-radius: 16px; background: var(--brass); color: var(--on-brass); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+
 .gm-big { font-family: var(--num); font-size: 56px; line-height: 1; font-weight: 700; font-stretch: 80%; color: var(--ink); margin-top: 8px; }
 .gm-big small { font-size: 22px; color: var(--ink-mut); font-weight: 600; }
 .gm-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
@@ -177,6 +195,7 @@
 <header>
   <h1><a href="./" aria-label="股價合理性，回總覽"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>股價合理性</a></h1>
   <span class="statusline">理財桌遊</span>
+  <button type="button" class="gm-helpbtn" id="gm-helpbtn" aria-haspopup="dialog">玩法說明</button>
   <nav class="pages"><a href="./">總覽</a><a href="calendar.html">行事曆</a><a href="learn.html" class="on">學習</a></nav>
 </header>
 
@@ -225,6 +244,11 @@
   <div id="gm-cb"></div>
   <div class="gm-opts" id="gm-opts"></div>
 </div>
+
+<dialog class="gm-help" id="gm-help" aria-labelledby="gm-help-t">
+  <div class="body" id="gm-help-b" tabindex="0"></div>
+  <div class="foot-act"><button type="button" id="gm-help-x">知道了</button></div>
+</dialog>
 
 <nav class="tabbar" aria-label="頁面">
   <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>總覽</a>

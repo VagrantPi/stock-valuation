@@ -254,6 +254,38 @@ async function result() {
   show("gm-result"); scrollTo(0, 0);
 }
 
+/* ── 玩法說明彈窗：數字都從 cards.json 帶入，改數值時說明會跟著變 ─────── */
+function help() {
+  const R = C.rules, st = C.start, end = st.age + R.len / 4;
+  const tile = (k, text) => `<li style="--tc:${TC[k]}"><i aria-hidden="true">${ICON[k]}</i><div><b>${TAG[k]}</b>　${text}</div></li>`;
+  $("gm-help-b").innerHTML = `<h2 id="gm-help-t">玩法說明</h2>
+    <h3>怎樣算贏</h3>
+    <p>在 ${end} 歲前，讓<b>每月被動收入 ≥ 每月支出</b>。被動收入是股利、利息、房租這些不用工作也會進來的錢。</p>
+    <p>走到 ${end} 歲還沒達成，就結算你走了幾成；卡債超過 ${fmt(R.bustDebt)} 元則算破產。</p>
+    <h3>每一回合</h3>
+    <p>擲骰子往前走。<b>一格是一季（三個月），每走一格領一次結餘</b>，也就是三個月的「薪水＋被動收入 − 支出」。每 ${R.raiseEvery / 4} 年調薪一次。</p>
+    <h3>格子</h3>
+    <ul class="tiles">
+      ${tile("opp", `可以買一種資產。看清楚價格、每月收入和殖利率再決定。`)}
+      ${tile("want", `想花錢的東西。可以用現金買、分期買，或不買。`)}
+      ${tile("shock", `修車、住院、裁員，偶爾也有獎金。現金不夠付就會變成卡債。`)}
+      ${tile("market", `行情或公司新聞，會改變資產的價格或配息。`)}
+      ${tile("quiz", `一題是非題，答對就加薪。`)}
+      ${tile("calm", `沒有事件，只領結餘。`)}
+    </ul>
+    <h3>心情 ♥</h3>
+    <p>買誘惑會加心情，不買少 1 顆。<b>歸零會報復性消費</b>，一次花掉一大筆；4 顆以上，調薪時會多加一點。</p>
+    <p>有些誘惑標著「投資自己」，買了會留下長期的好處。</p>
+    <h3>持股與賣出</h3>
+    <p>買了資產之後，擲骰子旁會出現「持股」。擲骰前可以賣一半或全部賣出，賣掉後那份每月收入也會消失。</p>
+    <h3>卡債與分期</h3>
+    <p>卡債年利率 ${Math.round(R.cardRate * 100)}%，利息會算進每月支出；手上有現金時會問你要不要還。分期的總價比現金價貴，付清前每月支出都會變高。</p>
+    <h3>小提醒</h3>
+    <p>點「被動收入／每月支出」那一條，可以看完整收支表。中途離開會自動存檔。公司與金額都是虛構的，不是投資建議。</p>`;
+  $("gm-help").showModal();
+  $("gm-help-b").scrollTop = 0;
+}
+
 /* ── 3D 場景（three.js）────────────────────────────────────── */
 const FONT = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
 const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
@@ -498,6 +530,9 @@ async function init() {
   $("gm-start").onclick = () => start(null);
   $("gm-resume").onclick = () => start(saved());
   $("gm-quit").onclick = intro;
+  $("gm-helpbtn").onclick = help;
+  $("gm-help-x").onclick = () => $("gm-help").close();
+  $("gm-help").onclick = (e) => { if (e.target === $("gm-help")) $("gm-help").close(); };  // 點彈窗外面也能關
   $("gm-roll").onclick = onRoll;
   $("gm-hold").onclick = () => { if (!busy) holdings(); };
   $("gm-card").onclick = (e) => { const b = e.target.closest("button[data-o]"); if (b && !b.disabled) onOption(b.dataset.o); };
