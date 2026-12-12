@@ -117,13 +117,13 @@
 .gm-cells > div i { font-style: normal; font-size: 20px; line-height: 1.2; }
 .gm-cells.deal > div { animation: gm-deal .4s both; animation-delay: calc(var(--i) * 45ms); }
 @keyframes gm-deal { from { opacity: 0; transform: translateY(-18px) scale(.9); } }
-.gm-title { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; font-size: 34px; font-weight: 800; letter-spacing: .06em; color: var(--brass-2);
-            text-shadow: 0 2px 18px rgba(0,0,0,.7); opacity: 0; transform: scale(.8); transition: opacity .3s, transform .5s cubic-bezier(.2,1.4,.4,1); pointer-events: none; }
+.gm-title { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; font-size: 34px; font-weight: 800; letter-spacing: .06em; color: #fff;
+            text-shadow: 0 2px 4px rgba(0,0,0,.65), 0 0 26px rgba(0,0,0,.75); opacity: 0; transform: scale(.8); transition: opacity .3s, transform .5s cubic-bezier(.2,1.4,.4,1); pointer-events: none; }
 .gm-title.on { opacity: 1; transform: none; }
 #gm-play.enter .gm-hud, #gm-play.enter .gm-act, #gm-play.enter .gm-msg { animation: gm-in .5s .9s both; }
 @keyframes gm-in { from { opacity: 0; transform: translateY(10px); } }
 .gm-fly { position: absolute; z-index: 60; font-family: var(--num); font-size: 20px; font-weight: 700; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 8px rgba(0,0,0,.8); animation: gm-fly 1.25s ease-out both; }
-.gm-fly.step { translate: -50% 0; font-size: 18px; animation: gm-step .85s ease-out both; }
+.gm-fly.step { translate: -50% 0; font-size: 17px; padding: 3px 10px; border-radius: 999px; background: rgba(15,26,23,.82); text-shadow: none; animation: gm-step .85s ease-out both; }
 @keyframes gm-step { 0% { opacity: 0; transform: translateY(8px) scale(.7); } 20% { opacity: 1; transform: translateY(0) scale(1.1); } 100% { opacity: 0; transform: translateY(-58px); } }
 .gm-fly.ok { color: var(--ok); } .gm-fly.bad { color: var(--bad); }
 @keyframes gm-fly { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 18% { opacity: 1; transform: translateY(0) scale(1.15); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-34px) scale(1); } }

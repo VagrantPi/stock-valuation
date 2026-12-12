@@ -159,8 +159,8 @@ async function onRoll() {
   const stg = G.stage(S, C);
   $("gm-msg").innerHTML = `擲出 <b>${r.d}</b>，走 ${n} 格過了 ${n} 季，每格領一次結餘，現金共 <b>${sign(S.cash - cash)}</b> 元。停在「${TAG[S.map.t[S.pos]]}」。`
     + (S.salary > sal0 && !S.over ? `<br>又過了 3 年，月薪調高 ${fmt(S.salary - sal0)} 元${S.salary - sal0 > C.rules.raise ? "（心情好、工作有勁，多加了一點）" : ""}。` : "");
-  if (stg > stg0 && !S.over && !CALM) { $("gm-title").textContent = `${Math.floor(G.age(S, C))} 歲・${C.stages[stg].name}`; await banner(1000); }
-  if (S.pending) await wait(CALM ? 0 : 450);  // 先讓人看到落點與加減錢，再滑出事件卡
+  if (stg > stg0 && !S.over && !CALM) { $("gm-title").textContent = `${Math.floor(G.age(S, C))} 歲・${C.stages[stg].name}`; view.survey(true); await wait(500); await banner(1300); view.survey(false); }
+  if (!CALM) await wait(view === plain ? 450 : 900);  // 先讓人看到落點與加減錢，再滑出事件卡或回到俯視
   next();
 }
 
@@ -291,32 +291,73 @@ const FONT = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-s
 const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 async function make3d(canvas, stage) {
   const THREE = await import("three");
-  const BG = 0x0f1a17;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(BG);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
-  scene.fog = new THREE.Fog(BG, 13, 20.5);  // 遠處的路淡進背景
-  scene.add(new THREE.AmbientLight(0xffffff, 1.5));
-  const sun = new THREE.DirectionalLight(0xfff1d6, 2.2); sun.position.set(-3, 8, 5); scene.add(sun);
-  // 鏡頭：斜俯視，看著棋子前方一點的位置（F），所以棋子在畫面中下方、前面的路看得比較多
-  const STEP = 1.22, TH = 0.18, GY = -TH / 2, CAM = [10, 7.1], AHEAD = 1.7, SIDE = 0.12, F = { x: 0, z: 0 };
-  let map = null, N = 0, follow = true;
+  scene.background = new THREE.Color(); scene.fog = new THREE.Fog(0, 13, 21);  // 遠處的路淡進天色
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x4a5a3a, 1.5), sun = new THREE.DirectionalLight(0xffffff, 3);
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 1.5; sun.shadow.normalBias = 0.03;
+  Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 34 });
+  scene.add(hemi, sun, sun.target);
+  // 三個人生階段的天色：早晨、午後、傍晚。at 是太陽相對於畫面中心的方向；走到交界附近時平滑過渡（mood）
+  const SKY = [
+    { sky: 0xa9d3cf, hemi: 0xcfe8ff, hi: 1.5, sun: 0xffe9c4, si: 3.2, at: [-6, 8, 2.5] },
+    { sky: 0xe3c79a, hemi: 0xffe9cf, hi: 1.35, sun: 0xffddb0, si: 2.9, at: [5, 8, 3.5] },
+    { sky: 0xd99f86, hemi: 0xd5dcff, hi: 1.55, sun: 0xffcfa0, si: 3.1, at: [-8, 5.5, 2.5] },
+  ].map((o) => ({ ...o, sky: new THREE.Color(o.sky), hemi: new THREE.Color(o.hemi), sun: new THREE.Color(o.sun), at: new THREE.Vector3(...o.at) }));
+  const STEP = 1.22, TH = 0.18, GY = -TH / 2, AHEAD = 1.7, SIDE = 0.12;
+  let map = null, N = 0, borders = [];  // borders：階段交界的 z 座標
   const at = (i) => [(map.xy[i][0] - 2) * STEP, -map.xy[i][1] * STEP];
-  function setCam(a = 0) { cam.position.set(F.x + Math.sin(a) * CAM[1], CAM[0], F.z + Math.cos(a) * CAM[1]); cam.lookAt(F.x, 0, F.z); }
+
+  // 鏡頭：每一種「鏡位」算出 [相機位置, 看的點, 視角]，鏡頭平滑地移過去（tick 裡的 chase）
+  const eye = new THREE.Vector3(), look = new THREE.Vector3(), gEye = new THREE.Vector3(), gLook = new THREE.Vector3();
+  let fov = 30, gFov = 30, shot = "over", roll = 0, rollV = 0;
+  const nextDir = () => { const d = here < N ? Math.sign(at(here + 1)[0] - at(here)[0]) : 0; return d || -Math.sign(at(here)[0]) || 1; };
+  const overAt = (x, z) => { gEye.set(x * SIDE, 10, z - AHEAD + 7.1); gLook.set(x * SIDE, 0, z - AHEAD); gFov = 30; };
+  const SHOTS = {
+    over: (x, z) => overAt(x, z),                                   // 等擲骰：俯視，看得到前面有哪些格子
+    dice: (x, z) => { gEye.set(x * 0.5 + 0.5, 6.4, z + 5); gLook.set(x * 0.5 + 0.5, 0.5, z - 0.3); gFov = 32; },  // 擲骰：靠近一點
+    walk: (x, z) => { gEye.set(x * 0.75, 4.3, z + 5.4); gLook.set(x * 0.9, 0.2, z - 1.3); gFov = 35; },           // 走路：壓低跟在後面
+    land: (x, z) => { const d = nextDir(); gEye.set(x - d * 2.3, 2.3, z + 4.2); gLook.set(x + d * 0.35, 0.35, z - 0.9); gFov = 34; },  // 落地：低角度特寫，朝著下一格的方向看
+    survey: (x, z) => { gEye.set(x * SIDE, 13, z + 4.5); gLook.set(x * SIDE, 0, z - 5.5); gFov = 36; },            // 進入新階段：升高看一眼前面
+  };
+  const aim = () => SHOTS[shot](pawn.position.x, pawn.position.z - BACK);
+  const snap = () => { eye.copy(gEye); look.copy(gLook); fov = gFov; applyCam(); };
+  function applyCam() {
+    cam.position.copy(eye); cam.up.set(Math.sin(roll), Math.cos(roll), 0); cam.lookAt(look);
+    if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    mood();
+  }
+  /** 依鏡頭看的位置混合天色，並讓太陽（影子範圍）跟著走。位置取整數，影子邊緣才不會一直閃。 */
+  function mood() {
+    let u = 0; for (const z of borders) u += Math.min(1, Math.max(0, (z + 1.5 - look.z) / 3));
+    const i = Math.min(SKY.length - 1, Math.floor(u)), a = SKY[i], b = SKY[Math.min(SKY.length - 1, i + 1)], k = u - i;
+    scene.background.lerpColors(a.sky, b.sky, k); scene.fog.color.copy(scene.background);
+    scene.fog.near = Math.max(13, eye.distanceTo(look) + 2); scene.fog.far = scene.fog.near + 9;  // 鏡頭升高時霧跟著退，遠景才看得到
+    hemi.color.lerpColors(a.hemi, b.hemi, k); hemi.intensity = a.hi + (b.hi - a.hi) * k;
+    sun.color.lerpColors(a.sun, b.sun, k); sun.intensity = a.si + (b.si - a.si) * k;
+    sun.target.position.set(Math.round(look.x), 0, Math.round(look.z) - 1);
+    sun.position.lerpVectors(a.at, b.at, k).multiplyScalar(1.5).add(sun.target.position);
+  }
   const tex = (w, h, paint) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; paint(cv.getContext("2d"), w, h);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); return t; };
   const lam = (o) => new THREE.MeshLambertMaterial(o), flat = (o) => new THREE.MeshBasicMaterial(o);
 
   // 共用的形狀與材質：同一種格子共用一張貼圖，整條路 97 格只用 8 張
-  const box = new THREE.BoxGeometry(1, TH, 1), top = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const mats = {}, kind = (t) => (mats[t] ||= { body: lam({ color: new THREE.Color(TC[t]).multiplyScalar(0.62) }), face: lam({ map: tex(192, 192, (c, n) => {
-    c.fillStyle = "#22352E"; c.fillRect(0, 0, n, n);
-    c.fillStyle = TC[t]; c.fillRect(0, n - 20, n, 20);
+  const rr4 = new THREE.Shape(), H = 0.47, R4 = 0.16;
+  rr4.moveTo(R4 - H, -H); rr4.lineTo(H - R4, -H); rr4.quadraticCurveTo(H, -H, H, R4 - H); rr4.lineTo(H, H - R4); rr4.quadraticCurveTo(H, H, H - R4, H);
+  rr4.lineTo(R4 - H, H); rr4.quadraticCurveTo(-H, H, -H, H - R4); rr4.lineTo(-H, R4 - H); rr4.quadraticCurveTo(-H, -H, R4 - H, -H);
+  const box = new THREE.ExtrudeGeometry(rr4, { depth: TH - 0.06, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2, curveSegments: 5 }).rotateX(-Math.PI / 2).translate(0, 0.03 - TH / 2, 0),
+    top = new THREE.PlaneGeometry(0.86, 0.86).rotateX(-Math.PI / 2);
+  const mats = {}, kind = (t) => (mats[t] ||= { body: lam({ color: new THREE.Color(TC[t]).multiplyScalar(0.95) }), face: lam({ map: tex(192, 192, (c, n) => {
+    c.fillStyle = TC[t]; c.fillRect(0, 0, n, n);
+    c.fillStyle = "#F4EFE0"; c.beginPath(); c.roundRect(6, 6, n - 12, n - 12, 24); c.fill();
     c.textAlign = "center"; c.textBaseline = "middle";
     c.font = `64px ${EMOJI}`; c.fillText(ICON[t], n / 2, 70);
-    c.fillStyle = "#E7EEE8"; c.font = `600 42px ${FONT}`; c.fillText(TAG[t], n / 2, 138);
+    c.fillStyle = "#26352F"; c.font = `700 42px ${FONT}`; c.fillText(TAG[t], n / 2, 138);
   }) }) });
-  const signs = {}, sign3 = (text, gold) => (signs[text] ||= flat({ side: THREE.DoubleSide, map: tex(256, 128, (c, w, h) => {
+  const signs = {}, sign3 = (text, gold) => (signs[text] ||= flat({ side: THREE.DoubleSide, alphaTest: 0.5, map: tex(256, 128, (c, w, h) => {
     c.fillStyle = gold ? "#C9A35B" : "#15231F"; c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, 22); c.fill();
     if (!gold) { c.strokeStyle = "#C9A35B"; c.lineWidth = 6; c.stroke(); }
     c.fillStyle = gold ? "#1B1508" : "#E2C384"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = `700 ${gold ? 54 : 66}px ${FONT}`; c.fillText(text, w / 2, h / 2 + 4);
@@ -326,8 +367,8 @@ async function make3d(canvas, stage) {
   const treeGeo = new THREE.ConeGeometry(0.27, 0.66, 7).translate(0, 0.33, 0), houseGeo = new THREE.BoxGeometry(0.5, 0.3, 0.42).translate(0, 0.15, 0),
     roofGeo = new THREE.ConeGeometry(0.42, 0.24, 4).rotateY(Math.PI / 4).translate(0, 0.42, 0), towerGeo = new THREE.BoxGeometry(0.46, 1, 0.46).translate(0, 0.5, 0);
   const white = lam({ color: 0xffffff }), linkMat = lam({ color: 0x9a8150 });
-  const GROUND = [0x1c3a2a, 0x33301f, 0x1f2740];  // 三個階段的地面：郊區的綠、住宅區的土色、城市的夜藍
-  const PAL = { tree: [0x2f6b4a, 0x3d7d52, 0x25593f], house: [0xc9bda3, 0xb7a98f, 0xd6cbb6], roof: [0x9c5a4a, 0x55708a, 0x7a5a6e], tower: [0x3b4a6b, 0x4a5a7d, 0x2f3d5c] };
+  const GROUND = [0x6fa05a, 0xb39a68, 0x64788c];  // 三個階段的地面：郊區的綠、住宅區的土色、城市的藍灰
+  const PAL = { tree: [0x3f8f55, 0x58a85c, 0x2f7a50], house: [0xc9bda3, 0xb7a98f, 0xd6cbb6], roof: [0x9c5a4a, 0x55708a, 0x7a5a6e], tower: [0x8795bd, 0xa3adc9, 0x6c7ba8] };
 
   // 這一局的路：每次開局依 S.map 重建（格子、路標、階段拱門、地面、沿路景物）
   const world = new THREE.Group(); scene.add(world);
@@ -357,21 +398,22 @@ async function make3d(canvas, stage) {
     const rowOf = (i) => m.xy[Math.min(N, i)][1];
     C.stages.forEach((_, g) => {
       const z0 = g ? -(rowOf(g * per) - 0.5) * STEP : 9, z1 = g < C.stages.length - 1 ? -(rowOf((g + 1) * per) - 0.5) * STEP : -(maxY + 12) * STEP;
-      const geo = new THREE.PlaneGeometry(26, z0 - z1).rotateX(-Math.PI / 2); trash.push(geo);
+      const geo = new THREE.PlaneGeometry(60, z0 - z1).rotateX(-Math.PI / 2); trash.push(geo);
       const mesh = new THREE.Mesh(geo, lam({ color: GROUND[g % GROUND.length] })); mesh.position.set(0, GY, (z0 + z1) / 2); world.add(mesh);
     });
+    borders = C.stages.slice(1).map((_, g) => -(rowOf((g + 1) * per) - 0.5) * STEP);
     // 沿路景物：路以外的空格隨機放樹、房子、大樓（亂數種子來自這條路，所以同一局重開長得一樣）
     let seed = m.xy.reduce((a, p, i) => (a * 31 + p[0] * 7 + i) | 0, 7);
     const rr = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;
     const stageOfRow = (y) => { const i = m.xy.findIndex((p) => p[1] >= y); return G.stage(null, C, i < 0 ? N : i); };
     const put = { tree: [], house: [], tower: [] };
     for (let y = -4; y <= maxY + 9; y++) { const sg = stageOfRow(y);
-      for (let x = -4; x <= 8; x++) {
+      for (let x = -7; x <= 11; x++) {
         if (used.has([x, y] + "")) continue;
         const inside = x >= 0 && x <= 4, front = used.has([x, y + 1] + "");  // front：正後方是路，放太高會擋到格子
         if (rr() > (inside ? 0.4 : 0.8)) continue;
         const r = rr(), type = front ? "tree" : sg === 0 ? (r < 0.88 ? "tree" : "house") : sg === 1 ? (r < 0.6 ? "house" : "tree") : r < 0.62 ? "tower" : r < 0.82 ? "tree" : "house";
-        put[type].push({ x: (x - 2 + (rr() - 0.5) * 0.4) * STEP, z: -(y + (rr() - 0.5) * 0.4) * STEP, s: (front ? 0.6 : 0.8) + rr() * 0.4, h: 0.45 + rr() * (inside ? 0.35 : 0.9), rot: rr() * 6.28, c: Math.floor(rr() * 3) });
+        put[type].push({ x: (x - 2 + (rr() - 0.5) * 0.4) * STEP, z: -(y + (rr() - 0.5) * 0.4) * STEP, s: (front ? 0.6 : 0.8) + rr() * 0.4, h: inside ? 0.3 + rr() * 0.25 : 0.5 + rr() * 1.1, rot: rr() * 6.28, c: Math.floor(rr() * 3) });
       } }
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
     const inst = (geo, list, pal, sy) => { if (!list.length) return;
@@ -379,6 +421,7 @@ async function make3d(canvas, stage) {
       list.forEach((o, i) => { q.setFromAxisAngle(up, sy ? 0 : o.rot); M.compose(new THREE.Vector3(o.x, GY, o.z), q, new THREE.Vector3(o.s, sy ? o.h : o.s, o.s)); im.setMatrixAt(i, M); im.setColorAt(i, col.setHex(pal[o.c])); });
       world.add(im); };
     inst(treeGeo, put.tree, PAL.tree); inst(houseGeo, put.house, PAL.house); inst(roofGeo, put.house, PAL.roof); inst(towerGeo, put.tower, PAL.tower, true);
+    world.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = o.geometry.type !== "PlaneGeometry"; } });
   }
 
   // 棋子：圓錐身體＋圓球頭
@@ -389,7 +432,7 @@ async function make3d(canvas, stage) {
   const BASE = TH / 2, BACK = -0.27;  // 棋子站在格子靠後的位置，不擋住格名
   let here = 0;
   // 落點亮一下用的光片
-  const hl = new THREE.Mesh(top, flat({ transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(hl);
+  const hl = new THREE.Mesh(top, flat({ transparent: true, opacity: 0, depthWrite: false })); scene.add(hl);
 
   // 骰子：六面各一張點數貼圖。材質順序是 +x −x +y −y +z −z，對應點數 3 4 1 6 2 5
   const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
@@ -406,28 +449,43 @@ async function make3d(canvas, stage) {
   const coins = Array.from({ length: 14 }, () => { const m = new THREE.Mesh(coinGeo, coinMat); m.visible = false; scene.add(m); return m; });
   let coinAt = 0;
 
+  for (const o of [cone, ball, die, ...coins]) o.castShadow = true;
   const draw = () => renderer.render(scene, cam);
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    cam.aspect = w / h; cam.updateProjectionMatrix(); setCam();
+    cam.aspect = w / h; cam.updateProjectionMatrix();
     draw();
   }
   new ResizeObserver(resize).observe(stage);
 
   // 補間動畫：有動畫或鏡頭還在追棋子才重繪。等待擲骰時棋子會輕輕浮動（約每秒 30 格，分頁不在前景就停）
-  const tw = []; let raf = 0, idle = false, last = 0, prev = 0;
+  const tw = []; let raf = 0, idle = false, last = 0, prev = 0, free = false;  // free：開場與獲勝時鏡頭由動畫自己控制
+  // 慢的裝置自動降畫質：連續 60 張平均低於約 30 fps 就降一級（先降解析度，再關影子）
+  let nF = 0, sumF = 0, low = 0;
+  function slow(dt) {
+    nF++; sumF += dt; if (nF < 60) return;
+    if (sumF / nF > 33 && low < 2) { low++; if (low === 1) { renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25)); resize(); } else sun.castShadow = false; }
+    nF = sumF = 0;
+  }
   function tick(now) {
     raf = 0; const dt = Math.min(64, now - (prev || now)); prev = now;
     for (const a of [...tw]) { const k = Math.min(1, Math.max(0, (now - a.t0) / a.d)); a.f(k); if (k >= 1) { tw.splice(tw.indexOf(a), 1); a.done(); } }
     const bob = idle && !tw.length && !document.hidden;
     if (bob) pawn.position.y = BASE + Math.abs(Math.sin(now / 420)) * 0.07;
     let chase = false;
-    if (follow) {  // 鏡頭平滑地追上棋子
-      const dx = pawn.position.x * SIDE - F.x, dz = pawn.position.z - BACK - AHEAD - F.z, k = 1 - Math.exp(-dt * 0.007);
-      if (Math.abs(dx) + Math.abs(dz) > 0.004) { F.x += dx * k; F.z += dz * k; setCam(); chase = true; }
+    if (!free) {  // 鏡頭平滑地移向目前的鏡位
+      aim();
+      const k = 1 - Math.exp(-dt * (shot === "walk" ? 0.007 : 0.0048));
+      if (eye.distanceToSquared(gEye) + look.distanceToSquared(gLook) + (fov - gFov) ** 2 > 1e-4) { eye.lerp(gEye, k); look.lerp(gLook, k); fov += (gFov - fov) * k; chase = true; }
     }
+    if (roll || rollV) {  // 壞事發生時鏡頭歪一下，像彈簧一樣回正
+      const h = dt / 1000; rollV += (-roll * 130 - rollV * 7) * h; roll += rollV * h; chase = true;
+      if (Math.abs(roll) < 4e-4 && Math.abs(rollV) < 6e-3) roll = rollV = 0;
+    }
+    if (chase) applyCam();
+    if (tw.length && dt) slow(dt);
     if (tw.length || chase || now - last > 32) { draw(); last = now; }
     if (tw.length || bob || chase) raf = requestAnimationFrame(tick); else prev = 0;
   }
@@ -436,7 +494,7 @@ async function make3d(canvas, stage) {
   document.addEventListener("visibilitychange", go);
   const ease = (k) => 1 - (1 - k) ** 3, lerp = (a, b, k) => a + (b - a) * k;
   const back = (k) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;  // 稍微衝過頭再回來
-  function place(i) { here = i; const [x, z] = at(i); pawn.position.set(x, BASE, z + BACK); F.x = x * SIDE; F.z = z - AHEAD; follow = true; setCam(); draw(); }
+  function place(i) { here = i; const [x, z] = at(i); pawn.position.set(x, BASE, z + BACK); free = false; shot = "over"; aim(); snap(); draw(); }
   function flash(i, hex) {  // 格子亮一下再暗回去
     const [x, z] = at(i); hl.position.set(x, TH / 2 + 0.006, z); hl.material.color.set(hex);
     return anim(520, (k) => { hl.material.opacity = 0.55 * (1 - k); });
@@ -454,24 +512,27 @@ async function make3d(canvas, stage) {
   canvas.addEventListener("webglcontextrestored", draw);
 
   return { build, resize, place, gain,
-    idle(on) { idle = on; if (on) go(); else { pawn.position.y = BASE; draw(); } },
+    idle(on) { idle = on; if (on) { shot = "over"; go(); } else { pawn.position.y = BASE; draw(); } },
+    survey(on) { shot = on ? "survey" : "land"; go(); },
     skip() { for (const a of tw) a.t0 = -1e9; },
     /** 棋子頭頂在網頁上的位置（給「+36,000」這種浮字用）。 */
     screen() { const v = new THREE.Vector3(pawn.position.x, BASE + 0.95, pawn.position.z).project(cam), r = canvas.getBoundingClientRect();
       return { x: r.left + ((v.x + 1) / 2) * r.width + scrollX, y: r.top + ((1 - v.y) / 2) * r.height + scrollY }; },
     async move({ d, from, to }, onStep) {
       const [rx, rz] = UP[d], x0 = die.rotation.x % (2 * Math.PI), z0 = die.rotation.z % (2 * Math.PI);
-      const dx = F.x + 1.35, dy = 1.0, dz = pawn.position.z + 0.5;  // 骰子在棋子右前方的半空中
+      const dx = pawn.position.x + (pawn.position.x > 1 ? -1.3 : 1.3), dy = 1.0, dz = pawn.position.z + 0.5;  // 骰子在棋子旁邊（靠路中間那側）的半空中
+      shot = "dice";
       die.visible = true; die.scale.setScalar(1); die.position.set(dx, dy, dz);
       await anim(700, (k) => { const e = ease(k);  // 邊翻邊彈跳，最後停在擲出的點數
         die.rotation.set(lerp(x0, rx + Math.PI * 4, e), lerp(0, Math.PI * 2, e), lerp(z0, rz + Math.PI * 2, e));
         die.position.y = dy + Math.abs(Math.sin(k * Math.PI * 2)) * (1 - k) * 1.3; });
       die.rotation.set(rx, 0, rz);
       await anim(170, (k) => die.scale.setScalar(1 - k), 300);
-      die.visible = false;
+      die.visible = false; shot = "walk";
       for (let i = from; i < to; i++) {  // 棋子一格一格跳，每落一格入帳一次
         const [ax, az] = at(i), [bx, bz] = at(i + 1);
-        await anim(250, (k) => pawn.position.set(lerp(ax, bx, k), BASE + Math.sin(k * Math.PI) * 0.38, lerp(az, bz, k) + BACK));
+        here = i + 1; if (i === to - 1) shot = "land";  // 最後一格跳慢一點，鏡頭同時繞到低角度
+        await anim(i === to - 1 ? 380 : 260, (k) => pawn.position.set(lerp(ax, bx, k), BASE + Math.sin(k * Math.PI) * 0.38, lerp(az, bz, k) + BACK));
         onStep(i - from);
       }
       here = to;
@@ -480,29 +541,33 @@ async function make3d(canvas, stage) {
       await anim(260, (k) => { const y = -Math.sin(k * Math.PI) * 0.09; t.position.y = y; pawn.position.y = BASE + y; });
     },
     loss() {  // 所在格子閃紅，棋子抖一下
-      flash(here, 0xe5484d);
+      flash(here, 0xe5484d); rollV = (Math.random() < 0.5 ? -1 : 1) * 0.5;
       const x = at(here)[0];
       anim(360, (k) => { pawn.position.x = x + Math.sin(k * Math.PI * 6) * 0.07 * (1 - k); });
     },
     async intro() {  // 開場：鏡頭從終點沿著這一局的路飛回起點，棋子落下
-      follow = false; pawn.visible = false; die.visible = false;
+      free = true; pawn.visible = false; die.visible = false;
       const pts = map.xy.map((_, i) => at(i));
-      await anim(2600, (k) => { const e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2, f = (1 - e) * N, i = Math.min(N - 1, Math.floor(f)), u = f - i;
-        F.x = lerp(pts[i][0], pts[i + 1][0], u) * SIDE; F.z = lerp(pts[i][1], pts[i + 1][1], u) - AHEAD * e; setCam(); });
+      await anim(3000, (k) => { const e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2, f = (1 - e) * N, i = Math.min(N - 1, Math.floor(f)), u = f - i, w = Math.sin(e * Math.PI);
+        overAt(lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u));
+        gEye.y -= w * 4.6; gEye.z += w * 0.8; gFov += w * 8;  // 中途壓低，像飛過這座小鎮
+        snap(); });
       pawn.visible = true;
       const [x, z] = at(here);
       await anim(420, (k) => pawn.position.set(x, BASE + (1 - back(k)) * 3, z + BACK));
       place(here);
     },
     async win() {  // 獲勝：金幣雨＋鏡頭繞棋子一圈
-      follow = false;
+      free = true;
       for (let i = 0; i < 3; i++) setTimeout(() => gain(14), i * 260);
-      await anim(2000, (k) => { F.x = lerp(F.x, pawn.position.x, 0.1); F.z = lerp(F.z, pawn.position.z, 0.1); setCam(ease(k) * Math.PI * 2); });
-      follow = true; setCam(); draw();
+      const p = pawn.position, e0 = eye.clone(), l0 = look.clone(), f0 = fov, a0 = Math.atan2(e0.x - p.x, e0.z - p.z);
+      await anim(2600, (k) => { const u = ease(Math.min(1, k * 2)), a = a0 + ease(k) * Math.PI * 2;  // 壓低繞棋子一圈
+        eye.set(p.x + Math.sin(a) * 4.6, 2.6, p.z + Math.cos(a) * 4.6).lerpVectors(e0, eye.clone(), u); look.set(p.x, 0.5, p.z).lerpVectors(l0, look.clone(), u); fov = lerp(f0, 36, u); applyCam(); });
+      free = false; shot = "land"; go();
     } };
 }
 /** 平面版：路由 cells() 畫成一排格子；開場用 CSS 讓格子依序出現，走路時每格停一下讓入帳看得到。 */
-const plain = { build() {}, resize() {}, place() {}, idle() {}, skip() {}, gain() {}, loss() {}, async win() {},
+const plain = { build() {}, survey() {}, resize() {}, place() {}, idle() {}, skip() {}, gain() {}, loss() {}, async win() {},
   screen() { const r = ($("gm-cells").firstElementChild || $("gm-stage")).getBoundingClientRect(); return { x: r.left + r.width / 2 + scrollX, y: r.top + scrollY - 4 }; },
   async move(r, onStep) { for (let i = 0; i < r.pays.length; i++) { onStep(i); await wait(CALM ? 0 : 180); } },
   async intro() { const c = $("gm-cells"); c.classList.add("deal"); await wait(900); c.classList.remove("deal"); } };
