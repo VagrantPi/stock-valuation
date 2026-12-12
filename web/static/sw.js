@@ -12,8 +12,8 @@ const DEV = VERSION.startsWith("__");
 async function precache() {
   if (DEV) return;
   const q = `?v=${VERSION}`, cache = await caches.open(CACHE);
-  const urls = ["./", "index.html", "stock.html", "calendar.html", "learn.html",
-    ...["style.css", "glossary.js", "overview.js", "engine.js", "app.js", "calendar.js", "settings.js", "learn.js", "learn/questions.json"].map((f) => f + q),  // three.js 不預抓：進學習頁才載入（vendor/ 用到才快取）
+  const urls = ["./", "index.html", "stock.html", "calendar.html", "learn.html", "game.html",
+    ...["style.css", "glossary.js", "overview.js", "engine.js", "app.js", "calendar.js", "settings.js", "learn.js", "learn/questions.json", "game.js", "game-rules.js", "game/cards.json"].map((f) => f + q),  // three.js 不預抓：進學習頁才載入（vendor/ 用到才快取）
     "vendor/fonts/archivo-latin-wdth-normal.woff2", "vendor/echarts.min.js",
     `data/summary.json${q}`, `data/events.json${q}`];
   try {

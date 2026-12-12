@@ -23,6 +23,7 @@ service worker（`web/static/sw.js`）對帶 `?v=` 的請求 **cache-first**，�
 - SEC／yfinance 請求維持既有 User-Agent 與節流，不偽裝 UA。
 - 學習頁（`learn.html`）是唯一載入 three.js 的頁面：three 不進 `sw.js` 預快取、要等頁面載完才抓；必須保留按鈕／鍵盤操作與無 WebGL 的文字版。
   題庫 `web/static/learn/questions.json` 改動後要給真人新手讀過（細節見 `docs/development.md` 第 10 節）。
+- 桌遊（`game.html`）規則只寫在 `web/static/game-rules.js`（純計算，不可碰 DOM，Node 模擬也用它）；改 `game/cards.json` 數值後跑 `node scripts/sim_game.mjs` 確認平衡（第 11 節）。
 
 ## 常用指令
 
