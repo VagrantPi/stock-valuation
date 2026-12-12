@@ -77,7 +77,7 @@
 .gm-die { font-family: var(--num); font-size: 44px; font-weight: 700; line-height: 1; color: var(--ink); min-height: 44px; }
 .gm-mid small { font-size: 12px; color: var(--ink-mut); }
 .has3d .gm-stage canvas { display: block; } .has3d .gm-cells, .has3d .gm-die { display: none; }
-.has3d .gm-mid { inset: auto 0 2px; }
+.has3d .gm-mid { inset: auto 0 -6px; }
 .gm-msg { margin-top: 10px; min-height: 44px; text-align: center; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
 .gm-msg b { color: var(--ink); }
 
@@ -98,6 +98,38 @@
 .gm-opts > button.go { background: var(--brass); color: var(--on-brass); box-shadow: none; }
 .gm-opts.two { grid-template-columns: 1fr 1fr; }
 @media (prefers-reduced-motion: reduce) { .gm-card, .gm-bar i { transition: none; } }
+
+/* 第二版：持股、卡片上的數字、加減錢特效、開場 */
+.gm-act > #gm-hold { flex: 0 0 34%; }
+.gm-cells > div { flex-direction: column; grid-auto-flow: row; gap: 0; align-content: center; }
+.gm-cells > div i { font-style: normal; font-size: 20px; line-height: 1.2; }
+.gm-cells.deal > div { animation: gm-deal .4s both; animation-delay: calc(var(--i) * 45ms); }
+@keyframes gm-deal { from { opacity: 0; transform: translateY(-18px) scale(.9); } }
+.gm-title { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; font-size: 34px; font-weight: 800; letter-spacing: .06em; color: var(--brass-2);
+            text-shadow: 0 2px 18px rgba(0,0,0,.7); opacity: 0; transform: scale(.8); transition: opacity .3s, transform .5s cubic-bezier(.2,1.4,.4,1); pointer-events: none; }
+.gm-title.on { opacity: 1; transform: none; }
+#gm-play.enter .gm-hud, #gm-play.enter .gm-act, #gm-play.enter .gm-msg { animation: gm-in .5s .9s both; }
+@keyframes gm-in { from { opacity: 0; transform: translateY(10px); } }
+.gm-fly { position: absolute; z-index: 60; font-family: var(--num); font-size: 20px; font-weight: 700; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 8px rgba(0,0,0,.8); animation: gm-fly 1.25s ease-out both; }
+.gm-fly.ok { color: var(--ok); } .gm-fly.bad { color: var(--bad); }
+@keyframes gm-fly { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 18% { opacity: 1; transform: translateY(0) scale(1.15); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-34px) scale(1); } }
+.gm-meter.pulse { animation: gm-pulse .7s; }
+@keyframes gm-pulse { 30% { box-shadow: inset 0 0 0 2px var(--brass), 0 0 22px rgba(201,163,91,.45); } }
+.gm-card { box-shadow: 0 -12px 40px rgba(0,0,0,.45), 0 -2px 26px color-mix(in srgb, var(--tc, var(--brass)) 22%, transparent), inset 0 2px 0 var(--tc, var(--brass)); }
+.gm-card .tag { font-size: 13px; }
+.gm-card p.kind { margin-top: 0; font-size: 12.5px; color: var(--ink-mut); }
+.gm-card p.own { font-size: 13px; color: var(--brass-2); }
+.gm-facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0 0; }
+.gm-facts div { background: var(--surface); border-radius: 12px; padding: 9px 12px; }
+.gm-facts dt { font-size: 12px; color: var(--ink-mut); } .gm-facts dd { margin: 0; font-family: var(--num); font-size: 18px; font-weight: 600; color: var(--ink); }
+.gm-h { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: var(--surface); }
+.gm-h b { color: var(--ink); font-weight: 600; } .gm-h span { font-family: var(--num); font-size: 14px; font-weight: 600; } .gm-h span.ok { color: var(--ok); } .gm-h span.bad { color: var(--bad); }
+.gm-h small { grid-column: 1 / -1; font-size: 12.5px; color: var(--ink-mut); }
+.gm-h div { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 8px; }
+.gm-h button { flex: 1; min-height: 44px; border: 0; border-radius: 12px; background: var(--raised); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1px var(--ring); }
+.gm-h button:hover { box-shadow: inset 0 0 0 2px var(--brass); }
+.gm-bust .gm-stage { filter: grayscale(1) brightness(.7); transition: filter .8s; }
+@media (prefers-reduced-motion: reduce) { .gm-fly, .gm-meter.pulse, .gm-cells.deal > div, #gm-play.enter * { animation: none; } }
 
 .gm-big { font-family: var(--num); font-size: 56px; line-height: 1; font-weight: 700; font-stretch: 80%; color: var(--ink); margin-top: 8px; }
 .gm-big small { font-size: 22px; color: var(--ink-mut); font-weight: 600; }
@@ -149,10 +181,11 @@
     <div class="gm-stage" id="gm-stage">
       <canvas id="gm-canvas" aria-hidden="true"></canvas>
       <div class="gm-cells" id="gm-cells" aria-hidden="true"></div>
+      <div class="gm-title" id="gm-title" aria-hidden="true"></div>
       <div class="gm-mid" aria-hidden="true"><span class="gm-die" id="gm-die"></span><small id="gm-net"></small></div>
     </div>
     <p class="gm-msg" id="gm-msg" aria-live="polite"></p>
-    <div class="gm-act"><button type="button" id="gm-roll">擲骰子</button></div>
+    <div class="gm-act"><button type="button" class="alt" id="gm-hold" hidden>💼 持股</button><button type="button" id="gm-roll">🎲 擲骰子</button></div>
   </section>
 
   <section id="gm-result" hidden></section>
