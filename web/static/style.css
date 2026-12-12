@@ -57,6 +57,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 /* ── 標題列與字標 ── */
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 h1 { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; color: var(--ink); letter-spacing: .04em; }
+h1 a { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }  /* 標誌與站名：點了回總覽 */
 h1 .mark { width: 26px; height: 26px; flex: none; }
 h1 .mark .tk { stroke: var(--ink-mut); } h1 .mark .nd { stroke: var(--brass); }
 .statusline { font-size: 12px; color: var(--ink-mut); flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
