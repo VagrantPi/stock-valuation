@@ -67,17 +67,23 @@
 .gm-sheet-st dt small { display: block; font-size: 12px; color: var(--ink-mut); }
 .gm-sheet-st .tot dt, .gm-sheet-st .tot dd { color: var(--brass-2); font-weight: 600; padding-top: 4px; }
 
-.gm-stage { position: relative; width: min(100%, 46dvh, 440px); aspect-ratio: 1; margin: 10px auto 0; }
-.gm-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
-.gm-cells { position: absolute; inset: 0; display: grid; grid-template: repeat(4, 1fr) / repeat(4, 1fr); gap: 6px; }
-.gm-cells > div { position: relative; display: grid; place-items: center; border-radius: 12px; background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 600; box-shadow: inset 0 -4px 0 var(--tc, var(--axis)); }
+/* 路：3D 版是一塊「看出去的窗」（鏡頭跟著棋子）；平面版是一排「目前這格＋接下來 6 格」 */
+.gm-road { grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-top: 6px; font-size: 11px; color: var(--ink-mut); }
+.gm-road span { padding-top: 5px; border-top: 3px solid var(--axis); }
+.gm-road span.on { border-color: var(--brass); color: var(--ink-2); }
+.gm-road i { position: absolute; top: -3px; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: var(--brass-2); box-shadow: 0 0 0 2px var(--page); transition: left .4s; }
+.gm-stage { position: relative; width: min(100%, 440px); margin: 10px auto 0; }
+.gm-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; border-radius: 18px; }
+.gm-cells { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.gm-cells > div { position: relative; display: grid; place-items: center; min-height: 68px; padding: 6px 0; border-radius: 12px; background: var(--surface); color: var(--ink-2); font-size: 12px; font-weight: 600; box-shadow: inset 0 -4px 0 var(--tc, var(--axis)); }
 .gm-cells > div.here { background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 2px var(--brass), inset 0 -4px 0 var(--tc, var(--axis)); }
-.gm-cells > div.here::after { content: ""; position: absolute; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--brass-2); }
-.gm-mid { position: absolute; inset: 27% 27%; display: grid; place-items: center; align-content: center; gap: 2px; text-align: center; pointer-events: none; }
+.gm-mid { display: grid; place-items: center; align-content: center; gap: 2px; margin-top: 10px; text-align: center; pointer-events: none; }
 .gm-die { font-family: var(--num); font-size: 44px; font-weight: 700; line-height: 1; color: var(--ink); min-height: 44px; }
 .gm-mid small { font-size: 12px; color: var(--ink-mut); }
 .has3d .gm-stage canvas { display: block; } .has3d .gm-cells, .has3d .gm-die { display: none; }
-.has3d .gm-mid { inset: auto 0 -6px; }
+.has3d .gm-stage { width: min(100%, 46dvh, 440px); aspect-ratio: 1; }
+.has3d .gm-stage { margin-bottom: 30px; }
+.has3d .gm-mid { position: absolute; top: 100%; left: 0; right: 0; margin-top: 6px; }
 .gm-msg { margin-top: 10px; min-height: 44px; text-align: center; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
 .gm-msg b { color: var(--ink); }
 
@@ -111,6 +117,8 @@
 #gm-play.enter .gm-hud, #gm-play.enter .gm-act, #gm-play.enter .gm-msg { animation: gm-in .5s .9s both; }
 @keyframes gm-in { from { opacity: 0; transform: translateY(10px); } }
 .gm-fly { position: absolute; z-index: 60; font-family: var(--num); font-size: 20px; font-weight: 700; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 8px rgba(0,0,0,.8); animation: gm-fly 1.25s ease-out both; }
+.gm-fly.step { translate: -50% 0; font-size: 18px; animation: gm-step .85s ease-out both; }
+@keyframes gm-step { 0% { opacity: 0; transform: translateY(8px) scale(.7); } 20% { opacity: 1; transform: translateY(0) scale(1.1); } 100% { opacity: 0; transform: translateY(-58px); } }
 .gm-fly.ok { color: var(--ok); } .gm-fly.bad { color: var(--bad); }
 @keyframes gm-fly { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 18% { opacity: 1; transform: translateY(0) scale(1.15); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-34px) scale(1); } }
 .gm-meter.pulse { animation: gm-pulse .7s; }
@@ -143,7 +151,7 @@
 @media (max-width: 720px) {
   .gm { margin-top: 6px; } .gm h2 { font-size: 22px; }
   .gm-card { bottom: calc(62px + env(safe-area-inset-bottom)); max-height: calc(72dvh - 62px); }
-  .gm-stage { width: min(100%, 42dvh); }
+  .has3d .gm-stage { width: min(100%, 42dvh); }
 }
 </style>
 </head>
@@ -159,7 +167,7 @@
     <h2>自由之路</h2>
     <p class="gm-lede">你 25 歲，剛開始領薪水。目標：在 49 歲前，讓「不用工作也會進來的錢」比每月支出還多。</p>
     <ul class="gm-how">
-      <li><b>擲骰子前進。</b>每走一格過一季，薪水扣掉支出後剩下的錢會存進現金。</li>
+      <li><b>擲骰子前進。</b>一條從 25 歲走到 49 歲的路，每一局都不一樣。每走一格過一季，薪水扣掉支出後剩下的錢就存進現金。</li>
       <li><b>把現金換成資產。</b>股利、房租這些「被動收入」每個月自己進來，是通往自由的唯一方法。</li>
       <li><b>小心分期和卡債。</b>它們會讓每月支出變高，終點就離你更遠。</li>
     </ul>
@@ -170,8 +178,9 @@
   <section id="gm-play" hidden>
     <div class="gm-hud">
       <button type="button" id="gm-quit" aria-label="離開這一局（進度會保留）">←</button>
-      <span class="gm-when"><b id="gm-age">25</b> 歲，第 <span id="gm-lap">1</span> / 8 圈</span>
+      <span class="gm-when"><b id="gm-age">25</b> 歲・<span id="gm-stg">起步</span></span>
       <span class="gm-cash">現金<b id="gm-cash">0</b></span>
+      <div class="gm-road" id="gm-road" aria-hidden="true"><span>25 歲 起步</span><span>33 歲 成家</span><span>41 歲 衝刺</span><i id="gm-dot"></i></div>
       <button type="button" class="gm-meter" id="gm-meter" aria-expanded="false" aria-controls="gm-st">
         <span class="row"><span>被動收入 <b id="gm-pas">0</b> ／ 每月支出 <b id="gm-exp">0</b></span><em id="gm-pct">0%　看收支表</em></span>
         <span class="gm-bar"><i id="gm-fill"></i></span>

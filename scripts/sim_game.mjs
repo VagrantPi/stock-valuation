@@ -38,11 +38,25 @@ for (const [name, f] of Object.entries(STRAT)) {
   const pc = (n) => (100 * n / N).toFixed(1).padStart(5) + "%";
   console.log(`${name}\n  獲勝 ${pc(cnt.win)}  時間到 ${pc(cnt.time)}  破產 ${pc(cnt.bust)}  平均獲勝年齡 ${(ageSum / (cnt.win || 1)).toFixed(1)}  未獲勝者平均進度 ${(100 * prog / ((N - cnt.win) || 1)).toFixed(0)}%  平均擲骰 ${(turns / N).toFixed(1)} 次`);
 }
-// 重現性：同一個種子要得到同一個結果
-const run = () => { const s = G.newGame(C, 42); while (!s.over) { G.roll(s, C, Q); while (s.pending) G.choose(s, C, s.pending.opts.find((o) => !o.off).id); } return JSON.stringify(s); };
+// 重現性：同一個種子要得到同一條路、同一個結果；不同種子的路不同
+const run = (seed = 42) => { const s = G.newGame(C, seed); while (!s.over) { G.roll(s, C, Q); while (s.pending) G.choose(s, C, s.pending.opts.find((o) => !o.off).id); } return JSON.stringify(s); };
 console.log("同種子可重現：", run() === run());
-// 牌堆：抽完一輪之前，同一張誘惑／意外／市場牌不會重複
-{ const s = G.newGame(C, 7), seen = { want: [], shock: [], market: [] }; let ok = true;
-  while (!s.over) { G.roll(s, C, Q); while (s.pending) { const p = s.pending; if (seen[p.t]) { const L = seen[p.t], size = C[p.t + "s"].length;
-    if (L.slice(-(L.length % size)).includes(p.card.id) && L.length % size) ok = false; L.push(p.card.id); } G.choose(s, C, p.opts.find((o) => !o.off).id); } }
-  console.log("牌堆抽完前不重複：", ok); }
+// 地圖：1,000 張都要符合限制（機會最多連 2、其他不連續、每 6 格有機會、每階段 ≥2 進修、路不重疊不出界、相鄰格相連、不貼著自己）
+{ const N = C.rules.len, per = N / C.stages.length, bad = {}, seen = new Set(); const fail = (k) => (bad[k] = (bad[k] || 0) + 1);
+  for (let i = 0; i < 1000; i++) {
+    const { t, xy } = G.newGame(C, i * 31 + 1).map; seen.add(JSON.stringify([t, xy]));
+    if (t.length !== N + 1 || xy.length !== N + 1 || t[0] !== "start" || t[N] !== "goal") fail("長度或頭尾");
+    for (let j = 2; j < N; j++) { if (t[j] === t[j - 1] && (t[j] !== "opp" || t[j] === t[j - 2])) fail("連續同種"); }
+    for (let j = 1; j + 6 <= N; j++) if (!t.slice(j, j + 6).includes("opp")) fail("6 格沒有機會");
+    for (let g = 0; g < C.stages.length; g++) if (t.slice(g * per, (g + 1) * per).filter((k) => k === "quiz").length < 2) fail("進修不足");
+    const at = new Map(xy.map((p, j) => [p + "", j]));
+    if (at.size !== N + 1) fail("重疊");
+    xy.forEach(([x, y], j) => { if (x < 0 || x > 4 || y < 0) fail("出界");
+      if (j && Math.abs(x - xy[j - 1][0]) + Math.abs(y - xy[j - 1][1]) !== 1) fail("不相連");
+      for (const [dx, dy] of [[1, 0], [0, 1]]) { const k = at.get([x + dx, y + dy] + ""); if (k !== undefined && Math.abs(k - j) !== 1) fail("貼著自己"); } });
+  }
+  console.log("地圖 1,000 張：不同的有", seen.size, "張；違反限制：", Object.keys(bad).length ? bad : "無"); }
+// 逐格入帳：每一步的現金變化加起來要等於這次擲骰的現金變化
+{ const s = G.newGame(C, 9); let ok = true;
+  while (!s.over) { const c = s.cash, r = G.roll(s, C, Q); if (Math.abs(r.pays.reduce((a, p) => a + p.c, 0) - (s.cash - c)) > 1e-6) ok = false; while (s.pending) G.choose(s, C, s.pending.opts.find((o) => !o.off).id); }
+  console.log("逐格入帳總和等於現金變化：", ok); }

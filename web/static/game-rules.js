@@ -1,7 +1,8 @@
 // 桌遊「自由之路」的規則：純計算，不碰畫面，瀏覽器（game.js）與 Node（scripts/sim_game.mjs）共用。
-// 一格＝一季，一圈 12 格＝3 年；每走一格就結算三個月的收支。被動收入 ≥ 每月支出就獲勝。
+// 一條 96 格的路，一格＝一季（25 → 49 歲）；每走一格就結算三個月的收支。被動收入 ≥ 每月支出就獲勝。
+// 路（格子種類與形狀）每局由 makeMap() 用亂數產生，存在 s.map。
 // 狀態是一個可以直接 JSON 存檔的物件；所有函式都直接修改它。卡片與數值在 game/cards.json。
-export const VERSION = 2;  // 存檔格式版本：規則改到狀態結構時加 1，舊存檔會被丟棄
+export const VERSION = 3;  // 存檔格式版本：規則改到狀態結構時加 1，舊存檔會被丟棄
 
 /** 可重現的亂數（mulberry32）：亂數狀態存在 s.rng，所以存檔後接續玩結果一致。 */
 function rnd(s) {
@@ -27,6 +28,45 @@ function draw(s, key, list, ok = () => true) {
   return list.find(ok) || list[0];
 }
 
+/** 現在在第幾個人生階段（0 起算）。 */
+export const stage = (s, C, i = s.steps) => Math.min(C.stages.length - 1, Math.floor(i / (C.rules.len / C.stages.length)));
+const inStage = (s, C) => (c) => !c.stages || c.stages.includes(stage(s, C) + 1);  // 卡片的 stages 是 1 起算
+
+/** 產生這一局的路：t[i] 每格的種類、xy[i] 每格在格線上的 [欄, 列]（欄 0–4，列越大越往前）。
+ *  種類依人生階段的權重抽，並保證：機會最多連 2 格、其他種類不連續；任意連續 6 格至少 1 個機會；每階段至少 2 個進修。
+ *  形狀是在 5 欄寬的格線上橫走 2–4 格、再往前 1–2 格；折返時固定往前 2 格，所以路不會貼著自己。 */
+export function makeMap(C, s) {
+  const N = C.rules.len, W = 5, t = ["start"];
+  for (let i = 1; i < N; i++) {
+    const w = C.stages[stage(s, C, i)].w, a = t[i - 1], b = t[i - 2];
+    if (i >= 5 && !t.slice(i - 5, i).includes("opp")) { t.push("opp"); continue; }
+    const pool = Object.entries(w).filter(([k]) => !(k === a && (k !== "opp" || k === b)));
+    let r = rnd(s) * pool.reduce((x, [, v]) => x + v, 0), pick = pool[0][0];
+    for (const [k, v] of pool) { if (r < v) { pick = k; break; } r -= v; }
+    t.push(pick);
+  }
+  const per = N / C.stages.length;
+  for (let g = 0; g < C.stages.length; g++) {
+    for (let need = 2 - t.slice(g * per, (g + 1) * per).filter((k) => k === "quiz").length; need > 0; need--) {
+      const ok = []; for (let i = Math.max(1, g * per); i < (g + 1) * per; i++) if ((t[i] === "calm" || t[i] === "want") && t[i - 1] !== "quiz" && t[i + 1] !== "quiz") ok.push(i);
+      if (ok.length) t[ok[Math.floor(rnd(s) * ok.length)]] = "quiz";
+    }
+  }
+  t[N] = "goal";
+  const xy = [[2, 0]]; let x = 2, y = 0, dir = rnd(s) < 0.5 ? -1 : 1;
+  const room = (d) => (d > 0 ? W - 1 - x : x);
+  while (xy.length <= N) {
+    if (room(dir) < 2) dir = -dir;
+    for (let n = Math.min(room(dir), 2 + Math.floor(rnd(s) * 3)); n > 0; n--) xy.push([(x += dir), y]);
+    let nd = rnd(s) < 0.7 ? -dir : dir;
+    if (room(nd) < 2) nd = -nd;
+    for (let n = nd === dir ? 1 + Math.floor(rnd(s) * 2) : 2; n > 0; n--) xy.push([x, ++y]);
+    dir = nd;
+  }
+  xy.length = N + 1;
+  return { t, xy };
+}
+
 export function newGame(C, seed = (Math.random() * 2 ** 31) | 0) {
   const s = { v: VERSION, rng: seed | 0, pos: 0, steps: 0, cash: C.start.cash, salary: C.start.salary, base: C.start.expenses,
     px: {},       // 每種資產現在的行情：id → { value 每份價格, income 每份每月收入 }（沒持有也會變動）
@@ -35,6 +75,7 @@ export function newGame(C, seed = (Math.random() * 2 ** 31) | 0) {
     card: 0,      // 卡債本金（循環利息）
     decks: {}, fun: 0, pending: null, over: null, log: [] };
   for (const a of C.assets) s.px[a.id] = { value: a.value, income: a.income };
+  s.map = makeMap(C, s);
   return s;
 }
 
@@ -46,7 +87,6 @@ export const expenses = (s, C) => s.base + s.loans.reduce((a, l) => a + l.pay, 0
 export const net = (s, C) => s.salary + passive(s) - expenses(s, C);
 export const progress = (s, C) => passive(s) / expenses(s, C);
 export const age = (s, C) => C.start.age + s.steps / 4;
-export const lap = (s) => Math.floor(s.steps / 12) + 1;
 /** 一筆持股現在賣掉能拿到多少（出租套房要先還掉房貸）。 */
 export const worth = (s, id) => { const h = s.assets[id]; return h ? h.n * s.px[id].value - (h.loan || 0) : 0; };
 export const assetValue = (s) => held(s).reduce((a, [id]) => a + worth(s, id), 0);
@@ -70,7 +110,7 @@ function finish(s, C) {
   if (s.over) return;
   if (passive(s) >= expenses(s, C)) s.over = "win";
   else if (s.card > C.rules.bustDebt) s.over = "bust";
-  else if (s.steps >= C.rules.laps * 12) s.over = "time";
+  else if (s.steps >= C.rules.len) s.over = "time";
   if (s.over) s.pending = null;
 }
 
@@ -91,23 +131,24 @@ function quarter(s, C) {
     else if (a.incGrow) p.income *= 1 + a.incGrow / 4;
   }
   s.steps++;
-  if (s.steps % 12 === 0) s.salary += C.rules.lapRaise;  // 每圈（3 年）調薪
+  if (s.steps % C.rules.raiseEvery === 0) s.salary += C.rules.raise;  // 每 3 年調薪
 }
 
-/** 擲骰並走到新格子。回傳 { d 點數, from, to }；格子要玩家決定的事放在 s.pending。 */
+/** 擲骰並走到新格子。回傳 { d 點數, from, to, pays }；pays 是每走一格的入帳：{ c 現金變化, owe 現金不夠而多出的卡債 }。
+ *  格子要玩家決定的事放在 s.pending。 */
 export function roll(s, C, quiz = []) {
   if (s.over || s.pending) return null;
-  const d = 1 + Math.floor(rnd(s) * 6), from = s.pos, end = C.rules.laps * 12;
-  for (let i = 0; i < d && s.steps < end; i++) { quarter(s, C); s.pos = (s.pos + 1) % C.board.length; }
+  const d = 1 + Math.floor(rnd(s) * 6), from = s.pos, pays = [];
+  for (let i = 0; i < d && s.steps < C.rules.len; i++) { const c = s.cash, k = s.card; quarter(s, C); s.pos = s.steps; pays.push({ c: s.cash - c, owe: s.card - k }); }
   finish(s, C);
   if (!s.over) land(s, C, quiz);
-  return { d, from, to: s.pos };
+  return { d, from, to: s.pos, pays };
 }
 
 function land(s, C, quiz) {
-  const t = C.board[s.pos].t, R = C.rules;
+  const t = s.map.t[s.pos], R = C.rules, st = inStage(s, C);
   if (t === "opp") {
-    const a = draw(s, "opp", C.assets, (x) => !x.max || (s.assets[x.id]?.n || 0) < x.max);
+    const a = draw(s, "opp", C.assets, (x) => st(x) && (!x.max || (s.assets[x.id]?.n || 0) < x.max));
     const pr = price(s, a), h = s.assets[a.id];
     const can = Math.floor(s.cash / pr), safe = Math.floor((s.cash - R.reserve) / pr);
     const most = a.max ? Math.min(safe, a.max - (h?.n || 0)) : safe;
@@ -116,13 +157,13 @@ function land(s, C, quiz) {
       { id: "max", label: `買 ${most} 份`, sub: `${fmt(most * pr)} 元，留 ${fmt(R.reserve)} 元預備金`, off: most < 2, n: most },
       { id: "skip", label: can < 1 ? "現金不夠，跳過" : "不買" }] };
   } else if (t === "want") {
-    const w = draw(s, "want", C.wants);
+    const w = draw(s, "want", C.wants, st);
     s.pending = { t, card: w, opts: [
       { id: "cash", label: "現金買", sub: `${fmt(w.cost)} 元`, off: s.cash < w.cost },
       { id: "loan", label: "分期買", sub: `每月 ${fmt(w.pay)} 元 × ${w.months} 期` },
       { id: "skip", label: "不買" }] };
   } else if (t === "shock") {
-    s.pending = { t, card: draw(s, "shock", C.shocks), opts: [{ id: "ok", label: "知道了" }] };
+    s.pending = { t, card: draw(s, "shock", C.shocks, st), opts: [{ id: "ok", label: "知道了" }] };
   } else if (t === "market") {
     const m = draw(s, "market", C.markets), hit = [];
     for (const a of C.assets) {
