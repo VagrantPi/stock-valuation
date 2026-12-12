@@ -65,6 +65,7 @@ python3 web/server.py                                    # → http://127.0.0.1:
 - 高峰盈餘還原（營收年增 ≥ 50% 或淨利率 ≥ 近 5 年中位數 1.5 倍時，本益比類方法改用正常化 EPS）、價值陷阱警示（合理價高出股價 30% 但 F 分數 ≤ 4）
 - 同業比較表、Piotroski F 分數（9 項財報體質檢查），同業名單在 `config/watchlist.json`
 - 財報數字以 SEC EDGAR 為準（與 yfinance 偶有出入，例：NET 2026Q2 營業利益、KO 2025 全年營業利益）
+- **學習**（http://127.0.0.1:8788/learn.html）：理財入門是非滑卡，一回合 5 題，答完翻面看白話解釋與真實股票例子；題庫在 `web/static/learn/questions.json`
 - **行事曆**（http://127.0.0.1:8788/calendar.html）：月曆標出聯準會利率決議／會議紀要、非農、GDP、PCE、CPI，以及各股的財報（含電話會議）、除息、拆分；點某天看白話說明、這次結果、當天 S&P 500／個股與 10 年債反應、同類事件歷史表與「比平常波動大幾倍」統計，財報另有 EPS 驚喜 vs 股價反應散點圖
   - 非農公布日依 BLS 規則推算（參考月 12 日所在週的週五＋3 週，元旦/國慶順延）；數值是最新修正值，不是當天初值
   - **CPI 公布日需手動維護**：BLS 日程網頁擋程式，請把 https://www.bls.gov/schedule/news_release/cpi.htm 的日期填進 `data/macro_dates.json` 的 `cpi` 陣列，下次更新自動帶入

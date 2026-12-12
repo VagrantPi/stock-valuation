@@ -21,6 +21,8 @@ service worker（`web/static/sw.js`）對帶 `?v=` 的請求 **cache-first**，�
 - 新增 JS 檔／頁面時，記得加進 `sw.js` 的 `precache()` 清單，並在三種寬度（390／768／1440）檢查版面。
 - 網站會分享給別人：資料時效標記與「不構成投資建議」不可拿掉，且維持紅色警示樣式（`--alert`）。
 - SEC／yfinance 請求維持既有 User-Agent 與節流，不偽裝 UA。
+- 學習頁（`learn.html`）是唯一載入 three.js 的頁面：three 不進 `sw.js` 預快取、要等頁面載完才抓；必須保留按鈕／鍵盤操作與無 WebGL 的文字版。
+  題庫 `web/static/learn/questions.json` 改動後要給真人新手讀過（細節見 `docs/development.md` 第 10 節）。
 
 ## 常用指令
 

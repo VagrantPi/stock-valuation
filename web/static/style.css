@@ -512,6 +512,13 @@ dialog.settings::backdrop { background: rgba(5,10,8,.6); }
 /* 手機總覽 CLS：市場切換由 JS 搬進標題列、分組按鈕等資料才畫，先保留載入後的高度，主視覺不會被往下推 */
 @media (max-width: 720px) { .pg-ov header { min-height: 64px; } .pg-ov #bar1 { min-height: 65px; } }
 .hero-asof:empty { visibility: hidden; }
+/* 總覽的新手提示（第一次來才有，可關閉；玩過學習頁就不再出現） */
+.newbie { display: flex; align-items: stretch; margin-top: 18px; background: var(--surface); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--ring); }
+.newbie a { flex: 1; min-width: 0; padding: 13px 4px 13px 16px; color: var(--ink-2); text-decoration: none; font-size: 14px; line-height: 1.5; }
+.newbie a b { color: var(--brass-2); font-weight: 600; margin-right: 8px; }
+.newbie a:hover { color: var(--ink); }
+.newbie button { flex: none; width: 46px; background: none; border: 0; color: var(--ink-mut); font-size: 20px; cursor: pointer; border-radius: 0 var(--r-lg) var(--r-lg) 0; }
+.newbie button:hover { color: var(--ink); }
 .disc .credit { color: var(--ink-mut); }
 /* 年化暫估（剛上市、尚無年報）：黃銅外框，紅色保留給資料時效警示 */
 .est { display: inline-block; font-style: normal; font-weight: 600; font-size: 11px; line-height: 1.5; color: var(--brass); border: 1px solid rgba(201,163,91,.6);

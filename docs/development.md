@@ -142,3 +142,26 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
      用公司名比對（去掉 Inc／Corporation／The 等字尾）；比對不到或比錯時在該股設 `"icon": "<slug>"`（slug 查 simpleicons.org）。每次執行重產
   3. 沒收錄才用：`"logo": "<圖片網址>"` → 官網 apple-touch-icon／icon（≥64px）→ Google favicon（只補缺的，要重抓就刪 `data/logos/<代號>.*`）
 - 商標屬各公司所有；每頁底部有「公司標誌來自 Simple Icons」標示，不要拿掉。
+
+## 10. 學習頁（是非滑卡，`learn.html`）
+
+給新手的理財入門練習：選主題 → 5 題是非題 → 每題翻面看白話解釋（可帶真實股票數字）→ 結算與名詞複習。
+
+- **檔案**：`web/static/learn.html`（版面與 `.lv-*` 樣式寫在頁內）、`learn.js`（ES module：流程、計分、3D 卡片）、
+  `learn/questions.json`（題庫，**進版控**，屬網站內容不是 `data/`）。進度存 `localStorage` 的 `sv.learn`（`{best:{主題id: 最佳答對數}}`）。
+- **題庫格式**：`themes[] → {id, name, desc, qs[]}`；每題 `{id, s 敘述, a 對或錯, why 解釋, term?, ex?}`。
+  `term` 是 `glossary.js` 的 key（會出現「名詞：…」按鈕）；`ex` 用 `data/summary.json` 舉例：
+  `{k:"yield", t:"KO"}` 殖利率、`{k:"prem", t:"max"|"min"|代號}` 股價比合理價高／低多少、`{k:"trap"}` 目前被標成價值陷阱的股票（沒有就不顯示）。
+  解釋盡量 45 字內（3D 卡片背面放得下）。**新增或改題目後要給真人新手讀過**，看不懂就重寫。
+- **three.js**：r187 自架在 `vendor/three/`（`three.module.min.js` 會 import 同目錄的 `three.core.js`，檔名不可改），
+  只有這一頁用 import map 載入，其他頁不受影響。**不進 `sw.js` 預快取**（`vendor/` 用到才 cache-first），
+  而且等頁面 `load` 後才抓，避免拖慢首屏（曾因一開始就抓，Lighthouse 效能掉到 70）。
+- **3D 做法**：卡片是拉伸的圓角矩形＋正反兩面 canvas 貼圖（中文用系統字體畫，不下載字型）；`MeshBasicMaterial`、無燈光陰影、
+  像素比上限 2、**沒有動畫時不重繪**；補間動畫自己寫（`anim()`），不引入其他函式庫。
+- **操作三選一**：拖曳／甩出卡片、「對／錯」按鈕、鍵盤 ←／→。滑動不可以是唯一方式。
+- **退回文字版**：沒有 WebGL 或使用者設定「減少動態」時不載入 three，改用 `#lv-card` 純文字卡（同一套流程；`body.has3d` 才顯示 canvas）。
+  `#lv-card` 在 3D 模式下仍保留給螢幕閱讀器（`aria-live`）。
+- **顏色**：答對／答錯用品質色（`.ok/.bad`），不用漲跌色或估值色。
+- **入口**：三頁的導覽列與手機底部分頁「學習」；總覽頁 `#newbie` 新手提示（寫在 HTML、同步決定顯示，避免版面跳動；
+  關閉記在 `sv.hint`，玩過學習頁也不再出現）。
+- **測試注意**：無頭瀏覽器沒有 WebGL，只會看到文字版；要驗 3D 需用有視窗的瀏覽器（browse `--headed`）。
