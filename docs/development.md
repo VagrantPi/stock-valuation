@@ -110,7 +110,7 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 - `manifest.webmanifest`、`icon.svg`、`icon-192/512.png`、`icon-maskable-512.png`、`apple-touch-icon.png`。
 - 設定面板「安裝成 App」：Android／桌面 Chrome 用 `beforeinstallprompt` 顯示安裝按鈕；iPhone 顯示「分享 → 加入主畫面」；已安裝顯示提示。
 - og／twitter 標籤在三頁 `<head>`；`og:image` 是寫死的 Pages 絕對網址 `…/og.png`（1200×630，靜態品牌圖）。改 repo 名稱時要一起改。
-  **桌遊頁用自己的 `og-game-2.png`**（遊戲的 3D 畫面＋「25 歲出發，你幾歲能財務自由？」）。社群平台會快取預覽圖，換圖時用新檔名比較快生效。
+  **桌遊頁用自己的 `og-game-3.png`**（和封面同一張 3D 海報＋「重生 25 歲」）。社群平台會快取預覽圖，換圖時用新檔名比較快生效。
 - 桌遊分享圖卡上的 QR Code 是 `game-share.js` 裡的 `QR_N`／`QR` 常數（內容固定是桌遊網址）。網址變了要重新產生，並用解碼工具確認：
   `uv run --with segno python -c 'import segno; segno.make("<網址>", error="m").save("qr.svg", border=0)'`，把 svg 的 `d` 貼進 `QR`、格數填進 `QR_N`；`game.js` 的 `URL1` 也要改。
 - 圖示與預覽圖是用 HTML 排版後以 browse 截圖產生，原始 HTML 未進 repo；要改就重做一張同尺寸 PNG。
@@ -219,6 +219,8 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
   每張附一個**前世記憶**（`memories`，id 對應結局 id，拿過那個結局才抽得到；特殊效果寫在 `fx`，規則端用 `mem()` 讀）。
   上一世的結局存在 `o.past`，`endings[].past` 就是下一世開始畫面的那句話；`o.lives` 是活過幾世，`o.tips` 是已經看過的新手提示。
   記憶讓自由率最多高約 8 個百分點，改強度後要重新比較。文字原則：只寫處境、不嘲笑貧窮；重生一律寫「醒來」，不寫死亡。「天崩開局」只當難度名稱，不放進標題、封面與分享圖。
+- **封面**：`game/cover.webp`（直式，手機）與 `game/cover-w.webp`（橫式）是用遊戲的 3D 場景拍的合成圖：灰暗下雨的破產結局接上金色夕陽的起點。
+  學習頁最上面的入口與遊戲開始畫面共用；圖上不放字，標題是疊上去的網頁文字。換圖時各 ≤ 150 KB。
 - **寒冬 `slump`**：地圖上看得到的格子，走到一定停。資產先照 `modes[].fx` 下跌（`shake()`），接著 `out` 格沒有薪水（`s.out`、`wage()`），可選「接臨時工」領 `slump.partPay`。
   這是破產的主要來源：單純加重意外沒有用，因為半年結餘很快補回來；要「沒收入」和「資產不值錢」同時發生才有壓力。
 - **銀行強制賣** `seize()`：卡債超過 `bustDebt` 時照市價打 `fire` 折賣，賣到還清為止；玩家自己先賣照市價。機會卡的「買 N 份」留 `reserveMonths` 個月生活費，「全押」幾乎不留。

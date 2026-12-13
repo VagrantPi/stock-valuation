@@ -49,7 +49,7 @@ python3 web/server.py                                    # → http://127.0.0.1:
 - **資料時效**：股價為前一個交易日（美東）收盤價、非即時，畫面上有標示；每個交易日隔天早上更新
 - **可安裝（PWA）與快取**：`manifest.webmanifest`＋`sw.js`。service worker 對帶 `?v=` 的 CSS/JS 與 `vendor/` 先用快取，HTML 先走網路；`data/*.json` 網址帶發布版本號，同版本內用快取並在安裝時預先快取全部資料（詳見 `docs/development.md` 第 3 節）；
   `publish_pages.sh` 會把 `sw.js` 的 `__V__` 換成發布版本，舊快取自動清掉。各頁 `<head>` 會先並行預抓資料（`window.SV_PRE`），不等 JS 下載完
-- **分享預覽**：各頁有 og／twitter 標籤，預覽圖 `og.png`（1200×630，桌遊頁是 `og-game-2.png`）與圖示 `icon.svg`、`icon-*.png`、`apple-touch-icon.png` 都在 `web/static/`；og 網址寫死為 Pages 網址
+- **分享預覽**：各頁有 og／twitter 標籤，預覽圖 `og.png`（1200×630，桌遊頁是 `og-game-3.png`）與圖示 `icon.svg`、`icon-*.png`、`apple-touch-icon.png` 都在 `web/static/`；og 網址寫死為 Pages 網址
 - **GitHub Pages**：https://vagrantpi.github.io/stock-valuation/ 。網頁全部在瀏覽器計算、用相對路徑讀 `data/*.json`，
   所以本機伺服器和 Pages 是同一套檔案。每日排程最後跑 `scripts/publish_pages.sh`，把 `web/static/` 與資料組成 `_site/` 後
   force push 到 `gh-pages`（估值或總覽失敗時不發布）；`main` 分支只放程式碼，`data/` 不進版控（`data/macro_dates.json` 除外）
@@ -66,7 +66,7 @@ python3 web/server.py                                    # → http://127.0.0.1:
 - 同業比較表、Piotroski F 分數（9 項財報體質檢查），同業名單在 `config/watchlist.json`
 - 財報數字以 SEC EDGAR 為準（與 yfinance 偶有出入，例：NET 2026Q2 營業利益、KO 2025 全年營業利益）
 - **學習**（http://127.0.0.1:8788/learn.html）：理財入門是非滑卡，一回合 5 題，答完翻面看白話解釋與真實股票例子；題庫在 `web/static/learn/questions.json`
-- **桌遊**（http://127.0.0.1:8788/game.html）：「自由之路」，擲骰走一條每局都不同的路（25 → 65 歲）、買資產，讓被動收入蓋過支出，共十種結局；從學習頁進入。卡片與數值在 `web/static/game/cards.json`，平衡模擬 `node scripts/sim_game.mjs`
+- **桌遊**（http://127.0.0.1:8788/game.html）：「自由之路」，選難度、抽一個身世「重生」回 25 歲，擲骰走一條每局都不同的路、買資產，讓被動收入蓋過支出，共十種結局，每種結局會留下一個前世記憶給下一世；從學習頁進入。卡片與數值在 `web/static/game/cards.json`，平衡模擬 `node scripts/sim_game.mjs`
 - **行事曆**（http://127.0.0.1:8788/calendar.html）：月曆標出聯準會利率決議／會議紀要、非農、GDP、PCE、CPI，以及各股的財報（含電話會議）、除息、拆分；點某天看白話說明、這次結果、當天 S&P 500／個股與 10 年債反應、同類事件歷史表與「比平常波動大幾倍」統計，財報另有 EPS 驚喜 vs 股價反應散點圖
   - 非農公布日依 BLS 規則推算（參考月 12 日所在週的週五＋3 週，元旦/國慶順延）；數值是最新修正值，不是當天初值
   - **CPI 公布日需手動維護**：BLS 日程網頁擋程式，請把 https://www.bls.gov/schedule/news_release/cpi.htm 的日期填進 `data/macro_dates.json` 的 `cpi` 陣列，下次更新自動帶入
