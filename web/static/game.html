@@ -47,6 +47,10 @@
 .gm-act > button, .gm-opts > button, .gm-go { flex: 1; min-height: 54px; border-radius: 16px; border: 0; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; background: var(--brass); color: var(--on-brass); }
 .gm-act > button.alt { background: var(--raised); color: var(--ink); font-weight: 600; }
 .gm-act > button:disabled { opacity: .45; cursor: default; }
+.gm-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.gm-mode button { min-height: 56px; padding: 8px 12px; border: 0; border-radius: 14px; font: inherit; font-weight: 700; text-align: left; cursor: pointer; color: var(--ink-2); background: var(--surface); }
+.gm-mode small { display: block; font-size: 12px; font-weight: 500; color: var(--ink-mut); margin-top: 2px; }
+.gm-mode [aria-pressed=true] { color: var(--ink); background: var(--raised); box-shadow: inset 0 0 0 2px var(--brass); } .gm-mode [aria-pressed=true] small { color: var(--ink-2); }
 .gm-best { margin-top: 12px; font-size: 13px; color: var(--ink-mut); min-height: 20px; }
 
 .gm-hud { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 10px; }
@@ -115,7 +119,8 @@
 .gm-opts > button:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--brass); }
 .gm-opts > button:disabled { opacity: .4; cursor: default; }
 .gm-opts > button.go { background: var(--brass); color: var(--on-brass); box-shadow: none; }
-.gm-opts.two { grid-template-columns: 1fr 1fr; }
+.gm-opts.two { grid-template-columns: 1fr 1fr; } .gm-opts.five > :last-child { grid-column: 1 / -1; min-height: 44px; }
+@media (max-height: 760px) { .gm-card:has(.five) .gm-facts { grid-template-columns: repeat(4, auto); } .gm-card:has(.five) .gm-facts > div { padding: 8px; } .gm-card:has(.five) .gm-facts dd { font-size: 15px; } .gm-card:has(.five) #gm-cb > p { line-height: 1.45; margin: 6px 0; } }
 @media (prefers-reduced-motion: reduce) { .gm-card, .gm-bar i { transition: none; } }
 
 /* 第二版：持股、卡片上的數字、加減錢特效、開場 */
@@ -296,6 +301,7 @@
       <li><b>小心分期和卡債。</b>它們會讓每月支出變高，終點就離你更遠。</li>
       <li><b>顧好心情 ♥。</b>該享受的還是要享受：一直忍到心情歸零，會一次報復性消費花更多。有些花費其實是投資自己。</li>
     </ul>
+    <div class="gm-mode" id="gm-mode" role="group" aria-label="難度"></div>
     <div class="gm-act"><button type="button" id="gm-start">開始新的一局</button><button type="button" class="alt" id="gm-resume" hidden>接著上次玩</button></div>
     <p class="gm-best" id="gm-best"></p>
     <div id="gm-ends"></div>
