@@ -50,7 +50,7 @@
 .gm-name span { color: #ffd98a; background: linear-gradient(180deg, #fff6dc 12%, #ffcf6b 52%, #f0913c 92%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 3px 0 rgba(60,18,8,.75)) drop-shadow(0 8px 22px rgba(0,0,0,.6)); }
 .gm-name small { font-size: 17px; font-weight: 700; letter-spacing: .12em; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.8); }
 .gm-past { margin-top: 8px; color: #f0ebdd; font-size: 15px; line-height: 1.6; text-shadow: 0 1px 6px rgba(0,0,0,.7); text-wrap: pretty; }
-.gm-links { display: flex; justify-content: center; gap: 8px; margin-top: 4px; } .gm-links button, .gm-back { min-height: 44px; padding: 0 14px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--axis); cursor: pointer; }
+.gm-links { display: flex; justify-content: center; gap: 8px; margin-top: 4px; } .gm-links button { white-space: nowrap; } .gm-links button, .gm-back { min-height: 44px; padding: 0 14px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--axis); cursor: pointer; }
 /* 重生：三張身世卡 */
 #gm-birth-t:focus { outline: none; }
 .gm-lives { display: grid; gap: 10px; margin-top: 12px; }
@@ -78,6 +78,7 @@
 .gm-act > button.alt { background: var(--raised); color: var(--ink); font-weight: 600; }
 .gm-act > button:disabled { opacity: .45; cursor: default; }
 .gm-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.gm-mode[hidden] { display: none; }
 .gm-mode [data-m=real] { grid-column: 1 / -1; }
 .gm-mode button { min-height: 56px; padding: 8px 12px; border: 0; border-radius: 14px; font: inherit; font-weight: 700; text-align: left; cursor: pointer; color: var(--ink-2); background: var(--surface); }
 .gm-mode small { display: block; font-size: 12px; font-weight: 500; color: var(--ink-mut); margin-top: 2px; }
@@ -133,7 +134,12 @@
 .gm-meter .row.sub { margin-top: 9px; font-size: 12.5px; } .gm-meter .bad { color: var(--bad); }
 .gm-own { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
 .gm-own > * { flex: none; display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; white-space: nowrap; }
-.gm-own button { cursor: pointer; } .gm-own b { font-family: var(--num); font-weight: 600; color: var(--ok); } .gm-own .owe b { color: var(--bad); }
+.gm-own button { cursor: pointer; } .gm-own b { font-family: var(--num); font-weight: 600; color: var(--ok); } .gm-own .owe b, .gm-own b.neg { color: var(--bad); }
+/* 第一世的結局 */
+#gm-death { max-width: 560px; margin: 0 auto; padding: 28px 0 12px; } #gm-death h2 { margin-top: 2px; font-size: 40px; font-weight: 900; } #gm-death h2:focus { outline: none; } .gd-when { color: var(--ink-2); } .gm-stats b.bad { color: var(--bad); }
+#gm-death h3 { margin-top: 24px; font-size: 17px; color: var(--ink); } .gd-why { list-style: none; margin: 4px 0 0; padding: 0; } .gd-why li { padding: 10px 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); } .gd-why li + li { border-top: 1px solid var(--ring); } .gd-why b { display: block; color: var(--ink); font-size: 16px; }
+.gd-last { margin-top: 12px; font-size: 18px; font-weight: 700; line-height: 1.6; color: var(--brass-2); text-wrap: pretty; } .gd-fact { margin-top: 16px; font-size: 12.5px; line-height: 1.6; color: var(--ink-mut); } .gd-fact a { color: inherit; margin-left: 4px; }
+.gm-facts dd.bad { color: var(--bad); }
 .gm-q { display: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 
 /* 事件卡：從下方滑出，蓋在棋盤上，上方的現金與進度條保持可見 */
@@ -153,6 +159,8 @@
 .gm-opts > button:disabled { opacity: .4; cursor: default; }
 .gm-opts > button.go { background: var(--brass); color: var(--on-brass); box-shadow: none; }
 .gm-opts.two { grid-template-columns: 1fr 1fr; } .gm-opts.five > :last-child { grid-column: 1 / -1; min-height: 44px; }
+.gm-card .gm-facts.tri { grid-template-columns: auto auto 1fr; gap: 6px; } .gm-facts.tri div { padding: 8px 10px; } .gm-facts.tri dd { font-size: 16px; } .gm-facts.tri dt { white-space: nowrap; }
+@media (max-height: 700px) { .gm-opts.tri { display: grid; grid-template-columns: 1fr 1fr; } .gm-opts.tri > button { font-size: 15px; } .gm-opts.tri > :last-child { grid-column: 1 / -1; } }
 @media (max-height: 760px) { .gm-card:has(.five) .gm-facts { grid-template-columns: repeat(4, auto); } .gm-card:has(.five) .gm-facts > div { padding: 8px; } .gm-card:has(.five) .gm-facts dd { font-size: 15px; } .gm-card:has(.five) #gm-cb > p { line-height: 1.45; margin: 6px 0; } }
 @media (prefers-reduced-motion: reduce) { .gm-card, .gm-bar i { transition: none; } }
 
@@ -336,7 +344,7 @@
       <div class="gm-mode" id="gm-mode" role="group" aria-label="難度"></div>
       <div class="gm-act"><button type="button" id="gm-start">重生</button><button type="button" class="alt" id="gm-resume" hidden>接著這一世</button></div>
       <p class="gm-best" id="gm-best"></p>
-      <div class="gm-links"><button type="button" id="gm-rule">玩法說明</button><button type="button" id="gm-ends">結局圖鑑</button></div>
+      <div class="gm-links"><button type="button" id="gm-rule">玩法說明</button><button type="button" id="gm-ends">結局圖鑑</button><button type="button" id="gm-first" hidden>重看第一世</button></div>
     </div>
   </section>
 
@@ -372,6 +380,8 @@
   </section>
 
   <section id="gm-result" hidden></section>
+
+  <section id="gm-death" hidden aria-labelledby="gd-t"></section>
 </main>
 
 <div class="gm-card" id="gm-card" role="dialog" aria-labelledby="gm-ct" aria-hidden="true">

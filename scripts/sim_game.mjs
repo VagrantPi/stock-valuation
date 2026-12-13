@@ -111,3 +111,13 @@ console.log("同種子可重現：", run() === run());
     if (ev.join() !== H.events.map((e) => e.id).join()) fail("大事件"); done++; if (nw.length < H.news.length - 3 || nw.join() !== H.news.slice(0, nw.length).map((n) => n.text).join()) fail("標題");  // 最後一次擲骰就退休，那幾格的標題不會顯示
     if (i < 30 && JSON.stringify(play(i, true).s) !== JSON.stringify(s)) fail("存檔續玩"); }
   console.log("史實開局檢查：", Object.keys(bad).length ? bad : `無問題（走完 ${done} 局）`); }
+// 第一世（注定破產的序章）：窮舉全部選項，每一條路都要破產、賣光後仍欠錢、2009 年以前不會結束、離自由只差一點但到不了；存檔續玩結果一樣
+{ const F = G.edition(C0, H, "first"), bad = {}, fail = (k) => (bad[k] = (bad[k] || 0) + 1), left = []; let top = 0;
+  const go = (s, n) => {
+    top = Math.max(top, G.progress(s, F));
+    if (s.over) { if (s.over !== "bust" || n !== F.hist.first.events.length) fail("提早結束"); if (s.first.left < 1e6) fail("欠太少"); left.push(s.first.left); return; }
+    G.roll(s, F, Q); const p = s.pending; if (p?.card.id !== F.hist.first.events[n].id) return fail("事件順序"); top = Math.max(top, G.progress(s, F));
+    if (p.card.call && p.pledge.ratio >= F.hist.first.call) fail("沒有追繳"); if (G.sell(s, F, "bank")) fail("可以自己賣");
+    for (const o of on(p)) { const z = JSON.parse(JSON.stringify(s)), r = G.choose(z, F, o.id, Q); if (/NaN|undefined|\{/.test(p.card.desc + o.label + (o.sub || "") + r.text)) fail("文字沒填好"); go(z, n + 1); } };
+  const s0 = G.firstLife(F), p0 = G.progress(s0, F); if (p0 < 0.85 || p0 > 0.95) fail("起始進度"); go(s0, 0); if (top >= 1) fail("自由了");
+  console.log(`第一世檢查（${left.length} 種選法全部走過）：`, Object.keys(bad).length ? bad : `無問題；起始進度 ${Math.round(p0 * 100)}%、最高 ${(top * 100).toFixed(1)}%，最後欠 ${G.fmt(Math.min(...left))}～${G.fmt(Math.max(...left))} 元`); }
