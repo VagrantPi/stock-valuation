@@ -41,6 +41,22 @@ function gallery(ends, now) {
   return `<ul class="gm-ends">${C.endings.map((e) => { const got = ends.includes(e.id);
     return `<li class="${e.over}${got ? " got" : ""}${e.id === now ? " now" : ""}"><b>${got ? esc(e.name) : "？？？"}</b>${esc(got ? e.learn : e.hint)}${got ? `<em>前世記憶：${esc(memOf(e.id).name)}</em>` : ""}</li>`; }).join("")}</ul>`;
 }
+/** 前世紀錄：每一世結束時記一筆（o.past 只記上一世，o.hist 是全部），最新的在前面，最多留 100 筆。 */
+function keep(o, x) { o.hist = [...(o.hist || []), { n: o.lives, t: Date.now(), mode: S.mode, birth: S.birth, ...x }].slice(-100); }
+function pastLives() {
+  const o = record(), list = o.hist || [], lost = (list[0]?.n || (o.lives || 0) + 1) - 1;  // lost：加入這個功能以前活過幾世，沒有細節
+  const row = (x) => { const d = new Date(x.t), first = x.end === "first", e = !first && ENDS(x.end), b = C0.births.find((z) => z.id === x.birth);
+    return `<li class="${first ? "bust" : e.over}"><b>第 ${x.n} 世：${first ? "破產" : esc(e.name)}</b><time>${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}</time>
+      <span>${first ? `金融海嘯，${x.a} 歲破產，還欠 ${fmt(x.left)} 元` : `${esc(C0.modes.find((m) => m.id === x.mode)?.name || "")}${b ? `・${esc(b.name)}` : ""}<br>${{ win: `${x.a} 歲財務自由`, time: `${x.a} 歲退休，自由進度 ${x.pct}%`, bust: `${x.a} 歲破產` }[e.over]}`}</span></li>`; };
+  sheet("前世紀錄", `${list.length ? `<ul class="past">${[...list].reverse().map(row).join("")}</ul>` : ""}
+    ${lost ? `<p>${lost > 1 ? `第 1～${lost} 世` : "第 1 世"}是在有這個紀錄之前活過的，沒有留下細節。</p>` : list.length ? "" : "<p>還沒有活完任何一世。</p>"}
+    <div class="gm-wipe" id="gm-wipe"><button type="button" data-w="ask">刪除所有紀錄</button></div>`);
+  $("gm-wipe").onclick = (e) => { const w = e.target.closest("[data-w]")?.dataset.w, ask = `<button type="button" data-w="ask">刪除所有紀錄</button>`;
+    if (w === "ask") { $("gm-wipe").innerHTML = `<p role="alert"><b>確定要刪除嗎？</b>前世紀錄、最佳紀錄、結局圖鑑、前世記憶${saved() ? "，還有玩到一半的這一世，" : ""}都會消失，無法復原。之後會從第一世重新開始。</p><div><button type="button" data-w="no">取消</button><button type="button" data-w="yes">確定刪除</button></div>`;
+      $("gm-wipe").querySelector("[data-w=no]").focus({ preventScroll: true }); $("gm-wipe").scrollIntoView({ block: "end" }); }
+    else if (w === "no") { $("gm-wipe").innerHTML = ask; $("gm-wipe").firstChild.focus(); }
+    else if (w === "yes") { localStorage.removeItem(KEY); S = null; $("gm-help").close(); intro(); scrollTo(0, 0); } };
+}
 const memOf = (id) => C.memories.find((m) => m.id === id);
 
 /* ── 開始畫面 ──────────────────────────────────────────────── */
@@ -54,7 +70,7 @@ function intro() {
   $("gm-life").textContent = newbie ? "第 1 世" : o.lives ? `第 ${o.lives + 1} 世` : "";
   pickMode(o.mode);
   $("gm-mode").hidden = newbie; $("gm-start").textContent = newbie ? "開始第一世" : "重生"; $("gm-start").onclick = newbie ? () => start(null, null, true) : rebirth;
-  $("gm-ends").hidden = newbie; $("gm-first").hidden = !F || (!newbie && !!saved()); $("gm-first").textContent = newbie ? "跳過，直接重生" : "重看第一世"; $("gm-first").onclick = newbie ? rebirth : () => start(null, null, true);
+  $("gm-hist").hidden = !o.lives && !saved(); $("gm-ends").hidden = newbie; $("gm-first").hidden = !F || (!newbie && !!saved()); $("gm-first").textContent = newbie ? "跳過，直接重生" : "重看第一世"; $("gm-first").onclick = newbie ? rebirth : () => start(null, null, true);
   show("gm-intro");
 }
 /** 選難度：記住上次選的，最佳紀錄各記各的。 */
@@ -324,7 +340,7 @@ async function result() {
   const pas = G.passive(S), exp = G.expenses(S, C), pct = Math.floor((100 * pas) / exp), a = Math.floor(G.age(S, C));
   const o = record(), b0 = o.best[S.mode] || {}, b1 = { ...b0 }; o.best = { ...o.best, [S.mode]: b1 }; o.s = null;
   if (S.over === "win") b1.age = Math.min(b0.age || 99, a); else b1.pct = Math.max(b0.pct || 0, Math.min(99, pct));
-  o.past = { end: S.end, a }; o.lives = (o.lives || 0) + 1;
+  o.past = { end: S.end, a }; o.lives = (o.lives || 0) + 1; keep(o, { end: S.end, a, pct });
   const fresh = !o.ends.includes(S.end); if (fresh) o.ends = [...o.ends, S.end];
   store(o);
   const best = S.over === "win" ? !b0.age || a < b0.age : !b0.age && S.over === "time" && pct > (b0.pct || 0);
@@ -370,7 +386,7 @@ async function result() {
 /** 第一世的結局：不算成績、不進圖鑑，也沒有前世記憶。按「再睜開眼」回到海報頁選開局。 */
 async function death() {
   const F = C.hist.first, o = record(); o.s = null;
-  if (!o.lives) { o.lives = 1; o.past = { end: "first", a: Math.floor(G.age(S, C)) }; }  // 玩過的人重看時，不改上一世與第幾世
+  if (!o.lives) { o.lives = 1; o.past = { end: "first", a: Math.floor(G.age(S, C)) }; keep(o, { ...o.past, left: S.first.left }); }  // 玩過的人重看時，不改上一世與第幾世
   store(o);
   closeCard(); view.idle(false); document.body.classList.add("gm-bust"); view.recallEnd(S.pos, false, "hot");
   if (!CALM) { $("gm-msg").textContent = ""; $("gm-title").innerHTML = `<span>2009 年 3 月<small>${Math.floor(G.age(S, C))} 歲，破產</small></span>`; await wait(700); await banner(1900); }
@@ -919,7 +935,7 @@ async function init() {
 
   $("gm-road").insertAdjacentHTML("afterbegin", C.stages.map((g, i) => `<span>${G.ageAt(C, (i * C.rules.len) / C.stages.length)} 歲 ${esc(g.name)}</span>`).join(""));
   $("gm-back").onclick = intro;
-  $("gm-rule").onclick = help;
+  $("gm-hist").onclick = pastLives;
   $("gm-ends").onclick = () => sheet("結局圖鑑", `<p>每走到一種結局，就會留下一個前世記憶，之後重生時有機會抽到。</p>${gallery(record().ends)}`);
   $("gm-mode").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) { pickMode(b.dataset.m); $("gm-mode").querySelector("[aria-pressed=true]").focus(); } };
   $("gm-resume").onclick = () => start(saved());
