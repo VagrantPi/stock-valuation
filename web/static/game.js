@@ -23,7 +23,7 @@ const fmt = (n) => G.fmt(n), sign = (n) => (n >= 0 ? "+" : "−") + fmt(Math.abs
 const A = (id) => C.assets.find((x) => x.id === id);
 
 /** 切換畫面。live：進行中（含回顧），手機上會收起頁首與分頁列，整個螢幕給遊戲。 */
-function show(id, live = id === "gm-play") { document.body.classList.toggle("gm-live", live); for (const k of ["gm-intro", "gm-play", "gm-result"]) $(k).hidden = k !== id; }
+function show(id, live = id === "gm-play") { document.body.classList.toggle("gm-live", live); for (const k of ["gm-intro", "gm-birth", "gm-play", "gm-result"]) $(k).hidden = k !== id; }
 const tileOf = (l) => Math.round(((l.age - C.start.age) * 12) / C.rules.months);  // 決定發生在第幾格
 const years = (n) => { const m = n * C.rules.months; return m % 12 ? (m < 12 ? "半年" : `${Math.floor(m / 12)} 年半`) : `${m / 12} 年`; };  // 走 n 格是多久
 const ENDS = (id) => C.endings.find((e) => e.id === id);
@@ -35,15 +35,18 @@ function record() { const o = load(); return o.ver === G.VERSION ? o : { s: o.s,
 /** 結局圖鑑：看過的顯示名稱與說明，沒看過的只給提示。now：這一局剛拿到的。 */
 function gallery(ends, now) {
   return `<ul class="gm-ends">${C.endings.map((e) => { const got = ends.includes(e.id);
-    return `<li class="${e.over}${got ? " got" : ""}${e.id === now ? " now" : ""}"><b>${got ? esc(e.name) : "？？？"}</b>${esc(got ? e.learn : e.hint)}</li>`; }).join("")}</ul>`;
+    return `<li class="${e.over}${got ? " got" : ""}${e.id === now ? " now" : ""}"><b>${got ? esc(e.name) : "？？？"}</b>${esc(got ? e.learn : e.hint)}${got ? `<em>前世記憶：${esc(memOf(e.id).name)}</em>` : ""}</li>`; }).join("")}</ul>`;
 }
+const memOf = (id) => C.memories.find((m) => m.id === id);
 
 /* ── 開始畫面 ──────────────────────────────────────────────── */
 function intro() {
   closeCard(); view?.idle(false); view?.rest();
   const o = record();
   $("gm-resume").hidden = !saved();
-  $("gm-ends").innerHTML = `<details class="rv-grp"><summary><b>結局圖鑑</b>已收集 ${o.ends.length}／${C.endings.length}</summary>${gallery(o.ends)}</details>`;
+  $("gm-ends").textContent = `結局圖鑑 ${o.ends.length}／${C.endings.length}`;
+  $("gm-past").textContent = o.past ? ENDS(o.past.end).past.replace("{a}", o.past.a) : C.firstLife;  // 上一世的結局就是這一世的開場白
+  $("gm-life").textContent = o.lives ? `第 ${o.lives + 1} 世` : "";
   pickMode(o.mode);
   show("gm-intro");
 }
@@ -54,12 +57,25 @@ function pickMode(id) {
   $("gm-mode").innerHTML = C.modes.map((x) => `<button type="button" data-m="${x.id}" aria-pressed="${x === m}">${esc(x.name)}<small>${esc(x.desc)}</small></button>`).join("");
   $("gm-best").textContent = b.age ? `${m.name}最佳紀錄：${b.age} 歲財務自由` : b.pct ? `${m.name}最佳紀錄：被動收入達到支出的 ${b.pct}%` : "";
 }
-async function start(old) {
-  $("gm-start").disabled = true;
+/** 重生：翻開三張身世卡（身世＋一個前世記憶），選一張就開始。 */
+function rebirth() {
+  const o = record(), lives = G.deal(C, MODE, o.ends);
+  kick();  // 選卡的時候先載入 3D
+  $("gm-birth-t").textContent = o.lives ? `第 ${o.lives + 1} 世，你醒來成為…` : "你醒來，發現自己是…";
+  $("gm-lives").innerHTML = lives.map((l, i) => {
+    const b = C.births.find((x) => x.id === l.birth), m = l.mem && memOf(l.mem), s = G.newGame(C, 1, MODE, l), st = (k, v, bad) => `<span${bad ? ' class="bad"' : ""}>${k} <b>${v}</b></span>`;
+    return `<button type="button" data-l="${i}" style="--i:${i}"><b>${esc(b.name)}</b><p>${esc(b.story)}</p>
+      <div class="st">${st("現金", fmt(s.cash), s.cash < 20000)}${st("月薪", fmt(s.salary))}${st("每月支出", fmt(s.base))}${s.card ? st("卡債", fmt(s.card), true) : ""}${s.loans.map((x) => st(esc(x.name), `每月 ${fmt(x.pay)}`, true)).join("")}${s.out ? st("失業", `${s.out * C.rules.months} 個月`, true) : ""}</div>
+      ${m ? `<p class="mem">前世記憶「${esc(m.name)}」：${esc(m.desc)}</p>` : ""}</button>`; }).join("");
+  $("gm-lives").onclick = (e) => { const b = e.target.closest("[data-l]"); if (b) start(null, lives[b.dataset.l]); };
+  show("gm-birth", true); scrollTo(0, 0); $("gm-birth-t").focus({ preventScroll: true });
+}
+async function start(old, life) {
+  const wake = [...$("gm-lives").children, $("gm-resume")]; for (const b of wake) b.disabled = true;
   await kick();
-  $("gm-start").disabled = false;
+  for (const b of wake) b.disabled = false;
   if ($("gm-stage").parentNode !== $("gm-play")) $("gm-play").insertBefore($("gm-stage"), $("gm-own"));  // 結算時被搬走的 3D 畫面
-  S = old || G.newGame(C, undefined, MODE); last = making = null;
+  S = old || G.newGame(C, undefined, MODE, life); last = making = null;
   busy = true; $("gm-roll").disabled = true;
   document.body.classList.remove("gm-bust");
   show("gm-play"); scrollTo(0, 0);
@@ -76,7 +92,7 @@ const places = () => C.stages.map((g, i) => g.scenes[S.map.sc[i]].name);
 async function opening() {
   if (CALM) return;
   const t = $("gm-title"), play = $("gm-play");
-  t.innerHTML = `<span>${C.start.age} 歲，出發<small>${esc(places().join(" → "))}</small></span>`;
+  t.innerHTML = `<span>${C.start.age} 歲，醒來<small>${esc(places().join(" → "))}</small></span>`;
   play.classList.add("enter");
   const skip = () => view.skip();
   play.addEventListener("pointerdown", skip, { once: true });
@@ -163,8 +179,9 @@ function statement() {
       ${own.map(([id, h]) => row(`${A(id).name} × ${h.n}`, fmt(h.n * S.px[id].income), "被動收入：不用工作也會進來")).join("") || row("被動收入", "0", "還沒有會幫你賺錢的資產")}</dl>
     <h3>每月支出</h3><dl>${row("生活費", fmt(S.base), `物價每年漲約 ${+(C.rules.inflate * 100).toFixed(1)}%`)}
       ${S.loans.map((l) => row(`分期：${l.name}`, fmt(l.pay), `還剩 ${l.left} 個月`)).join("")}
-      ${cp ? row("卡債利息", fmt(cp), `欠 ${fmt(S.card)} 元，年利率 ${Math.round(C.rules.cardRate * 100)}%`) : ""}</dl>
+      ${cp ? row("卡債利息", fmt(cp), `欠 ${fmt(S.card)} 元，年利率 ${Math.round(G.rate(S, C) * 100)}%`) : ""}</dl>
     <dl class="tot">${row("每月結餘（收入 − 支出）", sign(G.net(S, C)))}</dl>
+    ${S.mem ? `<h3>前世記憶</h3><dl>${row(memOf(S.mem).name, "✓", memOf(S.mem).desc)}</dl>` : ""}
     ${S.perks.length ? `<h3>投資自己得到的好處</h3><dl>${S.perks.map((k) => row(C.perks[k], "✓")).join("")}</dl>` : ""}
     <h3>資產（你擁有的）</h3><dl>${row("現金", fmt(S.cash))}
       ${own.map(([id, h]) => row(`${A(id).name} × ${h.n}`, fmt(G.worth(S, id)), h.loan ? `已扣掉房貸 ${fmt(h.loan)} 元` : "現在賣掉能拿到的錢")).join("")}</dl>
@@ -207,13 +224,15 @@ function cardHead(t, title) {
   $("gm-tag").innerHTML = `${ic(t)} ${TAG[t]}`;
   $("gm-ct").textContent = title;
 }
+/** 第一次遇到某種格子時多說一句（取代開始畫面的長說明）。 */
+const TIPS = { opp: "現金放著不會變多。買下會配息的資產，每個月就有「被動收入」自己進來。", want: "不買會掉一顆 ♥，歸零會失控花更多；分期則會讓每月支出變高。", shock: "意外一定會來。現金不夠付，就會變成要付利息的卡債。", market: "價格漲跌是帳面的，賣掉才算數；配息通常照領。" };
 function card() {
   const p = S.pending, c = p.card, o = $("gm-opts");
   cardHead(p.t, p.t === "quiz" ? "這句話對嗎？" : c.name);
   if (p.t === "spot") { const g = G.stage(S, C); $("gm-tag").innerHTML = `${ic("spot")} ${esc(C.stages[g].scenes[S.map.sc[g]].name)}`; }
   if (p.t === "fork") view.fork(p.k);
   let body = `<p>${esc(p.t === "quiz" ? c.s : c.desc)}</p>`;
-  if (p.t === "quiz") body += `<p>答對就加薪 ${fmt(C.rules.quizRaise + (S.perks.includes("study") ? C.rules.perkStudy : 0))} 元。</p>`;
+  if (p.t === "quiz") body += `<p>答對就加薪 ${fmt(G.quizUp(S, C))} 元。</p>`;
   if (p.t === "want" && c.keep) body += `<p>買了之後每月開銷也會多 ${fmt(c.keep)} 元（${esc(c.keepWhy)}）。</p>`;
   if (p.t === "want") body += `<p>現金價 ${fmt(c.cost)} 元；分期 ${c.months} 期共 ${fmt(c.pay * c.months)} 元。</p>`
     + (c.perk ? `<p class="perk">投資自己：買了之後，${esc(C.perks[c.perk])}。</p>` : "");
@@ -226,6 +245,8 @@ function card() {
       ${c.cat === "stock" ? `<div><dt>本益比${gq("pe")}</dt><dd>${f.pe ? Math.round(f.pe) + " 倍" : "虧損中"}</dd></div>` : ""}</dl>`
       + (h?.n ? `<p class="own">你已持有 ${h.n} 份，平均成本 ${fmt(h.cost / h.n)} 元。</p>` : "");
   }
+  const seen = load().tips || [];
+  if (TIPS[p.t] && !seen.includes(p.t)) { body = `<p class="tip">${TIPS[p.t]}</p>` + body; store({ ...load(), tips: [...seen, p.t] }); }
   $("gm-cb").innerHTML = body;
   const opts = p.opts.filter((x) => !(x.id === "max" && x.off));
   o.className = "gm-opts" + (p.t === "quiz" || p.t === "fork" || opts.length > 3 ? " two" : "") + (opts.length > 4 ? " five" : "");  // 四個選項排兩欄，手機上才不用捲動就看得到「不買」
@@ -281,6 +302,7 @@ async function result() {
   const pas = G.passive(S), exp = G.expenses(S, C), pct = Math.floor((100 * pas) / exp), a = Math.floor(G.age(S, C));
   const o = record(), b0 = o.best[S.mode] || {}, b1 = { ...b0 }; o.best = { ...o.best, [S.mode]: b1 }; o.s = null;
   if (S.over === "win") b1.age = Math.min(b0.age || 99, a); else b1.pct = Math.max(b0.pct || 0, Math.min(99, pct));
+  o.past = { end: S.end, a }; o.lives = (o.lives || 0) + 1;
   const fresh = !o.ends.includes(S.end); if (fresh) o.ends = [...o.ends, S.end];
   store(o);
   const best = S.over === "win" ? !b0.age || a < b0.age : !b0.age && S.over === "time" && pct > (b0.pct || 0);
@@ -336,7 +358,8 @@ function verdict({ pas, exp, pct, a, best: record, fresh, ends, sc, row }) {
     <p class="rv-who"><small>你是</small>${esc(who.name)}</p><p class="gm-lede">${esc(who.desc)}</p>
     <div class="gm-stats">${last4}<div>每月被動收入<b>${fmt(pas)}</b></div><div>每月支出<b>${fmt(exp)}</b></div>
       <div>現金<b>${fmt(S.cash)}</b></div><div>資產現值<b>${fmt(G.assetValue(S))}</b></div></div>
-    <div class="gm-act"><button type="button" id="gm-toshare" aria-haspopup="dialog">分享結果</button><button type="button" class="alt" id="gm-again">再玩一局</button></div>
+    <div class="gm-act"><button type="button" id="gm-toshare" aria-haspopup="dialog">分享結果</button><button type="button" class="alt" id="gm-again">再重生一次</button></div>
+    ${fresh ? `<p class="rv-mem">得到前世記憶「<b>${esc(memOf(S.end).name)}</b>」：${esc(memOf(S.end).desc)}。下一世有機會帶著它醒來。</p>` : ""}
     ${key("最關鍵的一步", best)}${key("最傷的一步", worst)}
     <h3 class="sec">自由進度怎麼走上來的</h3>${curve(pas / exp, best, worst)}
     <h3 class="sec">最後擁有的資產</h3>${estate()}
@@ -367,7 +390,7 @@ function curve(end, best, worst) {
 function estate() {
   const line = (k, sub, v, cls = "") => `<dt>${esc(k)}<small>${sub}</small></dt><dd class="${cls}">${v}</dd>`;
   const a = G.held(S).map(([id, h]) => { const inc = h.n * S.px[id].income; return line(`${A(id).name} × ${h.n}`, inc >= 1 ? `每月收入 ${fmt(inc)}` : "不配息", fmt(G.worth(S, id))); });
-  const b = [...(S.card ? [line("卡債", `年利率 ${Math.round(C.rules.cardRate * 100)}%`, "−" + fmt(S.card), "bad")] : []), ...S.loans.map((l) => line(`分期：${l.name}`, `還剩 ${l.left} 個月`, "−" + fmt(l.pay * l.left), "bad"))];
+  const b = [...(S.card ? [line("卡債", `年利率 ${Math.round(G.rate(S, C) * 100)}%`, "−" + fmt(S.card), "bad")] : []), ...S.loans.map((l) => line(`分期：${l.name}`, `還剩 ${l.left} 個月`, "−" + fmt(l.pay * l.left), "bad"))];
   return `<div class="gm-sheet-st"><dl>${a.join("") || line("沒有買任何資產", "現金不會自己帶來收入", "0")}${b.join("")}</dl></div>`;
 }
 /** 決定清單依人生階段分組收合。電腦全部展開；手機只展開進度變化最大的那一段。 */
@@ -461,11 +484,12 @@ function unpack(q) {
 function help() {
   const R = C.rules, st = C.start, end = G.ageAt(C, R.len);
   const tile = (k, text) => `<li style="--tc:${TC[k]}"><i aria-hidden="true">${ic(k)}</i><div><b>${TAG[k]}</b>　${text}</div></li>`;
-  $("gm-help-b").innerHTML = `<h2 id="gm-help-t">玩法說明</h2>
-    <h3>怎樣算贏</h3>
+  sheet("玩法說明", `<h3>怎樣算贏</h3>
     <p>在 ${end} 歲前，讓<b>每月被動收入 ≥ 每月支出</b>。被動收入是股利、利息、房租這些不用工作也會進來的錢。</p>
     <p>走到 ${end} 歲就退休，看你存的錢夠用幾年。卡債超過 ${fmt(R.bustDebt)} 元時，銀行會用市價的 ${C.modes.map((m) => Math.round(m.fire * 10)).join("～")} 折強制賣掉你的資產抵債，還不夠就破產。自己先賣可以照市價。</p>
     <p>一共有 <b>${C.endings.length} 種結局</b>，開始畫面可以看到你收集了幾種。遊戲沒有計算勞保、勞退等退休金。</p>
+    <h3>重生</h3>
+    <p>每一世會翻開 3 張身世卡，選一張開始。走到新的結局會得到一個前世記憶，之後的身世卡有機會帶著它。「天崩開局」的身世比較辛苦，寒冬也比較多。</p>
     <h3>每一回合</h3>
     <p>擲骰子往前走。<b>一格是${years(1)}，每走一格領一次結餘</b>，也就是 ${R.months} 個月的「薪水＋被動收入 − 支出」。每 ${years(R.raiseEvery)}調薪一次。</p>
     <p>物價每年漲約 ${+(R.inflate * 100).toFixed(1)}%，生活費會慢慢變貴；每進入新的人生階段，開銷也會多一筆。</p>
@@ -491,10 +515,10 @@ function help() {
     <p>卡債年利率 ${Math.round(R.cardRate * 100)}%，利息會算進每月支出；手上有現金時會問你要不要還。分期的總價比現金價貴，付清前每月支出都會變高。</p>
     <h3>小提醒</h3>
     <p>點「被動收入／每月支出」那一條，可以看完整收支表。中途離開會自動存檔。公司與金額都是虛構的，不是投資建議。</p>
-    <p class="cr">圖示：<a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent Emoji</a>（Microsoft，<a href="game/icons-LICENSE.txt" target="_blank">MIT 授權</a>）</p>`;
-  $("gm-help").showModal();
-  $("gm-help-b").scrollTop = 0;
+    <p class="cr">圖示：<a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent Emoji</a>（Microsoft，<a href="game/icons-LICENSE.txt" target="_blank">MIT 授權</a>）</p>`);
 }
+/** 可捲動的說明彈窗（玩法說明、結局圖鑑共用）。 */
+function sheet(title, html) { $("gm-help-b").innerHTML = `<h2 id="gm-help-t">${title}</h2>${html}`; $("gm-help").showModal(); $("gm-help-b").scrollTop = 0; }
 
 /* ── 3D 場景（three.js）────────────────────────────────────── */
 const FONT = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
@@ -839,7 +863,10 @@ async function init() {
   if (document.readyState === "complete") later(); else addEventListener("load", later, { once: true });
 
   $("gm-road").insertAdjacentHTML("afterbegin", C.stages.map((g, i) => `<span>${G.ageAt(C, (i * C.rules.len) / C.stages.length)} 歲 ${esc(g.name)}</span>`).join(""));
-  $("gm-start").onclick = () => start(null);
+  $("gm-start").onclick = rebirth;
+  $("gm-back").onclick = intro;
+  $("gm-rule").onclick = help;
+  $("gm-ends").onclick = () => sheet("結局圖鑑", `<p>每走到一種結局，就會留下一個前世記憶，之後重生時有機會抽到。</p>${gallery(record().ends)}`);
   $("gm-mode").onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) { pickMode(b.dataset.m); $("gm-mode").querySelector("[aria-pressed=true]").focus(); } };
   $("gm-resume").onclick = () => start(saved());
   $("gm-quit").onclick = intro;
@@ -852,7 +879,7 @@ async function init() {
   $("gm-hold").onclick = () => { if (!busy) holdings(); };
   $("gm-card").onclick = (e) => { const b = e.target.closest("button[data-o]"); if (b && !b.disabled) onOption(b.dataset.o); };
   $("gm-meter").onclick = () => { const st = $("gm-st"); st.hidden = !st.hidden; $("gm-meter").setAttribute("aria-expanded", String(!st.hidden)); hud(true); };
-  $("gm-result").onclick = (e) => { if (e.target.id === "gm-again") start(null); else if (e.target.id === "gm-toshare") share(); else if (e.target.id === "gm-tolearn") location.href = "learn.html"; };
+  $("gm-result").onclick = (e) => { if (e.target.id === "gm-again") { MODE = S.mode; rebirth(); } else if (e.target.id === "gm-toshare") share(); else if (e.target.id === "gm-tolearn") location.href = "learn.html"; };
   $("gm-share").addEventListener("close", () => { if (new URLSearchParams(location.search).has("card")) history.replaceState(null, "", location.pathname); });
   intro();
   const q = new URLSearchParams(location.search).get("card"), d = q && unpack(q);  // 從 App 內建瀏覽器跳過來：重現同一張圖卡

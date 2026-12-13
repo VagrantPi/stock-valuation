@@ -39,12 +39,13 @@ const STRAT = {
   "借錢追熱門股（能借就借，不還債）": { ...base(), repay: "skip", opp: (s, p) => (!HOT.includes(p.card.id) ? "skip" : p.opts.some((o) => o.id === "debt") ? "debt" : buy(p, true)) },
   "隨機": null,
 };
+const BIRTH = (M) => C.births.filter((b) => b.mode === M.id);
 const R0 = C.rules.reserveMonths, all = {}, nameOf = (id) => C.endings.find((e) => e.id === id)?.name || "？" + id;
 for (const M of C.modes) for (const [name, f] of Object.entries(STRAT)) {
   if (name === Object.keys(STRAT)[0]) console.log(`\n━━ ${M.name} ━━`);
   const cnt = { win: 0, time: 0, bust: 0 }; const end = {}; let ageSum = 0, prog = 0, turns = 0;
   for (let i = 0; i < N; i++) {
-    const s = G.newGame(C, i * 7919 + 13, M.id); C.rules.reserveMonths = f?.months || R0; let x = i + 1; const r = () => ((x = (x * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const s = G.newGame(C, i * 7919 + 13, M.id, { birth: BIRTH(M)[i % BIRTH(M).length].id }); C.rules.reserveMonths = f?.months || R0; let x = i + 1; const r = () => ((x = (x * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
     while (!s.over) {
       if (f?.sell && !s.pending) for (const id of f.sell(s)) G.sell(s, C, id);
       G.roll(s, C, Q); turns++;
