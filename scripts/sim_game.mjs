@@ -121,3 +121,29 @@ console.log("同種子可重現：", run() === run());
     for (const o of on(p)) { const z = JSON.parse(JSON.stringify(s)), r = G.choose(z, F, o.id, Q); if (/NaN|undefined|\{/.test(p.card.desc + o.label + (o.sub || "") + r.text)) fail("文字沒填好"); go(z, n + 1); } };
   const s0 = G.firstLife(F), p0 = G.progress(s0, F); if (p0 < 0.85 || p0 > 0.95) fail("起始進度"); go(s0, 0); if (top >= 1) fail("自由了");
   console.log(`第一世檢查（${left.length} 種選法全部走過）：`, Object.keys(bad).length ? bad : `無問題；起始進度 ${Math.round(p0 * 100)}%、最高 ${(top * 100).toFixed(1)}%，最後欠 ${G.fmt(Math.min(...left))}～${G.fmt(Math.max(...left))} 元`); }
+// 理財挑戰：用適合的玩法各跑一輪，成功率要在 8%～65%（做得到，但不是隨便玩就過）；再逐一檢查每種動作有沒有被正確記錄
+{ const n = Math.min(N, 3000), PLAN = { hold: ["real", SOLID, "add"], index: ["normal", ["index"], "add"], broke: ["hard", SOLID, "stay", "broke"], nocard: ["hard", SOLID, "stay"], basket: ["real", SOLID, "add"], beat: ["real", SOLID, "add"] }, bad = [], rate = [];
+  for (const c of C0.challenges) { const [m, ids, w, birth] = PLAN[c.id], R = G.edition(C0, H, m), bs = C0.births.filter((b) => b.mode === m); let ok = 0;
+    for (let i = 0; i < n; i++) { const s = G.newGame(R, i * 7919 + 13, m, { birth: birth || bs[i % bs.length].id });
+      while (!s.over) { G.roll(s, R, Q); while (s.pending) { const p = s.pending, o = on(p), add = p.opts.find((z) => z.id === "add");
+        const id = p.t === "opp" ? (ids.includes(p.card.id) ? buy(p, true) : "skip") : p.t === "want" ? wise(s, p) : p.t === "fork" ? road(p, {}) : p.t === "spot" ? spot(p, {}) : p.t === "quiz" ? (p.card.a ? "yes" : "no") : p.t === "slump" ? "part" : p.t === "repay" ? "pay" : p.t === "world" ? (w === "add" && p.card.act === "crash" && add && !add.off && ids.includes(add.a) ? "add" : has(p, "no") ? "no" : "stay") : "ok";
+        G.choose(s, R, o.some((z) => z.id === id) ? id : p.t === "world" ? o[0].id : o.at(-1).id, Q); } }
+      ok += G.challenges(s, R).find((x) => x.id === c.id).ok; }
+    const k = (100 * ok) / n; rate.push(`${c.name} ${k.toFixed(1)}%`); if (k < 8 || k > 65) bad.push(`${c.name}成功率`); }
+  const P = (t, o, card = {}, x = {}) => ({ t, card: { id: "bank", name: "測試", ...card }, opts: [{ id: "go", ...o }], hit: [], ...x });
+  const test = (name, want, f, m = "normal") => { const R = G.edition(C0, H, m), s = G.newGame(R, 5, m, { birth: C0.births.find((b) => b.mode === m).id }); s.cash = 1e6; f(s, R); const got = JSON.stringify(s.ch); if (got !== JSON.stringify(want)) bad.push(`${name}：${got}`); };
+  const Z = (owe, sold, buy) => ({ owe, sold, buy }), pick = (s, R, p) => { p.opts[0].id = p.pick || p.opts[0].id; s.pending = p; G.choose(s, R, p.opts[0].id, Q); }, hold = (s) => (s.assets.bank = { n: 4, cost: 4e4, loan: 0 });
+  test("買進", Z(0, 0, ["bank"]), (s, R) => pick(s, R, { ...P("opp", { n: 2 }), price: 100, pick: "max" }));
+  test("借錢買", Z(1, 0, ["bank"]), (s, R) => pick(s, R, { ...P("opp", { n: 2 }), price: 100, pick: "debt" }));
+  test("意外刷卡", Z(1, 0, []), (s, R) => { s.cash = 10; pick(s, R, { ...P("shock", {}, { id: "x", cost: 5000 }), pick: "ok" }); });
+  test("意外用現金", Z(0, 0, []), (s, R) => pick(s, R, { ...P("shock", {}, { id: "x", cost: 5000 }), pick: "ok" }));
+  test("分期不算卡債", Z(0, 0, []), (s, R) => pick(s, R, { ...P("want", {}, { pay: 100, months: 12, cost: 1000, joy: 1 }), pick: "loan" }));
+  test("主動賣", Z(0, 1, []), (s, R) => { hold(s); G.sell(s, R, "bank", true); });
+  test("大事件賣", Z(0, 1, []), (s, R) => { hold(s); pick(s, R, { ...P("world", { ids: ["bank"] }), pick: "sell" }); });
+  test("大事件加碼", Z(0, 0, ["index"]), (s, R) => pick(s, R, { ...P("world", { a: "index", n: 1, label: "加碼" }), pick: "add" }));
+  test("合買台股", Z(0, 0, ["bet"]), (s, R) => pick(s, R, { ...P("world", { amt: 1000 }), pick: "in" }), "real");
+  test("賣資產還債", Z(0, 1, []), (s, R) => { hold(s); s.card = 1000; pick(s, R, { ...P("repay", {}), pick: "sell" }); });
+  test("銀行強制賣", Z(0, 1, []), (s, R) => { hold(s); s.cash = 0; s.card = R.rules.bustDebt + 1; pick(s, R, { ...P("market", {}), pick: "ok" }); });
+  { const s = G.newGame(C0, 5, "hard", { birth: "family" }); if (!s.card || s.ch.owe || G.challenges(s, C0).find((x) => x.id === "nocard").dead) bad.push("開局自帶的卡債被算進去"); delete s.ch; if (G.challenges(s, C0).length) bad.push("舊存檔不該算挑戰"); s.over = "win"; s.end = "free"; if (!G.nextGoal(s, C0, { best: {}, ends: [] }).text) bad.push("舊存檔沒有下一個目標"); }
+  for (let i = 0; i < 200; i++) if (!G.deal(C0, "hard", [], i, "broke").some((x) => x.birth === "broke")) { bad.push("沒有發到指定的身世"); break; }
+  console.log(`理財挑戰檢查（${n} 局）：${rate.join("、")}；`, bad.length ? bad : "無問題"); }

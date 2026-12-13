@@ -165,9 +165,10 @@ const mem = (s, C, key, def) => C.memories.find((m) => m.id === s.mem)?.fx?.[key
 /** 卡債年利率。 */
 export const rate = (s, C) => mem(s, C, "cardRate", C.rules.cardRate);
 /** 重生時翻開的三張卡：{ birth 身世 id, mem 前世記憶 id 或 null }。ends：收集過的結局，只會抽到拿過的記憶。 */
-export function deal(C, level, ends = [], seed = (Math.random() * 2 ** 31) | 0) {
+export function deal(C, level, ends = [], seed = (Math.random() * 2 ** 31) | 0, must = null) {
   const s = { rng: seed | 0 }, mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const b = mix(C.births.filter((x) => x.mode === level)), m = mix(C.memories.filter((x) => ends.includes(x.id)));
+  const k = b.findIndex((x) => x.id === must); if (k > 2) [b[2], b[k]] = [b[k], b[2]];  // 指定的挑戰需要某個身世：三張裡一定有它
   return b.slice(0, 3).map((x, i) => ({ birth: x.id, mem: m.length ? m[i % m.length].id : null }));
 }
 /** 開新的一局。life：deal() 的其中一張（不給就是沒有身世、沒有記憶的標準開局）。 */
@@ -189,6 +190,7 @@ export function newGame(C, seed = (Math.random() * 2 ** 31) | 0, level = C.modes
   for (const x of [B, C.memories.find((m) => m.id === life.mem)]) if (x) for (const [k, to] of [["cash", "cash"], ["salary", "salary"], ["base", "base"], ["mood", "mood"], ["card", "card"], ["out", "out"]]) s[to] += x[k] || 0;
   if (B) { s.birth = B.id; s.why.snow = s.card; if (B.loan) s.loans.push({ name: B.loan.name, pay: B.loan.pay, left: B.loan.months }); }
   s.mem = life.mem || null;
+  s.ch = { owe: 0, sold: 0, buy: [] };  // 理財挑戰用的紀錄：新增卡債幾次、賣過幾次資產（含被銀行賣掉）、買過哪幾種。更新前的存檔沒有這個欄位，那一局就不算挑戰
   s.map = makeMap(C, s);
   s.world = timeline(s, C);
   s.next = 0;      // 下一件大事件是 s.world 的第幾件
@@ -234,7 +236,7 @@ function mark(s, C, from, pr0) { const p = progress(s, C); for (let i = from; i 
 function spend(s, amt, why) {  // 付錢；現金不夠的部分變成卡債，並記下原因。回傳刷了多少
   s.cash -= amt;
   if (s.cash >= 0) return 0;
-  const owe = -s.cash; s.card += owe; s.cash = 0; s.why[why] += owe;
+  const owe = -s.cash; s.card += owe; s.cash = 0; s.why[why] += owe; if (s.ch) s.ch.owe++;
   return owe;
 }
 function repay(s, k) {  // 還卡債：各種成因等比例減少，why 永遠是「現在還欠的錢」的組成
@@ -272,6 +274,7 @@ function seize(s, C) {
     names.push(A(C, id).name); s.cash += w; took(s, w, true); delete s.assets[id]; repay(s, s.card);
   }
   if (!names.length) return "";
+  if (s.ch) s.ch.sold++;
   note(s, C, "repay", `被銀行強制賣掉${names.join("、")}抵債`, false); mark(s, C, n0, pr0);
   return `卡債超過 ${fmt(C.rules.bustDebt)} 元，銀行用市價的 ${off10(cut)} 折強制賣掉你的${names.join("、")}來抵債。`;
 }
@@ -479,8 +482,8 @@ export function choose(s, C, id, quiz = []) {
     const n = id === "one" ? 1 : o.n || 0;
     if (n) {
       const h = (s.assets[c.id] ||= { n: 0, cost: 0, loan: 0 });
-      if (id === "debt") { s.card += n * p.price; s.why.hot += n * p.price; } else s.cash -= n * p.price;
-      put(s, n * p.price);
+      if (id === "debt") { s.card += n * p.price; s.why.hot += n * p.price; if (s.ch) s.ch.owe++; } else s.cash -= n * p.price;
+      put(s, n * p.price); bought(s, c.id);
       h.n += n; h.cost += n * p.price;
       if (c.loanPct) h.loan += n * s.px[c.id].value * c.loanPct;
       const inc = n * s.px[c.id].income;
@@ -524,14 +527,14 @@ export function choose(s, C, id, quiz = []) {
   } else if (p.t === "world") {
     const dv = p.hit.reduce((a, x) => a + x.dv, 0), di = p.hit.reduce((a, x) => a + x.di, 0), say = [];
     if (Math.abs(dv) >= 1) say.push(`你的資產帳面${dv > 0 ? "多" : "少"}了 ${fmt(Math.abs(dv))} 元${Math.abs(di) >= 1 ? `，每月被動收入${di > 0 ? "增加" : "減少"} ${fmt(Math.abs(di))} 元` : ""}。`);
-    if (id === "in") { s.cash -= o.amt; s.bet = o.amt; say.push(`你拿出 ${fmt(o.amt)} 元，和同事合買台股。`); }
+    if (id === "in") { s.cash -= o.amt; s.bet = o.amt; bought(s, "bet"); say.push(`你拿出 ${fmt(o.amt)} 元，和同事合買台股。`); }
     if (id === "no") say.push("你把錢留在手上。午休時間，只有你在吃便當。");
     if (c.pay) { if (s.bet) { const back = Math.round(s.bet * c.pay); s.cash += back; say.push(`你和同事合買的 ${fmt(s.bet)} 元，認賠出場只拿回 ${fmt(back)} 元。`); } else say.push("你沒有跟，所以沒有受傷。辦公室裡沒有人再聊股票了。"); }
     if (c.gain) { s.cash += c.gain; say.push(`你領到 ${fmt(c.gain)} 元的消費券。`); }
     if (c.cut && !s.out) { const amt = c.cut * s.salary, owe = spend(s, amt, "shock"); say.push(`公司放無薪假，少領 ${c.cut} 個月薪水（${fmt(amt)} 元）${owe ? `，其中 ${fmt(owe)} 元靠刷卡撐過` : ""}。`); }
     if (c.base) say.push(`每月生活費變成 ${fmt(s.base)} 元。`);
     if (id === "sell") for (const a of o.ids) say.push(sell(s, C, a, true).text);
-    if (id === "add") { const a = A(C, o.a), pr = price(s, a), h = (s.assets[a.id] ||= { n: 0, cost: 0, loan: 0 }); s.cash -= o.n * pr; h.n += o.n; h.cost += o.n * pr; if (a.loanPct) h.loan += o.n * s.px[a.id].value * a.loanPct; put(s, o.n * pr); say.push(`你買進 ${o.n} 份${a.name}，花 ${fmt(o.n * pr)} 元。`); }
+    if (id === "add") { const a = A(C, o.a), pr = price(s, a), h = (s.assets[a.id] ||= { n: 0, cost: 0, loan: 0 }); s.cash -= o.n * pr; h.n += o.n; h.cost += o.n * pr; if (a.loanPct) h.loan += o.n * s.px[a.id].value * a.loanPct; put(s, o.n * pr); bought(s, a.id); say.push(`你買進 ${o.n} 份${a.name}，花 ${fmt(o.n * pr)} 元。`); }
     out = { text: say.join("") || (id === "stay" ? "你決定照原本的步調走。" : "這次對你沒有直接影響。"), learn: c.learns?.[id] || c.learn, good: dv + di * 100 >= 1 ? true : dv + di * 100 <= -1 || c.cut || c.base ? false : null };
     if (c.pay) { out.good = !s.bet; s.bet = 0; }
     if (id !== "sell") note(s, C, "world", `${c.name}${id === "add" ? `：${o.label}${A(C, o.a).name}` : id === "stay" ? "：沒有動作" : id === "in" ? "：跟著買" : id === "no" ? "：沒有跟" : ""}`, out.good);
@@ -554,6 +557,7 @@ export function choose(s, C, id, quiz = []) {
         if (s.card <= 0) break; const w = worth(s, aid); if (w <= 0) continue;
         names.push(A(C, aid).name); s.cash += w; took(s, w, true); delete s.assets[aid]; repay(s, s.card);
       }
+      if (s.ch && names.length) s.ch.sold++;
       out = { text: `賣掉${names.join("、")}還債，卡債剩 ${fmt(s.card)} 元。`, learn: "在還能自己決定賣什麼的時候先處理，比等到銀行強制賣掉好得多。", good: null };
       note(s, C, "repay", `賣掉${names.join("、")}還卡債`, null);
     } else out.text = c.bank ? "你掛掉了電話，卡債還在繼續生利息。" : "先不還卡債。";
@@ -580,12 +584,47 @@ export function sell(s, C, id, half = false) {
   if (!h?.n || s.pending || s.over || s.first) return null;  // 第一世的資產都押在銀行，不能自己賣
   const n = half ? Math.ceil(h.n / 2) : h.n, k = n / h.n, pr0 = progress(s, C), n0 = s.log.length;
   const got = Math.round(n * s.px[id].value - h.loan * k), cost = h.cost * k, pnl = got - cost, inc = n * s.px[id].income;
+  if (s.ch) s.ch.sold++;
   s.cash += got; took(s, got); h.n -= n; h.cost -= cost; h.loan -= h.loan * k;
   if (!h.n) delete s.assets[id];
   const text = `賣出 ${n} 份${a.name}，拿回 ${fmt(got)} 元（${pnl >= 0 ? "賺" : "賠"} ${fmt(Math.abs(pnl))} 元）。${inc >= 1 ? `每月被動收入減少 ${fmt(inc)} 元。` : ""}`;
   note(s, C, "sell", `賣出 ${n} 份${a.name}：${pnl >= 0 ? "賺" : "賠"} ${fmt(Math.abs(pnl))} 元`, pnl >= 0);
   mark(s, C, n0, pr0);
   return { text, pnl, cash: got, passive: -inc };
+}
+
+/** 理財挑戰（條件與文案在 cards.json 的 challenges）。每一項回傳 { id, ok 完成, dead 這一局已經不可能, near 只差一點的文字 }。只看狀態，不影響遊戲。 */
+const bought = (s, id) => { if (s.ch && !s.ch.buy.includes(id)) s.ch.buy.push(id); };
+export const BASKET = 5;  // 雞蛋分籃要同時持有幾種
+export function challenges(s, C) {
+  if (!s.ch || s.first) return [];
+  const win = s.over === "win", { owe, sold, buy } = s.ch, other = buy.filter((x) => x !== "index").length, kinds = held(s).length, v = versus(s), behind = v ? 1 - v.mine / v.index : 1;
+  const T = {
+    index: { ok: (win || s.end === "comfy") && buy.length > 0 && !other, dead: other > 0 },
+    hold: { ok: win && !sold, dead: sold > 0, near: win && sold === 1 && "這一局只賣過 1 次資產" },
+    broke: { ok: win, dead: s.birth !== "broke" },
+    nocard: { ok: win && !owe, dead: owe > 0, near: win && owe === 1 && "這一局只欠過 1 次卡債" },
+    basket: { ok: win && kinds >= BASKET, near: win && kinds === BASKET - 1 && `這一局自由時，手上有 ${kinds} 種資產` },
+    beat: { ok: win && behind < 0, near: win && behind >= 0 && behind < 0.1 && `這一局的投資成果只比大盤少 ${Math.max(1, Math.round(behind * 100))}%` },
+  };
+  return C.challenges.filter((c) => C.modes.some((m) => !c.mode || m.id === c.mode)).map((c) => { const x = T[c.id], here = !c.mode || c.mode === s.mode; return { id: c.id, ok: here && !!x.ok, dead: !here || !!x.dead, near: (here && !x.ok && x.near) || "" }; });
+}
+
+/** 第一次財務自由（或已經完成過挑戰）之後才開放挑戰。 */
+export const unlocked = (o) => Object.keys(o.done || {}).length > 0 || Object.values(o.best || {}).some((b) => b.age);
+/** 結算時的「下一個目標」，只給一個：{ text, aim 挑戰 id, mode 開局 id }（後兩個可能沒有）。o：已經記入這一局的紀錄 { done, best, ends }。 */
+export function nextGoal(s, C, o) {
+  const done = o.done || {}, left = C.challenges.filter((c) => !done[c.id] && C.modes.some((m) => !c.mode || m.id === c.mode)), E = C.endings.find((e) => e.id === s.end);
+  if (s.over !== "win") return { text: E.next.replace("{pct}", Math.max(0, Math.floor(100 * progress(s, C)))), aim: left.find((c) => c.id === s.aim)?.id };
+  const st = challenges(s, C), near = left.find((c) => st.find((x) => x.id === c.id)?.near);  // 舊存檔沒有紀錄，st 是空的
+  if (near) return { text: `${st.find((x) => x.id === near.id).near}。下次${near.fix}，就完成挑戰「${near.name}」。`, aim: near.id };
+  const a = age(s, C), i = C.rules.earlyAges.findIndex((x) => a >= x && a - x <= 3), up = i >= 0 && C.endings.find((e) => e.id === ["legend", "early"][i]);
+  if (up && !o.ends.includes(up.id)) { const h = Math.round((a - C.rules.earlyAges[i]) * 2) + 1;  // 要「不到」那個年紀，所以再早半年
+    return { text: `你 ${Math.floor(a)} 歲自由，再早${h > 1 ? ` ${Math.floor(h / 2)} 年` : ""}${h % 2 ? "半" + (h > 1 ? "" : "年") : ""}，就是「${up.name}」。` }; }
+  if (left.length) return { text: `換一種方法再贏一次。挑戰「${left[0].name}」：${left[0].rule}。`, aim: left[0].id };
+  const m = C.modes.find((x) => !o.best[x.id]?.age);
+  if (m) return { text: `「${m.name}」還沒有自由過：${m.desc}${/？$/.test(m.desc) ? "" : "。"}`, mode: m.id };
+  return { text: `挑戰全部完成了。${mode(s, C).name}的最佳紀錄是 ${o.best[s.mode].age} 歲，還能再快嗎？` };
 }
 
 /** 結算時的稱號：看這一局做過的事，由上往下第一個符合的。 */

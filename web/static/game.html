@@ -278,6 +278,12 @@
 .gm-ends .got { color: var(--ink-2); box-shadow: inset 3px 0 0 var(--brass); } .gm-ends .got.win { box-shadow: inset 3px 0 0 var(--ok); } .gm-ends .got.bust { box-shadow: inset 3px 0 0 var(--bad); }
 .gm-ends .now { background: var(--raised); } .gm-ends em { display: block; margin-top: 4px; font-style: normal; color: var(--brass-2); }
 .rv-mem { margin-top: 12px; padding: 11px 14px; border-radius: 14px; background: rgba(201,163,91,.14); color: var(--ink-2); font-size: 14px; line-height: 1.55; } .rv-mem b { color: var(--brass-2); }
+.gm-birth-ch { margin-top: 8px; color: var(--brass-2); font-size: 14.5px; line-height: 1.5; } .gm-birth-ch:empty { display: none; }
+.gm-chs { list-style: none; padding: 0; margin: 12px 0 16px; display: grid; gap: 8px; }
+.gm-chs li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface); box-shadow: inset 3px 0 0 var(--axis); overflow: hidden; } .gm-chs .got { box-shadow: inset 3px 0 0 var(--ok); }
+.gm-chs b { font-size: 17px; color: var(--ink); } .gm-chs small { font-size: 12.5px; color: var(--ink-mut); } .gm-chs p { grid-column: 1 / -1; margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-2); } .gm-chs .ok { color: var(--ok); }
+.gm-chs button, .rv-goal button, .gm-again1 { min-height: 46px; padding: 0 16px; border: 0; border-radius: 13px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; background: var(--raised); color: var(--ink); } .gm-chs button { grid-column: 1 / -1; margin-top: 8px; } .gm-again1 { margin-top: 16px; }
+.rv-goal { margin-top: 16px; padding: 13px 16px 15px; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--brass); } .rv-goal small { font-size: 13px; color: var(--brass-2); } .rv-goal p { margin: 3px 0 0; font-size: 16px; line-height: 1.55; color: var(--ink); text-wrap: pretty; } .rv-goal button { width: 100%; margin-top: 11px; }
 .rv-new { display: inline-block; margin-top: 8px; padding: 3px 12px; border-radius: 999px; background: var(--brass); color: var(--on-brass); font-size: 13px; font-weight: 700; }
 .rv-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding: 6px 0 12px; } .rv-head .gm-bar { grid-column: 1 / -1; }
 .playing .rv-head { position: sticky; top: 0; z-index: 6; background: var(--page); }
@@ -346,12 +352,13 @@
       <div class="gm-mode" id="gm-mode" role="group" aria-label="難度"></div>
       <div class="gm-act"><button type="button" id="gm-start">重生</button><button type="button" class="alt" id="gm-resume" hidden>接著這一世</button></div>
       <p class="gm-best" id="gm-best"></p>
-      <div class="gm-links"><button type="button" id="gm-hist">前世紀錄</button><button type="button" id="gm-ends">結局圖鑑</button><button type="button" id="gm-first" hidden>重看第一世</button></div>
+      <div class="gm-links"><button type="button" id="gm-hist">前世紀錄</button><button type="button" id="gm-ends">結局圖鑑</button><button type="button" id="gm-ch" hidden>理財挑戰</button><button type="button" id="gm-first" hidden>重看第一世</button></div>
     </div>
   </section>
 
   <section id="gm-birth" hidden aria-labelledby="gm-birth-t">
     <h2 id="gm-birth-t" tabindex="-1"></h2>
+    <p class="gm-birth-ch" id="gm-birth-ch"></p>
     <div class="gm-lives" id="gm-lives"></div>
     <button type="button" class="gm-back" id="gm-back">返回</button>
   </section>

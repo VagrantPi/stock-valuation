@@ -6,7 +6,7 @@ const INK = "#E7EEE8", INK2 = "#B4C2BA", MUT = "#8FA097", BRASS = "#E2C384", BG 
 // QR Code：內容固定是桌遊網址（QR_N×QR_N 格，每列用橫線表示）。網址改了要重新產生，做法見 docs/development.md 第 7 節
 const QR_N = 33, QR = "M0 0.5h7m2 0h1m2 0h1m5 0h1m2 0h2m3 0h7m-33 1h1m5 0h1m1 0h2m1 0h1m1 0h2m1 0h1m4 0h2m3 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h4m4 0h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h3m7 0h1m1 0h2m2 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m2 0h1m5 0h1m1 0h4m2 0h1m2 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m2 0h1m1 0h1m2 0h1m1 0h1m1 0h1m1 0h3m3 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h5m5 0h1m1 0h1m2 0h1m-24 1h1m5 0h1m1 0h1m1 0h8m1 0h2m1 0h5m2 0h3m-31 1h2m5 0h1m1 0h1m3 0h2m3 0h1m3 0h1m4 0h3m-29 1h2m2 0h2m4 0h1m2 0h2m1 0h1m1 0h2m2 0h1m3 0h1m1 0h1m-31 1h2m3 0h1m2 0h4m2 0h3m1 0h1m3 0h4m1 0h6m-31 1h2m1 0h4m1 0h1m2 0h2m1 0h3m1 0h1m2 0h2m1 0h2m3 0h1m-31 1h3m1 0h1m3 0h1m3 0h2m1 0h1m1 0h3m2 0h5m1 0h1m1 0h2m-31 1h1m3 0h1m4 0h4m6 0h2m1 0h3m2 0h3m-32 1h1m1 0h2m1 0h1m1 0h3m1 0h1m1 0h1m1 0h1m6 0h2m1 0h1m1 0h4m1 0h1m-33 1h1m1 0h1m1 0h1m1 0h1m1 0h1m2 0h1m1 0h1m3 0h1m4 0h2m1 0h1m1 0h3m2 0h1m-28 1h1m2 0h4m3 0h1m1 0h7m1 0h2m2 0h2m1 0h1m-31 1h1m1 0h3m2 0h4m2 0h1m3 0h1m1 0h1m1 0h1m2 0h2m1 0h2m1 0h1m-33 1h4m3 0h2m5 0h7m1 0h2m4 0h5m-33 1h1m1 0h1m2 0h4m7 0h1m3 0h1m1 0h1m1 0h2m2 0h2m-30 1h1m1 0h3m2 0h2m3 0h2m2 0h1m1 0h2m2 0h2m3 0h4m-31 1h1m1 0h1m3 0h1m1 0h4m1 0h1m1 0h4m2 0h1m3 0h1m1 0h1m3 0h1m-32 1h1m2 0h1m1 0h1m2 0h1m1 0h1m1 0h1m1 0h1m3 0h1m4 0h1m2 0h6m-32 1h3m1 0h3m2 0h1m3 0h4m1 0h1m1 0h1m3 0h6m2 0h1m-25 1h1m1 0h2m3 0h2m1 0h3m3 0h1m3 0h1m1 0h1m1 0h1m-33 1h7m2 0h1m1 0h6m1 0h1m2 0h4m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m2 0h2m2 0h2m1 0h1m2 0h1m3 0h2m3 0h4m-32 1h1m1 0h3m1 0h1m3 0h3m5 0h2m4 0h6m1 0h2m-33 1h1m1 0h3m1 0h1m2 0h2m1 0h1m3 0h2m1 0h3m1 0h3m1 0h2m1 0h3m-33 1h1m1 0h3m1 0h1m2 0h2m1 0h3m1 0h1m2 0h7m1 0h2m1 0h3m-33 1h1m5 0h1m3 0h1m2 0h1m1 0h2m1 0h3m1 0h1m3 0h5m-31 1h7m1 0h2m3 0h2m2 0h1m1 0h1m3 0h3m1 0h1m3 0h1";
 
-/** d：{ photo(w,h) 回傳 canvas 或 null, map, pos, colors, icons, title, dare, end 結局名稱, who:{name,desc}, keys:[{name,text,delta}], bust, url } */
+/** d：{ photo(w,h) 回傳 canvas 或 null, map, pos, colors, icons, title, dare, done 完成的挑戰（可能沒有）, end 結局名稱, who:{name,desc}, keys:[{name,text,delta}], bust, url } */
 export async function drawCard(d) {
   await document.fonts?.load('700 40px "Archivo"').catch(() => {});
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
@@ -19,7 +19,7 @@ export async function drawCard(d) {
   };
   c.fillStyle = BG; c.fillRect(0, 0, W, H);
 
-  const foot = H - 250, rowH = 82, rows = foot - 30 - d.keys.length * rowH, who = rows - 68, top = who - 290;
+  const foot = H - 250, rowH = 82, rows = foot - 30 - d.keys.length * rowH, who = rows - 68, top = who - (d.done ? 350 : 290);  // done：這一局完成的理財挑戰，多一行
   // 上方：遊戲畫面，下緣淡進底色
   const shotH = top + 70, p = d.photo(W, shotH);
   if (p) c.drawImage(p, 0, 0, W, shotH); else { c.save(); c.beginPath(); c.rect(0, 0, W, shotH); c.clip(); road(c, d, shotH); c.restore(); }
@@ -33,6 +33,7 @@ export async function drawCard(d) {
   // 大標：發生了什麼＋向看到的人下戰帖
   text(d.title, PAD, top + 78, 88, INK, { weight: 800 });
   text(d.dare, PAD, top + 182, 88, BRASS, { weight: 800 });
+  if (d.done) text(d.done, PAD, top + 250, 44, "#86C9A6");
   text(`結局「${d.end}」，我是「${d.who.name}」`, PAD, who - 20, 42, INK);
   text(d.who.desc.replaceAll("你", "我"), PAD, who + 28, 30, INK2, { weight: 500 });
   d.keys.forEach((k, i) => {
