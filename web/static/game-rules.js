@@ -1,8 +1,8 @@
 // 桌遊「自由之路」的規則：純計算，不碰畫面，瀏覽器（game.js）與 Node（scripts/sim_game.mjs）共用。
 // 一條 80 格的路，一格＝半年（25 → 65 歲退休）；每走一格就結算六個月的收支。被動收入 ≥ 每月支出就獲勝；結局分十種（ending）。
-// 路（格子種類與形狀）每局由 makeMap() 用亂數產生，存在 s.map。
+// 路（格子種類與形狀）每局由 makeMap() 用亂數產生，存在 s.map。大環境事件和格子無關：時間到了就發生（timeline() 排好，存在 s.world）。
 // 狀態是一個可以直接 JSON 存檔的物件；所有函式都直接修改它。卡片與數值在 game/cards.json。
-export const VERSION = 7;  // 存檔格式版本：規則改到狀態結構時加 1，舊存檔會被丟棄
+export const VERSION = 8;  // 存檔格式版本：規則改到狀態結構時加 1，舊存檔會被丟棄
 
 /** 可重現的亂數（mulberry32）：亂數狀態存在 s.rng，所以存檔後接續玩結果一致。 */
 function rnd(s) {
@@ -126,15 +126,25 @@ export function makeMap(C, s) {
       t[pickOf(s, ok)] = "quiz";
     }
   }
-  // 寒冬：平均分散在路上（前 6 年沒有），取代一格不重要的格子，不放在岔路附近。看得到，所以可以提前準備；走到一定會停
-  const K = mode(s, C).slumps, from = 12, span = (N - 4 - from) / K;
-  for (let k = 0, prev = 0; k < K; k++) {
-    const ok = []; for (let i = Math.round(from + k * span); ok.length < 3 && i < N - 4 || i < from + (k + 1) * span; i++) if (["want", "calm", "market", "shock"].includes(t[i]) && !inFork(i) && i > prev + 6) ok.push(i);
-    prev = pickOf(s, ok); t[prev] = "slump";
-  }
   t[N] = "goal";
   return { t, xy, forks, sc: C.stages.map((g) => Math.floor(rnd(s) * g.scenes.length)), seed: Math.floor(rnd(s) * 2 ** 30) };
 }
+
+/** 大環境的時間軸：第幾格（半年）發生什麼，按時間排好。寒冬平均分散、前 6 年沒有；其餘從 cards.json 的 world 抽，
+ *  有 then 的是前後成對的兩件事（狂熱 → 退燒），中間會夾別的事。 */
+function timeline(s, C) {
+  const M = mode(s, C), K = M.slumps, pairs = C.world.filter((e) => e.then), tails = pairs.map((e) => e.then), single = C.world.filter((e) => !e.then && !tails.includes(e.id) && e.id !== "slump");
+  const mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const heads = mix([...pairs.map((e) => e.id), ...mix(single).slice(0, M.events - 2 * pairs.length).map((e) => e.id)]), rest = [], wait = [];
+  for (const id of heads) { const due = wait.shift(); rest.push(id); if (due) rest.push(due); const e = pairs.find((x) => x.id === id); if (e) wait.push(e.then); }
+  rest.push(...wait);
+  const n = rest.length + K, cold = new Set(Array.from({ length: K }, (_, k) => Math.round(((k + 0.6) * n) / K))), gap = (C.rules.len - 12) / n, out = [];
+  for (let i = 0; i < n; i++) out.push({ at: Math.round(7 + i * gap + rnd(s) * (gap - 5)), id: cold.has(i) || !rest.length ? "slump" : rest.shift() });
+  return out;
+}
+const eventOf = (C, id) => C.world.find((e) => e.id === id);
+/** 走過第 a 格之後到第 b 格為止的報紙標題：大事件發生前 omen 格會先有預兆。 */
+const news = (s, C, a, b) => s.world.flatMap((w) => { const i = w.at - C.rules.omen; return i > a && i <= b && w.at > b ? [{ at: i, text: eventOf(C, w.id).omen }] : []; });
 
 /** 前世記憶的係數（cards.json memories 的 fx），沒有這項就用原本的值。 */
 const mem = (s, C, key, def) => C.memories.find((m) => m.id === s.mem)?.fx?.[key] ?? def;
@@ -166,6 +176,9 @@ export function newGame(C, seed = (Math.random() * 2 ** 31) | 0, level = C.modes
   if (B) { s.birth = B.id; s.why.snow = s.card; if (B.loan) s.loans.push({ name: B.loan.name, pay: B.loan.pay, left: B.loan.months }); }
   s.mem = life.mem || null;
   s.map = makeMap(C, s);
+  s.world = timeline(s, C);
+  s.next = 0;      // 下一件大事件是 s.world 的第幾件
+  s.todo = false;  // 大事件處理完之後，還要處理腳下這一格
   return s;
 }
 
@@ -268,30 +281,51 @@ function market(s, C) {
       for (const j of a.jumps || []) if (rnd(s) < j.p) k = j.f;  // 少數時候的暴漲或暴跌
       p.value = Math.max(a.value * 0.02, p.value * Math.max(0.3, k));
     }
+    if (p.up) { p.value *= p.up.k; if (!--p.up.q) delete p.up; }  // 大跌之後慢慢回升
     if (a.incFollow) p.income = a.income * (p.value / a.value) ** a.incFollow;  // 配息跟著行情走（指數基金、景氣循環股）
     else if (a.incGrow) p.income *= 1 + a.incGrow / 4;
   }
 }
 
-const STOP = new Set(["spot", "slump"]);  // 走到一定停下來的格子
+const STOP = new Set(["spot"]);  // 走到一定停下來的格子
 /** 擲骰並走到新格子。回傳 { d 點數, from, to, pays, seized 銀行強制賣資產的說明 }；pays 是每走一格的入帳：{ c 現金變化, owe 現金不夠而多出的卡債 }。
- *  格子要玩家決定的事放在 s.pending。走到地標與寒冬一定停下來。 */
+ *  格子要玩家決定的事放在 s.pending。走到地標一定停下來；大事件發生的那半年也會停，先處理大事件再處理格子。news 是這段路上看到的報紙標題。 */
 export function roll(s, C, quiz = []) {
   if (s.over || s.pending) return null;
-  const d = 1 + Math.floor(rnd(s) * 6), from = s.pos, pays = [];
-  for (let i = 0; i < d && s.steps < C.rules.len && s.card <= C.rules.bustDebt && !(i && STOP.has(s.map.t[s.pos])); i++) { const c = s.cash, k = s.card; step(s, C); s.pos = s.steps; pays.push({ c: s.cash - c, owe: s.card - k }); }
+  const d = 1 + Math.floor(rnd(s) * 6), from = s.pos, pays = [], due = () => s.world[s.next]?.at === s.steps;
+  for (let i = 0; i < d && s.steps < C.rules.len && s.card <= C.rules.bustDebt && !(i && (STOP.has(s.map.t[s.pos]) || due())); i++) { const c = s.cash, k = s.card; step(s, C); s.pos = s.steps; pays.push({ c: s.cash - c, owe: s.card - k }); }
   const seized = finish(s, C);
-  if (!s.over) land(s, C, quiz);
-  return { d, from, to: s.pos, pays, seized };
+  if (!s.over) { if (due()) happen(s, C, eventOf(C, s.world[s.next++].id)); else land(s, C, quiz); }
+  return { d, from, to: s.pos, pays, seized, news: s.over ? [] : news(s, C, from, s.pos) };
 }
 
-/** 行情卡與寒冬：fx 的 key 是資產 id 或 cat，加 Income 表示改配息。回傳受影響的持股。 */
-function shake(s, C, fx) {
+/** 大環境事件發生：先影響行情，再讓玩家決定怎麼應對。act 是應對方式：slump 失業、crash 大跌、hot 狂熱，其餘只是知道了。 */
+function happen(s, C, e) {
+  const M = mode(s, C), R = C.rules, hit = shake(s, C, e.id === "slump" ? M.fx : e.fx, e.heal), opts = [];
+  s.todo = true;
+  if (e.base) s.base *= e.base;
+  if (e.id === "slump") return jobless(s, C, e, M.out, hit);
+  const buy = (id) => { const a = A(C, id), n = Math.floor((s.cash - reserve(s, C)) / price(s, a)); return n > 0 ? [{ id: "add", label: `${held(s).some(([x]) => x === id) ? "加碼" : "買進"} ${n} 份`, sub: a.name, n, a: id }] : []; };
+  const own = held(s).filter(([id]) => (e.act === "hot" ? id === e.asset : ["stock", "index"].includes(A(C, id).cat))).map(([id]) => id);
+  if (e.act) opts.push({ id: "stay", label: own.length ? "抱著不動" : "先觀望" }, ...(own.length ? [{ id: "sell", label: "賣掉一半", sub: e.act === "hot" ? A(C, e.asset).name : "手上的股票與基金", ids: own }] : []), ...buy(e.act === "hot" ? e.asset : own.filter((id) => A(C, id).cat === "index" || s.px[id].income > 0).sort((a, b) => worth(s, b) - worth(s, a))[0] || "index"));  // 大跌時加碼手上最多的那一檔
+  else opts.push({ id: "ok", label: "知道了" });
+  s.pending = { t: "world", card: e, hit, opts };
+}
+/** 被裁員：接臨時工，或專心找工作。 */
+function jobless(s, C, e, out, hit) {
+  const mon = out * C.rules.months;
+  s.pending = { t: "slump", card: { ...e, desc: e.desc.replace("{months}", mon) }, hit, out, opts: [
+    { id: "part", label: "接臨時工", sub: `期間領 ${Math.round(mem(s, C, "partPay", C.slump.partPay) * 100)}% 薪水，心情 −2` }, { id: "wait", label: "專心找工作", sub: `${mon} 個月沒有薪水` }] };
+}
+
+/** 行情卡與大事件：fx 的 key 是資產 id 或 cat，加 Income 表示改配息。heal：跌掉的部分之後 2 年內會回升幾成。回傳受影響的持股。 */
+function shake(s, C, fx, heal) {
   const hit = [];
   for (const a of C.assets) {
     const p = s.px[a.id], f = fx[a.id] ?? fx[a.cat], fi = fx[a.id + "Income"] ?? fx[a.cat + "Income"];
     const before = worth(s, a.id), inc = (s.assets[a.id]?.n || 0) * p.income;
     if (f) p.value *= f;
+    if (f < 1 && heal) p.up = { q: 8, k: (1 + (1 / f - 1) * heal) ** (1 / 8) };
     if (fi) p.income *= fi;
     if (a.incFollow && f) p.income = a.income * (p.value / a.value) ** a.incFollow;
     if (s.assets[a.id]?.n && (f || fi)) hit.push({ id: a.id, name: a.name, dv: worth(s, a.id) - before, di: s.assets[a.id].n * p.income - inc });
@@ -326,10 +360,6 @@ function land(s, C, quiz) {
   } else if (t === "market") {
     const m = draw(s, "market", C.markets), hit = shake(s, C, m.fx);
     s.pending = { t, card: m, hit, opts: [{ id: "ok", label: "知道了" }] };
-  } else if (t === "slump") {
-    const m = mode(s, C), hit = shake(s, C, m.fx), mon = m.out * R.months;
-    s.pending = { t, card: { ...C.slump, desc: C.slump.desc.replace("{months}", mon) }, hit, opts: [
-      { id: "part", label: "接臨時工", sub: `期間領 ${Math.round(mem(s, C, "partPay", C.slump.partPay) * 100)}% 薪水，心情 −2` }, { id: "wait", label: "專心找工作", sub: `${mon} 個月沒有薪水` }] };
   } else if (t === "quiz" && quiz.length) {
     const q = quiz[Math.floor(rnd(s) * quiz.length)];
     s.pending = { t, card: q, opts: [{ id: "no", label: "✕ 錯" }, { id: "yes", label: "✓ 對" }] };
@@ -377,8 +407,8 @@ const keepCalm = (s, C) => { const p = mem(s, C, "calm", 0); return p > 0 && rnd
 /** 進修答對加薪多少。 */
 export const quizUp = (s, C) => C.rules.quizRaise + (s.perks.includes("study") ? C.rules.perkStudy : 0) + mem(s, C, "quiz", 0);
 
-/** 玩家選了某個選項。回傳 { text 發生了什麼, learn 學到什麼, good, cash 現金變化 }。 */
-export function choose(s, C, id) {
+/** 玩家選了某個選項（quiz 是題庫：大事件之後腳下可能是進修格）。回傳 { text 發生了什麼, learn 學到什麼, good, cash 現金變化 }。 */
+export function choose(s, C, id, quiz = []) {
   const p = s.pending;
   if (!p || s.over) return null;
   const o = p.opts.find((x) => x.id === id);
@@ -427,10 +457,19 @@ export function choose(s, C, id) {
       note(s, C, "shock", c.baseUp ? `${c.name}：每月支出增加` : owe ? `${c.name}：刷卡 ${fmt(owe)} 元` : `${c.name}：用現金撐過`, owe || c.baseUp ? false : true);
     }
   } else if (p.t === "slump") {
-    s.out = mode(s, C).out; s.part = id === "part"; if (s.part) s.mood = Math.max(1, s.mood - 2);
+    s.out = p.out; s.part = id === "part"; if (s.part) s.mood = Math.max(1, s.mood - 2);
     const dv = p.hit.reduce((a, x) => a + x.dv, 0), gap = net(s, C);
-    out = { text: `${s.part ? "你接了臨時工，先撐著。" : "你把時間都拿去找工作。"}${dv <= -1 ? `你的資產帳面少了 ${fmt(-dv)} 元。` : ""}接下來 ${s.out * R.months} 個月，每月結餘是 ${gap < 0 ? "−" : "+"}${fmt(Math.abs(gap))} 元。`, learn: C.slump.learn, good: false };
-    note(s, C, "slump", `遇到景氣寒冬，${s.part ? "接臨時工撐著" : "專心找工作"}`, false);
+    out = { text: `${s.part ? "你接了臨時工，先撐著。" : "你把時間都拿去找工作。"}${dv <= -1 ? `你的資產帳面少了 ${fmt(-dv)} 元。` : ""}接下來 ${s.out * R.months} 個月，每月結餘是 ${gap < 0 ? "−" : "+"}${fmt(Math.abs(gap))} 元。`, learn: c.learn, good: false };
+    note(s, C, "slump", `${c.name}：${s.part ? "接臨時工撐著" : "專心找工作"}`, false);
+  } else if (p.t === "world") {
+    const dv = p.hit.reduce((a, x) => a + x.dv, 0), di = p.hit.reduce((a, x) => a + x.di, 0), say = [];
+    if (Math.abs(dv) >= 1) say.push(`你的資產帳面${dv > 0 ? "多" : "少"}了 ${fmt(Math.abs(dv))} 元${Math.abs(di) >= 1 ? `，每月被動收入${di > 0 ? "增加" : "減少"} ${fmt(Math.abs(di))} 元` : ""}。`);
+    if (c.cut) { const amt = c.cut * s.salary, owe = spend(s, amt, "shock"); say.push(`公司放無薪假，少領 ${c.cut} 個月薪水（${fmt(amt)} 元）${owe ? `，其中 ${fmt(owe)} 元靠刷卡撐過` : ""}。`); }
+    if (c.base) say.push(`每月生活費變成 ${fmt(s.base)} 元。`);
+    if (id === "sell") for (const a of o.ids) say.push(sell(s, C, a, true).text);
+    if (id === "add") { const a = A(C, o.a), pr = price(s, a), h = (s.assets[a.id] ||= { n: 0, cost: 0, loan: 0 }); s.cash -= o.n * pr; h.n += o.n; h.cost += o.n * pr; say.push(`你買進 ${o.n} 份${a.name}，花 ${fmt(o.n * pr)} 元。`); }
+    out = { text: say.join("") || (id === "stay" ? "你決定照原本的步調走。" : "這次對你沒有直接影響。"), learn: c.learns?.[id] || c.learn, good: dv + di * 100 >= 1 ? true : dv + di * 100 <= -1 || c.cut || c.base ? false : null };
+    if (id !== "sell") note(s, C, "world", `${c.name}${id === "add" ? `：${o.label}${A(C, o.a).name}` : id === "stay" ? "：沒有動作" : ""}`, out.good);
   } else if (p.t === "market") {
     const dv = p.hit.reduce((a, x) => a + x.dv, 0), di = p.hit.reduce((a, x) => a + x.di, 0);
     out.text = !p.hit.length ? "你沒有受影響的資產。"
@@ -466,7 +505,7 @@ export function choose(s, C, id) {
   mark(s, C, n0, pr0);
   out.cash = s.cash - cash0; out.passive = passive(s) - pas0;
   const seized = finish(s, C); if (seized) { out.text += seized; out.good = false; }
-  if (!s.over) { if (p.t === "repay") offerFork(s); else if (p.t !== "fork") after(s, C); }
+  if (!s.over) { if (s.todo) { s.todo = false; land(s, C, quiz); } else if (p.t === "repay") offerFork(s); else if (p.t !== "fork") after(s, C); }
   return out;
 }
 

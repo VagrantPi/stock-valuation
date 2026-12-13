@@ -12,8 +12,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const gq = (k) => (typeof Q === "function" ? Q(k) : "");  // glossary.js 的「?」名詞說明
 
 // 格子種類的顏色、名稱與圖示。這些顏色只用在桌遊，和估值／漲跌的顏色語意無關。
-const TC = { start: "#E7EEE8", goal: "#E2C384", calm: "#7D8F86", opp: "#C9A35B", want: "#B58BB0", shock: "#E58A8C", market: "#8FB3C9", quiz: "#86C9A6", spot: "#E0A36C", slump: "#A9C4E8", fork: "#B4C2BA", repay: "#E58A8C", hold: "#C9A35B" };
-const TAG = { start: "起點", goal: "終點", calm: "平安", opp: "機會", want: "誘惑", shock: "意外", market: "市場", quiz: "進修", spot: "地標", slump: "寒冬", fork: "岔路", repay: "卡債", hold: "持股" };
+const TC = { start: "#E7EEE8", goal: "#E2C384", calm: "#7D8F86", opp: "#C9A35B", want: "#B58BB0", shock: "#E58A8C", market: "#8FB3C9", quiz: "#86C9A6", spot: "#E0A36C", slump: "#A9C4E8", fork: "#B4C2BA", repay: "#E58A8C", hold: "#C9A35B", world: "#D9CFA8" };  // 新種類加在最後面：分享網址用這裡的順序編號
+const TAG = { start: "起點", goal: "終點", calm: "平安", opp: "機會", want: "誘惑", shock: "意外", market: "市場", quiz: "進修", spot: "地標", slump: "寒冬", fork: "岔路", repay: "卡債", hold: "持股", world: "大事件" };
 const ICON = {};  // 圖示（game/icons.json，Fluent Emoji，MIT 授權）：種類 → 已載入的 <img>。不用系統表情符號，分享圖卡才不會印上 Apple 等廠商的圖案
 const ic = (k) => { const m = ICON[k] || ICON.hold; return m ? `<img class="ic" src="${m.src}" alt="">` : ""; };
 
@@ -30,8 +30,8 @@ const ENDS = (id) => C.endings.find((e) => e.id === id);
 function save() { const o = load(); o.s = S && !S.over ? S : null; store(o); }
 const saved = () => { const s = load().s; return s && s.v === G.VERSION ? s : null; };  // 舊版規則的存檔直接不用
 
-/** 紀錄：最佳成績與收集到的結局。規則版本不同時成績不能比，重新開始記。 */
-function record() { const o = load(); return o.ver === G.VERSION ? o : { s: o.s, best: {}, ends: [], ver: G.VERSION }; }
+/** 紀錄：最佳成績與收集到的結局。規則版本不同時成績不能比，重新開始記；收集到的結局與第幾世保留。 */
+function record() { const o = load(); return o.ver === G.VERSION ? o : { ...o, best: {}, ends: o.ends || [], ver: G.VERSION }; }
 /** 結局圖鑑：看過的顯示名稱與說明，沒看過的只給提示。now：這一局剛拿到的。 */
 function gallery(ends, now) {
   return `<ul class="gm-ends">${C.endings.map((e) => { const got = ends.includes(e.id);
@@ -166,7 +166,7 @@ function stepPay(p) {
 /** 負債與持股：一排可左右滑的小標籤（負債在前，提醒先還），點持股會打開持股面板。 */
 function own() {
   const h = G.held(S), cp = G.cardPay(S, C), el = $("gm-own");
-  el.innerHTML = (S.out ? `<span class="owe">景氣寒冬<b>還有 ${S.out * C.rules.months} 個月沒有正職</b></span>` : "") + (S.card ? `<span class="owe">卡債 ${fmt(S.card)}<b>${cp ? `−${fmt(cp)}／月` : ""}</b></span>` : "")
+  el.innerHTML = (S.out ? `<span class="owe">失業中<b>還有 ${S.out * C.rules.months} 個月沒有正職</b></span>` : "") + (S.card ? `<span class="owe">卡債 ${fmt(S.card)}<b>${cp ? `−${fmt(cp)}／月` : ""}</b></span>` : "")
     + S.loans.map((l) => `<span class="owe">分期：${esc(l.name)}<b>−${fmt(l.pay)}／月，剩 ${l.left} 個月</b></span>`).join("")
     + h.map(([id, x]) => { const inc = x.n * S.px[id].income; return `<button type="button">${esc(A(id).name)} ×${x.n}<b>${inc >= 1 ? `+${fmt(inc)}／月` : "不配息"}</b></button>`; }).join("");
   el.hidden = !el.innerHTML;
@@ -210,14 +210,19 @@ async function onRoll() {
   await view.move(r, (i) => stepPay(r.pays[i]));
   cells(); hud();
   const stg = G.stage(S, C);
-  $("gm-msg").innerHTML = `擲出 <b>${r.d}</b>，走 ${n} 格過了${years(n)}，每格領一次結餘，現金共 <b>${sign(S.cash - cash)}</b> 元。停在「${TAG[S.map.t[S.pos]]}」。${n < r.d ? { spot: "經過地標一定要停下來看看。", slump: "寒冬來了，誰都得停下來。" }[S.map.t[S.pos]] || "" : ""}`
+  const big = S.pending && ["world", "slump"].includes(S.pending.t);
+  $("gm-msg").innerHTML = paper(r.news) + `擲出 <b>${r.d}</b>，走 ${n} 格過了${years(n)}，每格領一次結餘，現金共 <b>${sign(S.cash - cash)}</b> 元。停在「${TAG[S.map.t[S.pos]]}」。${n < r.d ? { spot: "經過地標一定要停下來看看。" }[S.map.t[S.pos]] || "" : ""}`
     + (S.salary > sal0 && !S.over ? `<br>又過了 ${years(C.rules.raiseEvery)}，月薪調高 ${fmt(S.salary - sal0)} 元${S.salary - sal0 > C.rules.raise ? "（心情好、工作有勁，多加了一點）" : ""}。` : "")
     + (stg > stg0 && !S.over ? `<br>進入「${C.stages[stg].name}」：${C.stages[stg].why}，每月生活費多 ${fmt(C.stages[stg].up)} 元。` : "")
     + (r.seized ? `<br><b>${esc(r.seized)}</b>` : "");
   if (stg > stg0 && !S.over && !CALM) { $("gm-title").innerHTML = `<span>${Math.floor(G.age(S, C))} 歲・${esc(C.stages[stg].name)}<small>${esc(places()[stg])}</small></span>`; view.survey(true); await wait(500); await banner(1300); view.survey(false); }
+  if (big && !CALM) { $("gm-title").innerHTML = `<span>${esc(S.pending.card.name)}<small>${Math.floor(G.age(S, C))} 歲這一年</small></span>`; await wait(300); await banner(1100); }
   if (!CALM) await wait(view === plain ? 450 : 900);  // 先讓人看到落點與加減錢，再滑出事件卡或回到俯視
   next();
 }
+
+/** 路上看到的報紙標題：大事件的預兆。 */
+const paper = (list) => list.map((n) => `<span class="gm-news">${ic("world")}<b>${esc(n.text)}</b></span>`).join("");
 
 function cardHead(t, title) {
   $("gm-card").style.setProperty("--tc", TC[t]);
@@ -225,13 +230,14 @@ function cardHead(t, title) {
   $("gm-ct").textContent = title;
 }
 /** 第一次遇到某種格子時多說一句（取代開始畫面的長說明）。 */
-const TIPS = { opp: "現金放著不會變多。買下會配息的資產，每個月就有「被動收入」自己進來。", want: "不買會掉一顆 ♥，歸零會失控花更多；分期則會讓每月支出變高。", shock: "意外一定會來。現金不夠付，就會變成要付利息的卡債。", market: "價格漲跌是帳面的，賣掉才算數；配息通常照領。" };
+const TIPS = { opp: "現金放著不會變多。買下會配息的資產，每個月就有「被動收入」自己進來。", want: "不買會掉一顆 ♥，歸零會失控花更多；分期則會讓每月支出變高。", shock: "意外一定會來。現金不夠付，就會變成要付利息的卡債。", market: "價格漲跌是帳面的，賣掉才算數；配息通常照領。", world: "大事件時間到了就會發生，和踩到哪一格無關。之前的報紙標題就是預兆。", slump: "大事件時間到了就會發生，和踩到哪一格無關。之前的報紙標題就是預兆。" };
 function card() {
   const p = S.pending, c = p.card, o = $("gm-opts");
   cardHead(p.t, p.t === "quiz" ? "這句話對嗎？" : c.name);
   if (p.t === "spot") { const g = G.stage(S, C); $("gm-tag").innerHTML = `${ic("spot")} ${esc(C.stages[g].scenes[S.map.sc[g]].name)}`; }
   if (p.t === "fork") view.fork(p.k);
   let body = `<p>${esc(p.t === "quiz" ? c.s : c.desc)}</p>`;
+  if (p.hit?.length) { const dv = p.hit.reduce((a, x) => a + x.dv, 0); if (Math.abs(dv) >= 1 && p.t !== "market") body += `<p class="own">你的資產帳面${dv > 0 ? "多" : "少"}了 <b>${fmt(Math.abs(dv))}</b> 元。</p>`; }
   if (p.t === "quiz") body += `<p>答對就加薪 ${fmt(G.quizUp(S, C))} 元。</p>`;
   if (p.t === "want" && c.keep) body += `<p>買了之後每月開銷也會多 ${fmt(c.keep)} 元（${esc(c.keepWhy)}）。</p>`;
   if (p.t === "want") body += `<p>現金價 ${fmt(c.cost)} 元；分期 ${c.months} 期共 ${fmt(c.pay * c.months)} 元。</p>`
@@ -270,7 +276,7 @@ function onOption(id) {
     hud();
     return showOut({ text: out.text, good: out.pnl >= 0, learn: out.pnl >= 0 ? "賣掉之後，帳面上的獲利才真的變成現金。但它之後的配息與漲幅也不再是你的。" : "賣掉之後，帳面虧損就變成真的了。該不該賣，要看這家公司未來還賺不賺得到錢，不是看你賠了多少。" }, G.held(S).length ? "hold" : "close");
   }
-  const was = S.pending, out = G.choose(S, C, id);
+  const was = S.pending, out = G.choose(S, C, id, QZ);
   if (!out) return;
   if (was?.t === "fork") { view.build(S.map); view.place(S.pos, true); cells(); $("gm-msg").innerHTML = `接下來走「<b>${esc(S.map.forks[was.k].way[S.map.forks[was.k].pick])}</b>」。`; closeCard(); return next(); }  // 選完直接上路，不再多按一次
   hud();
@@ -498,12 +504,14 @@ function help() {
       ${tile("opp", `可以買一種資產。看清楚價格、每月收入和殖利率再決定。個股可以借錢買，但借的錢算卡債。`)}
       ${tile("want", `想花錢的東西。可以用現金買、分期買，或不買。有些東西買了之後，每月開銷會一直變多。`)}
       ${tile("shock", `修車、住院、裁員，偶爾也有獎金。現金不夠付就會變成卡債。`)}
-      ${tile("market", `行情或公司新聞，會改變資產的價格或配息。`)}
+      ${tile("market", `個別公司的新聞，會改變那家公司的價格或配息。`)}
       ${tile("quiz", `一題是非題，答對就加薪。`)}
       ${tile("spot", `每個人生階段有一個，經過一定會停，會遇到那個地方的事。`)}
-      ${tile("slump", `裁員加上股市大跌，約 ${years(C.modes[0].out)}沒有正職薪水。地圖上看得到，走到一定會停，記得先留好生活費。`)}
       ${tile("calm", `沒有事件，只領結餘。`)}
     </ul>
+    <h3>大事件</h3>
+    <ul class="tiles">${tile("world", `升息、通膨、股市狂熱或大跌，<b>時間到了就會發生</b>，和踩到哪一格無關。大約 ${years(R.omen)}前，報紙會先出現一則標題當預兆。`)}
+      ${tile("slump", `最難熬的大事件：裁員加上股市大跌，約 ${years(C.modes[0].out)}沒有正職薪水。平常就要留好生活費。`)}</ul>
     <h3>岔路</h3>
     <p>快走到岔路時要先選一條。兩條一樣長，但格子不同，例如夜校路的進修多、商店街的誘惑多。</p>
     <h3>心情 ♥</h3>

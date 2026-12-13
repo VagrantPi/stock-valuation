@@ -30,6 +30,8 @@ const STRAT = {
   "認真且分散，但誘惑永遠不買（忍到報復性消費）": { ...base(), opp: pickOpp(SOLID, true), want: "skip" },
   "認真且分散，但誘惑全部用現金買": { ...base(), opp: pickOpp(SOLID, true), want: "cash" },
   "認真且分散，另外小買熱門股": { ...base(), opp: (s, p) => (SOLID.includes(p.card.id) ? buy(p, true) : p.card.id === "chip" ? buy(p, false) : "skip") },
+  "認真且分散，但一大跌就賣掉一半": { ...base(), opp: pickOpp(SOLID, true), world: "sell" },
+  "認真且分散，大跌時加碼": { ...base(), opp: pickOpp(SOLID, true), world: (s, p) => (p.card.act === "crash" ? "add" : "stay") },
   "看到什麼都盡量買": { ...base(), opp: (s, p) => buy(p, true) },
   "看到什麼都買，但賠 20% 就賣": { ...base(), opp: (s, p) => buy(p, true), sell: (s) => G.held(s).filter(([id, h]) => G.worth(s, id) < 0.8 * h.cost).map(([id]) => id) },
   "只追熱門與高殖利率（晶片、生技、航運、報業）": { ...base(), opp: pickOpp(HOT, true) },
@@ -50,8 +52,8 @@ for (const M of C.modes) for (const [name, f] of Object.entries(STRAT)) {
       if (f?.sell && !s.pending) for (const id of f.sell(s)) G.sell(s, C, id);
       G.roll(s, C, Q); turns++;
       while (s.pending) { const p = s.pending, o = on(p);
-        const id = !f ? o[Math.floor(r() * o.length)].id : p.t === "opp" ? f.opp(s, p, r) : f.rand && ["fork", "spot", "slump"].includes(p.t) ? o[Math.floor(r() * o.length)].id : p.t === "fork" ? road(p, f) : p.t === "spot" ? spot(p, f) : p.t === "quiz" ? (p.card.a === (!f.rand || r() < 0.8) ? "yes" : "no") : p.t === "want" ? (typeof f.want === "function" ? f.want(s, p, r) : f.want) : f[p.t] || o[0].id;
-        G.choose(s, C, o.some((z) => z.id === id) ? id : o[o.length - 1].id); }
+        const id = !f ? o[Math.floor(r() * o.length)].id : p.t === "opp" ? f.opp(s, p, r) : f.rand && ["fork", "spot", "slump", "world"].includes(p.t) ? o[Math.floor(r() * o.length)].id : p.t === "fork" ? road(p, f) : p.t === "spot" ? spot(p, f) : p.t === "quiz" ? (p.card.a === (!f.rand || r() < 0.8) ? "yes" : "no") : p.t === "want" ? (typeof f.want === "function" ? f.want(s, p, r) : f.want) : typeof f[p.t] === "function" ? f[p.t](s, p) : f[p.t] || o[0].id;
+        G.choose(s, C, o.some((z) => z.id === id) ? id : p.t === "world" ? o[0].id : o[o.length - 1].id, Q); }
     }
     cnt[s.over]++; end[s.end] = (end[s.end] || 0) + 1; all[s.end] = (all[s.end] || 0) + 1; if (s.over === "win") ageSum += G.age(s, C); else prog += Math.min(1, G.progress(s, C));
   }
@@ -62,9 +64,9 @@ for (const M of C.modes) for (const [name, f] of Object.entries(STRAT)) {
 console.log("自然出現過的結局：", C.endings.filter((e) => all[e.id]).length, "／", C.endings.length, C.endings.filter((e) => !all[e.id]).map((e) => e.name).join("、"));
 C.rules.reserveMonths = R0;
 // 重現性：同一個種子要得到同一條路、同一個結果；不同種子的路不同
-const run = (seed = 42) => { const s = G.newGame(C, seed); while (!s.over) { G.roll(s, C, Q); while (s.pending) G.choose(s, C, s.pending.opts.find((o) => !o.off).id); } return JSON.stringify(s); };
+const run = (seed = 42) => { const s = G.newGame(C, seed); while (!s.over) { G.roll(s, C, Q); while (s.pending) G.choose(s, C, s.pending.opts.find((o) => !o.off).id, Q); } return JSON.stringify(s); };
 console.log("同種子可重現：", run() === run());
-// 地圖：1,000 張，兩條岔路都走過，都要符合限制（機會最多連 2、其他不連續、每 6 格有機會、每階段 ≥2 進修＋1 地標、寒冬次數與間隔、路不重疊不出界、相鄰格相連、不貼著自己、岔路等長且內容不同）
+// 地圖：1,000 張，兩條岔路都走過，都要符合限制（機會最多連 2、其他不連續、每 6 格有機會、每階段 ≥2 進修＋1 地標、路不重疊不出界、相鄰格相連、不貼著自己、岔路等長且內容不同）
 { const M = 1000, N = C.rules.len, per = N / C.stages.length, bad = {}, seen = new Set(), shapes = new Set(), combo = new Set(); const fail = (k) => (bad[k] = (bad[k] || 0) + 1);
   for (let i = 0; i < M; i++) {
     const mode = C.modes[i % C.modes.length], m = G.newGame(C, i * 31 + 1, mode.id).map; seen.add(JSON.stringify(m.t)); shapes.add(JSON.stringify(m.xy)); combo.add(m.sc + "");
@@ -75,7 +77,8 @@ console.log("同種子可重現：", run() === run());
     const alt = { t: [...m.t], xy: [...m.xy] };
     for (const f of m.forks) { const n = f.b - f.a - 1; if (f.alt.t.length !== n || f.alt.xy.length !== n) fail("岔路不等長"); if ([...f.alt.t].sort() + "" === m.t.slice(f.a + 1, f.b).sort() + "") fail("岔路內容相同"); if (f.way[0] === f.way[1]) fail("岔路同名");
       alt.t.splice(f.a + 1, n, ...f.alt.t); alt.xy.splice(f.a + 1, n, ...f.alt.xy); }
-    const cold = m.t.flatMap((k, j) => (k === "slump" ? [j] : [])); if (cold.length !== mode.slumps || cold.some((j) => j < 12 || j > N - 5 || m.forks.some((f) => j >= f.a && j <= f.b)) || cold.some((j, n) => n && j - cold[n - 1] <= mode.out)) fail("寒冬數量或位置");
+    const w = G.newGame(C, i * 31 + 1, mode.id).world; if (w.filter((e) => e.id === "slump").length !== mode.slumps || w.length !== mode.slumps + mode.events) fail("大事件數量"); if (w.some((e, j) => e.at < 5 || e.at > N - 3 || (j && e.at - w[j - 1].at < 4))) fail("大事件間隔");
+    if (w.find((e) => e.id === "slump").at < 12 || C.world.some((e) => e.then && w.findIndex((x) => x.id === e.id) > w.findIndex((x) => x.id === e.then))) fail("大事件順序");
     for (const { t, xy } of [m, alt]) { if (t.length !== N + 1 || xy.length !== N + 1 || t[0] !== "start" || t[N] !== "goal") fail("長度或頭尾"); seq(t); line(xy); }
     for (let g = 0; g < C.stages.length; g++) { const z = m.t.slice(g * per, (g + 1) * per); if (z.filter((k, j) => k === "quiz" && !m.forks.some((f) => g * per + j > f.a && g * per + j < f.b)).length < 2) fail("進修不足"); if (z.filter((k) => k === "spot").length !== 1) fail("地標數"); }
     // 貼著自己：所有格子（含另一條岔路）中相鄰的，必須是同一條路上連續的兩格
@@ -86,5 +89,5 @@ console.log("同種子可重現：", run() === run());
   console.log(`地圖 ${M} 張：格子不同的 ${seen.size} 張、路線形狀不同的 ${shapes.size} 張、場景組合 ${combo.size} 種；違反限制：`, Object.keys(bad).length ? bad : "無"); }
 // 逐格入帳：每一步的現金變化加起來要等於這次擲骰的現金變化
 { const s = G.newGame(C, 9); let ok = true;
-  while (!s.over) { const c = s.cash, r = G.roll(s, C, Q); if (Math.abs(r.pays.reduce((a, p) => a + p.c, 0) - (s.cash - c)) > 1e-6) ok = false; while (s.pending) G.choose(s, C, s.pending.opts.find((o) => !o.off).id); }
+  while (!s.over) { const c = s.cash, r = G.roll(s, C, Q); if (!r.seized && Math.abs(r.pays.reduce((a, p) => a + p.c, 0) - (s.cash - c)) > 1e-6) ok = false; while (s.pending) G.choose(s, C, s.pending.opts.find((o) => !o.off).id, Q); }
   console.log("逐格入帳總和等於現金變化：", ok); }
