@@ -74,7 +74,7 @@
 .gm-sheet-st .tot dt, .gm-sheet-st .tot dd { color: var(--brass-2); font-weight: 600; padding-top: 4px; }
 
 /* 路：3D 版是一塊「看出去的窗」（鏡頭跟著棋子）；平面版是一排「目前這格＋接下來 6 格」 */
-.gm-road { grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-top: 6px; font-size: 11px; color: var(--ink-mut); }
+.gm-road { grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 6px; font-size: 11px; color: var(--ink-mut); }
 .gm-road span { padding-top: 5px; border-top: 3px solid var(--axis); }
 .gm-road span.on { border-color: var(--brass); color: var(--ink-2); }
 .gm-road i { position: absolute; top: -3px; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: var(--brass-2); box-shadow: 0 0 0 2px var(--page); transition: left .4s; }
@@ -182,8 +182,6 @@
 .gm-share .foot-act button.alt { min-height: 44px; background: transparent; color: var(--ink-2); font-size: 14px; font-weight: 500; }
 .gm-share .foot-act button:disabled { opacity: .45; cursor: default; }
 
-.gm-big { font-family: var(--num); font-size: 56px; line-height: 1; font-weight: 700; font-stretch: 80%; color: var(--ink); margin-top: 8px; }
-.gm-big small { font-size: 22px; color: var(--ink-mut); font-weight: 600; }
 .gm-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
 .gm-stats div { background: var(--surface); border-radius: var(--r-lg); padding: 12px 14px; font-size: 12px; color: var(--ink-mut); }
 .gm-stats b { display: block; font-family: var(--num); font-size: 19px; color: var(--ink); }
@@ -219,8 +217,15 @@
 .rv-stamp { display: none; text-align: center; }
 .done .rv-stamp { display: block; padding: 20px 12px; animation: rv-stamp .55s cubic-bezier(.2,1.5,.4,1) both; }
 .has3d .done .rv-stamp { position: absolute; inset: auto 0 0; padding: 34px 12px 14px; background: linear-gradient(transparent, rgba(10,18,16,.88)); }
-.has3d .rv-stamp .gm-big small { color: #fff; }
 @keyframes rv-stamp { from { opacity: 0; transform: scale(2.1) rotate(-7deg); } }
+.rv-end { font-size: clamp(30px, 8.5vw, 42px); line-height: 1.2; font-weight: 800; letter-spacing: .04em; color: var(--ink); } .rv-sub { margin-top: 2px; font-size: 16px; font-weight: 600; color: var(--brass-2); }
+.has3d .rv-end { color: #fff; } .bust .rv-sub { color: var(--bad); }
+.rv-learn { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: rgba(201,163,91,.1); color: var(--ink); font-size: 14px; line-height: 1.6; }
+.gm-ends { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.gm-ends li { padding: 10px 12px; border-radius: 12px; background: var(--surface); color: var(--ink-mut); font-size: 12.5px; line-height: 1.5; box-shadow: inset 3px 0 0 var(--axis); overflow: hidden; }
+.gm-ends b { display: block; font-size: 14px; color: var(--ink-mut); } .gm-ends .got b { color: var(--ink); }
+.gm-ends .got { color: var(--ink-2); box-shadow: inset 3px 0 0 var(--brass); } .gm-ends .got.win { box-shadow: inset 3px 0 0 var(--ok); } .gm-ends .got.bust { box-shadow: inset 3px 0 0 var(--bad); }
+.gm-ends .now { background: var(--raised); }
 .rv-new { display: inline-block; margin-top: 8px; padding: 3px 12px; border-radius: 999px; background: var(--brass); color: var(--on-brass); font-size: 13px; font-weight: 700; }
 .rv-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding: 6px 0 12px; } .rv-head .gm-bar { grid-column: 1 / -1; }
 .playing .rv-head { position: sticky; top: 0; z-index: 6; background: var(--page); }
@@ -282,15 +287,16 @@
 <main class="gm" id="gm">
   <section id="gm-intro">
     <h2>自由之路</h2>
-    <p class="gm-lede">你 25 歲，剛開始領薪水。目標：在 49 歲前，讓「不用工作也會進來的錢」比每月支出還多。</p>
+    <p class="gm-lede">你 25 歲，剛開始領薪水。目標：在 65 歲退休前，讓「不用工作也會進來的錢」比每月支出還多。</p>
     <ul class="gm-how">
-      <li><b>擲骰子前進。</b>一條從 25 歲走到 49 歲的路，每一局都不一樣。每走一格過一季，薪水扣掉支出後剩下的錢就存進現金。</li>
+      <li><b>擲骰子前進。</b>一條從 25 歲走到 65 歲的路，每一局都不一樣。每走一格過半年，薪水扣掉支出後剩下的錢就存進現金。</li>
       <li><b>把現金換成資產。</b>股利、房租這些「被動收入」每個月自己進來，是通往自由的唯一方法。</li>
       <li><b>小心分期和卡債。</b>它們會讓每月支出變高，終點就離你更遠。</li>
       <li><b>顧好心情 ♥。</b>該享受的還是要享受：一直忍到心情歸零，會一次報復性消費花更多。有些花費其實是投資自己。</li>
     </ul>
     <div class="gm-act"><button type="button" id="gm-start">開始新的一局</button><button type="button" class="alt" id="gm-resume" hidden>接著上次玩</button></div>
     <p class="gm-best" id="gm-best"></p>
+    <div id="gm-ends"></div>
   </section>
 
   <section id="gm-play" hidden>
@@ -299,7 +305,7 @@
       <span class="gm-when"><b id="gm-age">25</b> 歲・<span id="gm-stg">起步</span> <span class="gm-mood" id="gm-mood" role="img" aria-label="心情 3 顆，滿分 5 顆"></span></span>
       <button type="button" class="gm-q" id="gm-help2" aria-label="玩法說明" aria-haspopup="dialog">？</button>
       <span class="gm-cash">現金<b id="gm-cash">0</b></span>
-      <div class="gm-road" id="gm-road" aria-hidden="true"><span>25 歲 起步</span><span>33 歲 成家</span><span>41 歲 衝刺</span><i id="gm-dot"></i></div>
+      <div class="gm-road" id="gm-road" aria-hidden="true"><i id="gm-dot"></i></div>
       <button type="button" class="gm-meter" id="gm-meter" aria-expanded="false" aria-controls="gm-st">
         <span class="row"><span>被動收入 <b id="gm-pas">0</b> ／ 每月支出 <b id="gm-exp">0</b></span><em id="gm-pct">0%</em></span>
         <span class="gm-bar"><i id="gm-fill"></i></span>

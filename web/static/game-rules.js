@@ -1,8 +1,8 @@
 // 桌遊「自由之路」的規則：純計算，不碰畫面，瀏覽器（game.js）與 Node（scripts/sim_game.mjs）共用。
-// 一條 96 格的路，一格＝一季（25 → 49 歲）；每走一格就結算三個月的收支。被動收入 ≥ 每月支出就獲勝。
+// 一條 80 格的路，一格＝半年（25 → 65 歲退休）；每走一格就結算六個月的收支。被動收入 ≥ 每月支出就獲勝；結局分十種（ending）。
 // 路（格子種類與形狀）每局由 makeMap() 用亂數產生，存在 s.map。
 // 狀態是一個可以直接 JSON 存檔的物件；所有函式都直接修改它。卡片與數值在 game/cards.json。
-export const VERSION = 4;  // 存檔格式版本：規則改到狀態結構時加 1，舊存檔會被丟棄
+export const VERSION = 5;  // 存檔格式版本：規則改到狀態結構時加 1，舊存檔會被丟棄
 
 /** 可重現的亂數（mulberry32）：亂數狀態存在 s.rng，所以存檔後接續玩結果一致。 */
 function rnd(s) {
@@ -32,6 +32,14 @@ function draw(s, key, list, ok = () => true) {
 export const stage = (s, C, i = s.steps) => Math.min(C.stages.length - 1, Math.floor(i / (C.rules.len / C.stages.length)));
 const inStage = (s, C) => (c) => !c.stages || c.stages.includes(stage(s, C) + 1);  // 卡片的 stages 是 1 起算
 
+/** 物價：誘惑與意外卡上的金額跟著每年的通貨膨脹變貴；說明文字裡的 {cost} 這類記號換成當時的金額。 */
+function priced(s, C, card) {
+  const k = (1 + C.rules.inflate) ** ((s.steps * C.rules.months) / 12), c = { ...card };
+  for (const [f, u] of [["cost", 1000], ["gain", 1000], ["pay", 100], ["keep", 100], ["baseUp", 100]]) if (c[f]) c[f] = Math.round((c[f] * k) / u) * u;
+  c.desc = c.desc.replace(/\{(\w+)\}/g, (_, f) => fmt(c[f]));
+  return c;
+}
+
 /** 產生這一局的路：t[i] 每格的種類、xy[i] 每格在格線上的 [欄, 列]（欄 0–4，列越大越往前）。
  *  種類依人生階段的權重抽，並保證：機會最多連 2 格、其他種類不連續；任意連續 6 格至少 1 個機會；每階段至少 2 個進修。
  *  形狀是在 5 欄寬的格線上橫走 2–4 格、再往前 1–2 格；折返時固定往前 2 格，所以路不會貼著自己。 */
@@ -48,7 +56,7 @@ export function makeMap(C, s) {
   const per = N / C.stages.length;
   for (let g = 0; g < C.stages.length; g++) {
     for (let need = 2 - t.slice(g * per, (g + 1) * per).filter((k) => k === "quiz").length; need > 0; need--) {
-      const ok = []; for (let i = Math.max(1, g * per); i < (g + 1) * per; i++) if ((t[i] === "calm" || t[i] === "want") && t[i - 1] !== "quiz" && t[i + 1] !== "quiz") ok.push(i);
+      const ok = []; for (let i = Math.max(1, g * per); i < (g + 1) * per; i++) if (t[i] !== "opp" && t[i] !== "quiz" && t[i - 1] !== "quiz" && t[i + 1] !== "quiz") ok.push(i);
       if (ok.length) t[ok[Math.floor(rnd(s) * ok.length)]] = "quiz";
     }
   }
@@ -74,8 +82,10 @@ export function newGame(C, seed = (Math.random() * 2 ** 31) | 0) {
     loans: [],    // 分期：{ name, pay 每月, left 剩幾個月 }
     card: 0,      // 卡債本金（循環利息）
     mood: 3,      // 心情 0–5：買誘惑會加、忍住不買會減，歸零就報復性消費（規則在 choose() 的 want）
+    why: { snow: 0, loan: 0, shock: 0, hot: 0 },  // 卡債是怎麼來的（累計金額）：循環利息、分期與亂花、意外、借錢買股票。破產時決定是哪一種結局
+    warned: false,  // 這一波卡債銀行是不是已經打過電話
     perks: [],    // 買過的「投資自己」：health 醫療花費減半、salary 加薪、study 進修加薪更多
-    decks: {}, pending: null, over: null, log: [] };
+    decks: {}, pending: null, over: null, end: null, log: [] };  // end：結局 id（cards.json 的 endings）
   for (const a of C.assets) s.px[a.id] = { value: a.value, income: a.income };
   s.map = makeMap(C, s);
   return s;
@@ -88,7 +98,8 @@ export const cardPay = (s, C) => Math.round((s.card * C.rules.cardRate) / 12);
 export const expenses = (s, C) => s.base + s.loans.reduce((a, l) => a + l.pay, 0) + cardPay(s, C);
 export const net = (s, C) => s.salary + passive(s) - expenses(s, C);
 export const progress = (s, C) => passive(s) / expenses(s, C);
-export const age = (s, C) => C.start.age + s.steps / 4;
+export const ageAt = (C, i) => C.start.age + (i * C.rules.months) / 12;  // 第 i 格是幾歲
+export const age = (s, C) => ageAt(C, s.steps);
 /** 一筆持股現在賣掉能拿到多少（出租套房要先還掉房貸）。 */
 export const worth = (s, id) => { const h = s.assets[id]; return h ? h.n * s.px[id].value - (h.loan || 0) : 0; };
 export const assetValue = (s) => held(s).reduce((a, [id]) => a + worth(s, id), 0);
@@ -97,33 +108,75 @@ export const price = (s, a) => Math.round(s.px[a.id].value * (a.loanPct ? 1 - a.
 /** 卡片上顯示的數字：殖利率（%）與本益比（倍，虧損中的公司是 null）。 */
 export function facts(s, C, a) {
   const p = s.px[a.id], yld = (p.income * 12) / p.value * 100;
-  const pe = a.pe ? a.pe * (p.value / a.value) / (1 + (a.eg || 0)) ** (s.steps / 4) : null;
+  const pe = a.pe ? a.pe * (p.value / a.value) / (1 + (a.eg || 0)) ** ((s.steps * C.rules.months) / 12) : null;
   return { price: price(s, a), income: Math.round(p.income), yld, pe };
 }
 
 function note(s, C, kind, text, good) { s.log.push({ age: age(s, C), kind, text, good }); }
 /** 給剛寫進紀錄的決定補上：p 做完後的自由進度、d 這個決定讓進度變了多少（結算的回顧用）。 */
 function mark(s, C, from, pr0) { const p = progress(s, C); for (let i = from; i < s.log.length; i++) { s.log[i].p = p; s.log[i].d = i === s.log.length - 1 ? p - pr0 : 0; } }
-function spend(s, amt) {  // 付錢；現金不夠的部分變成卡債。回傳刷了多少
+function spend(s, amt, why) {  // 付錢；現金不夠的部分變成卡債，並記下原因。回傳刷了多少
   s.cash -= amt;
   if (s.cash >= 0) return 0;
-  const owe = -s.cash; s.card += owe; s.cash = 0;
+  const owe = -s.cash; s.card += owe; s.cash = 0; s.why[why] += owe;
   return owe;
 }
-function finish(s, C) {
-  if (s.over) return;
-  if (passive(s) >= expenses(s, C)) s.over = "win";
-  else if (s.card > C.rules.bustDebt) s.over = "bust";
+function repay(s, k) {  // 還卡債：各種成因等比例減少，why 永遠是「現在還欠的錢」的組成
+  k = Math.min(k, s.cash, s.card); if (k <= 0) return;
+  const left = (s.card - k) / s.card; s.cash -= k; s.card -= k;
+  for (const w in s.why) s.why[w] *= left;
+}
+/** 不工作的話，現金加資產（扣掉欠的錢）還能撐幾年。結算時分出退休的三種結局。 */
+export function lasts(s, C) {
+  const gap = expenses(s, C) - passive(s), own = s.cash + assetValue(s) - s.card - s.loans.reduce((a, l) => a + l.pay * l.left, 0);
+  return gap <= 0 ? Infinity : Math.max(0, own / gap / 12);
+}
+function ending(s, C) {
+  if (s.over === "bust") { const k = { snow: 1, loan: 1, shock: 2, hot: 2 };  // 意外與借錢押寶是起因、利息是後果，所以算重一點
+    return Object.keys(k).reduce((m, x) => (s.why[x] * k[x] > s.why[m] * k[m] ? x : m)); }
+  const a = age(s, C), y = lasts(s, C), [a1, a2] = C.rules.earlyAges, [y1, y2] = C.rules.lastYears;
+  return s.over === "win" ? (a < a1 ? "legend" : a < a2 ? "early" : "free") : y >= y1 ? "comfy" : y >= y2 ? "thrifty" : "work";
+}
+/** 卡債超過上限：銀行先把資產賣掉抵債（從每月收入最少的賣起），抵完還超過才破產。回傳發生了什麼（沒有就是空字串）。 */
+function seize(s, C) {
+  if (s.card <= C.rules.bustDebt) return "";
+  const names = [], pr0 = progress(s, C), n0 = s.log.length;
+  repay(s, s.card);
+  for (const [id] of held(s).sort(([a], [b]) => s.px[a].income / s.px[a].value - s.px[b].income / s.px[b].value)) {
+    if (s.card <= 0 || s.card <= C.rules.bustDebt * 0.5) break;
+    const w = worth(s, id); if (w <= 0) continue;
+    names.push(A(C, id).name); s.cash += w; delete s.assets[id]; repay(s, s.card);
+  }
+  if (!names.length) return "";
+  note(s, C, "repay", `被銀行強制賣掉${names.join("、")}抵債`, false); mark(s, C, n0, pr0);
+  return `卡債超過 ${fmt(C.rules.bustDebt)} 元，銀行強制賣掉你的${names.join("、")}來抵債。`;
+}
+function finish(s, C) {  // 回傳銀行強制賣資產的說明
+  if (s.over) return "";
+  const said = seize(s, C);
+  if (s.card > C.rules.bustDebt) s.over = "bust";
+  else if (passive(s) >= expenses(s, C)) s.over = "win";
   else if (s.steps >= C.rules.len) s.over = "time";
-  if (s.over) s.pending = null;
+  if (s.over) { s.pending = null; s.end = ending(s, C); }
+  if (s.card < C.rules.bustDebt * 0.3) s.warned = false;
+  return said;
 }
 
-/** 過一季：收支入帳、分期遞減、每種資產的價格與配息各自變動。 */
-function quarter(s, C) {
-  const n = net(s, C);
-  if (n >= 0) s.cash += n * 3; else spend(s, -n * 3);
-  for (const l of s.loans) l.left -= 3;
+/** 走一格（半年）：收支入帳、分期遞減、行情變動、調薪；進入新的人生階段時生活費增加。 */
+function step(s, C) {
+  const n = net(s, C), mo = C.rules.months;
+  if (n >= 0) s.cash += n * mo;
+  else { const pay = s.loans.reduce((a, l) => a + l.pay, 0); spend(s, -n * mo, pay > cardPay(s, C) ? "loan" : "snow"); }
+  for (const l of s.loans) l.left -= mo;
   s.loans = s.loans.filter((l) => l.left > 0);
+  for (let q = 0; q < mo / 3; q++) market(s, C);
+  const g0 = stage(s, C); s.steps++; const g1 = stage(s, C);
+  if (s.steps % C.rules.raiseEvery === 0) s.salary += C.rules.raise + (s.mood >= 4 ? C.rules.moodRaise : 0);  // 固定調薪；心情好的人多加一點
+  if (g1 > g0) s.base += C.stages[g1].up;
+  s.base *= 1 + (C.rules.inflate * mo) / 12;  // 物價每年上漲，同樣的生活越來越貴
+}
+/** 過一季：每種資產的價格與配息各自變動。 */
+function market(s, C) {
   for (const a of C.assets) {
     const p = s.px[a.id];
     if (a.vol || a.grow) {
@@ -134,19 +187,17 @@ function quarter(s, C) {
     if (a.incFollow) p.income = a.income * (p.value / a.value) ** a.incFollow;  // 配息跟著行情走（指數基金、景氣循環股）
     else if (a.incGrow) p.income *= 1 + a.incGrow / 4;
   }
-  s.steps++;
-  if (s.steps % C.rules.raiseEvery === 0) s.salary += C.rules.raise + (s.mood >= 4 ? C.rules.moodRaise : 0);  // 每 3 年調薪；心情好的人多加一點
 }
 
-/** 擲骰並走到新格子。回傳 { d 點數, from, to, pays }；pays 是每走一格的入帳：{ c 現金變化, owe 現金不夠而多出的卡債 }。
+/** 擲骰並走到新格子。回傳 { d 點數, from, to, pays, seized 銀行強制賣資產的說明 }；pays 是每走一格的入帳：{ c 現金變化, owe 現金不夠而多出的卡債 }。
  *  格子要玩家決定的事放在 s.pending。 */
 export function roll(s, C, quiz = []) {
   if (s.over || s.pending) return null;
   const d = 1 + Math.floor(rnd(s) * 6), from = s.pos, pays = [];
-  for (let i = 0; i < d && s.steps < C.rules.len; i++) { const c = s.cash, k = s.card; quarter(s, C); s.pos = s.steps; pays.push({ c: s.cash - c, owe: s.card - k }); }
-  finish(s, C);
+  for (let i = 0; i < d && s.steps < C.rules.len && s.card <= C.rules.bustDebt; i++) { const c = s.cash, k = s.card; step(s, C); s.pos = s.steps; pays.push({ c: s.cash - c, owe: s.card - k }); }
+  const seized = finish(s, C);
   if (!s.over) land(s, C, quiz);
-  return { d, from, to: s.pos, pays };
+  return { d, from, to: s.pos, pays, seized };
 }
 
 function land(s, C, quiz) {
@@ -155,19 +206,21 @@ function land(s, C, quiz) {
     const a = draw(s, "opp", C.assets, (x) => st(x) && (!x.max || (s.assets[x.id]?.n || 0) < x.max));
     const pr = price(s, a), h = s.assets[a.id];
     const can = Math.floor(s.cash / pr), safe = Math.floor((s.cash - R.reserve) / pr);
+    const lend = a.cat === "stock" ? Math.floor(R.borrow / pr) : 0;  // 借錢買（預借現金，算進卡債）：只有個股有，離卡債上限太近就借不到
     const most = a.max ? Math.min(safe, a.max - (h?.n || 0)) : safe;
     s.pending = { t, card: a, price: pr, facts: facts(s, C, a), own: h?.n || 0, opts: [
       { id: "one", label: h?.n ? "加碼 1 份" : "買 1 份", sub: `${fmt(pr)} 元`, off: can < 1 },
       { id: "max", label: `買 ${most} 份`, sub: `${fmt(most * pr)} 元，留 ${fmt(R.reserve)} 元預備金`, off: most < 2, n: most },
+      ...(lend && s.card + lend * pr <= R.bustDebt ? [{ id: "debt", label: `借錢買 ${lend} 份`, sub: `${fmt(lend * pr)} 元卡債，年利率 ${Math.round(R.cardRate * 100)}%`, n: lend }] : []),
       { id: "skip", label: can < 1 ? "現金不夠，跳過" : "不買" }] };
   } else if (t === "want") {
-    const w = draw(s, "want", C.wants, (x) => st(x) && !s.perks.includes(x.perk)), up = `心情 +${Math.min(w.joy, 5 - s.mood)}`;
+    const w = priced(s, C, draw(s, "want", C.wants, (x) => st(x) && !s.perks.includes(x.perk))), up = `心情 +${Math.min(w.joy, 5 - s.mood)}`;
     s.pending = { t, card: w, opts: [
       { id: "cash", label: "現金買", sub: `${fmt(w.cost)} 元，${up}`, off: s.cash < w.cost },
       { id: "loan", label: "分期買", sub: `每月 ${fmt(w.pay)} 元 × ${w.months} 期，${up}` },
       { id: "skip", label: "不買", sub: s.mood <= 1 ? "心情歸零：會報復性消費" : `心情 −1（剩 ${s.mood - 1} 顆）` }] };
   } else if (t === "shock") {
-    s.pending = { t, card: draw(s, "shock", C.shocks, st), opts: [{ id: "ok", label: "知道了" }] };
+    s.pending = { t, card: priced(s, C, draw(s, "shock", C.shocks, st)), opts: [{ id: "ok", label: "知道了" }] };
   } else if (t === "market") {
     const m = draw(s, "market", C.markets), hit = [];
     for (const a of C.assets) {
@@ -182,9 +235,17 @@ function land(s, C, quiz) {
   } else if (t === "quiz" && quiz.length) {
     const q = quiz[Math.floor(rnd(s) * quiz.length)];
     s.pending = { t, card: q, opts: [{ id: "no", label: "✕ 錯" }, { id: "yes", label: "✓ 對" }] };
-  } else offerRepay(s);
+  } else offerRepay(s, C);
 }
-function offerRepay(s) {  // 有卡債又有現金：問要不要還
+function offerRepay(s, C) {  // 有卡債又有現金：問要不要還；快到上限時銀行先打一次電話，可以賣資產還
+  const lim = C.rules.bustDebt, own = Math.max(0, assetValue(s));
+  if (s.card > lim * 0.6 && s.card > s.cash && !s.warned) {
+    s.warned = true;
+    s.pending = { t: "repay", card: { bank: true, name: "銀行來電", desc: `你的卡債已經 ${fmt(s.card)} 元，超過 ${fmt(lim)} 元就還不起了。手上有現金 ${fmt(s.cash)} 元、資產 ${fmt(own)} 元，要先處理嗎？` },
+      opts: [{ id: "pay", label: `用現金還 ${fmt(Math.min(s.card, s.cash))} 元`, amt: Math.min(s.card, s.cash), off: s.cash < 1000 },
+        { id: "sell", label: "賣資產還債", sub: "從每月收入最少的開始賣", off: own < 1000 }, { id: "skip", label: "先不管" }] };
+    return;
+  }
   if (s.card <= 0 || s.cash < 1000) return;
   const amt = Math.min(s.card, s.cash);
   s.pending = { t: "repay", card: { name: "還卡債", desc: `你還有 ${fmt(s.card)} 元卡債，手上現金 ${fmt(s.cash)} 元。` },
@@ -197,18 +258,20 @@ export function choose(s, C, id) {
   if (!p || s.over) return null;
   const o = p.opts.find((x) => x.id === id);
   if (!o || o.off) return null;
-  const c = p.card, R = C.rules, cash0 = s.cash, pas0 = passive(s), pr0 = progress(s, C), n0 = s.log.length;
+  const c = p.card, R = C.rules, cash0 = s.cash, pas0 = passive(s), card0 = cardPay(s, C), pr0 = progress(s, C), n0 = s.log.length;
   let out = { text: "", learn: "", good: null };
   s.pending = null;
   if (p.t === "opp") {
-    const n = id === "one" ? 1 : id === "max" ? o.n : 0;
+    const n = id === "one" ? 1 : o.n || 0;
     if (n) {
       const h = (s.assets[c.id] ||= { n: 0, cost: 0, loan: 0 });
-      s.cash -= n * p.price; h.n += n; h.cost += n * p.price;
+      if (id === "debt") { s.card += n * p.price; s.why.hot += n * p.price; } else s.cash -= n * p.price;
+      h.n += n; h.cost += n * p.price;
       if (c.loanPct) h.loan += n * s.px[c.id].value * c.loanPct;
       const inc = n * s.px[c.id].income;
-      out = { text: `買了 ${n} 份${c.name}，花 ${fmt(n * p.price)} 元。${inc >= 1 ? `每月被動收入增加 ${fmt(inc)} 元。` : "它不配息，被動收入沒有增加。"}`, learn: c.learn, good: inc >= 1 ? true : null };
-      note(s, C, "opp", `買 ${n} 份${c.name}（${fmt(n * p.price)} 元）`, null);
+      out = { text: `${id === "debt" ? "借錢" : ""}買了 ${n} 份${c.name}，花 ${fmt(n * p.price)} 元。${inc >= 1 ? `每月被動收入增加 ${fmt(inc)} 元。` : "它不配息，被動收入沒有增加。"}`, learn: c.learn, good: inc >= 1 ? true : null };
+      if (id === "debt") { out.text += `多了 ${fmt(n * p.price)} 元卡債，每月利息 ${fmt(cardPay(s, C) - card0)} 元。`; out.learn = C.borrowLearn; out.good = false; }
+      note(s, C, "opp", `${id === "debt" ? "借錢" : ""}買 ${n} 份${c.name}（${fmt(n * p.price)} 元）`, id === "debt" ? false : null);
     } else { out = { text: `沒有買${c.name}。`, learn: c.learn, good: null }; if (s.cash >= p.price) note(s, C, "opp", `沒有買${c.name}`, null); }
   } else if (p.t === "want") {
     if (id === "cash") { s.cash -= c.cost; s.fun++; out.text = `花 ${fmt(c.cost)} 元現金買了${c.name}。`; note(s, C, "want", `現金買${c.name}`, null); }
@@ -218,12 +281,13 @@ export function choose(s, C, id) {
     out.learn = C.wantLearn[id];
     if (id !== "skip") {
       s.mood = Math.min(5, s.mood + c.joy);
+      if (c.keep) { s.base += c.keep; out.text += `之後每月開銷多 ${fmt(c.keep)} 元（${c.keepWhy}）。`; }  // 生活水準提高後，固定支出就回不去了
       if (c.perk) {  // 投資自己：留下長期的好處
         s.perks.push(c.perk); if (c.perk === "salary") s.salary += R.perkSalary;
         out.text += `從此${C.perks[c.perk]}。`; out.learn = c.learn; if (id === "cash") out.good = true;
       }
     } else if (note(s, C, "want", `忍住沒買${c.name}`, null), --s.mood <= 0) {  // 忍到心情歸零：報復性消費，花得比原本那樣東西還多
-      const cost = Math.round(Math.min(c.cost, R.bingeCap) * R.bingeMult), owe = spend(s, cost);
+      const cost = Math.round(Math.min(c.cost, R.bingeCap) * R.bingeMult), owe = spend(s, cost, "loan");
       s.mood = 3;
       out = { text: `你忍了太久，心情歸零。某天晚上一口氣報復性消費，花掉 ${fmt(cost)} 元${owe ? `，其中 ${fmt(owe)} 元是刷卡借的` : ""}。心情回到 3 顆。`, learn: C.wantLearn.binge, good: false };
       note(s, C, "want", `報復性消費 ${fmt(cost)} 元`, false);
@@ -232,7 +296,7 @@ export function choose(s, C, id) {
     if (c.gain) { s.cash += c.gain; out = { text: `現金增加 ${fmt(c.gain)} 元。`, learn: c.learn, good: true }; }
     else {
       if (c.baseUp) s.base += c.baseUp;
-      const half = c.med && s.perks.includes("health"), cost = (c.cost || (c.salaryMonths || 0) * s.salary) * (half ? 0.5 : 1), owe = cost ? spend(s, cost) : 0;
+      const half = c.med && s.perks.includes("health"), cost = (c.cost || (c.salaryMonths || 0) * s.salary) * (half ? 0.5 : 1), owe = cost ? spend(s, cost, "shock") : 0;
       out = { text: c.baseUp ? `每月生活費從此多 ${fmt(c.baseUp)} 元。` : (half ? "你平常有在運動，恢復得快，花費減半。" : "") + (owe ? `要付 ${fmt(cost)} 元，現金不夠，刷卡借了 ${fmt(owe)} 元。` : `付了 ${fmt(cost)} 元。`),
         learn: c.learn || C.shockLearn[owe ? "card" : "ok"], good: owe || c.baseUp ? false : null };
       note(s, C, "shock", c.baseUp ? `${c.name}：每月支出增加` : owe ? `${c.name}：刷卡 ${fmt(owe)} 元` : `${c.name}：用現金撐過`, owe || c.baseUp ? false : true);
@@ -249,13 +313,21 @@ export function choose(s, C, id) {
     out = { text: `${ok ? "答對了" : "答錯了"}，這句話是「${c.a ? "對" : "錯"}」的。${ok ? `進修有成，月薪增加 ${fmt(up)} 元。` : "這次沒有加薪。"}`, learn: c.why, good: ok };
     note(s, C, "quiz", ok ? `進修答對，加薪 ${fmt(up)} 元` : "進修答錯，沒有加薪", ok ? true : null);
   } else if (p.t === "repay") {
-    if (id === "pay") { s.cash -= o.amt; s.card -= o.amt; out = { text: `還了 ${fmt(o.amt)} 元卡債。`, learn: "先還利息最高的債，等於穩賺那個利率。", good: true }; note(s, C, "repay", `還卡債 ${fmt(o.amt)} 元`, true); }
-    else out.text = "先不還卡債。";
+    if (id === "pay") { repay(s, o.amt); out = { text: `還了 ${fmt(o.amt)} 元卡債。`, learn: "先還利息最高的債，等於穩賺那個利率。", good: true }; note(s, C, "repay", `還卡債 ${fmt(o.amt)} 元`, true); }
+    else if (id === "sell") {
+      const names = [];
+      for (const [aid] of held(s).sort(([a], [b]) => s.px[a].income / s.px[a].value - s.px[b].income / s.px[b].value)) {
+        if (s.card <= 0) break; const w = worth(s, aid); if (w <= 0) continue;
+        names.push(A(C, aid).name); s.cash += w; delete s.assets[aid]; repay(s, s.card);
+      }
+      out = { text: `賣掉${names.join("、")}還債，卡債剩 ${fmt(s.card)} 元。`, learn: "在還能自己決定賣什麼的時候先處理，比等到銀行強制賣掉好得多。", good: null };
+      note(s, C, "repay", `賣掉${names.join("、")}還卡債`, null);
+    } else out.text = c.bank ? "你掛掉了電話，卡債還在繼續生利息。" : "先不還卡債。";
   }
   mark(s, C, n0, pr0);
   out.cash = s.cash - cash0; out.passive = passive(s) - pas0;
-  finish(s, C);
-  if (!s.over && p.t !== "repay") offerRepay(s);
+  const seized = finish(s, C); if (seized) { out.text += seized; out.good = false; }
+  if (!s.over && p.t !== "repay") offerRepay(s, C);
   return out;
 }
 
@@ -279,10 +351,11 @@ export function persona(s, C) {
   const own = held(s), val = (f) => own.filter(([id]) => f(A(C, id))).reduce((a, [id]) => a + worth(s, id), 0), all = val(() => true) || 1;
   const hot = ["chip", "bio", "ship", "paper"], a = Math.floor(age(s, C));
   const T = [
-    [s.over === "bust", "卡債深淵探險家", "利息滾得比薪水快，這條路先到這裡。"],
     [times("want", "分期買") >= 3, "分期付款收藏家", "每個月都只付一點點，加起來就變成很大一點。"],
     [times("want", "報復性消費") >= 2, "忍到爆炸的人", "平常太省，最後都在同一個晚上花光。"],
-    [times("opp", "買 ") === 0, "現金保管員", "錢都好好地放著，只是沒有請它們去工作。"],
+    [times("opp", "借錢買") >= 2, "借錢開槓桿的人", "賺的時候加倍開心，賠的時候加倍睡不著。"],
+    [s.over === "bust", "卡債深淵探險家", "利息滾得比薪水快，這條路先到這裡。"],
+    [times("opp", "買 ") + times("opp", "借錢買") === 0, "現金保管員", "錢都好好地放著，只是沒有請它們去工作。"],
     [s.over === "win" && a < 40, "提早下班的人", "別人還在趕捷運，你已經不用設鬧鐘了。"],
     [val((x) => hot.includes(x.id)) / all > 0.5, "追風的人", "哪裡熱門就往哪裡去，心臟要夠大顆。"],
     [times("sell", "賣出") >= 4, "快進快出的人", "手上的東西總是待不久。"],

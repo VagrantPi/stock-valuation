@@ -1,6 +1,6 @@
 // 桌遊「自由之路」平衡模擬：用幾種玩法各跑 N 局，看獲勝率、破產率與達成年齡。
 // 用法：node scripts/sim_game.mjs [局數=10000]
-// 目標：認真且分散 55–72% 獲勝、亂花贏不了、隨機 10–25%、全押熱門投機股大多失敗；
+// 目標：認真且分散 57–75% 獲勝且幾乎不破產、亂花贏不了且過半破產、隨機 7–25%、只追熱門投機股大多失敗且部分破產；十種結局都要能自然出現；
 // 誘惑「量入為出」（付得起的偶爾買、投資自己的卡會買）要比「永遠不買」好至少 3 個百分點。改 game/cards.json 數值後請重跑。
 import { readFileSync } from "node:fs";
 import * as G from "../web/static/game-rules.js";
@@ -8,7 +8,8 @@ const C = JSON.parse(readFileSync(new URL("../web/static/game/cards.json", impor
 const Q = JSON.parse(readFileSync(new URL("../web/static/learn/questions.json", import.meta.url))).themes.flatMap((t) => t.qs);
 const N = +process.argv[2] || 10000;
 const on = (p) => p.opts.filter((o) => !o.off);
-const buy = (p, big) => (big && on(p).some((o) => o.id === "max") ? "max" : on(p)[0].id);
+const own = (p) => on(p).find((o) => o.id !== "debt").id;  // 不借錢時的第一個選項（買 1 份，買不起就跳過）
+const buy = (p, big) => (big && on(p).some((o) => o.id === "max") ? "max" : own(p));
 const SOLID = ["telco", "retail", "bank", "index", "bond", "rent"], HOT = ["chip", "bio", "ship", "paper"];
 // 誘惑怎麼選：量入為出＝投資自己的卡付得起就買；純享受的只在心情 ≤ 2、價格不高、買完還有預備金時用現金買
 const wise = (s, p) => { const c = p.card, ok = s.cash >= c.cost + C.rules.reserve; return ok && (c.perk || (s.mood <= 2 && c.cost <= 100000)) ? "cash" : "skip"; };
@@ -25,10 +26,13 @@ const STRAT = {
   "只追熱門與高殖利率（晶片、生技、航運、報業）": { ...base(), opp: pickOpp(HOT, true) },
   "每次只買 1 份": { ...base(), opp: (s, p) => buy(p, false) },
   "亂花（誘惑都分期、不投資、不還債）": { ...base(), opp: () => "skip", want: "loan", repay: "skip" },
+  "分期照買、只買 1 份投資、有錢就還": { ...base(), opp: (s, p) => buy(p, false), want: "loan" },
+  "借錢追熱門股（能借就借，不還債）": { ...base(), repay: "skip", opp: (s, p) => (!HOT.includes(p.card.id) ? "skip" : p.opts.some((o) => o.id === "debt") ? "debt" : buy(p, true)) },
   "隨機": null,
 };
+const all = {}, nameOf = (id) => C.endings.find((e) => e.id === id)?.name || "？" + id;
 for (const [name, f] of Object.entries(STRAT)) {
-  const cnt = { win: 0, time: 0, bust: 0 }; let ageSum = 0, prog = 0, turns = 0;
+  const cnt = { win: 0, time: 0, bust: 0 }; const end = {}; let ageSum = 0, prog = 0, turns = 0;
   for (let i = 0; i < N; i++) {
     const s = G.newGame(C, i * 7919 + 13); let x = i + 1; const r = () => ((x = (x * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
     while (!s.over) {
@@ -38,11 +42,13 @@ for (const [name, f] of Object.entries(STRAT)) {
         const id = !f ? o[Math.floor(r() * o.length)].id : p.t === "opp" ? f.opp(s, p) : p.t === "quiz" ? (p.card.a ? "yes" : "no") : p.t === "want" ? (typeof f.want === "function" ? f.want(s, p) : f.want) : f[p.t] || o[0].id;
         G.choose(s, C, o.some((z) => z.id === id) ? id : o[o.length - 1].id); }
     }
-    cnt[s.over]++; if (s.over === "win") ageSum += G.age(s, C); else prog += Math.min(1, G.progress(s, C));
+    cnt[s.over]++; end[s.end] = (end[s.end] || 0) + 1; all[s.end] = (all[s.end] || 0) + 1; if (s.over === "win") ageSum += G.age(s, C); else prog += Math.min(1, G.progress(s, C));
   }
   const pc = (n) => (100 * n / N).toFixed(1).padStart(5) + "%";
   console.log(`${name}\n  獲勝 ${pc(cnt.win)}  時間到 ${pc(cnt.time)}  破產 ${pc(cnt.bust)}  平均獲勝年齡 ${(ageSum / (cnt.win || 1)).toFixed(1)}  未獲勝者平均進度 ${(100 * prog / ((N - cnt.win) || 1)).toFixed(0)}%  平均擲骰 ${(turns / N).toFixed(1)} 次`);
+  console.log("  " + C.endings.filter((e) => end[e.id]).map((e) => `${nameOf(e.id)} ${(100 * end[e.id] / N).toFixed(1)}%`).join("、"));
 }
+console.log("自然出現過的結局：", C.endings.filter((e) => all[e.id]).length, "／", C.endings.length, C.endings.filter((e) => !all[e.id]).map((e) => e.name).join("、"));
 // 重現性：同一個種子要得到同一條路、同一個結果；不同種子的路不同
 const run = (seed = 42) => { const s = G.newGame(C, seed); while (!s.over) { G.roll(s, C, Q); while (s.pending) G.choose(s, C, s.pending.opts.find((o) => !o.off).id); } return JSON.stringify(s); };
 console.log("同種子可重現：", run() === run());
