@@ -13,6 +13,10 @@ const buy = (p, big) => (big && on(p).some((o) => o.id === "max") ? "max" : own(
 const SOLID = ["telco", "retail", "bank", "index", "bond", "rent"], HOT = ["chip", "bio", "ship", "paper"];
 // 誘惑怎麼選：量入為出＝投資自己的卡付得起就買；純享受的只在心情 ≤ 2、價格不高、買完還有預備金時用現金買
 const wise = (s, p) => { const c = p.card, ok = s.cash >= c.cost + C.rules.reserve; return ok && (c.perk || (s.mood <= 2 && c.cost <= 100000)) ? "cash" : "skip"; };
+// 岔路：認真的人選機會、進修、平安多的；亂花的人選誘惑多的。地標：認真的人選長期有好處的（加薪、降支出、健康），其餘選第一個
+const road = (p, f) => { const v = f.want === "loan" ? { want: 2 } : { opp: 2, quiz: 2, calm: 1, shock: -1, want: -1 };
+  const sc = p.opts.map((o) => Object.entries(o.count).reduce((a, [k, n]) => a + (v[k] || 0) * n, 0)); return sc[1] > sc[0] ? "w1" : "w0"; };
+const spot = (p, f) => (f.want === "loan" ? on(p).at(-1) : on(p).find((o) => !o.luck) || on(p)[0]).id;
 const base = (r, ok = true) => ({ want: wise, market: "ok", shock: "ok", repay: "pay", quizOk: ok });
 const pickOpp = (set, big) => (s, p) => (set.includes(p.card.id) ? buy(p, big) : "skip");
 // 每種玩法：{ opp(s,p) 機會卡怎麼選, sell(s) 擲骰前要賣哪些, 其餘選項 }
@@ -39,7 +43,7 @@ for (const [name, f] of Object.entries(STRAT)) {
       if (f?.sell && !s.pending) for (const id of f.sell(s)) G.sell(s, C, id);
       G.roll(s, C, Q); turns++;
       while (s.pending) { const p = s.pending, o = on(p);
-        const id = !f ? o[Math.floor(r() * o.length)].id : p.t === "opp" ? f.opp(s, p) : p.t === "quiz" ? (p.card.a ? "yes" : "no") : p.t === "want" ? (typeof f.want === "function" ? f.want(s, p) : f.want) : f[p.t] || o[0].id;
+        const id = !f ? o[Math.floor(r() * o.length)].id : p.t === "opp" ? f.opp(s, p) : p.t === "fork" ? road(p, f) : p.t === "spot" ? spot(p, f) : p.t === "quiz" ? (p.card.a ? "yes" : "no") : p.t === "want" ? (typeof f.want === "function" ? f.want(s, p) : f.want) : f[p.t] || o[0].id;
         G.choose(s, C, o.some((z) => z.id === id) ? id : o[o.length - 1].id); }
     }
     cnt[s.over]++; end[s.end] = (end[s.end] || 0) + 1; all[s.end] = (all[s.end] || 0) + 1; if (s.over === "win") ageSum += G.age(s, C); else prog += Math.min(1, G.progress(s, C));
@@ -52,21 +56,25 @@ console.log("自然出現過的結局：", C.endings.filter((e) => all[e.id]).le
 // 重現性：同一個種子要得到同一條路、同一個結果；不同種子的路不同
 const run = (seed = 42) => { const s = G.newGame(C, seed); while (!s.over) { G.roll(s, C, Q); while (s.pending) G.choose(s, C, s.pending.opts.find((o) => !o.off).id); } return JSON.stringify(s); };
 console.log("同種子可重現：", run() === run());
-// 地圖：1,000 張都要符合限制（機會最多連 2、其他不連續、每 6 格有機會、每階段 ≥2 進修、路不重疊不出界、相鄰格相連、不貼著自己）
-{ const N = C.rules.len, per = N / C.stages.length, bad = {}, seen = new Set(); const fail = (k) => (bad[k] = (bad[k] || 0) + 1);
-  for (let i = 0; i < 1000; i++) {
-    const { t, xy } = G.newGame(C, i * 31 + 1).map; seen.add(JSON.stringify([t, xy]));
-    if (t.length !== N + 1 || xy.length !== N + 1 || t[0] !== "start" || t[N] !== "goal") fail("長度或頭尾");
-    for (let j = 2; j < N; j++) { if (t[j] === t[j - 1] && (t[j] !== "opp" || t[j] === t[j - 2])) fail("連續同種"); }
-    for (let j = 1; j + 6 <= N; j++) if (!t.slice(j, j + 6).includes("opp")) fail("6 格沒有機會");
-    for (let g = 0; g < C.stages.length; g++) if (t.slice(g * per, (g + 1) * per).filter((k) => k === "quiz").length < 2) fail("進修不足");
-    const at = new Map(xy.map((p, j) => [p + "", j]));
-    if (at.size !== N + 1) fail("重疊");
-    xy.forEach(([x, y], j) => { if (x < 0 || x > 4 || y < 0) fail("出界");
-      if (j && Math.abs(x - xy[j - 1][0]) + Math.abs(y - xy[j - 1][1]) !== 1) fail("不相連");
-      for (const [dx, dy] of [[1, 0], [0, 1]]) { const k = at.get([x + dx, y + dy] + ""); if (k !== undefined && Math.abs(k - j) !== 1) fail("貼著自己"); } });
+// 地圖：1,000 張，兩條岔路都走過，都要符合限制（機會最多連 2、其他不連續、每 6 格有機會、每階段 ≥2 進修＋1 地標、路不重疊不出界、相鄰格相連、不貼著自己、岔路等長且內容不同）
+{ const M = 1000, N = C.rules.len, per = N / C.stages.length, bad = {}, seen = new Set(), shapes = new Set(), combo = new Set(); const fail = (k) => (bad[k] = (bad[k] || 0) + 1);
+  for (let i = 0; i < M; i++) {
+    const m = G.newGame(C, i * 31 + 1).map; seen.add(JSON.stringify(m.t)); shapes.add(JSON.stringify(m.xy)); combo.add(m.sc + "");
+    if (m.forks.length !== 3) fail("岔路數");
+    const seq = (t) => { for (let j = 2; j < N; j++) if (t[j] === t[j - 1] && (t[j] !== "opp" || t[j] === t[j - 2])) fail("連續同種");
+      for (let j = 1; j + 6 <= N; j++) if (!t.slice(j, j + 6).includes("opp")) fail("6 格沒有機會"); };
+    const line = (xy) => xy.forEach(([x, y], j) => { if (x < 0 || x > 4 || y < 0) fail("出界"); if (j && Math.abs(x - xy[j - 1][0]) + Math.abs(y - xy[j - 1][1]) !== 1) fail("不相連"); });
+    const alt = { t: [...m.t], xy: [...m.xy] };
+    for (const f of m.forks) { const n = f.b - f.a - 1; if (f.alt.t.length !== n || f.alt.xy.length !== n) fail("岔路不等長"); if ([...f.alt.t].sort() + "" === m.t.slice(f.a + 1, f.b).sort() + "") fail("岔路內容相同"); if (f.way[0] === f.way[1]) fail("岔路同名");
+      alt.t.splice(f.a + 1, n, ...f.alt.t); alt.xy.splice(f.a + 1, n, ...f.alt.xy); }
+    for (const { t, xy } of [m, alt]) { if (t.length !== N + 1 || xy.length !== N + 1 || t[0] !== "start" || t[N] !== "goal") fail("長度或頭尾"); seq(t); line(xy); }
+    for (let g = 0; g < C.stages.length; g++) { const z = m.t.slice(g * per, (g + 1) * per); if (z.filter((k, j) => k === "quiz" && !m.forks.some((f) => g * per + j > f.a && g * per + j < f.b)).length < 2) fail("進修不足"); if (z.filter((k) => k === "spot").length !== 1) fail("地標數"); }
+    // 貼著自己：所有格子（含另一條岔路）中相鄰的，必須是同一條路上連續的兩格
+    const id = new Map(), ok = new Set(), key = (p) => p + ""; for (const { xy } of [m, alt]) xy.forEach((p, j) => { id.set(key(p), p); if (j) { ok.add(key(p) + "|" + key(xy[j - 1])); ok.add(key(xy[j - 1]) + "|" + key(p)); } });
+    if (id.size !== N + 1 + m.forks.reduce((a, f) => a + f.b - f.a - 1, 0)) fail("重疊");
+    for (const [x, y] of id.values()) for (const [dx, dy] of [[1, 0], [0, 1]]) { const q = [x + dx, y + dy] + ""; if (id.has(q) && !ok.has([x, y] + "|" + q)) fail("貼著自己"); }
   }
-  console.log("地圖 1,000 張：不同的有", seen.size, "張；違反限制：", Object.keys(bad).length ? bad : "無"); }
+  console.log(`地圖 ${M} 張：格子不同的 ${seen.size} 張、路線形狀不同的 ${shapes.size} 張、場景組合 ${combo.size} 種；違反限制：`, Object.keys(bad).length ? bad : "無"); }
 // 逐格入帳：每一步的現金變化加起來要等於這次擲骰的現金變化
 { const s = G.newGame(C, 9); let ok = true;
   while (!s.over) { const c = s.cash, r = G.roll(s, C, Q); if (Math.abs(r.pays.reduce((a, p) => a + p.c, 0) - (s.cash - c)) > 1e-6) ok = false; while (s.pending) G.choose(s, C, s.pending.opts.find((o) => !o.off).id); }

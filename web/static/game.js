@@ -12,8 +12,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const gq = (k) => (typeof Q === "function" ? Q(k) : "");  // glossary.js 的「?」名詞說明
 
 // 格子種類的顏色、名稱與圖示。這些顏色只用在桌遊，和估值／漲跌的顏色語意無關。
-const TC = { start: "#E7EEE8", goal: "#E2C384", calm: "#7D8F86", opp: "#C9A35B", want: "#B58BB0", shock: "#E58A8C", market: "#8FB3C9", quiz: "#86C9A6", repay: "#E58A8C", hold: "#C9A35B" };
-const TAG = { start: "起點", goal: "終點", calm: "平安", opp: "機會", want: "誘惑", shock: "意外", market: "市場", quiz: "進修", repay: "卡債", hold: "持股" };
+const TC = { start: "#E7EEE8", goal: "#E2C384", calm: "#7D8F86", opp: "#C9A35B", want: "#B58BB0", shock: "#E58A8C", market: "#8FB3C9", quiz: "#86C9A6", spot: "#E0A36C", fork: "#B4C2BA", repay: "#E58A8C", hold: "#C9A35B" };
+const TAG = { start: "起點", goal: "終點", calm: "平安", opp: "機會", want: "誘惑", shock: "意外", market: "市場", quiz: "進修", spot: "地標", fork: "岔路", repay: "卡債", hold: "持股" };
 const ICON = {};  // 圖示（game/icons.json，Fluent Emoji，MIT 授權）：種類 → 已載入的 <img>。不用系統表情符號，分享圖卡才不會印上 Apple 等廠商的圖案
 const ic = (k) => { const m = ICON[k] || ICON.hold; return m ? `<img class="ic" src="${m.src}" alt="">` : ""; };
 
@@ -163,7 +163,9 @@ function statement() {
 }
 /** 平面版的路（目前這格＋接下來 6 格）。 */
 function cells() {
-  $("gm-cells").innerHTML = S.map.t.slice(S.pos, S.pos + 7).map((k, i) => `<div class="${i ? "" : "here"}" style="--tc:${TC[k]};--i:${i}"><i>${ic(k)}</i>${TAG[k]}</div>`).join("");
+  const f = S.map.forks.find((z) => z.pick === null), end = f ? Math.min(S.pos + 7, f.a + 1) : S.pos + 7, list = S.map.t.slice(S.pos, end);
+  if (end < S.pos + 7) list.push("fork");  // 還沒選的岔路：後面的格子還不確定
+  $("gm-cells").innerHTML = list.map((k, i) => `<div class="${i ? "" : "here"}" style="--tc:${TC[k]};--i:${i}"><i>${ic(k)}</i>${TAG[k]}</div>`).join("");
 }
 
 /* ── 回合流程 ──────────────────────────────────────────────── */
@@ -171,7 +173,7 @@ function next() {
   save(); busy = false;
   if (S.over) return result();
   if (S.pending) return card();
-  view.idle(true);
+  view.fork(null); view.idle(true);
   $("gm-roll").disabled = false; $("gm-hold").disabled = false; $("gm-roll").focus({ preventScroll: true });
 }
 async function onRoll() {
@@ -182,7 +184,7 @@ async function onRoll() {
   await view.move(r, (i) => stepPay(r.pays[i]));
   cells(); hud();
   const stg = G.stage(S, C);
-  $("gm-msg").innerHTML = `擲出 <b>${r.d}</b>，走 ${n} 格過了${years(n)}，每格領一次結餘，現金共 <b>${sign(S.cash - cash)}</b> 元。停在「${TAG[S.map.t[S.pos]]}」。`
+  $("gm-msg").innerHTML = `擲出 <b>${r.d}</b>，走 ${n} 格過了${years(n)}，每格領一次結餘，現金共 <b>${sign(S.cash - cash)}</b> 元。停在「${TAG[S.map.t[S.pos]]}」。${n < r.d && S.map.t[S.pos] === "spot" ? "經過地標一定要停下來看看。" : ""}`
     + (S.salary > sal0 && !S.over ? `<br>又過了 ${years(C.rules.raiseEvery)}，月薪調高 ${fmt(S.salary - sal0)} 元${S.salary - sal0 > C.rules.raise ? "（心情好、工作有勁，多加了一點）" : ""}。` : "")
     + (stg > stg0 && !S.over ? `<br>進入「${C.stages[stg].name}」：${C.stages[stg].why}，每月生活費多 ${fmt(C.stages[stg].up)} 元。` : "")
     + (r.seized ? `<br><b>${esc(r.seized)}</b>` : "");
@@ -199,6 +201,8 @@ function cardHead(t, title) {
 function card() {
   const p = S.pending, c = p.card, o = $("gm-opts");
   cardHead(p.t, p.t === "quiz" ? "這句話對嗎？" : c.name);
+  if (p.t === "spot") { const g = G.stage(S, C); $("gm-tag").innerHTML = `${ic("spot")} ${esc(C.stages[g].scenes[S.map.sc[g]].name)}`; }
+  if (p.t === "fork") view.fork(p.k);
   let body = `<p>${esc(p.t === "quiz" ? c.s : c.desc)}</p>`;
   if (p.t === "quiz") body += `<p>答對就加薪 ${fmt(C.rules.quizRaise + (S.perks.includes("study") ? C.rules.perkStudy : 0))} 元。</p>`;
   if (p.t === "want" && c.keep) body += `<p>買了之後每月開銷也會多 ${fmt(c.keep)} 元（${esc(c.keepWhy)}）。</p>`;
@@ -215,8 +219,8 @@ function card() {
   }
   $("gm-cb").innerHTML = body;
   const opts = p.opts.filter((x) => !(x.id === "max" && x.off));
-  o.className = "gm-opts" + (p.t === "quiz" || opts.length > 3 ? " two" : "");  // 四個選項排兩欄，手機上才不用捲動就看得到「不買」
-  o.innerHTML = opts.map((x) => `<button type="button" data-o="${esc(x.id)}"${x.off ? " disabled" : ""}>${esc(x.label)}${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</button>`).join("");
+  o.className = "gm-opts" + (p.t === "quiz" || p.t === "fork" || opts.length > 3 ? " two" : "");  // 四個選項排兩欄，手機上才不用捲動就看得到「不買」
+  o.innerHTML = opts.map((x) => `<button type="button" data-o="${esc(x.id)}"${x.off ? " disabled" : ""}>${esc(x.label)}${x.sub ? `<small>${esc(x.sub)}</small>` : ""}${x.count ? Object.entries(x.count).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<small class="cnt">${ic(k)} ${TAG[k]} ${n}</small>`).join("") : ""}</button>`).join("");
   openCard();
 }
 function showOut(out, back) {
@@ -236,8 +240,9 @@ function onOption(id) {
     hud();
     return showOut({ text: out.text, good: out.pnl >= 0, learn: out.pnl >= 0 ? "賣掉之後，帳面上的獲利才真的變成現金。但它之後的配息與漲幅也不再是你的。" : "賣掉之後，帳面虧損就變成真的了。該不該賣，要看這家公司未來還賺不賺得到錢，不是看你賠了多少。" }, G.held(S).length ? "hold" : "close");
   }
-  const out = G.choose(S, C, id);
+  const was = S.pending, out = G.choose(S, C, id);
   if (!out) return;
+  if (was?.t === "fork") { view.build(S.map); view.place(S.pos, true); cells(); $("gm-msg").innerHTML = `接下來走「<b>${esc(S.map.forks[was.k].way[S.map.forks[was.k].pick])}</b>」。`; closeCard(); return next(); }  // 選完直接上路，不再多按一次
   hud();
   showOut(out, "go");
 }
@@ -425,20 +430,21 @@ async function shareAct(kind) {
 const KINDS = Object.keys(TC);
 function pack(d) {
   const { t, xy } = d.map, dir = xy.slice(1).map(([x], i) => (x > xy[i][0] ? "R" : x < xy[i][0] ? "L" : "U")).join("");
-  const s = JSON.stringify([d.end, d.a, d.pct, d.pos, d.who.name, d.who.desc, d.keys.map((k) => [k.name, k.text, +k.delta.toFixed(3)]), t.map((k) => KINDS.indexOf(k)).join(""), xy[0][0] + dir]);
+  const s = JSON.stringify([d.end, d.a, d.pct, d.pos, d.who.name, d.who.desc, d.keys.map((k) => [k.name, k.text, +k.delta.toFixed(3)]), t.map((k) => KINDS.indexOf(k)).join(""), xy[0][0] + dir, d.map.sc.join(""), d.map.seed]);
   return btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 /** 讀回圖卡內容；網址可能被截斷或亂改，任何不合理都回傳 null。文字只會畫進圖片，並限制長度。 */
 function unpack(q) {
   try {
-    const [end, a, pct, pos, name, desc, keys, t, p] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(q.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
+    const [end, a, pct, pos, name, desc, keys, t, p, sc, seed] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(q.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
     const n = C.rules.len, over = ENDS(end)?.over, int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi, str = (v, m) => typeof v === "string" && v.length > 0 && v.length <= m;
     if (!over || !int(a, C.start.age, G.ageAt(C, n)) || !int(pct, 0, 1e6) || !int(pos, 0, n) || !str(name, 12) || !str(desc, 40)) return null;
     if (!/^\d+$/.test(t) || t.length !== n + 1 || [...t].some((c) => !KINDS[c]) || !/^[0-4][RLU]+$/.test(p) || p.length !== n + 1) return null;
+    if (!/^\d+$/.test(sc) || sc.length !== C.stages.length || C.stages.some((g, i) => !g.scenes[+sc[i]]) || !int(seed, 0, 2 ** 30)) return null;
     if (!Array.isArray(keys) || keys.length > 2 || keys.some((k) => !str(k[0], 6) || !str(k[1], 40) || !Number.isFinite(k[2]))) return null;
     let x = +p[0], y = 0; const xy = [[x, y], ...[...p.slice(1)].map((c) => [(x += c === "R" ? 1 : c === "L" ? -1 : 0), (y += c === "U" ? 1 : 0)])];
     if (xy.some(([v]) => v < 0 || v > 4)) return null;
-    return { over, end, a, pct, pos, who: { name, desc }, keys: keys.map(([name, text, delta]) => ({ name, text, delta })), map: { t: [...t].map((c) => KINDS[c]), xy } };
+    return { over, end, a, pct, pos, who: { name, desc }, keys: keys.map(([name, text, delta]) => ({ name, text, delta })), map: { t: [...t].map((c) => KINDS[c]), xy, forks: [], sc: [...sc].map(Number), seed } };
   } catch { return null; }
 }
 
@@ -461,8 +467,11 @@ function help() {
       ${tile("shock", `修車、住院、裁員，偶爾也有獎金。現金不夠付就會變成卡債。`)}
       ${tile("market", `行情或公司新聞，會改變資產的價格或配息。`)}
       ${tile("quiz", `一題是非題，答對就加薪。`)}
+      ${tile("spot", `每個人生階段有一個，經過一定會停，會遇到那個地方的事。`)}
       ${tile("calm", `沒有事件，只領結餘。`)}
     </ul>
+    <h3>岔路</h3>
+    <p>快走到岔路時要先選一條。兩條一樣長，但格子不同，例如夜校路的進修多、商店街的誘惑多。</p>
     <h3>心情 ♥</h3>
     <p>買誘惑會加心情，不買少 1 顆。<b>歸零會報復性消費</b>，一次花掉一大筆；4 顆以上，調薪時會多加一點。</p>
     <p>有些誘惑標著「投資自己」，買了會留下長期的好處。</p>
@@ -503,7 +512,7 @@ async function make3d(canvas, stage) {
 
   // 鏡頭：每一種「鏡位」算出 [相機位置, 看的點, 視角]，鏡頭平滑地移過去（tick 裡的 chase）
   const eye = new THREE.Vector3(), look = new THREE.Vector3(), gEye = new THREE.Vector3(), gLook = new THREE.Vector3();
-  let fov = 30, gFov = 30, shot = "over", roll = 0, rollV = 0;
+  let fov = 30, gFov = 30, shot = "over", forkAt = 0, roll = 0, rollV = 0;
   const nextDir = () => { const d = here < N ? Math.sign(at(here + 1)[0] - at(here)[0]) : 0; return d || -Math.sign(at(here)[0]) || 1; };
   const overAt = (x, z) => { gEye.set(x * SIDE, 10, z - AHEAD + 7.1); gLook.set(x * SIDE, 0, z - AHEAD); gFov = 30; };
   const SHOTS = {
@@ -512,6 +521,7 @@ async function make3d(canvas, stage) {
     walk: (x, z) => { gEye.set(x * 0.75, 4.3, z + 5.4); gLook.set(x * 0.9, 0.2, z - 1.3); gFov = 35; },           // 走路：壓低跟在後面
     land: (x, z) => { const d = nextDir(); gEye.set(x - d * 2.3, 2.3, z + 4.2); gLook.set(x + d * 0.35, 0.35, z - 0.9); gFov = 34; },  // 落地：低角度特寫，朝著下一格的方向看
     end: (x, z) => { SHOTS.land(x, z); gLook.y = -0.75; gEye.z += 0.5; },                                         // 結算：同落地，但棋子抬高，下方留給結果文字
+    fork: () => { const { a, b } = map.forks[forkAt], z = (at(a)[1] + at(b)[1]) / 2; gEye.set(0, 11, z + 8.6); gLook.set(0, 0, z + 3.3); gFov = 32; },  // 選岔路：兩條路都看得到，下方留給選項卡
     survey: (x, z) => { gEye.set(x * SIDE, 13, z + 4.5); gLook.set(x * SIDE, 0, z - 5.5); gFov = 36; },            // 進入新階段：升高看一眼前面
   };
   const aim = () => SHOTS[shot](pawn.position.x, pawn.position.z - BACK);
@@ -543,7 +553,8 @@ async function make3d(canvas, stage) {
   rr4.lineTo(R4 - H, H); rr4.quadraticCurveTo(-H, H, -H, H - R4); rr4.lineTo(-H, R4 - H); rr4.quadraticCurveTo(-H, -H, R4 - H, -H);
   const box = new THREE.ExtrudeGeometry(rr4, { depth: TH - 0.06, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2, curveSegments: 5 }).rotateX(-Math.PI / 2).translate(0, 0.03 - TH / 2, 0),
     top = new THREE.PlaneGeometry(0.86, 0.86).rotateX(-Math.PI / 2);
-  const mats = {}, kind = (t) => (mats[t] ||= { body: lam({ color: new THREE.Color(TC[t]).multiplyScalar(0.95) }), face: lam({ map: tex(192, 192, (c, n) => {
+  const mats = {}, faded = (t) => (mats[t + "-"] ||= { body: lam({ color: kind(t).body.color.clone().multiplyScalar(0.42) }), face: lam({ map: kind(t).face.map, color: 0x6d7572 }) });  // 沒選的那條岔路：變暗
+  const kind = (t) => (mats[t] ||= { body: lam({ color: new THREE.Color(TC[t]).multiplyScalar(0.95) }), face: lam({ map: tex(192, 192, (c, n) => {
     c.fillStyle = TC[t]; c.fillRect(0, 0, n, n);
     c.fillStyle = "#F4EFE0"; c.beginPath(); c.roundRect(6, 6, n - 12, n - 12, 24); c.fill();
     c.textAlign = "center"; c.textBaseline = "middle";
@@ -559,7 +570,7 @@ async function make3d(canvas, stage) {
   const plaque = new THREE.PlaneGeometry(1, 0.5);
   const treeGeo = new THREE.ConeGeometry(0.27, 0.66, 7).translate(0, 0.33, 0), houseGeo = new THREE.BoxGeometry(0.5, 0.3, 0.42).translate(0, 0.15, 0),
     roofGeo = new THREE.ConeGeometry(0.42, 0.24, 4).rotateY(Math.PI / 4).translate(0, 0.42, 0), towerGeo = new THREE.BoxGeometry(0.46, 1, 0.46).translate(0, 0.5, 0);
-  const white = lam({ color: 0xffffff }), linkMat = lam({ color: 0x9a8150 });
+  const white = lam({ color: 0xffffff }), linkMat = lam({ color: 0x9a8150 }), linkOff = lam({ color: 0x4d4634 });
   const GROUND = [0x6fa05a, 0xb39a68, 0x64788c, 0x7c9a78];  // 各階段的地面：郊區的綠、住宅區的土色、城市的藍灰、山邊的灰綠
   const PAL = { tree: [0x3f8f55, 0x58a85c, 0x2f7a50], house: [0xc9bda3, 0xb7a98f, 0xd6cbb6], roof: [0x9c5a4a, 0x55708a, 0x7a5a6e], tower: [0x8795bd, 0xa3adc9, 0x6c7ba8] };
 
@@ -570,13 +581,14 @@ async function make3d(canvas, stage) {
   function build(m) {
     map = m; N = m.t.length - 1;
     for (const o of trash) o.dispose(); trash = []; pins = {}; world.clear();
-    const per = N / C.stages.length, maxY = m.xy[N][1], used = new Set(m.xy.map((p) => p + ""));
+    const per = N / C.stages.length, maxY = m.xy[N][1], used = new Set([...m.xy, ...m.forks.flatMap((f) => f.alt.xy)].map((p) => p + ""));
+    const link = ([ax, ay], [bx, by], mat) => { const l = new THREE.Mesh(top, mat), x0 = (ax - 2) * STEP, x1 = (bx - 2) * STEP, z0 = -ay * STEP, z1 = -by * STEP;
+      l.scale.set(ax === bx ? 0.36 : STEP - 1, 1, ay === by ? 0.36 : STEP - 1); l.position.set((x0 + x1) / 2, GY + 0.012, (z0 + z1) / 2); world.add(l); };
     tiles = m.t.map((t, i) => {
       const [x, z] = at(i), g = new THREE.Group(), k = kind(t), face = new THREE.Mesh(top, k.face);
       face.position.y = TH / 2 + 0.002;
       g.add(new THREE.Mesh(box, k.body), face); g.position.set(x, 0, z); world.add(g);
-      if (i) { const [px, pz] = at(i - 1), link = new THREE.Mesh(top, linkMat);  // 和上一格之間的連接片：一眼看得出路往哪走
-        link.scale.set(px === x ? 0.36 : STEP - 1, 1, pz === z ? 0.36 : STEP - 1); link.position.set((px + x) / 2, GY + 0.012, (pz + z) / 2); world.add(link); }
+      if (i) link(m.xy[i - 1], m.xy[i], linkMat);  // 和上一格之間的連接片：一眼看得出路往哪走
       const post = (text, gold, w, hgt, dx) => {  // 立在格子後緣的牌子
         const p = new THREE.Mesh(poleGeo, poleMat), b = new THREE.Mesh(plaque, sign3(text, gold));
         p.scale.y = hgt; p.position.set(dx, TH / 2, -0.44); b.scale.set(w, w, 1); b.position.set(dx, TH / 2 + hgt, -0.44); b.rotation.x = -0.5; g.add(p, b);
@@ -588,6 +600,15 @@ async function make3d(canvas, stage) {
       else if (i && i % 4 === 0) post(`${G.ageAt(C, i)} 歲`, false, 0.46, 0.42, -0.34);  // 每 2 年一個路標
       return g;
     });
+    // 岔路：另一條路的格子（選過之後變暗），兩條路的第一格都立名牌
+    for (const f of m.forks) {
+      const off = f.pick !== null, line = [m.xy[f.a], ...f.alt.xy, m.xy[f.b]];
+      line.slice(1).forEach((p, i) => link(line[i], p, off ? linkOff : linkMat));
+      const alts = f.alt.t.map((t, i) => { const g = new THREE.Group(), k = off ? faded(t) : kind(t), face = new THREE.Mesh(top, k.face); face.position.y = TH / 2 + 0.002;
+        g.add(new THREE.Mesh(box, k.body), face); g.position.set((f.alt.xy[i][0] - 2) * STEP, 0, -f.alt.xy[i][1] * STEP); world.add(g); return g; });
+      const board = (g, text) => { const p = new THREE.Mesh(poleGeo, poleMat), b = new THREE.Mesh(plaque, sign3(text, true)); p.scale.y = 0.2; p.position.set(0, GY, 0.66); b.scale.set(0.84, 0.84, 1); b.position.set(0, 0.2, 0.68); b.rotation.x = -0.7; g.add(p, b); };  // 立在格子前面的空地，不擋住後面格子的字
+      board(tiles[f.a + 1], f.way[f.pick || 0]); if (!off) board(alts[0], f.way[1]);
+    }
     // 地面：每個階段一塊
     const rowOf = (i) => m.xy[Math.min(N, i)][1];
     C.stages.forEach((_, g) => {
@@ -597,7 +618,7 @@ async function make3d(canvas, stage) {
     });
     borders = C.stages.slice(1).map((_, g) => -(rowOf((g + 1) * per) - 0.5) * STEP);
     // 沿路景物：路以外的空格隨機放樹、房子、大樓（亂數種子來自這條路，所以同一局重開長得一樣）
-    let seed = m.xy.reduce((a, p, i) => (a * 31 + p[0] * 7 + i) | 0, 7);
+    let seed = m.seed;
     const rr = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;
     const stageOfRow = (y) => { const i = m.xy.findIndex((p) => p[1] >= y); return G.stage(null, C, i < 0 ? N : i); };
     const put = { tree: [], house: [], tower: [] };
@@ -688,7 +709,7 @@ async function make3d(canvas, stage) {
   document.addEventListener("visibilitychange", go);
   const ease = (k) => 1 - (1 - k) ** 3, lerp = (a, b, k) => a + (b - a) * k;
   const back = (k) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;  // 稍微衝過頭再回來
-  function place(i) { here = i; const [x, z] = at(i); pawn.position.set(x, BASE, z + BACK); free = false; shot = "over"; aim(); snap(); draw(); }
+  function place(i, keep) { here = i; const [x, z] = at(i); pawn.position.set(x, BASE, z + BACK); free = false; shot = "over"; if (keep) return go(); aim(); snap(); draw(); }  // keep：鏡頭從目前的位置慢慢移過去
   function flash(i, hex) {  // 格子亮一下再暗回去
     const [x, z] = at(i); hl.position.set(x, TH / 2 + 0.006, z); hl.material.color.set(hex);
     return anim(520, (k) => { hl.material.opacity = 0.55 * (1 - k); });
@@ -707,6 +728,7 @@ async function make3d(canvas, stage) {
 
   return { build, resize, place, gain,
     idle(on) { idle = on; if (on) { shot = "over"; go(); } else { pawn.position.y = BASE; draw(); } },
+    fork(k) { if (k === null) return; forkAt = k; shot = "fork"; go(); },
     survey(on) { shot = on ? "survey" : "land"; go(); },
     skip() { for (const a of tw) a.t0 = -1e9; },
     /** 棋子頭頂在網頁上的位置（給「+36,000」這種浮字用）。 */
@@ -794,7 +816,7 @@ async function make3d(canvas, stage) {
     } };
 }
 /** 平面版：路由 cells() 畫成一排格子；開場用 CSS 讓格子依序出現，走路時每格停一下讓入帳看得到。 */
-const plain = { photo: () => null, build() {}, survey() {}, recallEnd() {}, recall: (i, good, ms) => wait(ms || 0), resize() {}, place() {}, idle() {}, skip() {}, gain() {}, loss() {}, async win() {},
+const plain = { photo: () => null, build() {}, survey() {}, fork() {}, recallEnd() {}, recall: (i, good, ms) => wait(ms || 0), resize() {}, place() {}, idle() {}, skip() {}, gain() {}, loss() {}, async win() {},
   screen() { const r = ($("gm-cells").firstElementChild || $("gm-stage")).getBoundingClientRect(); return { x: r.left + r.width / 2 + scrollX, y: r.top + scrollY - 4 }; },
   async move(r, onStep) { for (let i = 0; i < r.pays.length; i++) { onStep(i); await wait(CALM ? 0 : 180); } },
   async intro() { const c = $("gm-cells"); c.classList.add("deal"); await wait(900); c.classList.remove("deal"); } };

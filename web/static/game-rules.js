@@ -2,7 +2,7 @@
 // 一條 80 格的路，一格＝半年（25 → 65 歲退休）；每走一格就結算六個月的收支。被動收入 ≥ 每月支出就獲勝；結局分十種（ending）。
 // 路（格子種類與形狀）每局由 makeMap() 用亂數產生，存在 s.map。
 // 狀態是一個可以直接 JSON 存檔的物件；所有函式都直接修改它。卡片與數值在 game/cards.json。
-export const VERSION = 5;  // 存檔格式版本：規則改到狀態結構時加 1，舊存檔會被丟棄
+export const VERSION = 6;  // 存檔格式版本：規則改到狀態結構時加 1，舊存檔會被丟棄
 
 /** 可重現的亂數（mulberry32）：亂數狀態存在 s.rng，所以存檔後接續玩結果一致。 */
 function rnd(s) {
@@ -33,46 +33,98 @@ export const stage = (s, C, i = s.steps) => Math.min(C.stages.length - 1, Math.f
 const inStage = (s, C) => (c) => !c.stages || c.stages.includes(stage(s, C) + 1);  // 卡片的 stages 是 1 起算
 
 /** 物價：誘惑與意外卡上的金額跟著每年的通貨膨脹變貴；說明文字裡的 {cost} 這類記號換成當時的金額。 */
+const level = (s, C) => (1 + C.rules.inflate) ** ((s.steps * C.rules.months) / 12);
 function priced(s, C, card) {
-  const k = (1 + C.rules.inflate) ** ((s.steps * C.rules.months) / 12), c = { ...card };
+  const k = level(s, C), c = { ...card };
   for (const [f, u] of [["cost", 1000], ["gain", 1000], ["pay", 100], ["keep", 100], ["baseUp", 100]]) if (c[f]) c[f] = Math.round((c[f] * k) / u) * u;
   c.desc = c.desc.replace(/\{(\w+)\}/g, (_, f) => fmt(c[f]));
   return c;
 }
 
-/** 產生這一局的路：t[i] 每格的種類、xy[i] 每格在格線上的 [欄, 列]（欄 0–4，列越大越往前）。
- *  種類依人生階段的權重抽，並保證：機會最多連 2 格、其他種類不連續；任意連續 6 格至少 1 個機會；每階段至少 2 個進修。
- *  形狀是在 5 欄寬的格線上橫走 2–4 格、再往前 1–2 格；折返時固定往前 2 格，所以路不會貼著自己。 */
-export function makeMap(C, s) {
-  const N = C.rules.len, W = 5, t = ["start"];
-  for (let i = 1; i < N; i++) {
-    const w = C.stages[stage(s, C, i)].w, a = t[i - 1], b = t[i - 2];
-    if (i >= 5 && !t.slice(i - 5, i).includes("opp")) { t.push("opp"); continue; }
-    const pool = Object.entries(w).filter(([k]) => !(k === a && (k !== "opp" || k === b)));
-    let r = rnd(s) * pool.reduce((x, [, v]) => x + v, 0), pick = pool[0][0];
-    for (const [k, v] of pool) { if (r < v) { pick = k; break; } r -= v; }
-    t.push(pick);
+/** 依權重抽下一格的種類。before 是前面的格子；機會最多連 2 格、其他種類不連續；前 5 格都沒有機會就一定給機會。 */
+function tile(s, w, before) {
+  const [b, a] = before.slice(-2);
+  if (before.length >= 5 && !before.slice(-5).includes("opp")) return "opp";
+  const pool = Object.entries(w).filter(([k]) => !(k === a && (k !== "opp" || k === b)));
+  let r = rnd(s) * pool.reduce((x, [, v]) => x + v, 0);
+  for (const [k, v] of pool) { if (r < v) return k; r -= v; }
+  return pool[0][0];
+}
+const pickOf = (s, list) => list[Math.floor(rnd(s) * list.length)];
+
+/** 路的形狀：每個人生階段從四種走法抽一種。run 橫走幾格、up 往前幾格、turn 折返的機率。 */
+const SHAPES = [
+  { run: [2, 4], up: [1, 2], turn: 0.7 },  // 蛇行
+  { run: [1, 2], up: [1, 1], turn: 0.1 },  // 階梯
+  { run: [4, 4], up: [2, 3], turn: 1 },    // 繞大圈：每次都走到底再折返
+  { run: [2, 3], up: [4, 6], turn: 0.5 },  // 長直路
+];
+/** 畫出路線：回傳 { xy 每格的 [欄, 列], forks }。欄 0–4，列越大越往前；折返時至少往前 2 列，所以路不會貼著自己。
+ *  岔路從中間欄（2）直直往前時分開：左右兩條對稱、長度相同，走完再回到中間欄。 */
+function route(C, s) {
+  const N = C.rules.len, per = N / C.stages.length, xy = [[2, 0]], forks = [], R = ([a, b]) => a + Math.floor(rnd(s) * (b - a + 1));
+  const skip = Math.floor(rnd(s) * C.stages.length), want = C.stages.map((_, g) => (g === skip ? 0 : g * per + (g ? 3 : 4) + Math.floor(rnd(s) * 3))).filter(Boolean);
+  const shape = C.stages.map(() => pickOf(s, SHAPES));
+  let x = 2, y = 0, dir = rnd(s) < 0.5 ? -1 : 1, first = true;
+  const go = (dx, dy, n) => { for (; n > 0; n--) xy.push([(x += dx), (y += dy)]); }, room = (d) => (d > 0 ? 4 - x : x);
+  while (xy.length <= N) {
+    if (want.length && xy.length > want[0]) {  // 先回到中間欄，再分岔
+      want.shift();
+      if (x !== 2) { const d = x < 2 ? 1 : -1; go(0, 1, d === dir ? 1 : 2); go(d, 0, Math.abs(x - 2)); dir = d; }
+      go(0, 1, 2);
+      const wide = rnd(s) < 0.6 ? 2 : 1, k = wide === 2 ? R([2, 3]) : R([3, 4]), a = xy.length - 1, x0 = x, y0 = y;
+      const side = (d) => [...Array.from({ length: wide }, (_, i) => [x0 + d * (i + 1), y0]), ...Array.from({ length: k }, (_, i) => [x0 + d * wide, y0 + i + 1]), ...Array.from({ length: wide - 1 }, (_, i) => [x0 + d * (wide - 1 - i), y0 + k])];
+      const left = side(-1), right = side(1);
+      xy.push(...left); y = y0 + k; xy.push([x0, y]);
+      forks.push({ a, b: xy.length - 1, alt: { xy: right }, pick: null });
+      go(0, 1, 2); dir = rnd(s) < 0.5 ? -1 : 1; first = true;
+      continue;
+    }
+    const sh = shape[Math.min(shape.length - 1, Math.floor((xy.length - 1) / per))];
+    if (!first) {
+      let nd = rnd(s) < sh.turn ? -dir : dir; if (room(nd) < 1) nd = -nd;
+      go(0, 1, Math.max(nd === dir ? 1 : 2, R(sh.up))); dir = nd;
+    } else if (room(dir) < 1) dir = -dir;
+    first = false;
+    go(dir, 0, Math.min(room(dir), R(sh.run)));
   }
-  const per = N / C.stages.length;
-  for (let g = 0; g < C.stages.length; g++) {
-    for (let need = 2 - t.slice(g * per, (g + 1) * per).filter((k) => k === "quiz").length; need > 0; need--) {
-      const ok = []; for (let i = Math.max(1, g * per); i < (g + 1) * per; i++) if (t[i] !== "opp" && t[i] !== "quiz" && t[i - 1] !== "quiz" && t[i + 1] !== "quiz") ok.push(i);
-      if (ok.length) t[ok[Math.floor(rnd(s) * ok.length)]] = "quiz";
+  xy.length = N + 1;
+  return { xy, forks };
+}
+/** 產生這一局的路：
+ *  t[i] 每格的種類、xy[i] 每格在格線上的 [欄, 列]；sc 每個階段是哪一種場景（cards.json scenes 的順序）；seed 沿路景物用的亂數種子；
+ *  forks 岔路：第 a 格分開、第 b 格會合，t／xy 裡是第一條，alt 是另一條；way 是兩條路的名稱；pick 選了哪一條（null 還沒選）。
+ *  保證：任意連續 6 格至少 1 個機會；每階段不算岔路至少 2 個進修、剛好 1 個地標（走到一定會停）。 */
+export function makeMap(C, s) {
+  const N = C.rules.len, G = C.stages.length, per = N / G;
+  let m; do m = route(C, s); while (m.forks.length !== G - 1 || m.forks.some((f) => f.a < 7 || f.a % per < 2 || Math.floor(f.a / per) !== Math.floor((f.b + 1) / per)));
+  const { xy, forks } = m, t = ["start"], inFork = (i) => forks.some((f) => i >= f.a && i <= f.b);
+  for (const f of forks) { const one = Math.floor(rnd(s) * C.forks.length); f.way = [one, (one + 1 + Math.floor(rnd(s) * (C.forks.length - 1))) % C.forks.length]; }
+  /** 填一條岔路：至少 2 格是這條路的主題，最後一格不是機會（會合的那格固定是機會）。 */
+  const fill = (way, n, before) => {
+    const key = way.key; let out;
+    do { out = []; while (out.length < n) out.push(tile(s, way.w, [...before, ...out])); } while (out.at(-1) === "opp" || out.filter((k) => k === key).length < 2);
+    return out;
+  };
+  for (let i = 1; i < N; i++) {
+    const f = forks.find((z) => z.a + 1 === i);
+    if (f) {
+      const n = f.b - f.a - 1, [p, q] = f.way.map((w) => C.forks[w]); const main = fill(p, n, t); do f.alt.t = fill(q, n, t); while ([...f.alt.t].sort().join() === [...main].sort().join());  // 兩條的內容一定不同
+      t.push(...main, "opp"); f.way = [p.name, q.name]; i = f.b; continue;
+    }
+    t.push(tile(s, C.stages[stage(s, C, i)].w, t));
+  }
+  for (let g = 0; g < G; g++) {
+    const free = []; for (let i = Math.max(5, g * per + 3); i < (g + 1) * per - 1; i++) if (t[i] !== "opp" && !inFork(i)) free.push(i);
+    const spot = pickOf(s, free); t[spot] = "spot";
+    const quiz = () => { let n = 0; for (let i = g * per; i < (g + 1) * per; i++) if (t[i] === "quiz" && !inFork(i)) n++; return n; };
+    while (quiz() < 2) {
+      const ok = []; for (let i = Math.max(1, g * per); i < (g + 1) * per; i++) if (!["opp", "quiz", "spot"].includes(t[i]) && !inFork(i) && t[i - 1] !== "quiz" && t[i + 1] !== "quiz" && !forks.some((f) => f.b + 1 === i || f.a - 1 === i)) ok.push(i);
+      if (!ok.length) break; t[pickOf(s, ok)] = "quiz";
     }
   }
   t[N] = "goal";
-  const xy = [[2, 0]]; let x = 2, y = 0, dir = rnd(s) < 0.5 ? -1 : 1;
-  const room = (d) => (d > 0 ? W - 1 - x : x);
-  while (xy.length <= N) {
-    if (room(dir) < 2) dir = -dir;
-    for (let n = Math.min(room(dir), 2 + Math.floor(rnd(s) * 3)); n > 0; n--) xy.push([(x += dir), y]);
-    let nd = rnd(s) < 0.7 ? -dir : dir;
-    if (room(nd) < 2) nd = -nd;
-    for (let n = nd === dir ? 1 + Math.floor(rnd(s) * 2) : 2; n > 0; n--) xy.push([x, ++y]);
-    dir = nd;
-  }
-  xy.length = N + 1;
-  return { t, xy };
+  return { t, xy, forks, sc: C.stages.map((g) => Math.floor(rnd(s) * g.scenes.length)), seed: Math.floor(rnd(s) * 2 ** 30) };
 }
 
 export function newGame(C, seed = (Math.random() * 2 ** 31) | 0) {
@@ -190,11 +242,11 @@ function market(s, C) {
 }
 
 /** 擲骰並走到新格子。回傳 { d 點數, from, to, pays, seized 銀行強制賣資產的說明 }；pays 是每走一格的入帳：{ c 現金變化, owe 現金不夠而多出的卡債 }。
- *  格子要玩家決定的事放在 s.pending。 */
+ *  格子要玩家決定的事放在 s.pending。走到地標一定停下來。 */
 export function roll(s, C, quiz = []) {
   if (s.over || s.pending) return null;
   const d = 1 + Math.floor(rnd(s) * 6), from = s.pos, pays = [];
-  for (let i = 0; i < d && s.steps < C.rules.len && s.card <= C.rules.bustDebt; i++) { const c = s.cash, k = s.card; step(s, C); s.pos = s.steps; pays.push({ c: s.cash - c, owe: s.card - k }); }
+  for (let i = 0; i < d && s.steps < C.rules.len && s.card <= C.rules.bustDebt && !(i && s.map.t[s.pos] === "spot"); i++) { const c = s.cash, k = s.card; step(s, C); s.pos = s.steps; pays.push({ c: s.cash - c, owe: s.card - k }); }
   const seized = finish(s, C);
   if (!s.over) land(s, C, quiz);
   return { d, from, to: s.pos, pays, seized };
@@ -235,8 +287,31 @@ function land(s, C, quiz) {
   } else if (t === "quiz" && quiz.length) {
     const q = quiz[Math.floor(rnd(s) * quiz.length)];
     s.pending = { t, card: q, opts: [{ id: "no", label: "✕ 錯" }, { id: "yes", label: "✓ 對" }] };
-  } else offerRepay(s, C);
+  } else if (t === "spot") {
+    const g = stage(s, C), c = C.stages[g].scenes[s.map.sc[g]].spot, lv = level(s, C);
+    const big = (fx) => Object.fromEntries(Object.entries(fx).map(([k, v]) => [k, k === "mood" || k === "perk" ? v : Math.round((v * lv) / 100) * 100]));
+    s.pending = { t, card: c, opts: c.opts.map((o, i) => { const fx = big(o.fx || {}), cost = -(fx.cash || 0);
+      return { ...o, id: "o" + i, fx, ...(o.luck ? { luck: { ...o.luck, win: big(o.luck.win), lose: big(o.luck.lose || {}) } } : {}), sub: [fxText(C, fx), o.luck && "結果看運氣"].filter(Boolean).join("，"), off: cost > 0 && s.cash < cost }; }) };
+  } else after(s, C);
 }
+/** 事件處理完：先問卡債，再看前面是不是岔路（下一次擲骰可能走進去，所以要先選）。 */
+function after(s, C) {
+  offerRepay(s, C); if (!s.pending) offerFork(s);
+}
+function offerFork(s) {
+  const k = s.map.forks.findIndex((f) => f.pick === null && s.pos + 6 > f.a); if (k < 0) return;
+  const f = s.map.forks[k], n = (t) => { const c = {}; for (const x of t) c[x] = (c[x] || 0) + 1; return c; };
+  s.pending = { t: "fork", k, card: { name: "前面有岔路", desc: "兩條路一樣長，遇到的事不一樣。選好之後就不能換了。" },
+    opts: [[f.way[0], s.map.t.slice(f.a + 1, f.b)], [f.way[1], f.alt.t]].map(([name, t], i) => ({ id: "w" + i, label: name, count: n(t) })) };
+}
+/** 選岔路：t／xy 永遠是實際要走的那條；選第二條時和 alt 互換。 */
+function takeFork(s, f, i) {
+  f.pick = i; if (!i) return;
+  const n = f.b - f.a - 1, t = s.map.t.splice(f.a + 1, n, ...f.alt.t), xy = s.map.xy.splice(f.a + 1, n, ...f.alt.xy);
+  f.alt = { t, xy };
+}
+const fxText = (C, fx) => [fx.cash && (fx.cash > 0 ? `拿到 ${fmt(fx.cash)} 元` : `花 ${fmt(-fx.cash)} 元`), fx.salary && `月薪 ${fx.salary > 0 ? "+" : "−"}${fmt(Math.abs(fx.salary))}`, fx.base && `每月支出 ${fx.base > 0 ? "+" : "−"}${fmt(Math.abs(fx.base))}`,
+  fx.mood && `心情 ${fx.mood > 0 ? "+" : "−"}${Math.abs(fx.mood)}`, fx.perk && C.perks[fx.perk]].filter(Boolean).join("，");
 function offerRepay(s, C) {  // 有卡債又有現金：問要不要還；快到上限時銀行先打一次電話，可以賣資產還
   const lim = C.rules.bustDebt, own = Math.max(0, assetValue(s));
   if (s.card > lim * 0.6 && s.card > s.cash && !s.warned) {
@@ -323,11 +398,20 @@ export function choose(s, C, id) {
       out = { text: `賣掉${names.join("、")}還債，卡債剩 ${fmt(s.card)} 元。`, learn: "在還能自己決定賣什麼的時候先處理，比等到銀行強制賣掉好得多。", good: null };
       note(s, C, "repay", `賣掉${names.join("、")}還卡債`, null);
     } else out.text = c.bank ? "你掛掉了電話，卡債還在繼續生利息。" : "先不還卡債。";
+  } else if (p.t === "fork") {
+    const f = s.map.forks[p.k]; takeFork(s, f, +id[1]);
+    out = { text: `走「${o.label}」。`, learn: "", good: null }; note(s, C, "fork", `岔路選了「${o.label}」`, null);
+  } else if (p.t === "spot") {
+    const give = (fx) => { if (fx.cash) { if (fx.cash < 0) spend(s, -fx.cash, "loan"); else s.cash += fx.cash; } s.salary += fx.salary || 0; s.base += fx.base || 0;
+      if (fx.mood) s.mood = Math.max(1, Math.min(5, s.mood + fx.mood)); if (fx.perk && !s.perks.includes(fx.perk)) s.perks.push(fx.perk); };
+    give(o.fx); out = { text: o.text, learn: o.learn || c.learn, good: o.good ?? null };
+    if (o.luck) { const ok = rnd(s) < o.luck.p, fx = ok ? o.luck.win : o.luck.lose, got = fxText(C, fx); give(fx); out.text += (ok ? o.luck.yes : o.luck.no) + (got ? `（${got}）` : ""); out.good = ok; }
+    note(s, C, "spot", `${c.name}：${o.label}`, out.good);
   }
   mark(s, C, n0, pr0);
   out.cash = s.cash - cash0; out.passive = passive(s) - pas0;
   const seized = finish(s, C); if (seized) { out.text += seized; out.good = false; }
-  if (!s.over && p.t !== "repay") offerRepay(s, C);
+  if (!s.over) { if (p.t === "repay") offerFork(s); else if (p.t !== "fork") after(s, C); }
   return out;
 }
 
