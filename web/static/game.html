@@ -91,14 +91,9 @@
 .gm-msg { margin-top: 10px; min-height: 44px; text-align: center; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
 .gm-msg b { color: var(--ink); }
 
-/* 圖示、收支摘要、接下來 6 格、持股與負債 */
+/* 圖示、收支摘要、持股與負債 */
 .ic { width: 1.25em; height: 1.25em; vertical-align: -.25em; }
 .gm-meter .row.sub { margin-top: 9px; font-size: 12.5px; } .gm-meter .bad { color: var(--bad); }
-.gm-next { display: none; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; }
-.has3d .gm-next { display: grid; }
-.gm-next li { position: relative; display: grid; justify-items: center; gap: 1px; padding: 5px 0 6px; border-radius: 10px; background: var(--surface); color: var(--ink-2); font-size: 12px; line-height: 1.3; box-shadow: inset 0 -3px 0 var(--tc); }
-.gm-next .ic { width: 21px; height: 21px; }
-.gm-next b { position: absolute; top: 2px; left: 6px; font-family: var(--num); font-size: 11px; font-weight: 600; color: var(--ink-mut); }
 .gm-own { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
 .gm-own > * { flex: none; display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; white-space: nowrap; }
 .gm-own button { cursor: pointer; } .gm-own b { font-family: var(--num); font-weight: 600; color: var(--ok); } .gm-own .owe b { color: var(--bad); }
@@ -208,11 +203,11 @@
   #gm-result.playing #rv-hero .gm-stage { height: min(720px, calc(100dvh - 210px)); }
   .has3d #gm-result .rv-head { grid-column: 1 / -1; }
   #gm-result.playing .gm-log { max-height: calc(100dvh - 330px); }
-  #gm-play:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: repeat(6, auto) 1fr; column-gap: 32px; align-items: start; }
+  #gm-play:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: repeat(5, auto) 1fr; column-gap: 32px; align-items: start; }
   #gm-play > * { grid-column: 2; }
   #gm-play > .gm-stage { grid-column: 1; grid-row: 1 / -1; margin-top: 0; width: min(100%, 440px); }
   .has3d #gm-play > .gm-stage { width: min(100%, calc(100dvh - 190px)); }
-  .gm-next, .gm-own { margin-top: 12px; } .gm-own { flex-wrap: wrap; }
+  .gm-own { margin-top: 12px; flex-wrap: wrap; }
   .gm-msg { margin-top: 18px; min-height: 72px; text-align: left; font-size: 15px; }
   .gm-card { left: auto; right: max(24px, calc(50% - 560px)); bottom: 24px; width: 400px; max-height: calc(100dvh - 330px); border-radius: 22px; transform: translateY(calc(100% + 40px)); }
   .gm-card.on { transform: none; }
@@ -318,7 +313,6 @@
       <div class="gm-title" id="gm-title" aria-hidden="true"></div>
       <div class="gm-mid" aria-hidden="true"><span class="gm-die" id="gm-die"></span></div>
     </div>
-    <ol class="gm-next" id="gm-next" aria-label="擲出 1 到 6 點會停在哪一格"></ol>
     <div class="gm-own" id="gm-own" tabindex="0" role="group" aria-label="持股與負債" hidden></div>
     <p class="gm-msg" id="gm-msg" aria-live="polite"></p>
     <div class="gm-act"><button type="button" class="alt" id="gm-hold" hidden>持股</button><button type="button" id="gm-roll">擲骰子</button></div>

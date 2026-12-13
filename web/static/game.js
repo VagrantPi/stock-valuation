@@ -39,7 +39,7 @@ async function start(old) {
   $("gm-start").disabled = true;
   await kick();
   $("gm-start").disabled = false;
-  if ($("gm-stage").parentNode !== $("gm-play")) $("gm-play").insertBefore($("gm-stage"), $("gm-next"));  // 結算時被搬走的 3D 畫面
+  if ($("gm-stage").parentNode !== $("gm-play")) $("gm-play").insertBefore($("gm-stage"), $("gm-own"));  // 結算時被搬走的 3D 畫面
   S = old || G.newGame(C); last = making = null;
   busy = true; $("gm-roll").disabled = true;
   document.body.classList.remove("gm-bust");
@@ -149,10 +149,9 @@ function statement() {
       ${own.map(([id, h]) => row(`${A(id).name} × ${h.n}`, fmt(G.worth(S, id)), h.loan ? `已扣掉房貸 ${fmt(h.loan)} 元` : "現在賣掉能拿到的錢")).join("")}</dl>
     ${S.card || S.loans.length ? `<h3>負債（你欠的）</h3><dl>${S.card ? row("卡債", fmt(S.card)) : ""}${S.loans.map((l) => row(`分期：${l.name}`, fmt(l.pay * l.left))).join("")}</dl>` : ""}`;
 }
-/** 平面版的路（目前這格＋接下來 6 格），以及 3D 版下方的「擲出幾點會停在哪」。 */
+/** 平面版的路（目前這格＋接下來 6 格）。 */
 function cells() {
   $("gm-cells").innerHTML = S.map.t.slice(S.pos, S.pos + 7).map((k, i) => `<div class="${i ? "" : "here"}" style="--tc:${TC[k]};--i:${i}"><i>${ic(k)}</i>${TAG[k]}</div>`).join("");
-  $("gm-next").innerHTML = S.map.t.slice(S.pos + 1, S.pos + 7).map((k, i) => `<li style="--tc:${TC[k]}"><b>${i + 1}</b>${ic(k)}<span>${TAG[k]}</span></li>`).join("");
 }
 
 /* ── 回合流程 ──────────────────────────────────────────────── */
@@ -387,10 +386,12 @@ async function share() {
 async function shareAct(kind) {
   const say = (t) => ($("gs-msg").textContent = t);
   const save = () => Object.assign(document.createElement("a"), { href: card1.src, download: card1.file.name }).click();
-  const copy = () => navigator.clipboard.writeText(card1.text);
+  const copy = async () => navigator.clipboard.writeText(card1.text);
   const noCopy = `無法自動複製，請手動複製網址：${URL1}`;
   if (kind === "share") {  // 網址放在文字裡：有些 App 收到圖片就會丟掉文字，所以圖上也有網址與 QR
-    try { await navigator.share({ files: [card1.file], text: card1.text }); }
+    // LINE 這類 App 一次只收圖片：分享前先複製文字（不等它，否則會失去點擊當下的授權），使用者可以接著貼上
+    const c = copy().then(() => true, () => false);
+    try { await navigator.share({ files: [card1.file], text: card1.text }); if (await c) say("邀請文字也複製好了。如果對方只收到圖片（例如 LINE），在聊天室貼上就能補上。"); }
     catch (e) { if (e.name !== "AbortError") say("這個瀏覽器無法直接分享，請改用「下載圖片」。"); }
   } else if (kind === "open") {
     const q = "?card=" + pack(last.card), to = location.host + location.pathname + q;
