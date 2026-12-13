@@ -198,6 +198,7 @@ export function newGame(C, seed = (Math.random() * 2 ** 31) | 0, level = C.modes
   if (C.hist) {
     s.q = 0;         // 已經過了幾季（history.json q 的位置）
     s.late = false;  // 大事件發生在半年的中間：後一季的行情等玩家決定之後才跑
+    s.hs = {};       // 每個歷史關頭選了什麼（事件 id → PICKS 的代號），結算和朋友比較用
     s.bet = 0;       // 跟同事一起買台股的錢
     s.paper = [];    // 還沒給玩家看的報紙標題（基金分割）
     s.sh = { lv: 1, u: 0, pool: 0, d: 0, e: 0 };  // 對照組「同樣的錢都買指數、從不賣」：lv 指數漲到幾倍、u 對照組的份數、pool 玩家賣掉後還沒再投入的錢、d／e 玩家／對照組領到的配息
@@ -477,6 +478,7 @@ export function choose(s, C, id, quiz = []) {
   if (s.first) return act(s, C, p, o);
   const c = p.card, R = C.rules, cash0 = s.cash, pas0 = passive(s), card0 = cardPay(s, C), pr0 = progress(s, C), n0 = s.log.length;
   let out = { text: "", learn: "", good: null };
+  if (s.hs && c.after) s.hs[c.id] = pickCode(s, p, o);
   s.pending = null;
   if (p.t === "opp") {
     const n = id === "one" ? 1 : o.n || 0;
@@ -608,6 +610,42 @@ export function challenges(s, C) {
     beat: { ok: win && behind < 0, near: win && behind >= 0 && behind < 0.1 && `這一局的投資成果只比大盤少 ${Math.max(1, Math.round(behind * 100))}%` },
   };
   return C.challenges.filter((c) => C.modes.some((m) => !c.mode || m.id === c.mode)).map((c) => { const x = T[c.id], here = !c.mode || c.mode === s.mode; return { id: c.id, ok: here && !!x.ok, dead: !here || !!x.dead, near: (here && !x.ok && x.near) || "" }; });
+}
+
+/* ── 和朋友比選擇：史實開局的大事件每局都在同一年，把每個關頭選了什麼壓成一小段代碼放進分享連結 ── */
+export const PICKS = { h: "抱著不動", n: "先觀望", s: "賣掉一半", x: "賣掉", a: "加碼", b: "買進", i: "跟著買", o: "沒有跟", p: "被裁員，接臨時工", w: "被裁員，專心找工作", k: "工作保住了", u: "本來就在找工作" };
+function pickCode(s, p, o) {
+  const own = p.opts.find((x) => x.id === "sell");
+  return { stay: own ? "h" : "n", sell: o.label === "賣掉" ? "x" : "s", add: o.label?.startsWith("加碼") ? "a" : "b", in: "i", no: "o", part: "p", wait: "w", ok: s.out > 0 ? "u" : "k" }[o.id];
+}
+/** 要比較的歷史關頭（C 是史實開局的 C）。 */
+export const moments = (C) => C.hist.events.filter((e) => e.after);
+/** 真實的後來：從做決定的那一季季底開始算，不含股利；沒有行情資料的用事件自己的文字。 */
+export function aftermath(C, e) {
+  if (e.after.text) return `後來：${e.after.text}。`;
+  const a = e.at * 2 - (e.mid ? 1 : 0), all = C.hist.q[e.after.k], b = Math.min(all.length, a + e.after.y * 4), k = all.slice(a, b).reduce((x, y) => x * y, 1) - 1;
+  const at = (q) => `${C.hist.start + Math.floor((q - 1) / 4)}${[" 年 3 月底", " 年中", " 年 9 月底", " 年底"][(q - 1) % 4]}`;
+  return `${at(a)}${b < a + e.after.y * 4 ? `到 ${at(b)}` : `起 ${e.after.y} 年`}，${{ sp: "S&P 500 ", ndx: "那斯達克", house: "美國房價" }[e.after.k]}${k < 0 ? "跌" : "漲"}了 ${Math.round(Math.abs(k) * 100)}%。`;
+}
+/** 名字：去掉控制與看不見的字元，最多 8 個字。 */
+export const cleanName = (t) => [...String(t ?? "").replace(/[\p{C}\p{Zl}\p{Zp}]/gu, "").replace(/\s+/g, " ").trim()].slice(0, 8).join("");
+/** 代碼：版本 1＋身世＋結局＋第幾格（2 碼）＋自由進度（2 碼）＋每個關頭一碼（- 是還沒走到）＋「.名字」。身世與結局是清單裡的順序，所以 cards.json 只能往後加。 */
+export function packRun(s, C, name = "") {
+  const d = (v, w) => v.toString(36).padStart(w, "0"), real = C.births.filter((b) => b.mode === "real");
+  return "1" + d(real.findIndex((b) => b.id === s.birth), 1) + d(C.endings.findIndex((e) => e.id === s.end), 1) + d(s.steps, 2) + d(Math.max(0, Math.min(999, Math.floor(100 * progress(s, C)))), 2)
+    + moments(C).map((e) => s.hs[e.id] || "-").join("") + tag(name);
+}
+const tag = (name) => { const n = cleanName(name); return n && "." + btoa(String.fromCharCode(...new TextEncoder().encode(n))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+export const rename = (code, name) => code.split(".")[0] + tag(name);
+/** 讀回代碼；網址可能被截斷或亂改，任何不合理都回傳 null。 */
+export function readRun(code, C) {
+  const ev = moments(C), m = new RegExp(`^1([0-9a-z])([0-9a-z])([0-9a-z]{2})([0-9a-z]{2})([-a-z]{${ev.length}})(?:\\.([\\w-]{1,48}))?$`).exec(typeof code === "string" ? code : ""); if (!m) return null;
+  const [b, e, at, pct] = m.slice(1, 5).map((x) => parseInt(x, 36)), birth = C.births.filter((x) => x.mode === "real")[b], end = C.endings[e], pick = {};
+  if (!birth || !end || at > C.rules.len || pct > 999) return null;
+  for (const [i, x] of ev.entries()) { const c = m[5][i]; if (c === "-") continue;
+    if (!(x.bet ? "io" : (x.act ? "hnsxab" : "ku") + (x.lay ? "pw" : "")).includes(c) || x.at > at) return null; pick[x.id] = c; }
+  let name = ""; if (m[6]) try { name = cleanName(new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(m[6].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)))); } catch { return null; }
+  return { code, name, birth: birth.id, end: end.id, over: end.over, a: Math.floor(ageAt(C, at)), pct, pick };
 }
 
 /** 第一次財務自由（或已經完成過挑戰）之後才開放挑戰。 */

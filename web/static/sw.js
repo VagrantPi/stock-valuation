@@ -14,7 +14,7 @@ async function precache() {
   const q = `?v=${VERSION}`, cache = await caches.open(CACHE);
   const urls = ["./", "index.html", "stock.html", "calendar.html", "learn.html", "game.html",
     ...["style.css", "glossary.js", "overview.js", "engine.js", "app.js", "calendar.js", "settings.js", "learn.js", "learn/questions.json", "game.js", "game-share.js", "game-scenes.js", "game-rules.js", "game/cards.json", "game/history.json", "game/icons.json"].map((f) => f + q), "game/cover.webp", "game/cover-w.webp",  // three.js 不預抓：進學習頁才載入（vendor/ 用到才快取）
-    "vendor/fonts/archivo-latin-wdth-normal.woff2", "vendor/echarts.min.js",
+    "vendor/fonts/archivo-latin-wdth-normal.woff2", "vendor/echarts.min.js", "vendor/qrcode/qrcode.js",
     `data/summary.json${q}`, `data/events.json${q}`];
   try {
     const sum = await (await fetch(`data/summary.json${q}`)).json();
@@ -38,9 +38,10 @@ async function cacheFirst(req) {
   return res;
 }
 async function networkFirst(req) {
+  const shared = req.mode === "navigate" && /[?&](f|card)=/.test(req.url);  // 桌遊的分享連結每個人都不同，不要每個都存一份（斷線時會退回 game.html）
   try {
     const res = await fetch(req);
-    if (res.ok) (await caches.open(CACHE)).put(req, res.clone());
+    if (res.ok && !shared) (await caches.open(CACHE)).put(req, res.clone());
     return res;
   } catch (err) {
     const hit = await caches.match(req, { ignoreSearch: req.mode === "navigate" });

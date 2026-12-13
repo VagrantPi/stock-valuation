@@ -147,3 +147,14 @@ console.log("同種子可重現：", run() === run());
   { const s = G.newGame(C0, 5, "hard", { birth: "family" }); if (!s.card || s.ch.owe || G.challenges(s, C0).find((x) => x.id === "nocard").dead) bad.push("開局自帶的卡債被算進去"); delete s.ch; if (G.challenges(s, C0).length) bad.push("舊存檔不該算挑戰"); s.over = "win"; s.end = "free"; if (!G.nextGoal(s, C0, { best: {}, ends: [] }).text) bad.push("舊存檔沒有下一個目標"); }
   for (let i = 0; i < 200; i++) if (!G.deal(C0, "hard", [], i, "broke").some((x) => x.birth === "broke")) { bad.push("沒有發到指定的身世"); break; }
   console.log(`理財挑戰檢查（${n} 局）：${rate.join("、")}；`, bad.length ? bad : "無問題"); }
+// 和朋友比選擇：隨機玩 1,000 局，分享代碼壓縮再讀回要完全一樣、每個走過的歷史關頭都有記到；亂改代碼不會出錯；「後來」的漲跌和季資料另外算的相同
+{ const R = G.edition(C0, H, "real"), ev = G.moments(R), bs = C0.births.filter((b) => b.mode === "real"), bad = {}, fail = (k) => (bad[k] = (bad[k] || 0) + 1), seen = {}, names = ["", "小明", "名字超過八個字會被截斷", "<b>x</b>"]; let code, far = 0;
+  for (let i = 0; i < 1000; i++) { const s = G.newGame(R, i * 31 + 7, "real", { birth: bs[i % bs.length].id }); let x = i + 1; const r = () => ((x = (x * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    while (!s.over) { G.roll(s, R, Q); while (s.pending) { const o = on(s.pending); G.choose(s, R, o[Math.floor(r() * o.length)].id, Q); } }
+    code = G.packRun(s, R, names[i % 4]); const q = G.readRun(code, R), want = ev.filter((e) => s.hs[e.id]).map((e) => e.id + s.hs[e.id]).join();
+    if (!q || ev.filter((e) => q.pick[e.id]).map((e) => e.id + q.pick[e.id]).join() !== want || q.birth !== s.birth || q.end !== s.end || q.name !== G.cleanName(names[i % 4])) fail("代碼來回不一致");
+    for (const e of ev) { if (e.at < s.steps && !s.hs[e.id]) fail("漏記 " + e.id); if (s.hs[e.id]) (seen[e.id] ||= new Set()).add(s.hs[e.id]); }
+    for (let k = 0; k < 20; k++) { const t = [...code]; t[Math.floor(r() * t.length)] = String.fromCharCode(33 + Math.floor(r() * 90)); const z = G.readRun((k % 4 ? t : t.slice(0, Math.floor(r() * t.length))).join(""), R); if (z && [...z.name].length > 8) fail("名字太長"); far++; } }
+  for (const e of ev) { const need = e.bet ? "io" : (e.act ? "hnsab" : "k") + (e.lay ? "pw" : ""); if ([...need].some((c) => !seen[e.id]?.has(c))) fail("沒遇到所有選擇 " + e.id); }
+  for (const [id, k, a, b] of [["c87", "sp", 12, 24], ["dot1", "ndx", 60, 72], ["dot2", "ndx", 64, 76], ["hs", "house", 86, 106], ["leh", "sp", 96, 108], ["cov", "sp", 141, 153], ["inf", "sp", 150, 160]]) { let v = 1; for (let i = a; i < b; i++) v *= H.q[k][i]; if (!G.aftermath(R, ev.find((e) => e.id === id)).includes(`${v < 1 ? "跌" : "漲"}了 ${Math.round(Math.abs(v - 1) * 100)}%`)) fail("後來的漲跌 " + id); }
+  console.log(`和朋友比選擇檢查（${ev.length} 個關頭、亂改 ${far} 次）：`, Object.keys(bad).length ? bad : "無問題"); }

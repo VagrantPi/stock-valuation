@@ -111,7 +111,7 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 - 設定面板「安裝成 App」：Android／桌面 Chrome 用 `beforeinstallprompt` 顯示安裝按鈕；iPhone 顯示「分享 → 加入主畫面」；已安裝顯示提示。
 - og／twitter 標籤在三頁 `<head>`；`og:image` 是寫死的 Pages 絕對網址 `…/og.png`（1200×630，靜態品牌圖）。改 repo 名稱時要一起改。
   **桌遊頁用自己的 `og-game-3.png`**（和封面同一張 3D 海報＋「重生 25 歲」）。社群平台會快取預覽圖，換圖時用新檔名比較快生效。
-- 桌遊分享圖卡上的 QR Code 是 `game-share.js` 裡的 `QR_N`／`QR` 常數（內容固定是桌遊網址）。網址變了要重新產生，並用解碼工具確認：
+- 桌遊分享圖卡上的 QR Code 是 `game-share.js` 裡的 `QR_N`／`QR` 常數（內容固定是桌遊網址）；史實開局的圖卡改用 `vendor/qrcode/qrcode.js`（qrcode-generator 2.0.4，MIT，檔頭有授權）當場產生帶 `?f=` 的 QR，失敗時才退回固定的。網址變了要重新產生，並用解碼工具確認：
   `uv run --with segno python -c 'import segno; segno.make("<網址>", error="m").save("qr.svg", border=0)'`，把 svg 的 `d` 貼進 `QR`、格數填進 `QR_N`；`game.js` 的 `URL1` 也要改。
 - 圖示與預覽圖是用 HTML 排版後以 browse 截圖產生，原始 HTML 未進 repo；要改就重做一張同尺寸 PNG。
 
@@ -244,6 +244,7 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 - **前世紀錄**：每一世結束時 `keep()` 記一筆到 `o.hist`（重看第一世不記），開始畫面的「前世紀錄」列出來；「刪除所有紀錄」按兩次才會清掉整個 `sv.game`（不動網站其他設定），之後等於新玩家。
 - **理財挑戰**：六個，條件與文案在 `cards.json` 的 `challenges`，判定在 `game-rules.js` 的 `challenges()`。第一次自由後開放（`unlocked()`），每局結束自動檢查全部，完成記在 `o.done`。計數用 `s.ch`（新增卡債次數、賣出次數、買過的種類），新增會賣資產或刷卡的規則時要一起記；沒有 `s.ch` 的舊存檔那一局不算。`o.aim`／`s.aim` 是玩家指定的挑戰，只影響提示，不改數值；`sim_game.mjs` 檢查成功率在 8%～65%。
 - **下一個目標**：`nextGoal()`，每局結算只給一個，順序是：沒自由的改進建議 → 只差一點的挑戰 → 差 3 年內的下一級結局 → 沒完成的挑戰（依 `cards.json` 的順序，由易到難）→ 沒贏過的開局 → 最佳紀錄。
+- **和朋友比選擇**（史實開局，沒有後端）：`choose()` 把每個歷史關頭的選擇記在 `s.hs`（`history.json` 裡有 `after` 的事件才算），`packRun()` 壓成約 17～60 字放進 `?f=`，朋友打開後 `meetPal()` 存進 `o.pals`（最多 5 位）。代碼裡的身世、結局、關頭都是**清單順序**，`cards.json`／`history.json` 只能往後加，要改順序或刪除就把代碼版本號（第一碼）往上加。`readRun()` 會檢查每一項；名字是使用者輸入，顯示前一定要 `esc()`。「真實的後來」由 `aftermath()` 從季資料算，不手寫數字。`sim_game.mjs` 有對應檢查。
 - **寒冬 `slump`**：也是大事件。資產先照 `modes[].fx` 下跌，接著 `out` 格沒有薪水（`s.out`、`wage()`），可選「接臨時工」領 `slump.partPay`。
   這是破產的主要來源：單純加重意外沒有用，因為半年結餘很快補回來；要「沒收入」和「資產不值錢」同時發生才有壓力。
 - **銀行強制賣** `seize()`：卡債超過 `bustDebt` 時照市價打 `fire` 折賣，賣到還清為止；玩家自己先賣照市價。機會卡的「買 N 份」留 `reserveMonths` 個月生活費，「全押」幾乎不留。

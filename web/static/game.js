@@ -54,7 +54,7 @@ function pastLives() {
     <div class="gm-wipe" id="gm-wipe"><button type="button" data-w="ask">刪除所有紀錄</button></div>`);
   if ($("gm-first2")) $("gm-first2").onclick = () => { $("gm-help").close(); start(null, null, true); };
   $("gm-wipe").onclick = (e) => { const w = e.target.closest("[data-w]")?.dataset.w, ask = `<button type="button" data-w="ask">刪除所有紀錄</button>`;
-    if (w === "ask") { $("gm-wipe").innerHTML = `<p role="alert"><b>確定要刪除嗎？</b>前世紀錄、最佳紀錄、結局圖鑑、理財挑戰、前世記憶${saved() ? "，還有玩到一半的這一世，" : ""}都會消失，無法復原。之後會從第一世重新開始。</p><div><button type="button" data-w="no">取消</button><button type="button" data-w="yes">確定刪除</button></div>`;
+    if (w === "ask") { $("gm-wipe").innerHTML = `<p role="alert"><b>確定要刪除嗎？</b>前世紀錄、最佳紀錄、結局圖鑑、理財挑戰、前世記憶${o.pals?.length ? "、朋友的選擇" : ""}${saved() ? "，還有玩到一半的這一世，" : ""}都會消失，無法復原。之後會從第一世重新開始。</p><div><button type="button" data-w="no">取消</button><button type="button" data-w="yes">確定刪除</button></div>`;
       $("gm-wipe").querySelector("[data-w=no]").focus({ preventScroll: true }); $("gm-wipe").scrollIntoView({ block: "end" }); }
     else if (w === "no") { $("gm-wipe").innerHTML = ask; $("gm-wipe").firstChild.focus(); }
     else if (w === "yes") { localStorage.removeItem(KEY); S = null; $("gm-help").close(); intro(); scrollTo(0, 0); } };
@@ -84,6 +84,34 @@ function aimRow() {
   const c = aimOf(S.aim, S.mode), v = G.versus(S), now = { basket: `手上有 ${G.held(S).length} 種`, beat: v ? `你 ${fmt(v.mine)}，全買指數 ${fmt(v.index)}` : "還沒有投資" }[S.aim];
   return `<h3>這一世的挑戰</h3><dl><dt>${esc(c.name)}<small>${esc(c.rule)}${now ? `。${now}` : ""}</small></dt><dd>${S.aimOut ? "失敗" : "進行中"}</dd></dl>`;
 }
+/* ── 和朋友比選擇：朋友的代碼從網址 ?f= 來，存在 o.pals（最新的在前，最多 5 位）。o.palNew：剛點了連結，還沒比過 ── */
+const realC = () => G.edition(C0, HIST, "real");
+const pals = () => (HIST ? (load().pals || []).map((c) => G.readRun(c, realC())).filter(Boolean) : []);
+const callIt = (p) => p.name || "朋友";
+const palNow = () => (load().palNew ? pals()[0] : null);
+const fate = (p) => ({ win: `${p.a} 歲自由`, time: `${p.a} 歲退休`, bust: `${p.a} 歲破產` })[p.over];
+/** 某個關頭的選擇；還沒走到就說那時候怎麼了。 */
+const chose = (code, over) => G.PICKS[code] || { win: "已經自由了", time: "已經退休了", bust: "已經破產了" }[over];
+function meetPal(code) {  // 點了朋友的連結：記下來，並選好史實開局
+  const p = HIST && G.readRun(code, realC()); if (!p) return;
+  const o = load(), rest = (o.pals || []).filter((c) => { const q = G.readRun(c, realC()); return q && c !== code && !(p.name && q.name === p.name); });
+  store({ ...o, pals: [code, ...rest].slice(0, 5), palNew: true, mode: "real" });
+}
+/** 選完才說朋友在同一個關頭選了什麼。 */
+function palsAt(e) {
+  const list = S.hs && e?.after ? pals().slice(0, 3) : [];
+  return list.length ? `<p class="pal">${list.map((p) => `<b>${esc(callIt(p))}</b>${p.pick[e.id] ? `${"pwku".includes(p.pick[e.id]) ? "在這時候" : "在這裡選了"}「${esc(G.PICKS[p.pick[e.id]])}」` : `在這時候${chose(null, p.over)}`}`).join("<br>")}</p>` : "";
+}
+/** 結算：每個歷史關頭你和朋友怎麼選、真實的後來怎麼了。 */
+function history9() {
+  if (!S.hs || !Object.keys(S.hs).length) return "";
+  const list = pals().slice(0, 3), ev = G.moments(C);
+  const same = list.map((p) => { const both = ev.filter((e) => S.hs[e.id] && p.pick[e.id]); return both.length ? `和${esc(callIt(p))}（${fate(p)}）都遇到的 ${both.length} 個關頭，有 ${both.filter((e) => S.hs[e.id] === p.pick[e.id]).length} 個選得一樣。` : `${esc(callIt(p))}（${fate(p)}）和你沒有遇到同一個關頭。`; });
+  return `<h3 class="sec">歷史關頭，${list.length ? "你們各自怎麼選" : "你怎麼選"}</h3>${same.map((t) => `<p class="gm-lede">${t}</p>`).join("")}
+    <ul class="rv-mo">${ev.map((e) => `<li><b>${esc(e.when)}　${esc(e.name)}</b><dl>${[["你", chose(S.hs[e.id], S.over), !S.hs[e.id]], ...list.map((p) => [callIt(p), chose(p.pick[e.id], p.over), !p.pick[e.id]])].map(([k, v, off]) => `<div${off ? ' class="off"' : ""}><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><small>${esc(G.aftermath(C, e))}</small></li>`).join("")}</ul>
+    <p class="rv-mo-n">漲跌用真實的季收盤計算，不含股利。過去的表現不代表未來。</p>
+    <div class="gm-act"><button type="button" class="alt" id="gm-topal">${list.length ? "把我的選擇傳回去" : "傳給朋友比比看"}</button></div>`;
+}
 const memOf = (id) => C.memories.find((m) => m.id === id);
 
 /* ── 開始畫面 ──────────────────────────────────────────────── */
@@ -94,6 +122,8 @@ function intro() {
   $("gm-ends").textContent = `結局圖鑑 ${o.ends.length}／${C.endings.length}`;
   const F = HIST?.first, newbie = !!F && !o.lives;  // 還沒活過任何一世：先玩注定破產的第一世，輸了才選開局
   $("gm-past").textContent = o.past ? (o.past.end === "first" ? F?.past || C.firstLife : ENDS(o.past.end).past.replace("{a}", o.past.a)) : newbie ? F.poster : C.firstLife;  // 上一世的結局就是這一世的開場白
+  const pal = palNow(); $("gm-pal").hidden = !pal;
+  if (pal) $("gm-pal").innerHTML = `<b>${esc(callIt(pal))}</b>在史實開局 ${{ win: `${pal.a} 歲財務自由`, time: `${pal.a} 歲退休`, bust: `${pal.a} 歲破產` }[pal.over]}。${newbie ? "先活過第一世，再" : "換你試試，"}看看你們在同樣的關頭會怎麼選。`;
   $("gm-life").textContent = newbie ? "第 1 世" : o.lives ? `第 ${o.lives + 1} 世` : "";
   pickMode(o.mode);
   $("gm-mode").hidden = newbie; $("gm-start").textContent = newbie ? "開始第一世" : "重生"; $("gm-start").onclick = newbie ? () => start(null, null, true) : rebirth;
@@ -113,7 +143,7 @@ function pickMode(id) {
 /** 重生：翻開三張身世卡（身世＋一個前世記憶），選一張就開始。 */
 function rebirth() {
   edition(MODE);
-  const o = record(), aim = aimOf(o.aim, MODE), lives = G.deal(C, MODE, o.ends, undefined, aim?.birth), yr = C.hist ? `${C.hist.start} 年，` : "";
+  const o = record(), aim = aimOf(o.aim, MODE), lives = G.deal(C, MODE, o.ends, undefined, aim?.birth || (C.hist && palNow()?.birth)), pal = C.hist && palNow(), yr = C.hist ? `${C.hist.start} 年，` : "";
   kick();  // 選卡的時候先載入 3D
   $("gm-birth-t").textContent = o.lives ? `第 ${o.lives + 1} 世，${yr}你醒來成為…` : `${yr}你醒來，發現自己是…`;
   $("gm-birth-ch").textContent = aim ? `這一世的挑戰「${aim.name}」：${aim.rule}。` : "";
@@ -121,7 +151,7 @@ function rebirth() {
     const b = C.births.find((x) => x.id === l.birth), m = l.mem && memOf(l.mem), s = G.newGame(C, 1, MODE, l), st = (k, v, bad) => `<span${bad ? ' class="bad"' : ""}>${k} <b>${v}</b></span>`;
     return `<button type="button" data-l="${i}" style="--i:${i}"><b>${esc(b.name)}</b><p>${esc(b.story)}</p>
       <div class="st">${st("現金", fmt(s.cash), s.cash < 20000)}${st("月薪", fmt(s.salary))}${st("每月支出", fmt(s.base))}${s.card ? st("卡債", fmt(s.card), true) : ""}${s.loans.map((x) => st(esc(x.name), `每月 ${fmt(x.pay)}`, true)).join("")}${s.out ? st("失業", `${s.out * C.rules.months} 個月`, true) : ""}</div>
-      ${m ? `<p class="mem">前世記憶「${esc(m.name)}」：${esc(m.desc)}</p>` : ""}</button>`; }).join("");
+      ${pal?.birth === b.id ? `<p class="mem">${esc(callIt(pal))}也是這個身世</p>` : ""}${m ? `<p class="mem">前世記憶「${esc(m.name)}」：${esc(m.desc)}</p>` : ""}</button>`; }).join("");
   $("gm-lives").onclick = (e) => { const b = e.target.closest("[data-l]"); if (b) start(null, lives[b.dataset.l]); };
   show("gm-birth", true); scrollTo(0, 0); $("gm-birth-t").focus({ preventScroll: true });
 }
@@ -323,9 +353,9 @@ function card() {
   o.innerHTML = opts.map((x) => `<button type="button" data-o="${esc(x.id)}"${x.off ? " disabled" : ""}>${esc(x.label)}${x.sub ? `<small>${esc(x.sub)}</small>` : ""}${x.count ? Object.entries(x.count).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<small class="cnt">${ic(k)} ${TAG[k]} ${n}</small>`).join("") : ""}</button>`).join("");
   openCard();
 }
-function showOut(out, back) {
+function showOut(out, back, e) {
   const x = lost();
-  $("gm-cb").innerHTML = `<p class="res ${out.good === true ? "ok" : out.good === false ? "bad" : ""}">${esc(out.text)}</p>${x ? `<p class="tip">${esc(x)}</p>` : ""}${out.learn ? `<p class="learn">${esc(out.learn)}</p>` : ""}`;
+  $("gm-cb").innerHTML = `<p class="res ${out.good === true ? "ok" : out.good === false ? "bad" : ""}">${esc(out.text)}</p>${palsAt(e)}${x ? `<p class="tip">${esc(x)}</p>` : ""}${out.learn ? `<p class="learn">${esc(out.learn)}</p>` : ""}`;
   $("gm-opts").className = "gm-opts";
   $("gm-opts").innerHTML = `<button type="button" class="go" data-o="${back}">繼續</button>`;
   $("gm-card").scrollTop = 0;
@@ -345,7 +375,7 @@ function onOption(id) {
   if (!out) return;
   if (was?.t === "fork") { view.build(S.map); view.place(S.pos, true); cells(); $("gm-msg").innerHTML = `接下來走「<b>${esc(S.map.forks[was.k].way[S.map.forks[was.k].pick])}</b>」。`; closeCard(); return next(); }  // 選完直接上路，不再多按一次
   hud();
-  showOut(out, "go");
+  showOut(out, "go", was?.card);
 }
 /** 持股面板：每檔的成本、現值、損益，可以賣一半或全部賣出。只能在擲骰前打開。 */
 function holdings() {
@@ -377,6 +407,7 @@ async function result() {
   o.past = { end: S.end, a }; o.lives = (o.lives || 0) + 1; keep(o, { end: S.end, a, pct });
   const fresh = !o.ends.includes(S.end); if (fresh) o.ends = [...o.ends, S.end];
   const open = G.unlocked({ ...o, best: { ...o.best, [S.mode]: b0 } }), got = G.challenges(S, C).filter((x) => x.ok && !o.done?.[x.id]).map((x) => C.challenges.find((c) => c.id === x.id));
+  if (Object.keys(S.hs || {}).length) delete o.palNew;  // 比過了，開始畫面不再提醒；朋友的選擇還留著
   for (const c of got) o.done = { ...o.done, [c.id]: { n: o.lives, a } };
   store(o);
   const goal = { ...G.nextGoal(S, C, o), open: !open && G.unlocked(o) };
@@ -456,12 +487,13 @@ function verdict({ pas, exp, pct, a, best: record, fresh, ends, sc, row, got, go
     <div class="gm-act"><button type="button" id="gm-toshare" aria-haspopup="dialog">分享結果</button><button type="button" class="alt" id="gm-again">再重生一次</button></div>
     ${fresh ? `<p class="rv-mem">得到前世記憶「<b>${esc(memOf(S.end).name)}</b>」：${esc(memOf(S.end).desc)}。下一世有機會帶著它醒來。</p>` : ""}
     ${versus()}${key("最關鍵的一步", best)}${key("最傷的一步", worst)}
+    ${history9()}
     <h3 class="sec">自由進度怎麼走上來的</h3>${curve(pas / exp, best, worst)}
     <h3 class="sec">最後擁有的資產</h3>${estate()}
     <h3 class="sec">結局圖鑑：已收集 ${ends.length}／${C.endings.length}</h3>${gallery(ends, S.end)}`;
   $("rv-logs").innerHTML = logs(pas / exp, row) + `<div class="gm-act"><button type="button" class="alt" id="gm-tolearn">練習名詞</button></div>`;
   const brief = (name, l) => (l ? [{ name, text: `${Math.floor(l.age)} 歲${l.text.replace(/（[^）]*）$/, "")}`, delta: l.d }] : []);
-  const me = last = { card: { over: S.over, end: S.end, a, pct, pos: S.pos, map: S.map, who, done: got.map((c) => c.id), keys: [...brief("最關鍵", best), ...brief("最傷", worst)] } }; making = null;
+  const me = last = { card: { over: S.over, end: S.end, a, pct, pos: S.pos, map: S.map, who, done: got.map((c) => c.id), run: S.hs && S.birth ? G.packRun(S, C, load().name) : null, keys: [...brief("最關鍵", best), ...brief("最傷", worst)] } }; making = null;
   setTimeout(() => { if (last === me) makeCard().catch(() => {}); }, 1700);  // 等金幣動畫播完，先在背景把圖卡做好
   $("rv-skip").remove();
   el.className = "done " + S.over; document.body.classList.remove("gm-live");
@@ -513,11 +545,12 @@ const said = (d) => ({ win: [`我 ${d.a} 歲財務自由`, "你呢？"], time: [
 function makeCard() {
   return (making ||= (async () => {
     const me = last, d = me.card, [title, dare] = said(d), done = (d.done || []).map((id) => `「${C0.challenges.find((c) => c.id === id).name}」`).join("");
-    const [{ drawCard }] = await Promise.all([import("./game-share.js" + SVQ), me.ready?.()]);
-    const blob = await drawCard({ ...d, end: ENDS(d.end).name, title, dare, done: done && `完成挑戰${done}`, colors: TC, icons: ICON, bust: d.over === "bust", url: URL1, photo: (w, h) => (last === me ? view.photo(w, h, d.over === "win") : null) });
+    const link = d.run ? `${URL1}?f=${d.run}` : URL1;
+    const [{ drawCard }, qr] = await Promise.all([import("./game-share.js" + SVQ), d.run ? import("./vendor/qrcode/qrcode.js").then(({ default: make }) => { const q = make(0, "M"); q.addData(link); q.make(); return q; }).catch(() => null) : null, me.ready?.()]);  // 帶著這一局選擇的 QR；產生不了就用固定的
+    const blob = await drawCard({ ...d, end: ENDS(d.end).name, title, dare, done: done && `完成挑戰${done}`, colors: TC, icons: ICON, bust: d.over === "bust", url: URL1, qr, photo: (w, h) => (last === me ? view.photo(w, h, d.over === "win") : null) });
     if (last !== me) return;  // 已經開始下一局
     if (card1) URL.revokeObjectURL(card1.src);
-    card1 = { file: new File([blob], "freedom-road.jpg", { type: blob.type }), src: URL.createObjectURL(blob), alt: `分享圖卡：${title}，${dare}結局「${ENDS(d.end).name}」，我是「${d.who.name}」`, text: `${title}，${done ? `完成挑戰${done}，` : ""}${dare}\n自由之路：5 分鐘的理財桌遊，打開網頁就能玩\n${URL1}`, of: me };
+    card1 = { file: new File([blob], "freedom-road.jpg", { type: blob.type }), src: URL.createObjectURL(blob), alt: `分享圖卡：${title}，${dare}結局「${ENDS(d.end).name}」，我是「${d.who.name}」`, text: `${title}，${done ? `完成挑戰${done}，` : ""}${dare}\n${d.run ? "自由之路：點開連結，看看同樣的歷史關頭，你和我選的一不一樣" : "自由之路：5 分鐘的理財桌遊，打開網頁就能玩"}\n${link}`, link, of: me };
   })().catch((e) => { making = null; throw e; }));
 }
 /** 這個環境能做什麼。share：系統分享選單可以帶圖；open：Android 的 App 內建瀏覽器（WebView）不支援網頁分享，要跳到真正的瀏覽器；both：其他不支援的瀏覽器。 */
@@ -525,7 +558,8 @@ const shareMode = () => (navigator.canShare?.({ files: [card1.file] }) ? "share"
 const MAIN = { share: "分享圖片與文字", open: "用瀏覽器開啟並分享", both: "下載圖片並複製文字" };
 async function share() {
   const say = (t) => ($("gs-msg").textContent = t), acts = [...$("gm-share").querySelectorAll("[data-s]")];
-  $("gm-share").showModal();
+  $("gs-who").hidden = !last.card.run; $("gs-name").value = load().name || "";
+  if (!$("gm-share").open) $("gm-share").showModal();
   if (card1?.of !== last) {
     $("gs-img").hidden = true; for (const b of acts) b.disabled = true;
     $("gs-main").textContent = MAIN.share; say("正在產生圖卡…");
@@ -542,7 +576,7 @@ async function shareAct(kind) {
   const say = (t) => ($("gs-msg").textContent = t);
   const save = () => Object.assign(document.createElement("a"), { href: card1.src, download: card1.file.name }).click();
   const copy = async () => navigator.clipboard.writeText(card1.text);
-  const noCopy = `無法自動複製，請手動複製網址：${URL1}`;
+  const noCopy = `無法自動複製，請手動複製網址：${card1.link}`;
   if (kind === "share") {  // 網址放在文字裡：有些 App 收到圖片就會丟掉文字，所以圖上也有網址與 QR
     // LINE 這類 App 一次只收圖片：分享前先複製文字（不等它，否則會失去點擊當下的授權），使用者可以接著貼上
     const c = copy().then(() => true, () => false);
@@ -564,22 +598,23 @@ async function shareAct(kind) {
 const KINDS = Object.keys(TC);
 function pack(d) {
   const { t, xy } = d.map, dir = xy.slice(1).map(([x], i) => (x > xy[i][0] ? "R" : x < xy[i][0] ? "L" : "U")).join("");
-  const s = JSON.stringify([d.end, d.a, d.pct, d.pos, d.who.name, d.who.desc, d.keys.map((k) => [k.name, k.text, +k.delta.toFixed(3)]), t.map((k) => KINDS.indexOf(k)).join(""), xy[0][0] + dir, d.map.sc.join(""), d.map.seed, ...(d.done?.length ? [d.done] : [])]);
+  const s = JSON.stringify([d.end, d.a, d.pct, d.pos, d.who.name, d.who.desc, d.keys.map((k) => [k.name, k.text, +k.delta.toFixed(3)]), t.map((k) => KINDS.indexOf(k)).join(""), xy[0][0] + dir, d.map.sc.join(""), d.map.seed, ...(d.done?.length || d.run ? [d.done || []] : []), ...(d.run ? [d.run] : [])]);
   return btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 /** 讀回圖卡內容；網址可能被截斷或亂改，任何不合理都回傳 null。文字只會畫進圖片，並限制長度。 */
 function unpack(q) {
   try {
-    const [end, a, pct, pos, name, desc, keys, t, p, sc, seed, done = []] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(q.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
+    const [end, a, pct, pos, name, desc, keys, t, p, sc, seed, done = [], run = null] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(q.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
     const n = C.rules.len, over = ENDS(end)?.over, int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi, str = (v, m) => typeof v === "string" && v.length > 0 && v.length <= m;
     if (!over || !int(a, C.start.age, G.ageAt(C, n)) || !int(pct, 0, 1e6) || !int(pos, 0, n) || !str(name, 12) || !str(desc, 40)) return null;
     if (!/^\d+$/.test(t) || t.length !== n + 1 || [...t].some((c) => !KINDS[c]) || !/^[0-4][RLU]+$/.test(p) || p.length !== n + 1) return null;
     if (!/^\d+$/.test(sc) || sc.length !== C.stages.length || C.stages.some((g, i) => !g.scenes[+sc[i]]) || !int(seed, 0, 2 ** 30)) return null;
     if (!Array.isArray(keys) || keys.length > 2 || keys.some((k) => !str(k[0], 6) || !str(k[1], 40) || !Number.isFinite(k[2]))) return null;
-    if (!Array.isArray(done) || done.length > C0.challenges.length || done.some((k) => !C0.challenges.some((c) => c.id === k))) return null;  // 舊連結沒有這一項
+    if (!Array.isArray(done) || done.length > C0.challenges.length || done.some((k) => !C0.challenges.some((c) => c.id === k))) return null;  // 舊連結沒有這一項與下一項
+    if (run !== null && !(HIST && G.readRun(run, realC()))) return null;
     let x = +p[0], y = 0; const xy = [[x, y], ...[...p.slice(1)].map((c) => [(x += c === "R" ? 1 : c === "L" ? -1 : 0), (y += c === "U" ? 1 : 0)])];
     if (xy.some(([v]) => v < 0 || v > 4)) return null;
-    return { over, end, a, pct, pos, who: { name, desc }, done, keys: keys.map(([name, text, delta]) => ({ name, text, delta })), map: { t: [...t].map((c) => KINDS[c]), xy, forks: [], sc: [...sc].map(Number), seed } };
+    return { over, end, a, pct, pos, who: { name, desc }, done, run, keys: keys.map(([name, text, delta]) => ({ name, text, delta })), map: { t: [...t].map((c) => KINDS[c]), xy, forks: [], sc: [...sc].map(Number), seed } };
   } catch { return null; }
 }
 
@@ -614,6 +649,8 @@ function help() {
     <p>薪水、物價、房租和個別公司是遊戲數值，不是當年的金額，也不代表當年在台灣買得到這些基金。過去的表現不代表未來。資料：Yahoo Finance、<a href="https://fred.stlouisfed.org/" target="_blank" rel="noopener">FRED</a>（FHFA 房價指數、聯邦資金利率、10 年期公債）。</p>` : ""}
     ${HIST?.first ? `<h3>第一世</h3>
     <p>新玩家會先活過注定破產的第一世（2005 年底到 2009 年 3 月），骰子和事件都是固定的，輸了才重生。它不算成績，也不佔結局圖鑑。${esc(HIST.first.fact)}</p>` : ""}
+    ${HIST ? `<h3>和朋友比選擇</h3>
+    <p>史實開局的大事件每局都在同一年。玩完後把連結或圖卡傳給朋友，對方遇到同一個關頭、選完之後，就會看到你當時怎麼選。選擇放在連結裡，沒有上傳到任何伺服器，拿到連結的人都看得到。</p>` : ""}
     <h3>理財挑戰</h3>
     <p>第一次財務自由之後開放，共 ${C.challenges.length} 個，例如「整局只買指數基金，也能安心退休」。條件寫在開始畫面的「理財挑戰」裡。</p>
     <h3>岔路</h3>
@@ -992,8 +1029,10 @@ async function init() {
   $("gm-hold").onclick = () => { if (!busy) holdings(); };
   $("gm-card").onclick = (e) => { const b = e.target.closest("button[data-o]"); if (b && !b.disabled) onOption(b.dataset.o); };
   $("gm-meter").onclick = () => { const st = $("gm-st"); st.hidden = !st.hidden; $("gm-meter").setAttribute("aria-expanded", String(!st.hidden)); hud(true); };
-  $("gm-result").onclick = (e) => { if (e.target.id === "gm-again") { MODE = S.mode; rebirth(); } else if (e.target.id === "gm-goal") { const d = e.target.dataset; takeAim(d.aim || undefined, d.mode || C0.challenges.find((c) => c.id === d.aim)?.mode || S.mode); } else if (e.target.id === "gm-toshare") share(); else if (e.target.id === "gm-tolearn") location.href = "learn.html"; };
+  $("gs-name").onchange = (e) => { const n = G.cleanName(e.target.value); e.target.value = n; store({ ...load(), name: n || undefined }); if (last?.card.run) { last = { ...last, card: { ...last.card, run: G.rename(last.card.run, n) } }; making = null; share(); } };  // 名字在連結裡，改了就要重做圖卡
+  $("gm-result").onclick = (e) => { if (e.target.id === "gm-again") { MODE = S.mode; rebirth(); } else if (e.target.id === "gm-goal") { const d = e.target.dataset; takeAim(d.aim || undefined, d.mode || C0.challenges.find((c) => c.id === d.aim)?.mode || S.mode); } else if (e.target.id === "gm-toshare" || e.target.id === "gm-topal") share(); else if (e.target.id === "gm-tolearn") location.href = "learn.html"; };
   $("gm-share").addEventListener("close", () => { if (new URLSearchParams(location.search).has("card")) history.replaceState(null, "", location.pathname); });
+  { const f = new URLSearchParams(location.search).get("f"); if (f) { meetPal(f); history.replaceState(null, "", location.pathname); } }  // 朋友的連結
   intro();
   const q = new URLSearchParams(location.search).get("card"), d = q && unpack(q);  // 從 App 內建瀏覽器跳過來：重現同一張圖卡
   if (d) { last = { card: d, ready: async () => { await kick(); view.build(d.map); view.place(d.pos); view.recallEnd(d.pos, d.over === "win", d.end); } }; share(); }

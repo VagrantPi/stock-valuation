@@ -278,6 +278,12 @@
 .gm-ends .got { color: var(--ink-2); box-shadow: inset 3px 0 0 var(--brass); } .gm-ends .got.win { box-shadow: inset 3px 0 0 var(--ok); } .gm-ends .got.bust { box-shadow: inset 3px 0 0 var(--bad); }
 .gm-ends .now { background: var(--raised); } .gm-ends em { display: block; margin-top: 4px; font-style: normal; color: var(--brass-2); }
 .rv-mem { margin-top: 12px; padding: 11px 14px; border-radius: 14px; background: rgba(201,163,91,.14); color: var(--ink-2); font-size: 14px; line-height: 1.55; } .rv-mem b { color: var(--brass-2); }
+.gm-pal { margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: rgba(20,34,30,.92); box-shadow: inset 0 0 0 1px var(--brass); color: var(--ink); font-size: 14.5px; line-height: 1.5; } .gm-pal[hidden] { display: none; } .gm-pal b { color: var(--brass-2); }
+.gm-card p.pal { padding: 9px 12px; border-radius: 12px; background: rgba(134,201,166,.12); color: var(--ink); font-size: 14.5px; line-height: 1.6; } .gm-card p.pal b { color: var(--ok); }
+.rv-mo { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 7px; } .rv-mo li { padding: 11px 14px; border-radius: 14px; background: var(--surface); }
+.rv-mo li > b { font-size: 14px; font-weight: 600; color: var(--ink-2); } .rv-mo dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 4px 14px; margin: 5px 0; } .rv-mo dt { font-size: 12.5px; color: var(--brass-2); overflow-wrap: anywhere; } .rv-mo dd { margin: 0; font-size: 15.5px; font-weight: 600; line-height: 1.35; color: var(--ink); } .rv-mo .off dd { font-weight: 400; color: var(--ink-mut); }
+.rv-mo small { font-size: 13px; color: var(--ink-2); } .rv-mo-n { margin-top: 8px; font-size: 12.5px; color: var(--ink-mut); }
+.gs-who { display: block; margin-top: 10px; font-size: 13px; color: var(--ink-2); text-align: left; } .gs-who[hidden] { display: none; } .gs-who input { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 0 12px; border: 1px solid var(--axis); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; }
 .gm-birth-ch { margin-top: 8px; color: var(--brass-2); font-size: 14.5px; line-height: 1.5; } .gm-birth-ch:empty { display: none; }
 .gm-chs { list-style: none; padding: 0; margin: 12px 0 16px; display: grid; gap: 8px; }
 .gm-chs li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface); box-shadow: inset 3px 0 0 var(--axis); overflow: hidden; } .gm-chs .got { box-shadow: inset 3px 0 0 var(--ok); }
@@ -349,6 +355,7 @@
       <p class="gm-life" id="gm-life"></p>
       <h2 class="gm-name"><span>重生 25 歲</span><small>自由之路</small></h2>
       <p class="gm-past" id="gm-past">65 歲生日那天，你看著存摺嘆了口氣。再睜開眼，你 25 歲。</p>
+      <p class="gm-pal" id="gm-pal" hidden></p>
       <div class="gm-mode" id="gm-mode" role="group" aria-label="難度"></div>
       <div class="gm-act"><button type="button" id="gm-start">重生</button><button type="button" class="alt" id="gm-resume" hidden>接著這一世</button></div>
       <p class="gm-best" id="gm-best"></p>
@@ -406,7 +413,7 @@
 </dialog>
 
 <dialog class="gm-help gm-share" id="gm-share" aria-labelledby="gs-t">
-  <div class="body"><h2 id="gs-t">分享這一局</h2><img id="gs-img" alt="" hidden><p class="gs-msg" id="gs-msg" role="status"></p></div>
+  <div class="body"><h2 id="gs-t">分享這一局</h2><img id="gs-img" alt="" hidden><label class="gs-who" id="gs-who" hidden>你的名字（選填，會放在連結裡）<input id="gs-name" type="text" maxlength="8" autocomplete="nickname" placeholder="朋友"></label><p class="gs-msg" id="gs-msg" role="status"></p></div>
   <div class="foot-act">
     <button type="button" id="gs-main" data-s="share">分享圖片與文字</button>
     <button type="button" class="alt" data-s="save">下載圖片</button>
