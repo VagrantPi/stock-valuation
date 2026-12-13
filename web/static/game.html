@@ -11,7 +11,7 @@
 <meta property="og:title" content="25 歲出發，你幾歲能財務自由？｜理財桌遊「自由之路」">
 <meta property="og:description" content="擲骰子、買資產、躲開卡債。5 分鐘玩一局，看看你會變成小鎮房東，還是分期付款收藏家。打開網頁就能玩。">
 <meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/game.html">
-<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-game.png">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-game-2.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="理財桌遊「自由之路」：25 歲出發，你幾歲能財務自由？">
@@ -85,13 +85,24 @@
 .gm-cells > div.here { background: var(--raised); color: var(--ink); box-shadow: inset 0 0 0 2px var(--brass), inset 0 -4px 0 var(--tc, var(--axis)); }
 .gm-mid { display: grid; place-items: center; align-content: center; gap: 2px; margin-top: 10px; text-align: center; pointer-events: none; }
 .gm-die { font-family: var(--num); font-size: 44px; font-weight: 700; line-height: 1; color: var(--ink); min-height: 44px; }
-.gm-mid small { font-size: 12px; color: var(--ink-mut); }
 .has3d .gm-stage canvas { display: block; } .has3d .gm-cells, .has3d .gm-die { display: none; }
 .has3d .gm-stage { width: min(100%, 46dvh, 440px); aspect-ratio: 1; }
-.has3d .gm-stage { margin-bottom: 30px; }
-.has3d .gm-mid { position: absolute; top: 100%; left: 0; right: 0; margin-top: 6px; }
+.has3d .gm-mid { display: none; }
 .gm-msg { margin-top: 10px; min-height: 44px; text-align: center; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
 .gm-msg b { color: var(--ink); }
+
+/* 圖示、收支摘要、接下來 6 格、持股與負債 */
+.ic { width: 1.25em; height: 1.25em; vertical-align: -.25em; }
+.gm-meter .row.sub { margin-top: 9px; font-size: 12.5px; } .gm-meter .bad { color: var(--bad); }
+.gm-next { display: none; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; }
+.has3d .gm-next { display: grid; }
+.gm-next li { position: relative; display: grid; justify-items: center; gap: 1px; padding: 5px 0 6px; border-radius: 10px; background: var(--surface); color: var(--ink-2); font-size: 12px; line-height: 1.3; box-shadow: inset 0 -3px 0 var(--tc); }
+.gm-next .ic { width: 21px; height: 21px; }
+.gm-next b { position: absolute; top: 2px; left: 6px; font-family: var(--num); font-size: 11px; font-weight: 600; color: var(--ink-mut); }
+.gm-own { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
+.gm-own > * { flex: none; display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; white-space: nowrap; }
+.gm-own button { cursor: pointer; } .gm-own b { font-family: var(--num); font-weight: 600; color: var(--ok); } .gm-own .owe b { color: var(--bad); }
+.gm-q { display: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 
 /* 事件卡：從下方滑出，蓋在棋盤上，上方的現金與進度條保持可見 */
 .gm-card { position: fixed; left: 50%; bottom: 0; z-index: 40; width: min(100%, 560px); max-height: 72dvh; overflow: auto; transform: translate(-50%, 105%); visibility: hidden; transition: transform .26s cubic-bezier(.2,.8,.2,1), visibility 0s .26s;
@@ -160,6 +171,7 @@
 .gm-help ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
 .gm-help .tiles li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; }
 .gm-help .tiles i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--surface); font-style: normal; font-size: 18px; box-shadow: inset 0 -3px 0 var(--tc); }
+.gm-help p.cr { margin-top: 14px; font-size: 12.5px; color: var(--ink-mut); } .gm-help .cr a { color: inherit; }
 .gm-help .foot-act { padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); }
 .gm-help .foot-act button { width: 100%; min-height: 50px; border: 0; border-radius: 16px; background: var(--brass); color: var(--on-brass); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
 
@@ -192,15 +204,17 @@
   .has3d #gm-result { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 32px; align-items: start; }
   .has3d #gm-result[hidden] { display: none; }
   body:not(.has3d) #gm-result { max-width: 560px; margin-inline: auto; }
-  #rv-hero { position: sticky; top: 16px; }
+  #rv-hero { position: sticky; top: 16px; } .playing #rv-hero { top: 76px; }
   #gm-result #rv-hero .gm-stage { height: min(720px, calc(100dvh - 130px)); }
-  #gm-result .rv-head { margin-top: 0; }
+  #gm-result.playing #rv-hero .gm-stage { height: min(720px, calc(100dvh - 210px)); }
+  .has3d #gm-result .rv-head { grid-column: 1 / -1; }
   #gm-result.playing .gm-log { max-height: calc(100dvh - 330px); }
-  #gm-play:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto auto auto 1fr; column-gap: 32px; align-items: start; }
+  #gm-play:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: repeat(6, auto) 1fr; column-gap: 32px; align-items: start; }
   #gm-play > * { grid-column: 2; }
   #gm-play > .gm-stage { grid-column: 1; grid-row: 1 / -1; margin-top: 0; width: min(100%, 440px); }
   .has3d #gm-play > .gm-stage { width: min(100%, calc(100dvh - 190px)); }
-  .gm-msg { margin-top: 18px; min-height: 96px; text-align: left; font-size: 15px; }
+  .gm-next, .gm-own { margin-top: 12px; } .gm-own { flex-wrap: wrap; }
+  .gm-msg { margin-top: 18px; min-height: 72px; text-align: left; font-size: 15px; }
   .gm-card { left: auto; right: max(24px, calc(50% - 560px)); bottom: 24px; width: 400px; max-height: calc(100dvh - 330px); border-radius: 22px; transform: translateY(calc(100% + 40px)); }
   .gm-card.on { transform: none; }
 }
@@ -214,7 +228,8 @@
 .has3d .rv-stamp .gm-big small { color: #fff; }
 @keyframes rv-stamp { from { opacity: 0; transform: scale(2.1) rotate(-7deg); } }
 .rv-new { display: inline-block; margin-top: 8px; padding: 3px 12px; border-radius: 999px; background: var(--brass); color: var(--on-brass); font-size: 13px; font-weight: 700; }
-.rv-head { margin-top: 12px; }
+.rv-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding: 6px 0 12px; } .rv-head .gm-bar { grid-column: 1 / -1; }
+.playing .rv-head { position: sticky; top: 0; z-index: 6; background: var(--page); }
 .rv-now { display: flex; align-items: baseline; gap: 4px; color: var(--ink-2); font-size: 14px; }
 .rv-now b { font-family: var(--num); font-size: 26px; color: var(--ink); } .rv-now span { margin-left: auto; color: var(--brass-2); font-family: var(--num); }
 .playing .gm-log { max-height: max(190px, calc(100dvh - 38dvh - 330px)); overflow-y: auto; scrollbar-width: none; }
@@ -222,7 +237,17 @@
 .playing .gm-log li:last-child { box-shadow: inset 0 0 0 1.5px var(--brass); }
 .playing .gm-log li.good:last-child { box-shadow: inset 0 0 0 1.5px var(--ok); } .playing .gm-log li.badly:last-child { box-shadow: inset 0 0 0 1.5px var(--bad); }
 @keyframes rv-in { from { opacity: 0; transform: translateY(22px) scale(.94); } }
-.rv-skip { width: 100%; min-height: 48px; margin-top: 10px; border: 0; border-radius: 16px; background: var(--raised); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.rv-skip { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--brass); color: var(--on-brass); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.rv-curve { display: block; width: 100%; margin-top: 10px; padding: 10px 12px; border-radius: var(--r-lg); background: var(--surface); overflow: visible; }
+.rv-curve path { fill: none; stroke-linejoin: round; } .rv-curve .line { stroke: var(--brass-2); stroke-width: 2; } .rv-curve .area { fill: var(--brass); fill-opacity: .14; }
+.rv-curve .goal { stroke: var(--ink-mut); stroke-dasharray: 3 4; } .rv-curve .base { stroke: var(--axis); }
+.rv-curve text { font-size: 11px; fill: var(--ink-mut); font-family: var(--num); } .rv-curve circle { stroke: var(--surface); stroke-width: 2; }
+.rv-curve .ok { fill: var(--ok); } .rv-curve .bad { fill: var(--bad); } .rv-curve text.ok, .rv-curve text.bad { font-weight: 600; }
+#rv-end .gm-sheet-st dl { gap: 9px 12px; } #rv-end dd { align-self: center; } #rv-end dd.bad { color: var(--bad); }
+.rv-grp { margin-top: 8px; } .rv-grp summary { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 14px; border-radius: 12px; background: var(--raised); color: var(--ink-2); font-size: 13px; cursor: pointer; list-style: none; }
+.rv-grp summary::-webkit-details-marker { display: none; } .rv-grp summary b { color: var(--ink); font-size: 15px; } .rv-grp summary span { margin-left: auto; font-family: var(--num); color: var(--brass-2); }
+.rv-grp summary::after { content: ""; width: 7px; height: 7px; margin: -4px 2px 0 4px; border: solid var(--ink-mut); border-width: 0 2px 2px 0; transform: rotate(45deg); } .rv-grp[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+.rv-grp .gm-log { margin-top: 6px; }
 .done #rv-end { animation: gm-in .5s .35s both; }
 .rv-who { margin-top: 16px; font-size: 25px; font-weight: 700; line-height: 1.3; color: var(--brass-2); } .rv-who small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-mut); }
 .rv-key { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; margin-top: 10px; padding: 11px 14px; border-radius: 14px; background: var(--raised); }
@@ -232,7 +257,23 @@
 @media (max-width: 720px) {
   .gm { margin-top: 6px; } .gm h2 { font-size: 22px; }
   .gm-card { bottom: calc(62px + env(safe-area-inset-bottom)); max-height: calc(72dvh - 62px); }
-  .has3d .gm-stage { width: min(100%, 42dvh); }
+  /* 進行中：收起頁首與分頁列，一個螢幕放完全部資訊；3D 畫面吃掉剩下的高度，按鈕固定在最下面 */
+  body.gm-live { padding-top: 0; padding-bottom: 14px; }
+  .gm-live > header, .gm-live > .tabbar { display: none; }
+  .gm-live .gm { margin-top: 0; }
+  .gm-live #gm-play, .gm-live #gm-result { display: flex; flex-direction: column; height: 100dvh; padding: max(6px, env(safe-area-inset-top)) 0 calc(10px + env(safe-area-inset-bottom)); }
+  .gm-live #gm-play > * { flex: none; }
+  .gm-live .gm-hud { grid-template-columns: auto 1fr auto auto; } .gm-live .gm-q { display: block; }
+  .gm-live .gm-meter { padding: 8px 14px 9px; } .gm-live .gm-bar { margin-top: 6px; } .gm-live .gm-meter .row.sub { margin-top: 6px; }
+  .gm-live #gm-play > .gm-sheet-st { flex: 0 1 auto; min-height: 120px; max-height: 50dvh; overflow: auto; }
+  .has3d.gm-live #gm-play > .gm-stage { flex: 1 1 0; min-height: 120px; width: 100%; aspect-ratio: auto; margin-top: 8px; }
+  .gm-live .gm-msg { margin-top: 8px; min-height: 42px; font-size: 13px; }
+  .gm-live .gm-act { margin-top: 8px; }
+  .gm-live .gm-card { bottom: 0; max-height: 72dvh; padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+  .gm-live .rv-hero, .gm-live .rv-head { flex: none; }
+  .gm-live .rv-side, .gm-live #rv-logs { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .gm-live .rv-side h3.sec { margin-top: 12px; }
+  .gm-live.gm-live .playing .gm-log, .gm-live #rv-log { flex: 1; min-height: 0; max-height: none; align-content: start; }
 }
 </style>
 </head>
@@ -262,11 +303,13 @@
     <div class="gm-hud">
       <button type="button" id="gm-quit" aria-label="離開這一局（進度會保留）">←</button>
       <span class="gm-when"><b id="gm-age">25</b> 歲・<span id="gm-stg">起步</span> <span class="gm-mood" id="gm-mood" role="img" aria-label="心情 3 顆，滿分 5 顆"></span></span>
+      <button type="button" class="gm-q" id="gm-help2" aria-label="玩法說明" aria-haspopup="dialog">？</button>
       <span class="gm-cash">現金<b id="gm-cash">0</b></span>
       <div class="gm-road" id="gm-road" aria-hidden="true"><span>25 歲 起步</span><span>33 歲 成家</span><span>41 歲 衝刺</span><i id="gm-dot"></i></div>
       <button type="button" class="gm-meter" id="gm-meter" aria-expanded="false" aria-controls="gm-st">
-        <span class="row"><span>被動收入 <b id="gm-pas">0</b> ／ 每月支出 <b id="gm-exp">0</b></span><em id="gm-pct">0%　看收支表</em></span>
+        <span class="row"><span>被動收入 <b id="gm-pas">0</b> ／ 每月支出 <b id="gm-exp">0</b></span><em id="gm-pct">0%</em></span>
         <span class="gm-bar"><i id="gm-fill"></i></span>
+        <span class="row sub"><span>薪水 <b id="gm-sal">0</b></span><span>每月結餘 <b id="gm-net">0</b></span><em id="gm-stt">看收支表</em></span>
       </button>
     </div>
     <div class="gm-sheet-st" id="gm-st" hidden></div>
@@ -274,10 +317,12 @@
       <canvas id="gm-canvas" aria-hidden="true"></canvas>
       <div class="gm-cells" id="gm-cells" aria-hidden="true"></div>
       <div class="gm-title" id="gm-title" aria-hidden="true"></div>
-      <div class="gm-mid" aria-hidden="true"><span class="gm-die" id="gm-die"></span><small id="gm-net"></small></div>
+      <div class="gm-mid" aria-hidden="true"><span class="gm-die" id="gm-die"></span></div>
     </div>
+    <ol class="gm-next" id="gm-next" aria-label="擲出 1 到 6 點會停在哪一格"></ol>
+    <div class="gm-own" id="gm-own" tabindex="0" role="group" aria-label="持股與負債" hidden></div>
     <p class="gm-msg" id="gm-msg" aria-live="polite"></p>
-    <div class="gm-act"><button type="button" class="alt" id="gm-hold" hidden>💼 持股</button><button type="button" id="gm-roll">🎲 擲骰子</button></div>
+    <div class="gm-act"><button type="button" class="alt" id="gm-hold" hidden>持股</button><button type="button" id="gm-roll">擲骰子</button></div>
   </section>
 
   <section id="gm-result" hidden></section>

@@ -110,7 +110,7 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 - `manifest.webmanifest`、`icon.svg`、`icon-192/512.png`、`icon-maskable-512.png`、`apple-touch-icon.png`。
 - 設定面板「安裝成 App」：Android／桌面 Chrome 用 `beforeinstallprompt` 顯示安裝按鈕；iPhone 顯示「分享 → 加入主畫面」；已安裝顯示提示。
 - og／twitter 標籤在三頁 `<head>`；`og:image` 是寫死的 Pages 絕對網址 `…/og.png`（1200×630，靜態品牌圖）。改 repo 名稱時要一起改。
-  **桌遊頁用自己的 `og-game.png`**（遊戲的 3D 畫面＋「25 歲出發，你幾歲能財務自由？」）。社群平台會快取預覽圖，換圖時用新檔名比較快生效。
+  **桌遊頁用自己的 `og-game-2.png`**（遊戲的 3D 畫面＋「25 歲出發，你幾歲能財務自由？」）。社群平台會快取預覽圖，換圖時用新檔名比較快生效。
 - 桌遊分享圖卡上的 QR Code 是 `game-share.js` 裡的 `QR_N`／`QR` 常數（內容固定是桌遊網址）。網址變了要重新產生，並用解碼工具確認：
   `uv run --with segno python -c 'import segno; segno.make("<網址>", error="m").save("qr.svg", border=0)'`，把 svg 的 `d` 貼進 `QR`、格數填進 `QR_N`；`game.js` 的 `URL1` 也要改。
 - 圖示與預覽圖是用 HTML 排版後以 browse 截圖產生，原始 HTML 未進 repo；要改就重做一張同尺寸 PNG。
@@ -144,7 +144,7 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
   2. **Simple Icons**（CC0 圖庫，https://simpleicons.org ，`simple-icons@16`）：做成「品牌色底＋白色圖形」方塊 SVG，風格統一（使用者選定的風格）。
      用公司名比對（去掉 Inc／Corporation／The 等字尾）；比對不到或比錯時在該股設 `"icon": "<slug>"`（slug 查 simpleicons.org）。每次執行重產
   3. 沒收錄才用：`"logo": "<圖片網址>"` → 官網 apple-touch-icon／icon（≥64px）→ Google favicon（只補缺的，要重抓就刪 `data/logos/<代號>.*`）
-- 商標屬各公司所有；每頁底部有「公司標誌來自 Simple Icons」標示，不要拿掉。
+- 商標屬各公司所有；有公司標誌的頁面（總覽、個股、行事曆）底部有「公司標誌來自 Simple Icons」標示，不要拿掉。桌遊與學習頁沒有公司標誌，所以不顯示。
 
 ## 10. 學習頁（是非滑卡，`learn.html`）
 
@@ -224,10 +224,16 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
   - 事件卡 `#gm-card` 從下方滑出蓋住棋盤，上方現金與自由進度條保持可見；手機上卡片底邊在分頁列上方。
     持股面板（`holdings()`）共用同一張卡。骰子六面的材質順序與朝上角度對照表在 `make3d()` 的 `UP`。
 - **結算（人生回顧）**：`result()` 先把 `#gm-stage` 搬進結算頁，棋子從 25 歲重走一遍（`view.recall()` 每個決定插一支小旗），
-  決定一條一條加進 `#rv-log`、自由進度條跟著變；點畫面或「直接看結果」可跳過。走完由 `verdict()` 蓋章，顯示稱號（`persona()`，由上往下第一個符合的）、
+  決定一條一條加進 `#rv-log`、自由進度條跟著變；點畫面或「直接看結果」可跳過（按鈕在最上面的固定列 `.rv-head`，不可移到清單下面，清單變長會被推出畫面）。走完由 `verdict()` 蓋章，顯示稱號（`persona()`，由上往下第一個符合的）、
   最關鍵／最傷的一步與數字；再玩一局時 `start()` 把畫面搬回去。「減少動態」時不播，直接列出全部。
+  結果下方有自由進度折線 `curve()`、最後的資產與負債 `estate()`、依人生階段收合的決定清單 `logs()`（手機只展開進度變化最大的一段）。
   規則端 `s.log` 每筆是 `{age, kind, text, good, p, d}`：`p` 是做完後的自由進度、`d` 是這個決定造成的變化（`mark()` 補上）。
   買得起卻沒買、忍住誘惑、進修答錯也都會記。
+- **圖示**：`game/icons.json`（種類 → SVG），來自 Microsoft Fluent Emoji 的 Flat 樣式，**MIT 授權、可商用**，授權全文在 `game/icons-LICENSE.txt`，玩法說明最下面有標示，兩者都要保留。
+  `init()` 先載成 `ICON[k]`（`<img>`），網頁用 `ic(k)`、3D 貼圖與分享圖卡用 `drawImage`。**不要改回系統表情符號**：分享圖與預覽圖會印上 Apple 等廠商的圖案。
+- **手機版面（≤720px）**：進行中與回顧時 `body.gm-live`（`show()` 設定，`verdict()` 拿掉）會收起頁首與分頁列，`#gm-play` 是剛好一個螢幕高的直向 flex，3D 畫面吃掉剩餘高度、按鈕在最下面。
+  加新的資訊列時要確認 360×640 仍不用捲動。3D 畫面比正方形窄時 `applyCam()` 會放寬視角，五欄才放得下。
+- **隨時看得到的資訊**：`.row.sub`（薪水、每月結餘）、`#gm-next`（擲出 1–6 點會停在哪，只在 3D 版）、`#gm-own`（負債與持股，點持股開面板），都由 `hud()`／`cells()` 更新。
 - **分享圖卡**：結算頁「分享結果」→ `share()` 開彈窗並載入 `game-share.js` 的 `drawCard()`，用 canvas 畫 1080×1350 PNG（不上傳）。
   上方是 `view.photo(w, h, party)` 用當下場景另拍的一張（拍完立刻還原鏡頭與尺寸；獲勝時撒金幣、破產時變灰），平面版改畫這一局的路。
   版面由下往上排，決定越少、遊戲畫面越大；文字太寬會自動縮小。先產圖再讓使用者按「分享圖片」，因為 iPhone 只允許在點擊當下開啟分享選單。

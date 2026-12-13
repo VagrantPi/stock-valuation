@@ -14,14 +14,16 @@ const gq = (k) => (typeof Q === "function" ? Q(k) : "");  // glossary.js 的「?
 // 格子種類的顏色、名稱與圖示。這些顏色只用在桌遊，和估值／漲跌的顏色語意無關。
 const TC = { start: "#E7EEE8", goal: "#E2C384", calm: "#7D8F86", opp: "#C9A35B", want: "#B58BB0", shock: "#E58A8C", market: "#8FB3C9", quiz: "#86C9A6", repay: "#E58A8C", hold: "#C9A35B" };
 const TAG = { start: "起點", goal: "終點", calm: "平安", opp: "機會", want: "誘惑", shock: "意外", market: "市場", quiz: "進修", repay: "卡債", hold: "持股" };
-const ICON = { start: "🚩", goal: "🏁", calm: "☕", opp: "💰", want: "🛍️", shock: "⚡", market: "📈", quiz: "🎓", repay: "💳", hold: "💼" };
+const ICON = {};  // 圖示（game/icons.json，Fluent Emoji，MIT 授權）：種類 → 已載入的 <img>。不用系統表情符號，分享圖卡才不會印上 Apple 等廠商的圖案
+const ic = (k) => { const m = ICON[k] || ICON.hold; return m ? `<img class="ic" src="${m.src}" alt="">` : ""; };
 
 let G, C, QZ = [], S = null, view = null, kick = () => null, ready = null, busy = false;
 const shown = { cash: 0, pas: 0, mood: 3 };  // 畫面上目前顯示的數字（用來算要播什麼特效）
 const fmt = (n) => G.fmt(n), sign = (n) => (n >= 0 ? "+" : "−") + fmt(Math.abs(n));
 const A = (id) => C.assets.find((x) => x.id === id);
 
-function show(id) { for (const k of ["gm-intro", "gm-play", "gm-result"]) $(k).hidden = k !== id; }
+/** 切換畫面。live：進行中（含回顧），手機上會收起頁首與分頁列，整個螢幕給遊戲。 */
+function show(id, live = id === "gm-play") { document.body.classList.toggle("gm-live", live); for (const k of ["gm-intro", "gm-play", "gm-result"]) $(k).hidden = k !== id; }
 function save() { const o = load(); o.s = S && !S.over ? S : null; store(o); }
 const saved = () => { const s = load().s; return s && s.v === G.VERSION ? s : null; };  // 舊版規則的存檔直接不用
 
@@ -37,7 +39,7 @@ async function start(old) {
   $("gm-start").disabled = true;
   await kick();
   $("gm-start").disabled = false;
-  if ($("gm-stage").parentNode !== $("gm-play")) $("gm-play").insertBefore($("gm-stage"), $("gm-msg"));  // 結算時被搬走的 3D 畫面
+  if ($("gm-stage").parentNode !== $("gm-play")) $("gm-play").insertBefore($("gm-stage"), $("gm-next"));  // 結算時被搬走的 3D 畫面
   S = old || G.newGame(C);
   busy = true; $("gm-roll").disabled = true;
   document.body.classList.remove("gm-bust");
@@ -75,10 +77,12 @@ function hud(quiet) {
   [...$("gm-road").children].forEach((el, i) => el.classList.toggle("on", i <= stg));
   $("gm-dot").style.left = (100 * S.steps) / C.rules.len + "%";
   $("gm-pas").textContent = fmt(pas); $("gm-exp").textContent = fmt(exp);
-  $("gm-pct").textContent = `${pct}%　${$("gm-st").hidden ? "看收支表" : "收起"}`;
+  $("gm-pct").textContent = `${pct}%`; $("gm-stt").textContent = $("gm-st").hidden ? "看收支表" : "收起";
+  $("gm-sal").textContent = fmt(S.salary);
   $("gm-fill").style.width = Math.min(100, pct) + "%";
-  $("gm-net").textContent = `每月結餘 ${sign(n)}`;
+  $("gm-net").textContent = sign(n); $("gm-net").className = n < 0 ? "bad" : "";
   $("gm-hold").hidden = !G.held(S).length;
+  own();
   const md = $("gm-mood");  // 心情：實心是有的、空心是沒有的；剩 1 顆變紅
   md.innerHTML = "♥".repeat(S.mood) + `<i>${"♥".repeat(5 - S.mood)}</i>`; md.setAttribute("aria-label", `心情 ${S.mood} 顆，滿分 5 顆`);
   md.classList.toggle("low", S.mood <= 1);
@@ -122,6 +126,14 @@ function stepPay(p) {
   f.addEventListener("animationend", () => f.remove());
   if (p.c > 0) view.gain(3);
 }
+/** 負債與持股：一排可左右滑的小標籤（負債在前，提醒先還），點持股會打開持股面板。 */
+function own() {
+  const h = G.held(S), cp = G.cardPay(S, C), el = $("gm-own");
+  el.innerHTML = (S.card ? `<span class="owe">卡債 ${fmt(S.card)}<b>${cp ? `−${fmt(cp)}／月` : ""}</b></span>` : "")
+    + S.loans.map((l) => `<span class="owe">分期：${esc(l.name)}<b>−${fmt(l.pay)}／月，剩 ${l.left} 個月</b></span>`).join("")
+    + h.map(([id, x]) => { const inc = x.n * S.px[id].income; return `<button type="button">${esc(A(id).name)} ×${x.n}<b>${inc >= 1 ? `+${fmt(inc)}／月` : "不配息"}</b></button>`; }).join("");
+  el.hidden = !el.innerHTML;
+}
 function statement() {
   const own = G.held(S), row = (k, v, sub) => `<dt>${esc(k)}${sub ? `<small>${esc(sub)}</small>` : ""}</dt><dd>${v}</dd>`;
   const cp = G.cardPay(S, C);
@@ -137,9 +149,10 @@ function statement() {
       ${own.map(([id, h]) => row(`${A(id).name} × ${h.n}`, fmt(G.worth(S, id)), h.loan ? `已扣掉房貸 ${fmt(h.loan)} 元` : "現在賣掉能拿到的錢")).join("")}</dl>
     ${S.card || S.loans.length ? `<h3>負債（你欠的）</h3><dl>${S.card ? row("卡債", fmt(S.card)) : ""}${S.loans.map((l) => row(`分期：${l.name}`, fmt(l.pay * l.left))).join("")}</dl>` : ""}`;
 }
-/** 平面版的路：目前這格＋接下來 6 格。 */
+/** 平面版的路（目前這格＋接下來 6 格），以及 3D 版下方的「擲出幾點會停在哪」。 */
 function cells() {
-  $("gm-cells").innerHTML = S.map.t.slice(S.pos, S.pos + 7).map((k, i) => `<div class="${i ? "" : "here"}" style="--tc:${TC[k]};--i:${i}"><i>${ICON[k]}</i>${TAG[k]}</div>`).join("");
+  $("gm-cells").innerHTML = S.map.t.slice(S.pos, S.pos + 7).map((k, i) => `<div class="${i ? "" : "here"}" style="--tc:${TC[k]};--i:${i}"><i>${ic(k)}</i>${TAG[k]}</div>`).join("");
+  $("gm-next").innerHTML = S.map.t.slice(S.pos + 1, S.pos + 7).map((k, i) => `<li style="--tc:${TC[k]}"><b>${i + 1}</b>${ic(k)}<span>${TAG[k]}</span></li>`).join("");
 }
 
 /* ── 回合流程 ──────────────────────────────────────────────── */
@@ -167,7 +180,7 @@ async function onRoll() {
 
 function cardHead(t, title) {
   $("gm-card").style.setProperty("--tc", TC[t]);
-  $("gm-tag").textContent = `${ICON[t]} ${TAG[t]}`;
+  $("gm-tag").innerHTML = `${ic(t)} ${TAG[t]}`;
   $("gm-ct").textContent = title;
 }
 function card() {
@@ -243,19 +256,20 @@ async function result() {
   const record = S.over === "win" ? !b0.age || a < b0.age : !b0.age && S.over === "time" && pct > (b0.pct || 0);
 
   const el = $("gm-result"), log = S.log, sc = (d) => (Math.abs(d || 0) >= 0.005 ? `<em class="${d > 0 ? "ok" : "bad"}">${d > 0 ? "+" : "−"}${Math.round(Math.abs(d) * 100)}%</em>` : "");
-  const row = (l) => `<li class="${l.good === true ? "good" : l.good === false ? "badly" : ""}"><span>${Math.floor(l.age)} 歲</span><i aria-hidden="true">${ICON[l.kind] || ICON.hold}</i><div>${esc(l.text)}</div>${sc(l.d)}</li>`;
+  const row = (l) => `<li class="${l.good === true ? "good" : l.good === false ? "badly" : ""}"><span>${Math.floor(l.age)} 歲</span><i aria-hidden="true">${ic(l.kind)}</i><div>${esc(l.text)}</div>${sc(l.d)}</li>`;
   el.className = "playing";
-  el.innerHTML = `<div class="rv-hero" id="rv-hero"><div class="rv-stamp" id="rv-stamp"></div></div>
+  // 進度列與「直接看結果」固定在最上面，下面的清單再長也按得到
+  el.innerHTML = `<div class="rv-head" id="rv-head"><div class="rv-now"><b id="rv-age">${C.start.age}</b> 歲<span id="rv-pct">自由進度 0%</span></div>
+      <button type="button" class="rv-skip" id="rv-skip">直接看結果</button>
+      <span class="gm-bar"><i id="rv-fill"></i></span></div>
+    <div class="rv-hero" id="rv-hero"><div class="rv-stamp" id="rv-stamp"></div></div>
     <div class="rv-side">
-      <div class="rv-head" id="rv-head"><div class="rv-now"><b id="rv-age">${C.start.age}</b> 歲<span id="rv-pct">自由進度 0%</span></div>
-        <span class="gm-bar"><i id="rv-fill"></i></span></div>
       <div id="rv-end"></div>
       <h3 class="sec">這一局你做的決定</h3>
-      <ol class="gm-log" id="rv-log" tabindex="0" aria-label="這一局你做的決定"></ol>
-      <button type="button" class="rv-skip" id="rv-skip">直接看結果</button>
+      <div id="rv-logs"><ol class="gm-log" id="rv-log" tabindex="0" aria-label="這一局你做的決定"></ol></div>
     </div>`;
   if (view !== plain) $("rv-hero").prepend($("gm-stage"));  // 把 3D 畫面搬進結算頁，下一局開始時再搬回去
-  show("gm-result"); scrollTo(0, 0);
+  show("gm-result", true); scrollTo(0, 0);
   const list = $("rv-log"), meter = (p) => { $("rv-fill").style.width = Math.min(100, 100 * p) + "%"; $("rv-pct").textContent = `自由進度 ${Math.min(100, Math.floor(100 * p))}%`; };
   const add = (l) => { list.insertAdjacentHTML("beforeend", row(l)); list.scrollTop = list.scrollHeight; $("rv-age").textContent = Math.floor(l.age); if (l.p != null) meter(l.p); };
 
@@ -277,10 +291,10 @@ async function result() {
   }
   for (; i < log.length; i++) add(log[i]);
   if (!log.length) list.innerHTML = `<li><span></span><i>·</i><div>這一局沒有做任何決定。</div></li>`;
-  verdict({ pas, exp, pct, a, record, sc });
+  verdict({ pas, exp, pct, a, record, sc, row });
 }
 /** 蓋章：結果、稱號、最關鍵與最傷的一步、數字、按鈕。 */
-function verdict({ pas, exp, pct, a, record, sc }) {
+function verdict({ pas, exp, pct, a, record, sc, row }) {
   const el = $("gm-result"), who = G.persona(S, C), win = S.over === "win";
   const big = { win: `${a}<small> 歲財務自由</small>`, time: `${pct}<small>% 的路</small>`, bust: "破產" }[S.over];
   const lede = { win: "被動收入已經蓋過每月支出。從現在起，你不工作也活得下去，上班變成一種選擇。",
@@ -292,18 +306,48 @@ function verdict({ pas, exp, pct, a, record, sc }) {
   $("rv-stamp").innerHTML = `<p class="gm-big">${big}</p>${record ? `<span class="rv-new">新紀錄</span>` : ""}`;
   $("rv-end").innerHTML = `<p class="rv-who"><small>你是</small>${esc(who.name)}</p><p class="gm-lede">${esc(who.desc)}</p>
     <p class="gm-lede">${esc(lede)}</p>
-    ${key("最關鍵的一步", best)}${key("最傷的一步", worst)}
-    <div class="gm-act"><button type="button" id="gm-toshare" aria-haspopup="dialog">分享結果</button></div>
     <div class="gm-stats"><div>每月被動收入<b>${fmt(pas)}</b></div><div>每月支出<b>${fmt(exp)}</b></div>
       <div>現金<b>${fmt(S.cash)}</b></div><div>資產現值<b>${fmt(G.assetValue(S))}</b></div></div>
-    <div class="gm-act"><button type="button" class="alt" id="gm-tolearn">練習名詞</button><button type="button" class="alt" id="gm-again">再玩一局</button></div>`;
+    <div class="gm-act"><button type="button" id="gm-toshare" aria-haspopup="dialog">分享結果</button><button type="button" class="alt" id="gm-again">再玩一局</button></div>
+    ${key("最關鍵的一步", best)}${key("最傷的一步", worst)}
+    <h3 class="sec">自由進度怎麼走上來的</h3>${curve(pas / exp, best, worst)}
+    <h3 class="sec">最後擁有的資產</h3>${estate()}`;
+  $("rv-logs").innerHTML = logs(pas / exp, row) + `<div class="gm-act"><button type="button" class="alt" id="gm-tolearn">練習名詞</button></div>`;
   last = { a, pct, best, worst, who }; card1 = null;
   $("rv-skip").remove();
-  el.className = "done " + S.over;
-  $("rv-log").scrollTop = 0;
+  el.className = "done " + S.over; document.body.classList.remove("gm-live");
   document.body.classList.toggle("gm-bust", S.over === "bust");
   view.recallEnd(S.pos, win);
   $("gm-again").focus({ preventScroll: true });
+}
+
+/** 自由進度折線：每個決定之後的進度（s.log 的 p），加上最後結果。超過 100% 以 100% 計。 */
+function curve(end, best, worst) {
+  const W = 340, H = 120, L = 6, R = 6, T = 20, B = 18, a0 = C.start.age, a1 = a0 + C.rules.len / 4;
+  const X = (a) => (L + ((a - a0) / (a1 - a0)) * (W - L - R)).toFixed(1), Y = (p) => (H - B - Math.max(0, Math.min(1, p)) * (H - T - B)).toFixed(1);
+  const pts = [[a0, 0], ...S.log.filter((l) => l.p != null).map((l) => [l.age, l.p]), [G.age(S, C), end]], line = pts.map(([a, p]) => `${X(a)} ${Y(p)}`).join("L");
+  const dot = (l, name, cls) => (l?.p == null ? "" : `<circle class="${cls}" cx="${X(l.age)}" cy="${Y(l.p)}" r="4.5"/><text class="${cls}" x="${X(l.age)}" y="${+Y(l.p) - 9}" text-anchor="${l.age < a0 + 4 ? "start" : l.age > a1 - 4 ? "end" : "middle"}">${name}</text>`);
+  return `<svg class="rv-curve" viewBox="0 0 ${W} ${H}" role="img" aria-label="自由進度從 0% 走到 ${Math.min(100, Math.floor(end * 100))}%">
+    <path class="goal" d="M${L} ${T}H${W - R}"/><text x="${L}" y="${T - 6}">100% 財務自由</text><path class="base" d="M${L} ${H - B}H${W - R}"/>
+    <path class="area" d="M${line}V${H - B}H${L}Z"/><path class="line" d="M${line}"/>${dot(worst, "最傷", "bad")}${dot(best, "最關鍵", "ok")}
+    ${[a0, ...C.stages.slice(1).map((_, i) => a0 + ((i + 1) * (a1 - a0)) / C.stages.length), a1].map((a, i, z) => `<text x="${X(a)}" y="${H - 4}" text-anchor="${i === 0 ? "start" : i === z.length - 1 ? "end" : "middle"}">${a} 歲</text>`).join("")}</svg>`;
+}
+/** 結束時手上的資產與負債。 */
+function estate() {
+  const line = (k, sub, v, cls = "") => `<dt>${esc(k)}<small>${sub}</small></dt><dd class="${cls}">${v}</dd>`;
+  const a = G.held(S).map(([id, h]) => { const inc = h.n * S.px[id].income; return line(`${A(id).name} × ${h.n}`, inc >= 1 ? `每月收入 ${fmt(inc)}` : "不配息", fmt(G.worth(S, id))); });
+  const b = [...(S.card ? [line("卡債", `年利率 ${Math.round(C.rules.cardRate * 100)}%`, "−" + fmt(S.card), "bad")] : []), ...S.loans.map((l) => line(`分期：${l.name}`, `還剩 ${l.left} 個月`, "−" + fmt(l.pay * l.left), "bad"))];
+  return `<div class="gm-sheet-st"><dl>${a.join("") || line("沒有買任何資產", "現金不會自己帶來收入", "0")}${b.join("")}</dl></div>`;
+}
+/** 決定清單依人生階段分組收合。電腦全部展開；手機只展開進度變化最大的那一段。 */
+function logs(end, row) {
+  const at = (l) => G.stage(null, C, Math.round((l.age - C.start.age) * 4)), wide = matchMedia("(min-width: 1000px)").matches;
+  let p0 = 0;
+  const gs = C.stages.map((s, i) => ({ name: s.name, list: S.log.filter((l) => at(l) === i) })).filter((g) => g.list.length);
+  gs.forEach((g, i) => { const p = i === gs.length - 1 ? end : g.list.at(-1).p; g.d = p == null || p0 == null ? null : p - p0; p0 = p; });  // 舊存檔沒有 p：不顯示
+  const top = gs.reduce((m, g) => (Math.abs(g.d || 0) > Math.abs(m?.d || 0) ? g : m), gs[0]);
+  if (!gs.length) return `<p class="gm-lede">這一局沒有做任何決定。</p>`;
+  return gs.map((g) => `<details class="rv-grp"${wide || g === top ? " open" : ""}><summary><b>${esc(g.name)}</b>${g.list.length} 個決定${g.d == null ? "" : `<span>自由進度 ${g.d < 0 ? "−" : "+"}${Math.round(Math.abs(g.d) * 100)}%</span>`}</summary><ol class="gm-log">${g.list.map(row).join("")}</ol></details>`).join("");
 }
 
 /* ── 分享圖卡：先產生圖片放進彈窗，使用者再按「分享圖片」（iPhone 只允許在點擊當下開啟分享選單，不能等產圖） ── */
@@ -347,7 +391,7 @@ async function shareAct(kind) {
 /* ── 玩法說明彈窗：數字都從 cards.json 帶入，改數值時說明會跟著變 ─────── */
 function help() {
   const R = C.rules, st = C.start, end = st.age + R.len / 4;
-  const tile = (k, text) => `<li style="--tc:${TC[k]}"><i aria-hidden="true">${ICON[k]}</i><div><b>${TAG[k]}</b>　${text}</div></li>`;
+  const tile = (k, text) => `<li style="--tc:${TC[k]}"><i aria-hidden="true">${ic(k)}</i><div><b>${TAG[k]}</b>　${text}</div></li>`;
   $("gm-help-b").innerHTML = `<h2 id="gm-help-t">玩法說明</h2>
     <h3>怎樣算贏</h3>
     <p>在 ${end} 歲前，讓<b>每月被動收入 ≥ 每月支出</b>。被動收入是股利、利息、房租這些不用工作也會進來的錢。</p>
@@ -371,14 +415,14 @@ function help() {
     <h3>卡債與分期</h3>
     <p>卡債年利率 ${Math.round(R.cardRate * 100)}%，利息會算進每月支出；手上有現金時會問你要不要還。分期的總價比現金價貴，付清前每月支出都會變高。</p>
     <h3>小提醒</h3>
-    <p>點「被動收入／每月支出」那一條，可以看完整收支表。中途離開會自動存檔。公司與金額都是虛構的，不是投資建議。</p>`;
+    <p>點「被動收入／每月支出」那一條，可以看完整收支表。中途離開會自動存檔。公司與金額都是虛構的，不是投資建議。</p>
+    <p class="cr">圖示：<a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent Emoji</a>（Microsoft，<a href="game/icons-LICENSE.txt" target="_blank">MIT 授權</a>）</p>`;
   $("gm-help").showModal();
   $("gm-help-b").scrollTop = 0;
 }
 
 /* ── 3D 場景（three.js）────────────────────────────────────── */
 const FONT = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
-const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 async function make3d(canvas, stage) {
   const THREE = await import("three");
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
@@ -417,7 +461,8 @@ async function make3d(canvas, stage) {
   const snap = () => { eye.copy(gEye); look.copy(gLook); fov = gFov; applyCam(); };
   function applyCam() {
     cam.position.copy(eye); cam.up.set(Math.sin(roll), Math.cos(roll), 0); cam.lookAt(look);
-    if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    const tan = Math.tan((fov * Math.PI) / 360);  // 畫面比正方形還窄時放寬視角，左右五欄才放得下
+    cam.fov = (Math.atan(tan / Math.min(1, cam.aspect)) * 360) / Math.PI; cam.updateProjectionMatrix();
     mood();
   }
   /** 依鏡頭看的位置混合天色，並讓太陽（影子範圍）跟著走。位置取整數，影子邊緣才不會一直閃。 */
@@ -445,7 +490,7 @@ async function make3d(canvas, stage) {
     c.fillStyle = TC[t]; c.fillRect(0, 0, n, n);
     c.fillStyle = "#F4EFE0"; c.beginPath(); c.roundRect(6, 6, n - 12, n - 12, 24); c.fill();
     c.textAlign = "center"; c.textBaseline = "middle";
-    c.font = `64px ${EMOJI}`; c.fillText(ICON[t], n / 2, 70);
+    if (ICON[t]) c.drawImage(ICON[t], n / 2 - 38, 28, 76, 76);
     c.fillStyle = "#26352F"; c.font = `700 42px ${FONT}`; c.fillText(TAG[t], n / 2, 138);
   }) }) });
   const signs = {}, sign3 = (text, gold) => (signs[text] ||= flat({ side: THREE.DoubleSide, alphaTest: 0.5, map: tex(256, 128, (c, w, h) => {
@@ -547,7 +592,7 @@ async function make3d(canvas, stage) {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    cam.aspect = w / h; cam.updateProjectionMatrix();
+    cam.aspect = w / h; applyCam();
     draw();
   }
   new ResizeObserver(resize).observe(stage);
@@ -671,7 +716,7 @@ async function make3d(canvas, stage) {
       if (renderer.getContext().isContextLost()) return null;
       const pr = renderer.getPixelRatio(), keep = [eye.clone(), look.clone(), fov, roll], { x, z } = pawn.position;
       renderer.setPixelRatio(1); renderer.setSize(w, h, false); cam.aspect = w / h;
-      eye.set(x * 0.7, 2.7, z + 4.7); look.set(x * 0.86, 0.02, z + 0.25); fov = 34.01; roll = 0; applyCam();
+      eye.set(x * 0.7, 2.7, z + 4.7); look.set(x * 0.86, 0.02, z + 0.25); fov = 34; roll = 0; applyCam();
       const was = coins.map((m) => [m.visible, m.position.clone(), m.rotation.clone(), m.scale.x]);
       coins.forEach((m, i) => { const a = i * 2.4, r = 0.42 + (i % 5) * 0.17;  // 獲勝：金幣撒在棋子四周
         m.visible = !!party; m.position.set(x + Math.cos(a) * r * 1.25, 0.55 + ((i * 7) % 14) * 0.075, z + Math.sin(a) * r * 0.5); m.rotation.set(1.1 + i, 0, i * 0.8); m.scale.setScalar(1); });
@@ -699,11 +744,14 @@ const plain = { photo: () => null, build() {}, survey() {}, recallEnd() {}, reca
 
 /* ── 啟動 ──────────────────────────────────────────────────── */
 async function init() {
-  const [cr, qr, mod] = await Promise.all([
+  const [cr, qr, mod, icons] = await Promise.all([
     window.SV_PRE?.cards || fetch("game/cards.json" + SVQ, OPT).catch(() => null),
     window.SV_PRE?.questions || fetch("learn/questions.json" + SVQ, OPT).catch(() => null),
     import("./game-rules.js" + SVQ),
+    fetch("game/icons.json" + SVQ, OPT).then((r) => r.json()).catch(() => ({})),  // 載不到就只顯示文字
   ]);
+  await Promise.all(Object.entries(icons).map(async ([k, svg]) => { const m = new Image(); m.src = "data:image/svg+xml," + encodeURIComponent(svg); try { await m.decode(); ICON[k] = m; } catch { /* 略過這個圖示 */ } }));
+  $("gm-roll").innerHTML = `${ic("die")} 擲骰子`; $("gm-hold").innerHTML = `${ic("hold")} 持股`;
   if (!cr?.ok) { $("gm-best").textContent = "遊戲資料載入失敗，請重新整理。"; $("gm-start").disabled = true; return; }
   G = mod; C = await cr.json();
   try { QZ = qr?.ok ? (await qr.json()).themes.flatMap((t) => t.qs) : []; } catch { QZ = []; }  // 沒有題庫時「進修」格不出題
@@ -720,7 +768,8 @@ async function init() {
   $("gm-start").onclick = () => start(null);
   $("gm-resume").onclick = () => start(saved());
   $("gm-quit").onclick = intro;
-  $("gm-helpbtn").onclick = help;
+  $("gm-helpbtn").onclick = $("gm-help2").onclick = help;
+  $("gm-own").onclick = (e) => { if (e.target.closest("button") && !busy) holdings(); };
   $("gm-help-x").onclick = () => $("gm-help").close();
   $("gm-help").onclick = (e) => { if (e.target === $("gm-help")) $("gm-help").close(); };  // 點彈窗外面也能關
   $("gm-share").onclick = (e) => { const b = e.target.closest("[data-s]"); if (b) shareAct(b.dataset.s); else if (e.target === $("gm-share") || e.target.id === "gs-x") $("gm-share").close(); };

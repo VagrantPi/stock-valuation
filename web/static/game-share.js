@@ -2,7 +2,6 @@
 // 版面由下往上排：底部（遊戲名稱、網址、QR）→ 關鍵決定 → 稱號 → 大標，剩下的高度全部給上方的遊戲畫面。
 const W = 1080, H = 1350, PAD = 72;
 const SANS = '"Archivo","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
-const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 const INK = "#E7EEE8", INK2 = "#B4C2BA", MUT = "#8FA097", BRASS = "#E2C384", BG = "#0F1A17", BOX = "#1C2C27";
 // QR Code：內容固定是桌遊網址（QR_N×QR_N 格，每列用橫線表示）。網址改了要重新產生，做法見 docs/development.md 第 7 節
 const QR_N = 33, QR = "M0 0.5h7m2 0h1m2 0h1m5 0h1m2 0h2m3 0h7m-33 1h1m5 0h1m1 0h2m1 0h1m1 0h2m1 0h1m4 0h2m3 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h4m4 0h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h3m7 0h1m1 0h2m2 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m2 0h1m5 0h1m1 0h4m2 0h1m2 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m2 0h1m1 0h1m2 0h1m1 0h1m1 0h1m1 0h3m3 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h5m5 0h1m1 0h1m2 0h1m-24 1h1m5 0h1m1 0h1m1 0h8m1 0h2m1 0h5m2 0h3m-31 1h2m5 0h1m1 0h1m3 0h2m3 0h1m3 0h1m4 0h3m-29 1h2m2 0h2m4 0h1m2 0h2m1 0h1m1 0h2m2 0h1m3 0h1m1 0h1m-31 1h2m3 0h1m2 0h4m2 0h3m1 0h1m3 0h4m1 0h6m-31 1h2m1 0h4m1 0h1m2 0h2m1 0h3m1 0h1m2 0h2m1 0h2m3 0h1m-31 1h3m1 0h1m3 0h1m3 0h2m1 0h1m1 0h3m2 0h5m1 0h1m1 0h2m-31 1h1m3 0h1m4 0h4m6 0h2m1 0h3m2 0h3m-32 1h1m1 0h2m1 0h1m1 0h3m1 0h1m1 0h1m1 0h1m6 0h2m1 0h1m1 0h4m1 0h1m-33 1h1m1 0h1m1 0h1m1 0h1m1 0h1m2 0h1m1 0h1m3 0h1m4 0h2m1 0h1m1 0h3m2 0h1m-28 1h1m2 0h4m3 0h1m1 0h7m1 0h2m2 0h2m1 0h1m-31 1h1m1 0h3m2 0h4m2 0h1m3 0h1m1 0h1m1 0h1m2 0h2m1 0h2m1 0h1m-33 1h4m3 0h2m5 0h7m1 0h2m4 0h5m-33 1h1m1 0h1m2 0h4m7 0h1m3 0h1m1 0h1m1 0h2m2 0h2m-30 1h1m1 0h3m2 0h2m3 0h2m2 0h1m1 0h2m2 0h2m3 0h4m-31 1h1m1 0h1m3 0h1m1 0h4m1 0h1m1 0h4m2 0h1m3 0h1m1 0h1m3 0h1m-32 1h1m2 0h1m1 0h1m2 0h1m1 0h1m1 0h1m1 0h1m3 0h1m4 0h1m2 0h6m-32 1h3m1 0h3m2 0h1m3 0h4m1 0h1m1 0h1m3 0h6m2 0h1m-25 1h1m1 0h2m3 0h2m1 0h3m3 0h1m3 0h1m1 0h1m1 0h1m-33 1h7m2 0h1m1 0h6m1 0h1m2 0h4m1 0h1m1 0h1m1 0h2m-32 1h1m5 0h1m2 0h2m2 0h2m1 0h1m2 0h1m3 0h2m3 0h4m-32 1h1m1 0h3m1 0h1m3 0h3m5 0h2m4 0h6m1 0h2m-33 1h1m1 0h3m1 0h1m2 0h2m1 0h1m3 0h2m1 0h3m1 0h3m1 0h2m1 0h3m-33 1h1m1 0h3m1 0h1m2 0h2m1 0h3m1 0h1m2 0h7m1 0h2m1 0h3m-33 1h1m5 0h1m3 0h1m2 0h1m1 0h2m1 0h3m1 0h1m3 0h5m-31 1h7m1 0h2m3 0h2m2 0h1m1 0h1m3 0h3m1 0h1m3 0h1";
@@ -63,12 +62,11 @@ function road(c, d, h) {
   const s = 168, [, py] = d.map.xy[d.pos], at = ([x, y]) => [W / 2 + (x - 2) * s, h * 0.5 + (py - y) * s];
   c.lineWidth = 44; c.lineJoin = "round"; c.strokeStyle = "#9A8150"; c.beginPath();
   d.map.xy.forEach((p) => c.lineTo(...at(p))); c.stroke();
-  c.textAlign = "center"; c.textBaseline = "middle";
   d.map.t.forEach((t, i) => {
     const [x, y] = at(d.map.xy[i]); if (y < -s || y > h + s) return;
     c.fillStyle = d.colors[t]; c.beginPath(); c.roundRect(x - 68, y - 68, 136, 136, 26); c.fill();
     c.fillStyle = "#F4EFE0"; c.beginPath(); c.roundRect(x - 60, y - 60, 120, 120, 20); c.fill();
-    c.fillStyle = "#26352F"; c.font = `62px ${EMOJI}`; c.fillText(d.icons[t], x, y + 4);
+    if (d.icons[t]) c.drawImage(d.icons[t], x - 38, y - 38, 76, 76);
   });
   const [x, y] = at(d.map.xy[d.pos]);
   c.fillStyle = "#C9A35B"; c.strokeStyle = BG; c.lineWidth = 6;

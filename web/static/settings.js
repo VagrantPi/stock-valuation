@@ -60,8 +60,9 @@
   foot.innerHTML = `<button type="button" data-settings>${GEAR}設定</button><span>漲跌顏色：<span data-ud-name></span></span>`;
   const tabbar = document.querySelector(".tabbar");
   tabbar ? tabbar.before(foot) : document.body.append(foot);
+  // 標誌來源只在有公司標誌的頁面顯示（桌遊與學習頁沒有）
   // 免責與資料時效：桌面、手機都顯示（網站會分享給別人看）
-  foot.insertAdjacentHTML("afterend", `<p class="disc">研究與學習用途，不構成投資建議。股價為前一個交易日收盤價，非即時報價。<br><span class="credit">公司標誌來自 Simple Icons（CC0），商標屬各公司所有。</span></p>`);
+  foot.insertAdjacentHTML("afterend", `<p class="disc">研究與學習用途，不構成投資建議。股價為前一個交易日收盤價，非即時報價。${document.body.matches(".pg-gm, .pg-lv") ? "" : `<br><span class="credit">公司標誌來自 Simple Icons（CC0），商標屬各公司所有。</span>`}</p>`);
   // 手機底部分頁列
   if (tabbar) tabbar.insertAdjacentHTML("beforeend", `<button type="button" data-settings>${GEAR}設定</button>`);
   document.querySelectorAll("[data-settings]").forEach((b) => (b.onclick = open));

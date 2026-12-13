@@ -49,7 +49,7 @@ python3 web/server.py                                    # → http://127.0.0.1:
 - **資料時效**：股價為前一個交易日（美東）收盤價、非即時，畫面上有標示；每個交易日隔天早上更新
 - **可安裝（PWA）與快取**：`manifest.webmanifest`＋`sw.js`。service worker 對帶 `?v=` 的 CSS/JS 與 `vendor/` 先用快取，HTML 先走網路；`data/*.json` 網址帶發布版本號，同版本內用快取並在安裝時預先快取全部資料（詳見 `docs/development.md` 第 3 節）；
   `publish_pages.sh` 會把 `sw.js` 的 `__V__` 換成發布版本，舊快取自動清掉。各頁 `<head>` 會先並行預抓資料（`window.SV_PRE`），不等 JS 下載完
-- **分享預覽**：各頁有 og／twitter 標籤，預覽圖 `og.png`（1200×630，桌遊頁是 `og-game.png`）與圖示 `icon.svg`、`icon-*.png`、`apple-touch-icon.png` 都在 `web/static/`；og 網址寫死為 Pages 網址
+- **分享預覽**：各頁有 og／twitter 標籤，預覽圖 `og.png`（1200×630，桌遊頁是 `og-game-2.png`）與圖示 `icon.svg`、`icon-*.png`、`apple-touch-icon.png` 都在 `web/static/`；og 網址寫死為 Pages 網址
 - **GitHub Pages**：https://vagrantpi.github.io/stock-valuation/ 。網頁全部在瀏覽器計算、用相對路徑讀 `data/*.json`，
   所以本機伺服器和 Pages 是同一套檔案。每日排程最後跑 `scripts/publish_pages.sh`，把 `web/static/` 與資料組成 `_site/` 後
   force push 到 `gh-pages`（估值或總覽失敗時不發布）；`main` 分支只放程式碼，`data/` 不進版控（`data/macro_dates.json` 除外）
