@@ -180,13 +180,12 @@
 .gm-share .body { flex: 1; min-height: 0; text-align: center; }
 .gm-share img { display: block; width: auto; max-width: 100%; max-height: 56dvh; margin: 14px auto 0; border-radius: 14px; }
 @media (max-height: 700px) { .gm-share img { max-height: 44dvh; } }
-.gm-share img[hidden], .gm-share button[hidden] { display: none; }
+.gm-share img[hidden] { display: none; }
 .gm-share .gs-msg { min-height: 24px; margin-top: 8px; font-size: 13px; }
-.gm-share .foot-act { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 6px; }
-.gm-share #gs-share, .gm-share #gs-save:not(.alt), .gm-share #gs-save:not(.alt) + button { grid-column: 1 / -1; }
-.gm-share .foot-act button.alt { background: var(--surface); color: var(--ink); font-weight: 600; }
+.gm-share .foot-act { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 8px; padding-top: 6px; }
+.gm-share #gs-main { grid-column: 1 / -1; }
+.gm-share .foot-act button.alt { min-height: 44px; background: transparent; color: var(--ink-2); font-size: 14px; font-weight: 500; }
 .gm-share .foot-act button:disabled { opacity: .45; cursor: default; }
-.gm-share .foot-act #gs-x { grid-column: 1 / -1; min-height: 44px; background: transparent; color: var(--ink-2); font-size: 15px; font-weight: 500; }
 
 .gm-big { font-family: var(--num); font-size: 56px; line-height: 1; font-weight: 700; font-stretch: 80%; color: var(--ink); margin-top: 8px; }
 .gm-big small { font-size: 22px; color: var(--ink-mut); font-weight: 600; }
@@ -343,10 +342,10 @@
 <dialog class="gm-help gm-share" id="gm-share" aria-labelledby="gs-t">
   <div class="body"><h2 id="gs-t">分享這一局</h2><img id="gs-img" alt="" hidden><p class="gs-msg" id="gs-msg" role="status"></p></div>
   <div class="foot-act">
-    <button type="button" id="gs-share" data-s="share" hidden>分享圖片</button>
-    <button type="button" id="gs-save" data-s="save">下載圖片</button>
-    <button type="button" class="alt" data-s="copy">複製邀請文字</button>
-    <button type="button" id="gs-x">關閉</button>
+    <button type="button" id="gs-main" data-s="share">分享圖片與文字</button>
+    <button type="button" class="alt" data-s="save">下載圖片</button>
+    <button type="button" class="alt" data-s="copy">複製文字</button>
+    <button type="button" class="alt" id="gs-x">關閉</button>
   </div>
 </dialog>
 

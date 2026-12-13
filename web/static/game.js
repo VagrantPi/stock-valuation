@@ -40,7 +40,7 @@ async function start(old) {
   await kick();
   $("gm-start").disabled = false;
   if ($("gm-stage").parentNode !== $("gm-play")) $("gm-play").insertBefore($("gm-stage"), $("gm-next"));  // 結算時被搬走的 3D 畫面
-  S = old || G.newGame(C);
+  S = old || G.newGame(C); last = making = null;
   busy = true; $("gm-roll").disabled = true;
   document.body.classList.remove("gm-bust");
   show("gm-play");
@@ -313,7 +313,9 @@ function verdict({ pas, exp, pct, a, record, sc, row }) {
     <h3 class="sec">自由進度怎麼走上來的</h3>${curve(pas / exp, best, worst)}
     <h3 class="sec">最後擁有的資產</h3>${estate()}`;
   $("rv-logs").innerHTML = logs(pas / exp, row) + `<div class="gm-act"><button type="button" class="alt" id="gm-tolearn">練習名詞</button></div>`;
-  last = { a, pct, best, worst, who }; card1 = null;
+  const brief = (name, l) => (l ? [{ name, text: `${Math.floor(l.age)} 歲${l.text.replace(/（[^）]*）$/, "")}`, delta: l.d }] : []);
+  const me = last = { card: { over: S.over, a, pct, pos: S.pos, map: S.map, who, keys: [...brief("最關鍵", best), ...brief("最傷", worst)] } }; making = null;
+  setTimeout(() => { if (last === me) makeCard().catch(() => {}); }, 1700);  // 等金幣動畫播完，先在背景把圖卡做好
   $("rv-skip").remove();
   el.className = "done " + S.over; document.body.classList.remove("gm-live");
   document.body.classList.toggle("gm-bust", S.over === "bust");
@@ -350,42 +352,77 @@ function logs(end, row) {
   return gs.map((g) => `<details class="rv-grp"${wide || g === top ? " open" : ""}><summary><b>${esc(g.name)}</b>${g.list.length} 個決定${g.d == null ? "" : `<span>自由進度 ${g.d < 0 ? "−" : "+"}${Math.round(Math.abs(g.d) * 100)}%</span>`}</summary><ol class="gm-log">${g.list.map(row).join("")}</ol></details>`).join("");
 }
 
-/* ── 分享圖卡：先產生圖片放進彈窗，使用者再按「分享圖片」（iPhone 只允許在點擊當下開啟分享選單，不能等產圖） ── */
+/* ── 分享圖卡：結果出來後先在背景做好（makeCard），按下時直接顯示。iPhone 只允許在點擊當下開啟分享選單，所以也不能等按下才產圖 ── */
 const URL1 = "https://vagrantpi.github.io/stock-valuation/game.html";
-let last = null, card1 = null;  // last：這一局的結果；card1：這一局已產生的圖卡 { file, src, text }
+let last = null, card1 = null, making = null;  // last：{ card 圖卡內容, ready 產圖前的準備 }；card1：已產生的 { file, src, text }；making：進行中的工作
+const said = (d) => ({ win: [`我 ${d.a} 歲財務自由`, "你呢？"], time: [`我離財務自由還差 ${100 - d.pct}%`, "你走得完嗎？"], bust: [`我 ${d.a} 歲就破產了`, "你能撐多久？"] })[d.over];
+function makeCard() {
+  return (making ||= (async () => {
+    const me = last, d = me.card, [title, dare] = said(d);
+    const [{ drawCard }] = await Promise.all([import("./game-share.js" + SVQ), me.ready?.()]);
+    const blob = await drawCard({ ...d, title, dare, colors: TC, icons: ICON, bust: d.over === "bust", url: URL1, photo: (w, h) => (last === me ? view.photo(w, h, d.over === "win") : null) });
+    if (last !== me) return;  // 已經開始下一局
+    if (card1) URL.revokeObjectURL(card1.src);
+    card1 = { file: new File([blob], "freedom-road.jpg", { type: blob.type }), src: URL.createObjectURL(blob), alt: `分享圖卡：${title}，${dare}我是「${d.who.name}」`, text: `${title}，${dare}\n自由之路：5 分鐘的理財桌遊，打開網頁就能玩\n${URL1}`, of: me };
+  })().catch((e) => { making = null; throw e; }));
+}
+/** 這個環境能做什麼。share：系統分享選單可以帶圖；open：Android 的 App 內建瀏覽器（WebView）不支援網頁分享，要跳到真正的瀏覽器；both：其他不支援的瀏覽器。 */
+const shareMode = () => (navigator.canShare?.({ files: [card1.file] }) ? "share" : /Android/.test(navigator.userAgent) && !navigator.share ? "open" : "both");
+const MAIN = { share: "分享圖片與文字", open: "用瀏覽器開啟並分享", both: "下載圖片並複製文字" };
 async function share() {
   const say = (t) => ($("gs-msg").textContent = t), acts = [...$("gm-share").querySelectorAll("[data-s]")];
   $("gm-share").showModal();
-  if (card1) return;
-  $("gs-img").hidden = true; $("gs-share").hidden = true; for (const b of acts) b.disabled = true;
-  say("正在產生圖卡…");
-  const key = (name, l) => (l ? [{ name, text: `${Math.floor(l.age)} 歲${l.text.replace(/（[^）]*）$/, "")}`, delta: l.d }] : []);
-  const [title, dare] = { win: [`我 ${last.a} 歲財務自由`, "你呢？"], time: [`我離財務自由還差 ${100 - last.pct}%`, "你走得完嗎？"], bust: [`我 ${last.a} 歲就破產了`, "你能撐多久？"] }[S.over];
-  try {
-    const { drawCard } = await import("./game-share.js" + SVQ);
-    const blob = await drawCard({ photo: (w, h) => view.photo(w, h, S.over === "win"), map: S.map, pos: S.pos, colors: TC, icons: ICON, title, dare, who: last.who, bust: S.over === "bust", url: URL1,
-      keys: [...key("最關鍵", last.best), ...key("最傷", last.worst)] });
-    const file = new File([blob], "freedom-road.png", { type: "image/png" });
-    if ($("gs-img").src) URL.revokeObjectURL($("gs-img").src);
-    card1 = { file, src: URL.createObjectURL(blob), text: `${title}，${dare}\n自由之路：5 分鐘的理財桌遊，打開網頁就能玩\n${URL1}` };
-  } catch (e) { console.warn("圖卡產生失敗", e); for (const b of acts) b.disabled = b.dataset.s !== "copy"; return say("圖卡產生失敗，請關掉再試一次。"); }
-  const can = !!navigator.canShare?.({ files: [card1.file] });
-  $("gs-img").src = card1.src; $("gs-img").alt = `分享圖卡：${title}，${dare}我是「${last.who.name}」`; $("gs-img").hidden = false;
-  $("gs-share").hidden = !can; $("gs-save").classList.toggle("alt", can);
+  if (card1?.of !== last) {
+    $("gs-img").hidden = true; for (const b of acts) b.disabled = true;
+    $("gs-main").textContent = MAIN.share; say("正在產生圖卡…");
+    try { await makeCard(); } catch (e) { console.warn("圖卡產生失敗", e); return say("圖卡產生失敗，請關掉再試一次。"); }
+    if (card1?.of !== last) return;
+  }
+  const mode = shareMode();
+  $("gs-img").src = card1.src; $("gs-img").alt = card1.alt; $("gs-img").hidden = false;
+  $("gs-main").textContent = MAIN[mode]; $("gs-main").dataset.s = mode;
   for (const b of acts) b.disabled = false;
-  say(matchMedia("(pointer: coarse)").matches ? "也可以長按圖片儲存。" : "");
+  say(mode === "open" ? "目前是 App 裡的瀏覽器，不能直接分享圖片。按下後會用手機的瀏覽器打開同一張圖卡。" : "");
 }
 async function shareAct(kind) {
   const say = (t) => ($("gs-msg").textContent = t);
+  const save = () => Object.assign(document.createElement("a"), { href: card1.src, download: card1.file.name }).click();
+  const copy = () => navigator.clipboard.writeText(card1.text);
+  const noCopy = `無法自動複製，請手動複製網址：${URL1}`;
   if (kind === "share") {  // 網址放在文字裡：有些 App 收到圖片就會丟掉文字，所以圖上也有網址與 QR
     try { await navigator.share({ files: [card1.file], text: card1.text }); }
     catch (e) { if (e.name !== "AbortError") say("這個瀏覽器無法直接分享，請改用「下載圖片」。"); }
-  } else if (kind === "save") {
-    Object.assign(document.createElement("a"), { href: card1.src, download: card1.file.name }).click();
-  } else {
-    try { await navigator.clipboard.writeText(card1?.text || URL1); say("已複製，可以貼到貼文或聊天室。"); }
-    catch { say(`無法自動複製，請手動複製網址：${URL1}`); }
-  }
+  } else if (kind === "open") {
+    const q = "?card=" + pack(last.card), to = location.host + location.pathname + q;
+    history.replaceState(null, "", q);  // 先換掉目前網址：跳轉被 App 擋下時，按返回或從 App 選單開啟都還看得到這張圖卡
+    say("沒有跳出去？請點 App 右上角的選單，選「用瀏覽器開啟」。");
+    location.href = /\bLine\//i.test(navigator.userAgent) ? `${location.protocol}//${to}&openExternalBrowser=1`
+      : `intent://${to}#Intent;scheme=${location.protocol.slice(0, -1)};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`;
+  } else if (kind === "both") {
+    const c = copy(); save();
+    try { await c; say("圖片已下載，文字已複製。貼文時加上圖片、貼上文字即可。"); } catch { say("圖片已下載。" + noCopy); }
+  } else if (kind === "save") save();
+  else try { await copy(); say("已複製，可以貼到貼文或聊天室。"); } catch { say(noCopy); }
+}
+/** 圖卡內容 ↔ 網址參數 ?card=（約 1 KB）。只有這一局的結果與路線；路線是每步的方向，格子種類是 TC 的順序。 */
+const KINDS = Object.keys(TC);
+function pack(d) {
+  const { t, xy } = d.map, dir = xy.slice(1).map(([x], i) => (x > xy[i][0] ? "R" : x < xy[i][0] ? "L" : "U")).join("");
+  const s = JSON.stringify([d.over, d.a, d.pct, d.pos, d.who.name, d.who.desc, d.keys.map((k) => [k.name, k.text, +k.delta.toFixed(3)]), t.map((k) => KINDS.indexOf(k)).join(""), xy[0][0] + dir]);
+  return btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+/** 讀回圖卡內容；網址可能被截斷或亂改，任何不合理都回傳 null。文字只會畫進圖片，並限制長度。 */
+function unpack(q) {
+  try {
+    const [over, a, pct, pos, name, desc, keys, t, p] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(q.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
+    const n = C.rules.len, int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi, str = (v, m) => typeof v === "string" && v.length > 0 && v.length <= m;
+    if (!["win", "time", "bust"].includes(over) || !int(a, C.start.age, C.start.age + n / 4) || !int(pct, 0, 1e6) || !int(pos, 0, n) || !str(name, 12) || !str(desc, 40)) return null;
+    if (!/^\d+$/.test(t) || t.length !== n + 1 || [...t].some((c) => !KINDS[c]) || !/^[0-4][RLU]+$/.test(p) || p.length !== n + 1) return null;
+    if (!Array.isArray(keys) || keys.length > 2 || keys.some((k) => !str(k[0], 6) || !str(k[1], 40) || !Number.isFinite(k[2]))) return null;
+    let x = +p[0], y = 0; const xy = [[x, y], ...[...p.slice(1)].map((c) => [(x += c === "R" ? 1 : c === "L" ? -1 : 0), (y += c === "U" ? 1 : 0)])];
+    if (xy.some(([v]) => v < 0 || v > 4)) return null;
+    return { over, a, pct, pos, who: { name, desc }, keys: keys.map(([name, text, delta]) => ({ name, text, delta })), map: { t: [...t].map((c) => KINDS[c]), xy } };
+  } catch { return null; }
 }
 
 /* ── 玩法說明彈窗：數字都從 cards.json 帶入，改數值時說明會跟著變 ─────── */
@@ -778,6 +815,9 @@ async function init() {
   $("gm-card").onclick = (e) => { const b = e.target.closest("button[data-o]"); if (b && !b.disabled) onOption(b.dataset.o); };
   $("gm-meter").onclick = () => { const st = $("gm-st"); st.hidden = !st.hidden; $("gm-meter").setAttribute("aria-expanded", String(!st.hidden)); hud(true); };
   $("gm-result").onclick = (e) => { if (e.target.id === "gm-again") start(null); else if (e.target.id === "gm-toshare") share(); else if (e.target.id === "gm-tolearn") location.href = "learn.html"; };
+  $("gm-share").addEventListener("close", () => { if (new URLSearchParams(location.search).has("card")) history.replaceState(null, "", location.pathname); });
   intro();
+  const q = new URLSearchParams(location.search).get("card"), d = q && unpack(q);  // 從 App 內建瀏覽器跳過來：重現同一張圖卡
+  if (d) { last = { card: d, ready: async () => { await kick(); view.build(d.map); view.place(d.pos); } }; share(); }
 }
 init();

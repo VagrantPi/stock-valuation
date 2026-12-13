@@ -1,4 +1,4 @@
-// 桌遊結算的分享圖卡：用 2D canvas 畫一張 1080×1350 的 PNG（全在使用者的瀏覽器裡產生，不上傳）。按下「分享結果」時才載入。
+// 桌遊結算的分享圖卡：用 2D canvas 畫一張 1080×1350 的 JPEG（全在使用者的瀏覽器裡產生，不上傳）。結果出來後才載入。
 // 版面由下往上排：底部（遊戲名稱、網址、QR）→ 關鍵決定 → 稱號 → 大標，剩下的高度全部給上方的遊戲畫面。
 const W = 1080, H = 1350, PAD = 72;
 const SANS = '"Archivo","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
@@ -53,7 +53,7 @@ export async function drawCard(d) {
   text(d.url.replace("https://", ""), PAD, foot + 154, 28, BRASS, { weight: 600, max: tw });
   text("公司與金額皆為虛構，不構成投資建議", PAD, foot + 194, 22, MUT, { weight: 500, max: tw });
 
-  return new Promise((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error("toBlob"))), "image/png"));
+  return new Promise((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error("toBlob"))), "image/jpeg", 0.92));  // JPEG：手機上壓縮快、檔案小一半以上
 }
 
 /** 沒有 3D 畫面時：畫這一局的路，棋子停在最後的位置。 */
