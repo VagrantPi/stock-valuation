@@ -1,11 +1,12 @@
 {
-  "_說明": "桌遊「自由之路」的卡片與數值（虛構公司、虛構金額，單位：元）。一條 80 格的路，一格＝半年（months 個月）；stages 是四個人生階段（各 20 格），up 是進入該階段時每月生活費多多少、why 是原因，w 是該階段每種格子的權重，路由 game-rules.js 的 makeMap() 每局產生。卡片的 stages（1 起算）表示只在哪些階段出現，沒寫就是都會出現。誘惑卡的 joy 是買了加幾顆心情（不買 −1，歸零就報復性消費：花 min(原價, bingeCap) × bingeMult）；perk 表示它是「投資自己」，買了留下 perks 裡寫的長期好處（每種只會出現到買下為止）。意外卡的 med 表示醫療類，有 health 好處時花費減半。誘惑卡的 keep 是買了之後每月開銷永久多多少（keepWhy 是原因）。rules 的 inflate 是每年物價漲幅：生活費每格都會漲，誘惑與意外卡的金額也照年份換算，說明文字裡用 {cost}、{gain}、{baseUp} 代入。borrow 是「借錢買」一次最多借多少、bustDebt 是卡債上限；modes 是難度：slumps 寒冬幾次、out 沒薪水幾格、shock 意外花費乘多少、fire 銀行強制賣打幾折、fx 寒冬當下資產剩多少；births 是每一世的身世（mode 屬於哪種難度；cash、salary、base、mood 是和 start 的差額，card 一開始的卡債，loan 一開始的分期，out 一開始幾格沒薪水）；memories 是前世記憶，id 對應結局，拿過那個結局才抽得到（cash、salary、base 開局就生效，fx 是規則裡的係數）；endings 的 past 是下一世的開場白。slump 是寒冬卡，partPay 是接臨時工能領幾成薪水；reserveMonths 是「買 N 份」會留幾個月生活費。earlyAges、lastYears 是結局的分界（年齡、存款夠用幾年）。endings 是十種結局。forks 是岔路的種類（key 是主題格，每條至少 2 格）。stages[].scenes 是每個階段的三種場景，每局抽一種；spot 是該場景的地標事件：fx 是效果（cash 現金、salary 月薪、base 每月支出、mood 心情、perk 長期好處，金額照物價換算），luck 是看運氣的結果（p 成功機率）。income 是每份「每月」收入。資產欄位：value 起始價、grow 每年平均漲幅、vol 每季波動（一格會跑兩季）、incGrow 配息每年成長、incFollow 配息跟著價格走的程度、jumps 少數時候的暴漲暴跌（p 每季機率、f 價格乘上多少）、pe 起始本益比、eg 獲利每年成長（用來算之後的本益比）、w 牌堆裡放幾張。市場卡 fx 的 key 是資產 id 或 cat，加 Income 表示改配息。改數值後請跑 node scripts/sim_game.mjs 確認平衡，改文字後請給真人新手讀過。",
+  "_說明": "桌遊「自由之路」的卡片與數值（虛構公司、虛構金額，單位：元）。一條 80 格的路，一格＝半年（months 個月）；stages 是四個人生階段（各 20 格），up 是進入該階段時每月生活費多多少、why 是原因，w 是該階段每種格子的權重，路由 game-rules.js 的 makeMap() 每局產生。卡片的 stages（1 起算）表示只在哪些階段出現，沒寫就是都會出現。誘惑卡的 joy 是買了加幾顆心情（不買 −1，歸零就報復性消費：花 min(原價, bingeCap) × bingeMult）；perk 表示它是「投資自己」，買了留下 perks 裡寫的長期好處（每種只會出現到買下為止）。意外卡的 med 表示醫療類，有 health 好處時花費減半。誘惑卡的 keep 是買了之後每月開銷永久多多少（keepWhy 是原因）。rules 的 inflate 是每年物價漲幅：生活費每格都會漲，誘惑與意外卡的金額也照年份換算，說明文字裡用 {cost}、{gain}、{baseUp} 代入。borrow 是「借錢買」一次最多借多少、bustDebt 是卡債上限；modes 是難度：slumps 寒冬幾次、out 沒薪水幾格、shock 意外花費乘多少、fire 銀行強制賣打幾折、fx 寒冬當下資產剩多少；real 是史實開局（資料在 history.json，由 game-rules.js 的 edition() 合併）；births 是每一世的身世（mode 屬於哪種難度；cash、salary、base、mood 是和 start 的差額，card 一開始的卡債，loan 一開始的分期，out 一開始幾格沒薪水）；memories 是前世記憶，id 對應結局，拿過那個結局才抽得到（cash、salary、base 開局就生效，fx 是規則裡的係數）；endings 的 past 是下一世的開場白。slump 是寒冬卡，partPay 是接臨時工能領幾成薪水；reserveMonths 是「買 N 份」會留幾個月生活費。earlyAges、lastYears 是結局的分界（年齡、存款夠用幾年）。endings 是十種結局。forks 是岔路的種類（key 是主題格，每條至少 2 格）。stages[].scenes 是每個階段的三種場景，每局抽一種；spot 是該場景的地標事件：fx 是效果（cash 現金、salary 月薪、base 每月支出、mood 心情、perk 長期好處，金額照物價換算），luck 是看運氣的結果（p 成功機率）。income 是每份「每月」收入。資產欄位：value 起始價、grow 每年平均漲幅、vol 每季波動（一格會跑兩季）、incGrow 配息每年成長、incFollow 配息跟著價格走的程度、jumps 少數時候的暴漲暴跌（p 每季機率、f 價格乘上多少）、pe 起始本益比、eg 獲利每年成長（用來算之後的本益比）、w 牌堆裡放幾張。市場卡 fx 的 key 是資產 id 或 cat，加 Income 表示改配息。改數值後請跑 node scripts/sim_game.mjs 確認平衡，改文字後請給真人新手讀過。",
   "start": { "age": 25, "salary": 43000, "expenses": 22000, "cash": 100000 },
   "rules": { "len": 80, "months": 6, "raiseEvery": 6, "inflate": 0.0225, "reserveMonths": 6, "omen": 4, "reserve": 90000, "raise": 1050, "quizRaise": 2000, "cardRate": 0.15, "bustDebt": 150000, "borrow": 200000, "earlyAges": [40, 50], "lastYears": [25, 10],
     "moodRaise": 1200, "bingeMult": 3, "bingeCap": 150000, "perkSalary": 3000, "perkStudy": 1500 },
   "modes": [
     { "id": "normal", "name": "普通開局", "desc": "2 次寒冬，不知道何時來", "slumps": 2, "events": 6, "out": 3, "shock": 4.6, "fire": 0.35, "fx": { "stock": 0.6, "index": 0.65, "chip": 0.45, "bio": 0.5, "telco": 0.85, "rent": 0.92 } },
-    { "id": "hard", "name": "天崩開局", "desc": "3 次寒冬，股市跌得更深", "slumps": 3, "events": 6, "out": 3, "shock": 5, "fire": 0.3, "fx": { "stock": 0.5, "index": 0.6, "chip": 0.35, "bio": 0.4, "telco": 0.8, "rent": 0.88 } }
+    { "id": "hard", "name": "天崩開局", "desc": "3 次寒冬，股市跌得更深", "slumps": 3, "events": 6, "out": 3, "shock": 5, "fire": 0.3, "fx": { "stock": 0.5, "index": 0.6, "chip": 0.35, "bio": 0.4, "telco": 0.8, "rent": 0.88 } },
+    { "id": "real", "name": "史實開局：1985", "desc": "美股真實走勢，你記得哪一年會崩盤嗎？", "real": true, "slumps": 0, "events": 0, "out": 3, "shock": 5.4, "fire": 0.35, "fx": {} }
   ],
   "births": [
     { "id": "office", "mode": "normal", "name": "剛畢業的上班族", "story": "第一份工作，第一張薪資單，什麼都還來得及。" },
@@ -15,7 +16,11 @@
     { "id": "student", "mode": "hard", "name": "背著學貸的新鮮人", "story": "畢業證書還沒裱框，第一張還款通知已經到了。", "cash": -40000, "loan": { "name": "學貸", "pay": 5000, "months": 96 } },
     { "id": "family", "mode": "hard", "name": "替家裡還債的孩子", "story": "醒來第一通電話是討債公司。欠錢的不是你，但接電話的是你。", "cash": -60000, "base": 500, "card": 60000 },
     { "id": "laidoff", "mode": "hard", "name": "報到當天被裁員", "story": "識別證拍好了，公司沒了。", "cash": 20000, "base": 500, "out": 1 },
-    { "id": "broke", "mode": "hard", "name": "戶頭剩三位數", "story": "發薪日還有十二天，錢包裡只剩一張悠遊卡。", "cash": -99400, "base": 1000 }
+    { "id": "broke", "mode": "hard", "name": "戶頭剩三位數", "story": "發薪日還有十二天，錢包裡只剩一張悠遊卡。", "cash": -99400, "base": 1000 },
+    { "id": "factory", "mode": "real", "name": "加工出口區的領班", "story": "訂單多到三班輪，產線上的收音機整天放著同一首歌。", "salary": -2000, "base": -1800 },
+    { "id": "trader", "mode": "real", "name": "提皮箱跑外銷的業務", "story": "英文說不清楚的地方，就拿計算機比給客戶看。", "salary": 4000, "base": 2000, "mood": -1 },
+    { "id": "teacher", "mode": "real", "name": "剛分發的國中老師", "story": "薪水不算多，但每個月都準時。家裡逢人就說你捧了鐵飯碗。", "salary": -800, "cash": 10000 },
+    { "id": "grocer", "mode": "real", "name": "雜貨店的孩子", "story": "巷口新開了一間晚上不關門的店，爸媽說那種店撐不久。", "cash": 60000, "salary": -2500 }
   ],
   "memories": [
     { "id": "legend", "name": "早就知道要早點開始", "desc": "一開始多 60,000 元", "cash": 60000 },

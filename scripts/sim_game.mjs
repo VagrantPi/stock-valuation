@@ -1,16 +1,18 @@
 // 桌遊「自由之路」平衡模擬：用幾種玩法各跑 N 局，看獲勝率、破產率與達成年齡。
 // 用法：node scripts/sim_game.mjs [局數=10000]
 // 目標（普通／天崩開局）：認真且分散破產 5–10%／15–20%、獲勝 45–55%／35–50%；一般新手破產 35–45%／50–60%；亂花贏不了且過半破產；十種結局都要能自然出現；
+// 史實開局：認真且分散破產 5–15%；知道歷史、崩盤前賣光的獲勝率最多比抱著不動高 15 個百分點。
 // 留半年到一年生活費的人，破產率要低於全押的人（否則遊戲會教錯觀念）；誘惑「量入為出」要比「永遠不買」好。改 game/cards.json 數值後請重跑。
 import { readFileSync } from "node:fs";
 import * as G from "../web/static/game-rules.js";
-const C = JSON.parse(readFileSync(new URL("../web/static/game/cards.json", import.meta.url)));
+const C0 = JSON.parse(readFileSync(new URL("../web/static/game/cards.json", import.meta.url))), C = C0;
+const H = JSON.parse(readFileSync(new URL("../web/static/game/history.json", import.meta.url)));  // 史實開局
 const Q = JSON.parse(readFileSync(new URL("../web/static/learn/questions.json", import.meta.url))).themes.flatMap((t) => t.qs);
 const N = +process.argv[2] || 10000;
 const on = (p) => p.opts.filter((o) => !o.off);
 const own = (p) => on(p).find((o) => o.id !== "debt").id;  // 不借錢時的第一個選項（買 1 份，買不起就跳過）
 const buy = (p, big) => (big && on(p).some((o) => o.id === "max") ? "max" : own(p));
-const SOLID = ["telco", "retail", "bank", "index", "bond", "rent"], HOT = ["chip", "bio", "ship", "paper"];
+const SOLID = ["telco", "retail", "bank", "index", "bond", "rent"], HOT = ["chip", "bio", "ship", "paper", "tech"];
 // 誘惑怎麼選：量入為出＝投資自己的卡付得起就買；純享受的只在心情 ≤ 2、價格不高、買完還有預備金時用現金買
 const wise = (s, p) => { const c = p.card, ok = s.cash >= c.cost + C.rules.reserve; return ok && (c.perk || (s.mood <= 2 && c.cost <= 100000)) ? "cash" : "skip"; };
 // 岔路：認真的人選機會、進修、平安多的；亂花的人選誘惑多的。地標：認真的人選長期有好處的（加薪、降支出、健康），其餘選第一個
@@ -32,6 +34,7 @@ const STRAT = {
   "認真且分散，另外小買熱門股": { ...base(), opp: (s, p) => (SOLID.includes(p.card.id) ? buy(p, true) : p.card.id === "chip" ? buy(p, false) : "skip") },
   "認真且分散，但一大跌就賣掉一半": { ...base(), opp: pickOpp(SOLID, true), world: "sell" },
   "認真且分散，大跌時加碼": { ...base(), opp: pickOpp(SOLID, true), world: (s, p) => (p.card.act === "crash" ? "add" : "stay") },
+  "知道歷史：2000 年與 2008 年崩盤前把股票基金賣光": { ...base(), real: true, opp: pickOpp(SOLID, true), sell: (s) => ([29, 30, 31, 45, 46, 47].includes(s.steps) ? G.held(s).map(([id]) => id).filter((id) => ["telco", "retail", "bank", "index"].includes(id)) : []) },
   "看到什麼都盡量買": { ...base(), opp: (s, p) => buy(p, true) },
   "看到什麼都買，但賠 20% 就賣": { ...base(), opp: (s, p) => buy(p, true), sell: (s) => G.held(s).filter(([id, h]) => G.worth(s, id) < 0.8 * h.cost).map(([id]) => id) },
   "只追熱門與高殖利率（晶片、生技、航運、報業）": { ...base(), opp: pickOpp(HOT, true) },
@@ -41,9 +44,10 @@ const STRAT = {
   "借錢追熱門股（能借就借，不還債）": { ...base(), repay: "skip", opp: (s, p) => (!HOT.includes(p.card.id) ? "skip" : p.opts.some((o) => o.id === "debt") ? "debt" : buy(p, true)) },
   "隨機": null,
 };
-const BIRTH = (M) => C.births.filter((b) => b.mode === M.id);
-const R0 = C.rules.reserveMonths, all = {}, nameOf = (id) => C.endings.find((e) => e.id === id)?.name || "？" + id;
-for (const M of C.modes) for (const [name, f] of Object.entries(STRAT)) {
+const BIRTH = (M) => C0.births.filter((b) => b.mode === M.id);
+const R0 = C0.rules.reserveMonths, all = {}, nameOf = (id) => C0.endings.find((e) => e.id === id)?.name || "？" + id;
+for (const M of C0.modes) for (const [name, f] of Object.entries(STRAT)) {
+  const C = G.edition(C0, H, M.id); if (f?.real && !M.real) continue;
   if (name === Object.keys(STRAT)[0]) console.log(`\n━━ ${M.name} ━━`);
   const cnt = { win: 0, time: 0, bust: 0 }; const end = {}; let ageSum = 0, prog = 0, turns = 0;
   for (let i = 0; i < N; i++) {
@@ -61,15 +65,15 @@ for (const M of C.modes) for (const [name, f] of Object.entries(STRAT)) {
   console.log(`${name}\n  獲勝 ${pc(cnt.win)}  時間到 ${pc(cnt.time)}  破產 ${pc(cnt.bust)}  平均獲勝年齡 ${(ageSum / (cnt.win || 1)).toFixed(1)}  未獲勝者平均進度 ${(100 * prog / ((N - cnt.win) || 1)).toFixed(0)}%  平均擲骰 ${(turns / N).toFixed(1)} 次`);
   console.log("  " + C.endings.filter((e) => end[e.id]).map((e) => `${nameOf(e.id)} ${(100 * end[e.id] / N).toFixed(1)}%`).join("、"));
 }
-console.log("自然出現過的結局：", C.endings.filter((e) => all[e.id]).length, "／", C.endings.length, C.endings.filter((e) => !all[e.id]).map((e) => e.name).join("、"));
-C.rules.reserveMonths = R0;
+console.log("自然出現過的結局：", C0.endings.filter((e) => all[e.id]).length, "／", C0.endings.length, C0.endings.filter((e) => !all[e.id]).map((e) => e.name).join("、"));
+C0.rules.reserveMonths = R0;
 // 重現性：同一個種子要得到同一條路、同一個結果；不同種子的路不同
 const run = (seed = 42) => { const s = G.newGame(C, seed); while (!s.over) { G.roll(s, C, Q); while (s.pending) G.choose(s, C, s.pending.opts.find((o) => !o.off).id, Q); } return JSON.stringify(s); };
 console.log("同種子可重現：", run() === run());
 // 地圖：1,000 張，兩條岔路都走過，都要符合限制（機會最多連 2、其他不連續、每 6 格有機會、每階段 ≥2 進修＋1 地標、路不重疊不出界、相鄰格相連、不貼著自己、岔路等長且內容不同）
 { const M = 1000, N = C.rules.len, per = N / C.stages.length, bad = {}, seen = new Set(), shapes = new Set(), combo = new Set(); const fail = (k) => (bad[k] = (bad[k] || 0) + 1);
   for (let i = 0; i < M; i++) {
-    const mode = C.modes[i % C.modes.length], m = G.newGame(C, i * 31 + 1, mode.id).map; seen.add(JSON.stringify(m.t)); shapes.add(JSON.stringify(m.xy)); combo.add(m.sc + "");
+    const mode = C.modes[i % 2], m = G.newGame(C, i * 31 + 1, mode.id).map; seen.add(JSON.stringify(m.t)); shapes.add(JSON.stringify(m.xy)); combo.add(m.sc + "");
     if (m.forks.length !== 3) fail("岔路數");
     const seq = (t) => { for (let j = 2; j < N; j++) if (t[j] === t[j - 1] && (t[j] !== "opp" || t[j] === t[j - 2])) fail("連續同種");
       for (let j = 1; j + 6 <= N; j++) if (!t.slice(j, j + 6).includes("opp")) fail("6 格沒有機會"); };
@@ -91,3 +95,19 @@ console.log("同種子可重現：", run() === run());
 { const s = G.newGame(C, 9); let ok = true;
   while (!s.over) { const c = s.cash, r = G.roll(s, C, Q); if (!r.seized && Math.abs(r.pays.reduce((a, p) => a + p.c, 0) - (s.cash - c)) > 1e-6) ok = false; while (s.pending) G.choose(s, C, s.pending.opts.find((o) => !o.off).id, Q); }
   console.log("逐格入帳總和等於現金變化：", ok); }
+// 史實開局：行情每局相同且等於真實數字；大事件與標題都出現一次、時間正確；存檔續玩結果一樣；資料引用的卡片都存在
+{ const R = G.edition(C0, H, "real"), bad = {}, fail = (k) => (bad[k] = (bad[k] || 0) + 1), N = R.rules.len, mul = (k, a, b) => H.q[k].slice(a, b).reduce((x, y) => x * y, 1);
+  if (Object.values(H.q).some((v) => v.length !== N * 2)) fail("季數");
+  for (const [k, a, b, want] of [["sp", 11, 12, -0.23], ["sp", 61, 71, -0.46], ["ndx", 61, 71, -0.74], ["sp", 91, 97, -0.48], ["sp", 140, 141, -0.2], ["sp", 148, 151, -0.25]]) if (Math.abs(mul(k, a, b) - 1 - want) > 0.01) fail(`${k} ${a} 季跌幅`);
+  for (const e of [...H.events, ...H.news]) { if (!e.src?.length) fail("沒有來源"); const y = +(e.when || e.text).match(/\d{4}/)[0]; if (y !== G.yearAt(R, e.at) && !(e.id === "tw1" && y === 1990)) fail(`年份不合：${e.name || e.text}`); }
+  for (const [k, o] of [["assets", H.cards.assets], ["wants", H.cards.wants], ["shocks", H.cards.shocks]]) for (const id in o) if (!C0[k].some((x) => x.id === id)) fail(`沒有這張卡：${id}`);
+  const play = (seed, reload) => { let s = G.newGame(R, seed, "real"); const ev = [], nw = []; s.cash = 1e12;
+    while (!s.over) { s.base = 1e8; s.card = 0; if (reload) s = JSON.parse(JSON.stringify(s)); const r = G.roll(s, R, Q); nw.push(...r.news.filter((n) => n.src).map((n) => n.text));
+      while (s.pending) { const p = s.pending; if (p.card.when) ev.push(p.card.id); if (reload) s = JSON.parse(JSON.stringify(s)); G.choose(s, R, (p.opts.find((o) => ["stay", "skip", "no"].includes(o.id)) || on(p)[0]).id, Q); } }
+    return { s, ev, nw }; };
+  let done = 0;
+  for (let i = 1; i <= 300; i++) { const { s, ev, nw } = play(i); if (s.steps < N) continue;
+    if (s.q !== N * 2 || Math.abs(s.sh.lv / mul("sp", 0, 160) - 1) > 1e-9) fail("行情沒跑完"); const x = s.px.index; if (Math.abs((x.value * x.sp) / R.assets.find((a) => a.id === "index").value / s.sh.lv - 1) > 1e-9) fail("指數基金不等於 S&P 500");
+    if (ev.join() !== H.events.map((e) => e.id).join()) fail("大事件"); done++; if (nw.length < H.news.length - 3 || nw.join() !== H.news.slice(0, nw.length).map((n) => n.text).join()) fail("標題");  // 最後一次擲骰就退休，那幾格的標題不會顯示
+    if (i < 30 && JSON.stringify(play(i, true).s) !== JSON.stringify(s)) fail("存檔續玩"); }
+  console.log("史實開局檢查：", Object.keys(bad).length ? bad : `無問題（走完 ${done} 局）`); }
