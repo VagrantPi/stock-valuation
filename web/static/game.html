@@ -126,6 +126,7 @@
 @keyframes gm-deal { from { opacity: 0; transform: translateY(-18px) scale(.9); } }
 .gm-title { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; font-size: 34px; font-weight: 800; letter-spacing: .06em; color: #fff;
             text-shadow: 0 2px 4px rgba(0,0,0,.65), 0 0 26px rgba(0,0,0,.75); opacity: 0; transform: scale(.8); transition: opacity .3s, transform .5s cubic-bezier(.2,1.4,.4,1); pointer-events: none; }
+.gm-title span { display: block; padding: 0 14px; text-align: center; } .gm-title small { display: block; margin-top: 6px; font-size: 15px; font-weight: 600; line-height: 1.5; letter-spacing: 0; }
 .gm-title.on { opacity: 1; transform: none; }
 #gm-play.enter .gm-hud, #gm-play.enter .gm-act, #gm-play.enter .gm-msg { animation: gm-in .5s .9s both; }
 @keyframes gm-in { from { opacity: 0; transform: translateY(10px); } }
