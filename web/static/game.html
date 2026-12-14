@@ -320,9 +320,13 @@
 @media (max-width: 720px) {
   .gm { margin-top: 6px; } .gm h2 { font-size: 22px; }
   .gm-card { bottom: calc(62px + env(safe-area-inset-bottom)); max-height: calc(72dvh - 62px); }
-  /* 進行中：收起頁首與分頁列，一個螢幕放完全部資訊；3D 畫面吃掉剩下的高度，按鈕固定在最下面 */
+  /* 桌遊頁不放底部分頁列，把高度讓給遊戲；要離開時用頁首的標誌（總覽）或「← 學習」 */
+  .pg-gm > .tabbar, .pg-gm .statusline { display: none; }
+  .pg-gm { padding-bottom: calc(18px + env(safe-area-inset-bottom)); } .pg-gm #gm-intro { min-height: min(760px, calc(100dvh - 128px)); }
+  .gm-exit { display: inline-flex; margin-right: auto; align-items: center; min-height: 44px; padding: 0 6px; font-size: 13.5px; color: var(--ink-2); text-decoration: none; }
+  /* 進行中：收起頁首，一個螢幕放完全部資訊；3D 畫面吃掉剩下的高度，按鈕固定在最下面 */
   body.gm-live { padding-top: 0; padding-bottom: 14px; }
-  .gm-live > header, .gm-live > .tabbar { display: none; }
+  .gm-live > header { display: none; }
   .gm-live .gm { margin-top: 0; }
   .gm-live #gm-play, .gm-live #gm-result { display: flex; flex-direction: column; height: 100dvh; padding: max(6px, env(safe-area-inset-top)) 0 calc(10px + env(safe-area-inset-bottom)); }
   .gm-live #gm-play > * { flex: none; }
@@ -343,7 +347,7 @@
 <body class="pg-gm">
 <header>
   <h1><a href="./" aria-label="股價合理性，回總覽"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>股價合理性</a></h1>
-  <span class="statusline">理財桌遊</span>
+  <span class="statusline">理財桌遊</span><a class="m-only gm-exit" href="learn.html">← 學習</a>
   <button type="button" class="gm-helpbtn" id="gm-helpbtn" aria-haspopup="dialog">玩法說明</button>
   <nav class="pages"><a href="./">總覽</a><a href="calendar.html">行事曆</a><a href="learn.html" class="on">學習</a></nav>
 </header>
