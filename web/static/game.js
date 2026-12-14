@@ -292,6 +292,9 @@ function next() {
   view.fork(null); view.idle(true);
   $("gm-roll").disabled = false; $("gm-hold").disabled = false; $("gm-roll").focus({ preventScroll: true });
 }
+/** 沒走完骰到的步數時，說明為什麼停下來。big：停下來的原因是大事件。 */
+const cut = (big) => big ? `<br>走到這裡遇到<b>「${esc(S.pending.card.name)}」</b>，先停下來處理，剩下的步數不算。`
+  : S.over === "time" ? `${Math.floor(G.age(S, C))} 歲到了，路走到終點。` : !S.over && S.map.t[S.pos] === "spot" ? "經過地標一定要停下來看看，剩下的步數不算。" : S.over === "win" ? "" : "卡債超過上限，先停在這裡。";
 async function onRoll() {
   if (busy || !S || S.over || S.pending) return;
   busy = true; $("gm-roll").disabled = true; $("gm-hold").disabled = true; view.idle(false);
@@ -301,7 +304,7 @@ async function onRoll() {
   cells(); hud();
   const stg = G.stage(S, C);
   const big = S.pending && ["world", "slump"].includes(S.pending.t);
-  $("gm-msg").innerHTML = paper(r.news) + `擲出 <b>${r.d}</b>，走 ${n} 格過了${years(n)}，每格領一次結餘，現金共 <b>${sign(S.cash - cash)}</b> 元。停在「${TAG[S.map.t[S.pos]]}」。${n < r.d ? { spot: "經過地標一定要停下來看看。" }[S.map.t[S.pos]] || "" : ""}`
+  $("gm-msg").innerHTML = paper(r.news) + `擲出 <b>${r.d}</b>，走 ${n} 格過了${years(n)}，每格領一次結餘，現金共 <b>${sign(S.cash - cash)}</b> 元。停在「${TAG[S.map.t[S.pos]]}」。${n < r.d ? cut(big) : ""}`
     + (S.salary > sal0 && !S.over ? `<br>又過了 ${years(C.rules.raiseEvery)}，月薪調高 ${fmt(S.salary - sal0)} 元${S.salary - sal0 > C.rules.raise ? "（心情好、工作有勁，多加了一點）" : ""}。` : "")
     + (stg > stg0 && !S.over ? `<br>進入「${C.stages[stg].name}」：${C.stages[stg].why}，每月生活費多 ${fmt(C.stages[stg].up)} 元。` : "")
     + (r.seized ? `<br><b>${esc(r.seized)}</b>` : "") + ((x) => (x ? `<br><b>${esc(x)}</b>` : ""))(lost());
@@ -630,6 +633,7 @@ function help() {
     <p>每一世會翻開 3 張身世卡，選一張開始。走到新的結局會得到一個前世記憶，之後的身世卡有機會帶著它。「天崩開局」的身世比較辛苦，寒冬也比較多。</p>
     <h3>每一回合</h3>
     <p>擲骰子往前走。<b>一格是${years(1)}，每走一格領一次結餘</b>，也就是 ${R.months} 個月的「薪水＋被動收入 − 支出」。每 ${years(R.raiseEvery)}調薪一次。</p>
+    <p>有時候會<b>走不完骰到的步數</b>：遇到大事件、經過地標都會先停下來，剩下的步數不算。結餘是走幾格領幾次，所以不會吃虧。</p>
     <p>物價每年漲約 ${+(R.inflate * 100).toFixed(1)}%，生活費會慢慢變貴；每進入新的人生階段，開銷也會多一筆。</p>
     <h3>格子</h3>
     <ul class="tiles">
