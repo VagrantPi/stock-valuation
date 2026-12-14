@@ -321,15 +321,31 @@
   .gm { margin-top: 6px; } .gm h2 { font-size: 22px; }
   .gm-card { bottom: calc(62px + env(safe-area-inset-bottom)); max-height: calc(72dvh - 62px); }
   /* 桌遊頁不放底部分頁列，把高度讓給遊戲；要離開時用頁首的標誌（總覽）或「← 學習」 */
-  .pg-gm > .tabbar, .pg-gm .statusline { display: none; }
-  .pg-gm { padding-bottom: calc(18px + env(safe-area-inset-bottom)); } .pg-gm #gm-intro { min-height: min(760px, calc(100dvh - 128px)); }
+  .pg-gm > .tabbar, .pg-gm > .disc, .pg-gm .statusline { display: none; }
+  .pg-gm { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  /* 開始、選身世、進行中都剛好一個螢幕，頁面不捲動；結算與第一世結局才捲。螢幕太矮放不下時，改在區塊裡面捲，按鈕不會被切掉 */
+  .pg-gm:has(#gm-intro:not([hidden]), #gm-birth:not([hidden])) { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+  .pg-gm:has(#gm-intro:not([hidden]), #gm-birth:not([hidden])) > .gm { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+  .pg-gm #gm-intro, .pg-gm #gm-birth { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
+  .pg-gm .gm-front { align-self: auto; margin-top: auto; }
+  @media (max-height: 700px) {
+    .gm-front { padding-top: 40px; } .gm-front:has(.gm-pal:not([hidden])) .gm-past { display: none; }
+    .gm-lives { gap: 8px; margin-top: 8px; } .gm-lives button { padding: 10px 14px; } .gm-lives .st, .gm-lives .mem { margin-top: 4px; } .gm-back { margin-top: 0; }
+  }
+  @media (max-height: 600px) {
+    .pg-gm { padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+    .gm-front { padding: 16px 14px 4px; } .gm .gm-name { font-size: 40px; margin-top: 4px; } .gm-name small { font-size: 15px; } .gm-past { margin-top: 4px; }
+    .gm-pal { margin-top: 6px; padding: 7px 12px; font-size: 13.5px; } .gm-front .gm-mode { gap: 6px; margin-top: 8px; } .gm-mode button { min-height: 48px; padding: 5px 10px; } .gm-front .gm-act > button { min-height: 48px; }
+    .gm .gm-lives b { font-size: 16px; } .gm-lives .st b { font-size: 13px; } .gm-lives p { font-size: 13px; line-height: 1.4; margin-top: 1px; } .gm-lives button { padding: 7px 12px; } .gm-lives { gap: 6px; } .gm-birth-ch { margin-top: 4px; font-size: 13.5px; }
+  }
   .gm-exit { display: inline-flex; margin-right: auto; align-items: center; min-height: 44px; padding: 0 6px; font-size: 13.5px; color: var(--ink-2); text-decoration: none; }
   /* 進行中：收起頁首，一個螢幕放完全部資訊；3D 畫面吃掉剩下的高度，按鈕固定在最下面 */
-  body.gm-live { padding-top: 0; padding-bottom: 14px; }
+  body.gm-live { padding-top: 0; padding-bottom: 0; overflow: hidden; }
   .gm-live > header { display: none; }
   .gm-live .gm { margin-top: 0; }
   .gm-live #gm-play, .gm-live #gm-result { display: flex; flex-direction: column; height: 100dvh; padding: max(6px, env(safe-area-inset-top)) 0 calc(10px + env(safe-area-inset-bottom)); }
   .gm-live #gm-play > * { flex: none; }
+  .gm-live:not(.has3d) #gm-play { overflow: hidden auto; }
   .gm-live .gm-hud { grid-template-columns: auto 1fr auto auto; } .gm-live .gm-q { display: block; }
   .gm-live .gm-meter { padding: 8px 14px 9px; } .gm-live .gm-bar { margin-top: 6px; } .gm-live .gm-meter .row.sub { margin-top: 6px; }
   .gm-live #gm-play > .gm-sheet-st { flex: 0 1 auto; min-height: 120px; max-height: 50dvh; overflow: auto; }
