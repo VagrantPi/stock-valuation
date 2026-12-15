@@ -648,6 +648,25 @@ export function readRun(code, C) {
   return { code, name, birth: birth.id, end: end.id, over: end.over, a: Math.floor(ageAt(C, at)), pct, pick };
 }
 
+/* ── 重玩：排行榜的伺服器（worker/）用同一份規則把整局再跑一次，名次只認重玩的結果 ── */
+/** 操作紀錄：r 擲骰、c<選項 id> 回應事件卡、s<資產 id> 全部賣出、h<資產 id> 賣一半。只記這三種會改變狀態的動作。 */
+export const ACT_MAX = 400;  // 實測一局最多約 95 個
+export function logAct(s, act) { if (s.rec && s.rec.acts.length < ACT_MAX) s.rec.acts.push(act); }
+/** rec = { seed, mode, life: { birth, mem }, acts }；C 必須是那個開局的 C（史實開局要先 edition）。不合法就回傳 null，整局走完才回傳狀態。 */
+export function replay(C, quiz, rec) {
+  if (!rec || !Number.isInteger(rec.seed) || !Array.isArray(rec.acts) || rec.acts.length > ACT_MAX || !C.modes.some((m) => m.id === rec.mode)) return null;
+  const life = rec.life || {}, b = life.birth == null ? null : C.births.find((x) => x.id === life.birth && x.mode === rec.mode);
+  if ((life.birth != null && !b) || (life.mem != null && !C.memories.some((m) => m.id === life.mem))) return null;
+  const s = newGame(C, rec.seed, rec.mode, { birth: b?.id, mem: life.mem ?? null });
+  for (const a of rec.acts) {
+    if (typeof a !== "string" || !a || s.over) return null;
+    const k = a[0], id = a.slice(1);
+    const ok = k === "r" ? !s.pending && roll(s, C, quiz) : k === "c" ? !!s.pending && choose(s, C, id, quiz) : k === "s" || k === "h" ? sell(s, C, id, k === "h") : null;
+    if (!ok) return null;
+  }
+  return s.over ? s : null;
+}
+
 /** 第一次財務自由（或已經完成過挑戰）之後才開放挑戰。 */
 export const unlocked = (o) => Object.keys(o.done || {}).length > 0 || Object.values(o.best || {}).some((b) => b.age);
 /** 結算時的「下一個目標」，只給一個：{ text, aim 挑戰 id, mode 開局 id }（後兩個可能沒有）。o：已經記入這一局的紀錄 { done, best, ends }。 */

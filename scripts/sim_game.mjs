@@ -158,3 +158,13 @@ console.log("同種子可重現：", run() === run());
   for (const e of ev) { const need = e.bet ? "io" : (e.act ? "hnsab" : "k") + (e.lay ? "pw" : ""); if ([...need].some((c) => !seen[e.id]?.has(c))) fail("沒遇到所有選擇 " + e.id); }
   for (const [id, k, a, b] of [["c87", "sp", 12, 24], ["dot1", "ndx", 60, 72], ["dot2", "ndx", 64, 76], ["hs", "house", 86, 106], ["leh", "sp", 96, 108], ["cov", "sp", 141, 153], ["inf", "sp", 150, 160]]) { let v = 1; for (let i = a; i < b; i++) v *= H.q[k][i]; if (!G.aftermath(R, ev.find((e) => e.id === id)).includes(`${v < 1 ? "跌" : "漲"}了 ${Math.round(Math.abs(v - 1) * 100)}%`)) fail("後來的漲跌 " + id); }
   console.log(`和朋友比選擇檢查（${ev.length} 個關頭、亂改 ${far} 次）：`, Object.keys(bad).length ? bad : "無問題"); }
+// 排行榜重玩：三種開局各 1,000 局，隨機選選項、偶爾賣股，記下的操作用 replay() 重跑要得到完全相同的狀態；改掉任一步就不能得到同樣的結果（伺服器 worker/ 靠這個驗證名次）
+{ let bad = 0, most = 0, same = 0, n = 0, r0 = 11; const r = () => ((r0 = (r0 * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  for (const m of ["normal", "hard", "real"]) { const R = G.edition(C0, H, m);
+    for (let i = 0; i < 1000; i++, n++) {
+      const seed = (r() * 2 ** 31) | 0, life = G.deal(R, m, ["work", "early", "bust"], seed)[i % 3], s = G.newGame(R, seed, m, life); s.rec = { seed, mode: m, life, acts: [] };
+      while (!s.over) { if (r() < 0.05 && G.held(s).length) { const [id, h] = G.held(s)[0], half = h.n > 1 && r() < 0.5; if (G.sell(s, R, id, half)) G.logAct(s, (half ? "h" : "s") + id); }
+        G.roll(s, R, Q); G.logAct(s, "r"); while (s.pending) { const o = on(s.pending), id = o[Math.floor(r() * o.length)].id; G.choose(s, R, id, Q); G.logAct(s, "c" + id); } }
+      most = Math.max(most, s.rec.acts.length); const { rec, ...a } = s, z = G.replay(R, Q, rec); if (!z || JSON.stringify(z) !== JSON.stringify(a)) bad++;
+      const t = [...rec.acts], k = Math.floor(r() * t.length); t[k] = t[k] === "r" ? "cskip" : "r"; const y = G.replay(R, Q, { ...rec, acts: t }); if (y && JSON.stringify(y) === JSON.stringify(a)) same++; } }
+  console.log(`排行榜重玩檢查（${n} 局，最多 ${most} 個操作，上限 ${G.ACT_MAX}）：`, bad || same || most > G.ACT_MAX / 2 ? { 重玩不同: bad, 改過仍相同: same } : "無問題"); }

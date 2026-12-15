@@ -1,0 +1,10 @@
+// 自由之路的後端（選擇比例＋排行榜）。部署：在這個資料夾執行 npx wrangler deploy。說明見 docs/development.md「後端（Cloudflare）」。
+{
+  "name": "free-road",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "account_id": "0765af0ac0894fe7d983d35a15691078",
+  "workers_dev": true,
+  "d1_databases": [{ "binding": "DB", "database_name": "free-road", "database_id": "828c5b20-1319-4d4c-801e-e35ffdd6c3c9" }],
+  "vars": { "ORIGINS": "https://vagrantpi.github.io,http://127.0.0.1:8788" }
+}

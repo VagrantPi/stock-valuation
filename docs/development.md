@@ -297,3 +297,25 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 - **顏色**：格子種類的顏色（`TC`）只用在桌遊，與估值／漲跌色無關；結果好壞與賺賠用品質色 `.ok/.bad`。
 - **改卡片文字**後請給真人新手讀過；金額是虛構的，但殖利率等比例盡量貼近現實。
 - **測試注意**：無頭瀏覽器沒有 WebGL，只會看到平面版；3D 要用 browse `--headed`。要看獲勝動畫可改 `sv.game` 存檔讓被動收入超過支出再擲一次骰。
+
+## 12. 後端（Cloudflare，`worker/`）：選擇比例與排行榜
+
+靜態網站之外唯一的伺服器。Cloudflare 帳號用 **Free 方案、沒有綁信用卡**：超過每日額度（Worker 每天 10 萬次請求、D1 每天寫入 10 萬列，台灣時間早上 8 點重算）時 Cloudflare 直接回錯誤，**不會產生費用**；遊戲端遇到錯誤或 3 秒沒回應就不顯示名次與比例，照常能玩。**不要升級成付費方案**，否則超量會照用量收費。
+
+- 網址：`https://free-road.vagrantpi.workers.dev`（`game.js` 的 `API`；在本機 127.0.0.1 時改連 `wrangler dev` 的 `http://127.0.0.1:8797`）。
+- **流程**：翻身世卡時 `GET /v1/start?mode=` 拿「種子票」（伺服器發的亂數種子＋開局＋時間＋HMAC 簽章，30 天內有效、只能用一次），史實開局一併拿到各關頭的選擇統計（不滿 30 人的關頭不公布）。
+  1.5 秒內沒拿到就用本機種子，那一局不參加排行榜。遊戲把每一步操作記在 `S.rec.acts`（`game-rules.js` 的 `logAct`：`r` 擲骰、`c<id>` 選項、`s／h<id>` 全部／一半賣出）。
+  結算時 `POST /v1/run` 送票＋身世＋操作，Worker 用**同一份** `game-rules.js` 的 `replay()` 與 `cards.json`、`history.json`、`questions.json` 重玩，名次與比例只用重玩的結果。財務自由的局按「上排行榜」時 `POST /v1/board` 用同一張票加名字公開。
+  `GET /v1/board?mode=` 給開始畫面的「排行榜」。POST 用 `text/plain`，瀏覽器不送預檢請求；只接受 `ORIGINS` 列的網站。
+- **資料表**（`worker/schema.sql`）：`used` 用過的票、`picks` 每個關頭每種選擇的次數、`ages` 名次分布（算名次只讀這張小表，讀取量不隨玩家人數變大）、`board` 財務自由的局（`listed=1` 才公開）。不存 IP 或任何個人資料。
+- **⚠ 改到 `game-rules.js`、`game/cards.json`、`game/history.json` 或 `learn/questions.json` 後，要重新部署 Worker**（`cd worker && npx wrangler deploy`），否則伺服器重玩的結果對不上，那些局會被拒絕（遊戲本身不受影響）。
+  規則改到會讓舊操作紀錄重玩不同時，玩到一半的舊存檔送出也會被拒絕，可以接受。`node scripts/sim_game.mjs` 的「排行榜重玩檢查」確認重玩一致。
+- **本機測試**：`cd worker && npx wrangler d1 execute free-road --local --file schema.sql`（第一次）→ `npx wrangler dev --local --port 8797 --ip 127.0.0.1`；
+  密鑰放 `worker/.dev.vars`（`SEED_KEY=…`，不進 git）。8787 埠被本機別的程式佔用，所以用 8797。
+- **第一次部署**：`npx wrangler d1 create free-road`（把 id 填進 `wrangler.jsonc` 的 `database_id`）→ `npx wrangler d1 execute free-road --remote --file schema.sql`
+  → `npx wrangler secret put SEED_KEY`（貼一串隨機字，例如 `openssl rand -hex 32` 的結果）→ `npx wrangler deploy`（第一次會要求註冊 workers.dev 子網域 `vagrantpi`）。
+  換密鑰會讓還沒用掉的票失效，只影響正在玩的人那一局。
+- **刪除不當名字**：`npx wrangler d1 execute free-road --remote --command "SELECT id, mode, name FROM board WHERE listed = 1 ORDER BY id DESC LIMIT 20"` 找到 id，
+  再 `... --command "UPDATE board SET listed = 0 WHERE id = <id>"`。名字最多 8 個字（`cleanName`），顯示時一律跳脫成純文字。
+- **限制**：規則公開，寫程式用最佳策略自動玩的人仍然能上榜；額度用完的那天名次與比例暫停。
+
