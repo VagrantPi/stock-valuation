@@ -30,10 +30,21 @@ async function readTicket(env, tok) {
 const score = (s) => (s.over === "win" ? 200 - s.steps : Math.min(99, Math.floor(100 * G.progress(s, EDITION[s.mode]))));
 const ageOf = (mode, steps) => Math.floor(G.ageAt(EDITION[mode], steps));
 
+const row = (mode, r) => ({ id: r.id, name: r.name, age: G.ageAt(EDITION[mode], r.steps), worth: r.worth });  // age 可能是 x.5（一格半年）
 async function top(env, mode) {
-  const { results } = await env.DB.prepare("SELECT name, steps, pct FROM board WHERE mode = ? AND listed = 1 ORDER BY steps, pct DESC, id LIMIT 10").bind(mode).all();
-  return results.map((r) => ({ name: r.name, age: ageOf(mode, r.steps), pct: r.pct }));
+  const { results } = await env.DB.prepare("SELECT id, name, steps, worth FROM board WHERE mode = ? AND listed = 1 ORDER BY steps, worth DESC, id LIMIT 10").bind(mode).all();
+  return results.map((r) => row(mode, r));
 }
+/** 自己（瀏覽器記得的上榜編號，最多 5 個）不在前 10 名時：回傳其中最好那一筆的名次。 */
+async function mine(env, mode, ids, list) {
+  if (!ids.length || list.some((x) => ids.includes(x.id))) return null;
+  const { results } = await env.DB.prepare(`SELECT id, name, steps, worth FROM board WHERE mode = ? AND listed = 1 AND id IN (${ids.map(() => "?").join(",")}) ORDER BY steps, worth DESC, id LIMIT 1`).bind(mode, ...ids).all();
+  const b = results[0]; if (!b) return null;
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM board WHERE mode = ? AND listed = 1 AND (steps < ? OR (steps = ? AND (worth > ? OR (worth = ? AND id < ?))))").bind(mode, b.steps, b.steps, b.worth, b.worth, b.id).first();
+  return { ...row(mode, b), rank: n.n + 1 };
+}
+const ids = (v) => [...new Set(String(v || "").split(",").map(Number).filter((n) => Number.isSafeInteger(n) && n > 0))].slice(0, 5);
+async function boardOf(env, mode, me) { const list = await top(env, mode); return { top: list, me: await mine(env, mode, me, list) }; }
 async function picks(env) {
   const { results } = await env.DB.prepare("SELECT ev, c, n FROM picks").all(), out = {};
   for (const r of results) (out[r.ev] ||= {})[r.c] = r.n;
@@ -59,16 +70,16 @@ async function run(env, body) {
   if (!first.meta.changes) return [409, { error: "used" }];
   const k = score(s), pct = Math.min(999, Math.floor(100 * G.progress(s, C))), ops = [env.DB.prepare("INSERT INTO ages (mode, k, n) VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1").bind(t.mode, k)];
   for (const [ev, c] of Object.entries(s.hs || {})) ops.push(env.DB.prepare("INSERT INTO picks (ev, c, n) VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1").bind(ev, c));
-  if (s.over === "win") ops.push(env.DB.prepare("INSERT INTO board (mode, steps, pct, sig, t) VALUES (?, ?, ?, ?, ?)").bind(t.mode, s.steps, pct, t.sig, Date.now()));
+  if (s.over === "win") ops.push(env.DB.prepare("INSERT INTO board (mode, steps, pct, worth, sig, t) VALUES (?, ?, ?, ?, ?, ?)").bind(t.mode, s.steps, pct, Math.round(G.netWorth(s)), t.sig, Date.now()));
   await env.DB.batch(ops);
   return [200, { mode: t.mode, over: s.over, end: s.end, age: ageOf(t.mode, s.steps), ...(await rank(env, t.mode, k)), board: s.over === "win" }];
 }
 async function board(env, body) {
   const t = await readTicket(env, body?.tok), name = G.cleanName(body?.name) || "匿名";
   if (!t) return [400, { error: "ticket" }];
-  const r = await env.DB.prepare("UPDATE board SET listed = 1, name = ? WHERE sig = ? AND listed = 0").bind(name, t.sig).run();
-  if (!r.meta.changes) return [409, { error: "board" }];
-  return [200, { top: await top(env, t.mode) }];
+  const r = await env.DB.prepare("UPDATE board SET listed = 1, name = ? WHERE sig = ? AND listed = 0 RETURNING id").bind(name, t.sig).first();
+  if (!r) return [409, { error: "board" }];
+  return [200, { id: r.id, ...(await boardOf(env, t.mode, [r.id, ...ids(body.me)].slice(0, 5))) }];
 }
 
 export default {
@@ -78,7 +89,7 @@ export default {
     const send = ([code, data]) => new Response(JSON.stringify(data), { status: code, headers: head });
     try {
       if (req.method === "GET" && url.pathname === "/v1/start") return send(await start(env, url));
-      if (req.method === "GET" && url.pathname === "/v1/board") { const mode = url.searchParams.get("mode"); return send(MODES.includes(mode) ? [200, { top: await top(env, mode) }] : [400, { error: "mode" }]); }
+      if (req.method === "GET" && url.pathname === "/v1/board") { const mode = url.searchParams.get("mode"); return send(MODES.includes(mode) ? [200, await boardOf(env, mode, ids(url.searchParams.get("me")))] : [400, { error: "mode" }]); }
       if (req.method === "POST" && (url.pathname === "/v1/run" || url.pathname === "/v1/board")) {
         if (!ok) return send([403, { error: "origin" }]);
         const text = await req.text();  // 用 text/plain 送 JSON：瀏覽器不會先送預檢請求，一局少用一次額度

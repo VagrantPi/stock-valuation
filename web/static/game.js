@@ -54,7 +54,7 @@ function pastLives() {
     <div class="gm-wipe" id="gm-wipe"><button type="button" data-w="ask">刪除所有紀錄</button></div>`);
   if ($("gm-first2")) $("gm-first2").onclick = () => { $("gm-help").close(); start(null, null, true); };
   $("gm-wipe").onclick = (e) => { const w = e.target.closest("[data-w]")?.dataset.w, ask = `<button type="button" data-w="ask">刪除所有紀錄</button>`;
-    if (w === "ask") { $("gm-wipe").innerHTML = `<p role="alert"><b>確定要刪除嗎？</b>前世紀錄、最佳紀錄、結局圖鑑、理財挑戰、前世記憶${o.pals?.length ? "、朋友的選擇" : ""}${saved() ? "，還有玩到一半的這一世，" : ""}都會消失，無法復原。之後會從第一世重新開始。已經送出的匿名統計與排行榜上的名字不會刪除。</p><div><button type="button" data-w="no">取消</button><button type="button" data-w="yes">確定刪除</button></div>`;
+    if (w === "ask") { $("gm-wipe").innerHTML = `<p role="alert"><b>確定要刪除嗎？</b>前世紀錄、最佳紀錄、結局圖鑑、理財挑戰、前世記憶${o.pals?.length ? "、朋友的選擇" : ""}${saved() ? "，還有玩到一半的這一世，" : ""}都會消失，無法復原。之後會從第一世重新開始。已經送出的匿名統計與排行榜上的名字不會刪除，但之後就認不出榜上哪一筆是你。</p><div><button type="button" data-w="no">取消</button><button type="button" data-w="yes">確定刪除</button></div>`;
       $("gm-wipe").querySelector("[data-w=no]").focus({ preventScroll: true }); $("gm-wipe").scrollIntoView({ block: "end" }); }
     else if (w === "no") { $("gm-wipe").innerHTML = ask; $("gm-wipe").firstChild.focus(); }
     else if (w === "yes") { localStorage.removeItem(KEY); S = null; $("gm-help").close(); intro(); scrollTo(0, 0); } };
@@ -127,11 +127,38 @@ function crowd(e, mine) {
   const n = Object.values(x).reduce((a, b) => a + b, 0);
   return "其他玩家：" + Object.entries(x).sort((a, b) => b[1] - a[1]).map(([c, k]) => `${c === mine ? "<b>" : ""}${esc(G.PICKS[c])} ${Math.round((100 * k) / n)}%${c === mine ? "</b>" : ""}`).join("、");
 }
-const topList = (top) => (top?.length ? `<ol class="lb">${top.map((x) => `<li><b>${esc(x.name)}</b><span>${x.age} 歲自由</span></li>`).join("")}</ol>` : "<p>還沒有人上榜。</p>");
+/** 排行榜的錢：萬／億。未滿 1 萬照寫；1,000 萬以下留一位小數；1 億以上留兩位。 */
+function wan(n) {
+  const a = Math.abs(n), neg = n < 0 ? "−" : "", t = (v, d) => v.toLocaleString("en-US", { maximumFractionDigits: d });
+  return neg + (a < 1e4 ? t(Math.round(a), 0) : a < 1e7 ? `${t(Math.round(a / 1e3) / 10, 1)} 萬` : Math.round(a / 1e4) < 1e4 ? `${t(Math.round(a / 1e4), 0)} 萬` : `${t(Math.round(a / 1e6) / 100, 2)} 億`);
+}
+const halfAge = (a) => `${Math.floor(a)} 歲${a % 1 ? "半" : ""}`;
+/** 這個瀏覽器上榜過的編號（每個開局最多記 5 筆），用來在榜上標出自己。換瀏覽器或刪除紀錄就認不出來。 */
+const myIds = (mode) => load().lb?.[mode] || [];
+function keepId(mode, id) { const o = load(), lb = o.lb || {}; lb[mode] = [id, ...(lb[mode] || []).filter((x) => x !== id)].slice(0, 5); store({ ...o, lb }); }
+const lbRow = (x, rank, me) => `<li${me ? ' class="me"' : ""}><i>${rank}</i><b><span title="${esc(x.name)}">${esc(x.name)}</span>${me ? "<em>你</em>" : ""}</b><span>${halfAge(x.age)}<small>淨資產 ${wan(x.worth ?? 0)}</small></span></li>`;
+/** 前 10 名；自己不在裡面時，最下方另外列出自己最好的那一筆。 */
+function topList(d, mode) {
+  if (!d?.top?.length) return "<p>還沒有人上榜。</p>";
+  const ids = myIds(mode);
+  return `<ol class="lb">${d.top.map((x, i) => lbRow(x, i + 1, ids.includes(x.id))).join("")}</ol>${d.me ? `<ol class="lb lb-me">${lbRow(d.me, d.me.rank, true)}</ol>` : ""}`;
+}
+const LB_RULE = "<p class=\"lb-rule\">先比幾歲財務自由（以半年計），越年輕越前面；同一個半年，比自由那一刻的淨資產（現金＋資產市值－卡債與借款）；再相同就比誰先完成。只列出按了「上排行榜」的局。</p>";
+const lbGet = (mode) => api(`/v1/board?mode=${mode}${myIds(mode).length ? "&me=" + myIds(mode).join(",") : ""}`);
 async function boards() {
-  sheet("排行榜", `<p>財務自由的那一局，可以在結算頁按「上排行榜」。越年輕自由排越前面；同年齡比自由進度。成績由伺服器用同樣的規則重玩一次確認。</p><div id="lb-all"><p>載入中…</p></div>`);
-  const ms = C0.modes.filter((m) => m.id !== "first"), got = await Promise.all(ms.map((m) => api("/v1/board?mode=" + m.id)));
-  if ($("lb-all")) $("lb-all").innerHTML = got.some(Boolean) ? ms.map((m, i) => `<h3>${esc(m.name)}</h3>${got[i] ? topList(got[i].top) : "<p>暫時讀不到。</p>"}`).join("") : "<p>現在連不上排行榜，請稍後再試。</p>";
+  const ms = C0.modes.filter((m) => m.id !== "first"), got = {}, cur = ms.some((m) => m.id === MODE) ? MODE : ms[0].id;
+  sheet("排行榜", `${LB_RULE}<div class="seg lb-tabs" role="tablist" aria-label="開局">${ms.map((m) => `<button type="button" role="tab" id="lbt-${m.id}" data-m="${m.id}" aria-controls="lb-p" aria-selected="false" tabindex="-1">${esc(m.name.split("：")[0])}</button>`).join("")}</div><div id="lb-p" role="tabpanel"></div>`);
+  const pick = async (id, focus) => {
+    for (const b of $("gm-help-b").querySelectorAll("[role=tab]")) { const on = b.dataset.m === id; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; b.classList.toggle("on", on); if (on && focus) b.focus(); }
+    $("lb-p").setAttribute("aria-labelledby", "lbt-" + id);
+    if (!(id in got)) { $("lb-p").innerHTML = "<p>載入中…</p>"; got[id] = await lbGet(id); }
+    if ($("lb-p") && $("lbt-" + id)?.getAttribute("aria-selected") === "true") $("lb-p").innerHTML = got[id] ? topList(got[id], id) : "<p>現在連不上排行榜，請稍後再試。</p>";
+    if (!got[id]) delete got[id];  // 連不上的下次再試
+  };
+  const tabs = $("gm-help-b").querySelector(".lb-tabs");
+  tabs.onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) pick(b.dataset.m); };
+  tabs.onkeydown = (e) => { const i = ms.findIndex((m) => m.id === document.activeElement?.dataset.m), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (i < 0 || !d) return; e.preventDefault(); pick(ms[(i + d + ms.length) % ms.length].id, true); };
+  pick(cur);
 }
 /** 結算：把這一局的種子與操作送去伺服器重玩，拿回名次；財務自由的局可以留名上榜。 */
 async function submitRun() {
@@ -142,8 +169,8 @@ async function submitRun() {
   if (!r.board) return;
   $("rv-up").onclick = async () => {
     const n = G.cleanName($("rv-name").value); $("rv-name").value = n; store({ ...load(), name: n || undefined }); $("rv-up").disabled = true;
-    const b = await api("/v1/board", { tok: me.rec.tok, name: n });
-    if (b) el.innerHTML = `<p>上榜了，名字是「${esc(n || "匿名")}」。${esc(modeName(r.mode).split("：")[0])}前 10 名：</p>${topList(b.top)}`;
+    const b = await api("/v1/board", { tok: me.rec.tok, name: n, me: myIds(r.mode) });
+    if (b) { keepId(r.mode, b.id); el.innerHTML = `<p>上榜了，名字是「${esc(n || "匿名")}」。${esc(modeName(r.mode).split("：")[0])}排行榜：</p>${topList(b, r.mode)}${LB_RULE}`; }
     else { $("rv-msg").textContent = "現在連不上排行榜，請稍後再按一次。"; $("rv-up").disabled = false; }
   };
 }
@@ -1062,6 +1089,7 @@ async function init() {
   $("gm-road").insertAdjacentHTML("afterbegin", C.stages.map((g, i) => `<span>${G.ageAt(C, (i * C.rules.len) / C.stages.length)} 歲 ${esc(g.name)}</span>`).join(""));
   $("gm-back").onclick = intro;
   $("gm-hist").onclick = pastLives;
+  document.addEventListener("click", (e) => e.target.closest("ol.lb li")?.classList.toggle("open"));  // 名字太長被截斷時，點一下看全名
   $("gm-best").onclick = (e) => { if (e.target.id === "gm-lb") boards(); };
   $("gm-ch").onclick = challengeSheet;
   $("gm-ends").onclick = () => sheet("結局圖鑑", `<p>每走到一種結局，就會留下一個前世記憶，之後重生時有機會抽到。</p>${gallery(record().ends)}`);

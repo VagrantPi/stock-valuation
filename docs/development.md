@@ -306,7 +306,9 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 - **流程**：翻身世卡時 `GET /v1/start?mode=` 拿「種子票」（伺服器發的亂數種子＋開局＋時間＋HMAC 簽章，30 天內有效、只能用一次），史實開局一併拿到各關頭的選擇統計（不滿 30 人的關頭不公布）。
   1.5 秒內沒拿到就用本機種子，那一局不參加排行榜。遊戲把每一步操作記在 `S.rec.acts`（`game-rules.js` 的 `logAct`：`r` 擲骰、`c<id>` 選項、`s／h<id>` 全部／一半賣出）。
   結算時 `POST /v1/run` 送票＋身世＋操作，Worker 用**同一份** `game-rules.js` 的 `replay()` 與 `cards.json`、`history.json`、`questions.json` 重玩，名次與比例只用重玩的結果。財務自由的局按「上排行榜」時 `POST /v1/board` 用同一張票加名字公開。
-  `GET /v1/board?mode=` 給開始畫面的「排行榜」。POST 用 `text/plain`，瀏覽器不送預檢請求；只接受 `ORIGINS` 列的網站。
+  `GET /v1/board?mode=&me=` 給開始畫面的「排行榜」（三個開局分頁，各前 10 名）。**排序**：幾格財務自由（一格半年，顯示成「60 歲半」）越少越前 → 同一格比自由那一刻的淨資產（`netWorth`，伺服器重玩算出，存在 `board.worth`）→ 再相同比先完成（`id`）。
+  上榜成功會回傳編號，瀏覽器存在 `sv.game` 的 `lb`（每個開局最多 5 筆），查詢時帶 `me=` 讓伺服器標出自己；自己不在前 10 名時回傳最好那一筆的名次（`COUNT` 排在前面的列，讀取量和名次成正比）。換瀏覽器就認不出來。金額用 `wan()` 顯示成萬／億。POST 用 `text/plain`，瀏覽器不送預檢請求；只接受 `ORIGINS` 列的網站。
+- **結算頁的「第 N 名（共 M 局）」** 用 `ages` 表的分布算，範圍是所有送出的局，自由的局只比格數、不比淨資產，所以和排行榜的名次可能不同（要配合免費額度設計再統一）。
 - **資料表**（`worker/schema.sql`）：`used` 用過的票、`picks` 每個關頭每種選擇的次數、`ages` 名次分布（算名次只讀這張小表，讀取量不隨玩家人數變大）、`board` 財務自由的局（`listed=1` 才公開）。不存 IP 或任何個人資料。
 - **⚠ 改到 `game-rules.js`、`game/cards.json`、`game/history.json` 或 `learn/questions.json` 後，要重新部署 Worker**（`cd worker && npx wrangler deploy`），否則伺服器重玩的結果對不上，那些局會被拒絕（遊戲本身不受影響）。
   規則改到會讓舊操作紀錄重玩不同時，玩到一半的舊存檔送出也會被拒絕，可以接受。`node scripts/sim_game.mjs` 的「排行榜重玩檢查」確認重玩一致。
