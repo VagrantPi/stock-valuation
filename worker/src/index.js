@@ -1,5 +1,8 @@
 // 自由之路後端：發種子票、用同一份規則重玩整局、記選擇比例與排行榜。
-// 免費方案超過每日額度時 Cloudflare 會直接回錯誤，遊戲端遇到錯誤就不顯示這些區塊，所以不會有帳單。
+// 免費額度（每天 08:00 台灣時間歸零）：請求 10 萬次、D1 讀 500 萬列、寫 10 萬列。設計原則：
+//   每個請求最多讀約 50 列 → 永遠是請求次數先到上限，D1 不會先爆；寫入另有每日預算（BUDGET）。
+//   全站共用的統計都是一列 JSON，讀寫各算一列；常用的結果在記憶體快取 60 秒（不需要強一致）。
+// 超過額度時 Cloudflare 直接回錯誤，遊戲端遇到錯誤就不顯示這些區塊，所以不會有帳單。
 import * as G from "../../web/static/game-rules.js";
 import CARDS from "../../web/static/game/cards.json";
 import HIST from "../../web/static/game/history.json";
@@ -8,7 +11,8 @@ import QS from "../../web/static/learn/questions.json";
 const Q = QS.themes.flatMap((t) => t.qs);
 const MODES = ["normal", "hard", "real"];          // 第一世不算
 const EDITION = Object.fromEntries(MODES.map((m) => [m, G.edition(CARDS, HIST, m)]));
-const TTL = 30 * 864e5, MIN_PICKS = 30;
+const TTL = 30 * 864e5, MIN_PICKS = 30, TOP = 10, CACHE = 6e4;
+const COST = { run: 3, board: 5 };                 // 寫入列數：預算 1＋（票 1＋選擇 1）／（board 3＋分布 1）
 const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
@@ -27,71 +31,148 @@ async function readTicket(env, tok) {
   const good = await sign(env, `${m[1]}.${m[2]}.${m[3]}`);
   return good === m[4] ? { seed: +m[1], mode: m[2], sig: m[4] } : null;
 }
-const score = (s) => (s.over === "win" ? 200 - s.steps : Math.min(99, Math.floor(100 * G.progress(s, EDITION[s.mode]))));
-const ageOf = (mode, steps) => Math.floor(G.ageAt(EDITION[mode], steps));
+const replay = (t, body) => G.replay(EDITION[t.mode], Q, { seed: t.seed, mode: t.mode, life: body.life || {}, acts: body.acts });
 
-const row = (mode, r) => ({ id: r.id, name: r.name, age: G.ageAt(EDITION[mode], r.steps), worth: r.worth });  // age 可能是 x.5（一格半年）
-async function top(env, mode) {
-  const { results } = await env.DB.prepare("SELECT id, name, steps, worth FROM board WHERE mode = ? AND listed = 1 ORDER BY steps, worth DESC, id LIMIT 10").bind(mode).all();
-  return results.map((r) => row(mode, r));
+/* ── 記憶體快取：每個 isolate 各自一份，60 秒過期；自己剛寫入的直接換成新值 ── */
+const mem = new Map();
+async function cached(key, load) {
+  const c = mem.get(key);
+  if (c && Date.now() - c.t < CACHE) return c.v;
+  const v = await load(); mem.set(key, { v, t: Date.now() }); return v;
 }
-/** 自己（瀏覽器記得的上榜編號，最多 5 個）不在前 10 名時：回傳其中最好那一筆的名次。 */
-async function mine(env, mode, ids, list) {
-  if (!ids.length || list.some((x) => ids.includes(x.id))) return null;
-  const { results } = await env.DB.prepare(`SELECT id, name, steps, worth FROM board WHERE mode = ? AND listed = 1 AND id IN (${ids.map(() => "?").join(",")}) ORDER BY steps, worth DESC, id LIMIT 1`).bind(mode, ...ids).all();
-  const b = results[0]; if (!b) return null;
-  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM board WHERE mode = ? AND listed = 1 AND (steps < ? OR (steps = ? AND (worth > ? OR (worth = ? AND id < ?))))").bind(mode, b.steps, b.steps, b.worth, b.worth, b.id).first();
-  return { ...row(mode, b), rank: n.n + 1 };
-}
-const ids = (v) => [...new Set(String(v || "").split(",").map(Number).filter((n) => Number.isSafeInteger(n) && n > 0))].slice(0, 5);
-async function boardOf(env, mode, me) { const list = await top(env, mode); return { top: list, me: await mine(env, mode, me, list) }; }
-async function picks(env) {
-  const { results } = await env.DB.prepare("SELECT ev, c, n FROM picks").all(), out = {};
-  for (const r of results) (out[r.ev] ||= {})[r.c] = r.n;
-  for (const [ev, x] of Object.entries(out)) if (Object.values(x).reduce((a, b) => a + b, 0) < MIN_PICKS) delete out[ev];  // 人太少不公布
+const put = (key, v) => mem.set(key, { v, t: Date.now() });
+const json = (j) => { try { return JSON.parse(j || "{}"); } catch { return {}; } };
+
+/** 三個開局的前 10 名（一次 batch，最多讀 30 列）。 */
+const tops = (env) => cached("tops", async () => {
+  const rs = await env.DB.batch(MODES.map((m) => env.DB.prepare("SELECT id, steps, worth, mem, name FROM board WHERE mode = ? ORDER BY steps, worth DESC, id LIMIT ?").bind(m, TOP)));
+  return Object.fromEntries(MODES.map((m, i) => [m, rs[i].results]));
+});
+/** 上榜的局的分布（三列）。 */
+const hists = (env) => cached("hist", async () => {
+  const { results } = await env.DB.prepare("SELECT k, j FROM stat WHERE k IN ('hist:normal', 'hist:hard', 'hist:real')").all();
+  return Object.fromEntries(MODES.map((m) => [m, json(results.find((r) => r.k === "hist:" + m)?.j)]));
+});
+const picksRaw = (env) => cached("picks", async () => json((await env.DB.prepare("SELECT j FROM stat WHERE k = 'picks'").first())?.j));
+/** {"關頭:選項": 次數} → {關頭: {選項: 次數}}；人太少的關頭不公布。 */
+function picksOut(raw) {
+  const out = {};
+  for (const [k, n] of Object.entries(raw)) { const i = k.lastIndexOf(":"); (out[k.slice(0, i)] ||= {})[k.slice(i + 1)] = n; }
+  for (const [ev, x] of Object.entries(out)) if (Object.values(x).reduce((a, b) => a + b, 0) < MIN_PICKS) delete out[ev];
   return out;
 }
-async function rank(env, mode, k) {
-  const r = await env.DB.prepare("SELECT COALESCE(SUM(CASE WHEN k > ? THEN n END), 0) AS better, COALESCE(SUM(n), 0) AS total FROM ages WHERE mode = ?").bind(k, mode).first();
-  return { rank: r.better + 1, total: r.total };
+/** 把 {鍵: 加幾} 一句加進某一列 JSON，並回傳加完的整份（讀 2 列、寫 1 列，不論幾個鍵）。鍵只會是規則算出來的代號。 */
+async function bump(env, k, keys) {
+  const ks = keys.filter((x) => /^[\w:-]+$/.test(x));
+  if (!ks.length) return null;
+  const sets = ks.map(() => "?, COALESCE(json_extract(j, ?), 0) + 1").join(", ");
+  const r = await env.DB.prepare(`UPDATE stat SET j = json_set(j, ${sets}) WHERE k = ? RETURNING j`).bind(...ks.flatMap((x) => [`$."${x}"`, `$."${x}"`]), k).first();
+  return r ? json(r.j) : null;
 }
 
-async function start(env, url) {
-  const mode = url.searchParams.get("mode");
-  if (!MODES.includes(mode)) return [400, { error: "mode" }];
-  return [200, { ...(await ticket(env, mode)), top: await top(env, mode), ...(mode === "real" ? { picks: await picks(env) } : {}) }];
+/* ── 名次：打得進前 10 名就用列表比；打不進就用分布估（淨資產 1% 一級），至少第 11 名 ── */
+const lvl = (w) => (w > 0 ? Math.floor(Math.log(w) / Math.log(1.01)) : -1);
+const hkey = (steps, worth) => `${steps}:${lvl(worth)}`;
+const ahead = (x, steps, worth, id) => x.steps < steps || (x.steps === steps && (x.worth > worth || (x.worth === worth && (id == null || x.id < id))));
+function rankOf(top, hist, steps, worth, id) {
+  const total = Object.values(hist).reduce((a, b) => a + b, 0);  // 目前上榜的局數（id 為空＝還沒上榜，不含自己）
+  if (top.length < TOP || !ahead(top[TOP - 1], steps, worth, id) || top.some((x) => x.id === id)) {
+    const i = top.findIndex((x) => x.id === id);
+    return { rank: i >= 0 ? i + 1 : 1 + top.filter((x) => ahead(x, steps, worth, id)).length, total };
+  }
+  const L = lvl(worth);
+  let n = 0;
+  for (const [k, c] of Object.entries(hist)) { const [s, l] = k.split(":").map(Number); if (s < steps || (s === steps && l > L)) n += c; }
+  return { rank: Math.max(TOP + 1, n + 1), total };
+}
+const row = (mode, r) => ({ id: r.id, name: r.name, age: G.ageAt(EDITION[mode], r.steps), worth: r.worth, mem: r.mem || null });  // age 可能是 x.5（一格半年）
+const ids = (v) => [...new Set((Array.isArray(v) ? v : String(v || "").split(",")).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0))].slice(0, 4);
+/** 三個開局的排行榜；me 是這個瀏覽器記得的上榜編號，回傳每個開局裡最好那一筆的名次。 */
+async function boards(env, me) {
+  const [T, H] = await Promise.all([tops(env), hists(env)]);
+  const mine = me.length ? (await env.DB.prepare(`SELECT id, mode, steps, worth, mem, name FROM board WHERE id IN (${me.map(() => "?").join(",")})`).bind(...me).all()).results : [];
+  return Object.fromEntries(MODES.map((m) => {
+    const b = mine.filter((r) => r.mode === m).sort((a, c) => (ahead(a, c.steps, c.worth, c.id) ? -1 : 1))[0];
+    const out = { top: T[m].map((r) => row(m, r)), total: Object.values(H[m]).reduce((a, c) => a + c, 0) };
+    if (b && !T[m].some((x) => x.id === b.id)) out.me = { ...row(m, b), rank: rankOf(T[m], H[m], b.steps, b.worth, b.id).rank };
+    return [m, out];
+  }));
+}
+
+/* ── 每日寫入預算：先扣再寫；扣不下去就是今天額滿，什麼都不寫 ── */
+let fullDay = "";
+async function spend(env, cost) {
+  const d = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  if (fullDay === d) return false;
+  const r = await env.DB.prepare("INSERT INTO stat (k, j) VALUES (?, CAST(? AS INTEGER)) ON CONFLICT DO UPDATE SET j = CAST(j AS INTEGER) + excluded.j WHERE CAST(j AS INTEGER) + excluded.j <= ? RETURNING j").bind("day:" + d, cost, +env.BUDGET || 90000).first();
+  if (!r) fullDay = d;
+  return !!r;
+}
+/* ── 同一個 IP 10 分鐘最多送幾次（只在這個 isolate 的記憶體，不寫資料庫；盡力而為） ── */
+const hits = new Map();
+function limited(env, ip) {
+  const now = Date.now(); let h = hits.get(ip);
+  if (!h || now - h.t > 6e5) { if (hits.size > 1e4) hits.clear(); h = { t: now, n: 0 }; hits.set(ip, h); }
+  return ++h.n > (+env.IP_MAX || 20);
+}
+
+async function start(env) {
+  const tk = Object.fromEntries(await Promise.all(MODES.map(async (m) => [m, await ticket(env, m)])));
+  return [200, { tk, picks: picksOut(await picksRaw(env)) }];
 }
 async function run(env, body) {
   const t = await readTicket(env, body?.tok);
   if (!t) return [400, { error: "ticket" }];
-  const C = EDITION[t.mode], s = G.replay(C, Q, { seed: t.seed, mode: t.mode, life: body.life || {}, acts: body.acts });
+  const s = replay(t, body);
   if (!s) return [422, { error: "replay" }];
-  const first = await env.DB.prepare("INSERT OR IGNORE INTO used (sig, t) VALUES (?, ?)").bind(t.sig, Date.now()).run();
-  if (!first.meta.changes) return [409, { error: "used" }];
-  const k = score(s), pct = Math.min(999, Math.floor(100 * G.progress(s, C))), ops = [env.DB.prepare("INSERT INTO ages (mode, k, n) VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1").bind(t.mode, k)];
-  for (const [ev, c] of Object.entries(s.hs || {})) ops.push(env.DB.prepare("INSERT INTO picks (ev, c, n) VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1").bind(ev, c));
-  if (s.over === "win") ops.push(env.DB.prepare("INSERT INTO board (mode, steps, pct, worth, sig, t) VALUES (?, ?, ?, ?, ?, ?)").bind(t.mode, s.steps, pct, Math.round(G.netWorth(s)), t.sig, Date.now()));
-  await env.DB.batch(ops);
-  return [200, { mode: t.mode, over: s.over, end: s.end, age: ageOf(t.mode, s.steps), ...(await rank(env, t.mode, k)), board: s.over === "win" }];
+  const out = { mode: t.mode, over: s.over, end: s.end, age: Math.floor(G.ageAt(EDITION[t.mode], s.steps)), tk: await ticket(env, t.mode) };
+  if (t.mode === "real") {  // 史實開局：記這一局在各關頭的選擇（同一張票只算一次；今天額滿就不記）
+    const keys = Object.entries(s.hs || {}).map(([ev, c]) => `${ev}:${c}`);
+    let raw = null;
+    if (keys.length && (await env.DB.prepare("SELECT 1 FROM used WHERE sig = ?").bind(t.sig).first())) return [409, { error: "used" }];  // 先讀再扣預算：重送同一張票不會燒預算
+    if (keys.length && (await spend(env, COST.run))) {
+      const first = await env.DB.prepare("INSERT OR IGNORE INTO used (sig, t) VALUES (?, ?)").bind(t.sig, Date.now()).run();
+      if (!first.meta.changes) return [409, { error: "used" }];
+      raw = await bump(env, "picks", keys);
+      if (raw) put("picks", raw);
+    }
+    out.picks = picksOut(raw || (await picksRaw(env)));
+  }
+  if (s.over === "win") {
+    const [T, H] = await Promise.all([tops(env), hists(env)]);
+    Object.assign(out, { board: true, ...rankOf(T[t.mode], H[t.mode], s.steps, Math.round(G.netWorth(s))) });
+  }
+  return [200, out];
 }
 async function board(env, body) {
-  const t = await readTicket(env, body?.tok), name = G.cleanName(body?.name) || "匿名";
+  const t = await readTicket(env, body?.tok);
   if (!t) return [400, { error: "ticket" }];
-  const r = await env.DB.prepare("UPDATE board SET listed = 1, name = ? WHERE sig = ? AND listed = 0 RETURNING id").bind(name, t.sig).first();
+  const s = replay(t, body);
+  if (!s) return [422, { error: "replay" }];
+  if (s.over !== "win") return [400, { error: "win" }];
+  if (await env.DB.prepare("SELECT 1 FROM board WHERE sig = ?").bind(t.sig).first()) return [409, { error: "board" }];
+  if (!(await spend(env, COST.board))) return [429, { error: "full" }];
+  const worth = Math.round(G.netWorth(s)), name = G.cleanName(body.name) || "匿名";
+  const r = await env.DB.prepare("INSERT OR IGNORE INTO board (mode, steps, worth, mem, name, sig, t) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id").bind(t.mode, s.steps, worth, s.mem || null, name, t.sig, Date.now()).first();
   if (!r) return [409, { error: "board" }];
-  return [200, { id: r.id, ...(await boardOf(env, t.mode, [r.id, ...ids(body.me)].slice(0, 5))) }];
+  const h = await bump(env, "hist:" + t.mode, [hkey(s.steps, worth)]);
+  if (h) { const H = await hists(env); put("hist", { ...H, [t.mode]: h }); }
+  mem.delete("tops");  // 榜變了：這個 isolate 下次重讀；其他 isolate 最多晚 60 秒
+  const all = await boards(env, ids([r.id, ...ids(body.me)])), [T, H] = await Promise.all([tops(env), hists(env)]);
+  return [200, { id: r.id, rank: rankOf(T[t.mode], H[t.mode], s.steps, worth, r.id).rank, boards: all }];  // 名次是剛上榜這一筆的（me 是這個瀏覽器最好的那一筆）
 }
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), origin = req.headers.get("Origin") || "", ok = env.ORIGINS.split(",").includes(origin);
     const head = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", Vary: "Origin", ...(ok ? { "Access-Control-Allow-Origin": origin } : {}) };
-    const send = ([code, data]) => new Response(JSON.stringify(data), { status: code, headers: head });
+    const send = ([code, data], cache) => new Response(JSON.stringify(data), { status: code, headers: cache && code === 200 ? { ...head, "Cache-Control": cache } : head });
     try {
-      if (req.method === "GET" && url.pathname === "/v1/start") return send(await start(env, url));
-      if (req.method === "GET" && url.pathname === "/v1/board") { const mode = url.searchParams.get("mode"); return send(MODES.includes(mode) ? [200, await boardOf(env, mode, ids(url.searchParams.get("me")))] : [400, { error: "mode" }]); }
+      if (!ok) return send([403, { error: "origin" }]);  // 只認自己的網站（擋亂逛的爬蟲；真正的保證是每個請求的讀寫上限）
+      if (req.method === "GET" && url.pathname === "/v1/start") return send(await start(env));
+      if (req.method === "GET" && url.pathname === "/v1/board") return send([200, await boards(env, ids(url.searchParams.get("me")).slice(0, 3))], "private, max-age=60");
       if (req.method === "POST" && (url.pathname === "/v1/run" || url.pathname === "/v1/board")) {
-        if (!ok) return send([403, { error: "origin" }]);
+        if (limited(env, req.headers.get("CF-Connecting-IP") || "?")) return send([429, { error: "slow" }]);
         const text = await req.text();  // 用 text/plain 送 JSON：瀏覽器不會先送預檢請求，一局少用一次額度
         if (text.length > 16384) return send([413, { error: "size" }]);
         let body; try { body = JSON.parse(text); } catch { return send([400, { error: "json" }]); }

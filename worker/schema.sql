@@ -1,8 +1,15 @@
 -- 自由之路排行榜與選擇比例（Cloudflare D1）。只存遊戲結果，不存 IP 或任何個人資料；名字只有玩家按「上排行榜」才會公開。
-CREATE TABLE IF NOT EXISTS used (sig TEXT PRIMARY KEY, t INTEGER NOT NULL);                       -- 用過的種子票（同一張票只能送一次）
-CREATE TABLE IF NOT EXISTS picks (ev TEXT NOT NULL, c TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (ev, c));  -- 史實開局每個關頭每種選擇的次數
-CREATE TABLE IF NOT EXISTS ages (mode TEXT NOT NULL, k INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (mode, k));  -- 名次分布：k 越大越好（自由：200−格數；沒自由：自由進度 %，最多 99）
-CREATE TABLE IF NOT EXISTS board (id INTEGER PRIMARY KEY, mode TEXT NOT NULL, steps INTEGER NOT NULL, pct INTEGER NOT NULL, name TEXT, listed INTEGER NOT NULL DEFAULT 0, sig TEXT NOT NULL UNIQUE, t INTEGER NOT NULL, worth INTEGER NOT NULL DEFAULT 0);  -- 財務自由的局；listed=1 才出現在排行榜；worth 是自由那一刻的淨資產（pct 已不用於排序）
+-- 免費額度的設計見 docs/development.md「後端（Cloudflare）」：每個請求讀寫的列數都有上限，寫入另有每日預算。
+-- 按了「上排行榜」的局（財務自由才能上）；worth 是自由那一刻的淨資產，mem 是這一世帶的前世記憶
+CREATE TABLE IF NOT EXISTS board (id INTEGER PRIMARY KEY, mode TEXT NOT NULL, steps INTEGER NOT NULL, worth INTEGER NOT NULL, mem TEXT, name TEXT NOT NULL, sig TEXT NOT NULL UNIQUE, t INTEGER NOT NULL);
 -- 排序：幾格自由（越少越前）→ 淨資產（越多越前）→ 先上榜
-CREATE INDEX IF NOT EXISTS board_rank ON board (mode, listed, steps, worth DESC, id);
--- 舊資料庫升級：ALTER TABLE board ADD COLUMN worth INTEGER NOT NULL DEFAULT 0; DROP INDEX IF EXISTS board_top; 再執行上一行
+CREATE INDEX IF NOT EXISTS board_rank ON board (mode, steps, worth DESC, id);
+-- 全站共用的統計，一列一份 JSON（讀寫都只算一列）：
+--   picks         史實開局每個關頭每種選擇的次數 {"關頭:選項": 次數}
+--   hist:<開局>    上榜的局的分布 {"格數:淨資產級距": 次數}，用來算排行榜外的名次（級距 1%）
+--   day:<YYYYMMDD> 這一天（UTC）用掉的寫入預算
+CREATE TABLE IF NOT EXISTS stat (k TEXT PRIMARY KEY, j TEXT NOT NULL) WITHOUT ROWID;
+INSERT OR IGNORE INTO stat (k, j) VALUES ('picks', '{}'), ('hist:normal', '{}'), ('hist:hard', '{}'), ('hist:real', '{}');
+-- 史實開局用過的種子票（同一張票的選擇只算一次）
+CREATE TABLE IF NOT EXISTS used (sig TEXT PRIMARY KEY, t INTEGER NOT NULL) WITHOUT ROWID;
+-- 從舊版升級（舊資料不保留）：DROP TABLE IF EXISTS ages; DROP TABLE IF EXISTS picks; DROP TABLE IF EXISTS used; DROP TABLE IF EXISTS board; 再執行這個檔案

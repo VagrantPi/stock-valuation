@@ -116,10 +116,28 @@ const memOf = (id) => C.memories.find((m) => m.id === id);
 
 /* ── 選擇比例與排行榜（worker/，Cloudflare 免費方案）：連不上或額度用完就不顯示，遊戲照常玩 ── */
 const API = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? "http://127.0.0.1:8797" : "https://free-road.vagrantpi.workers.dev";
-let TK = null;  // 這一世的種子票：{ mode, p: Promise }，翻身世卡時先去拿
-/** 用 text/plain 送 JSON，瀏覽器不會先送預檢請求；3 秒沒回應就當作沒有。 */
+let TK = null;  // 這一世的種子票：{ mode, p: Promise }，翻身世卡時準備好
+/** 用 text/plain 送 JSON，瀏覽器不會先送預檢請求；3 秒沒回應就當作沒有。429 是伺服器說「額滿／太頻繁」（{ error }）；Cloudflare 自己的錯誤頁不是 JSON，一樣當作沒有。 */
 const api = (path, body) => fetch(API + path, { method: body ? "POST" : "GET", ...(body ? { body: JSON.stringify(body), headers: { "Content-Type": "text/plain" } } : {}), signal: AbortSignal.timeout?.(3000) })
-  .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  .then((r) => (r.ok || r.status === 429 ? r.json() : null)).catch(() => null);
+/** 票池（sv.game 的 tk）：伺服器一次給三個開局各一張票，每局結算時再補一張同開局的，所以連續玩的人不用另外拿票。
+ *  史實開局的選擇比例快照存在 crowd，一天內有效；沒有快照時才去拿（順便換一批票）。 */
+const TK_AGE = 29 * 864e5, CROWD_AGE = 864e5;
+function keepTicket(mode, tk, picks) {
+  const o = load(), now = Date.now();
+  if (tk) o.tk = { ...o.tk, [mode]: { seed: tk.seed, tok: tk.tok, t: now } };
+  if (picks) o.crowd = { t: now, d: picks };
+  store(o);
+}
+function ticketFor(mode) {
+  const o = load(), t = o.tk?.[mode], now = Date.now(), crowd = o.crowd && now - o.crowd.t < CROWD_AGE ? o.crowd.d : null;
+  if (t && now - t.t < TK_AGE && (mode !== "real" || crowd)) return Promise.resolve({ ...t, picks: crowd });
+  return api("/v1/start").then((d) => {
+    if (!d?.tk) return null;
+    const o = load(), now = Date.now(); o.tk = Object.fromEntries(Object.entries(d.tk).map(([m, x]) => [m, { ...x, t: now }])); o.crowd = { t: now, d: d.picks }; store(o);
+    return { ...o.tk[mode], picks: d.picks };
+  });
+}
 /** 其他玩家在這個關頭的選擇比例（開局時拿到的快照）；mine 是自己的選擇，會標粗體。 */
 function crowd(e, mine) {
   const all = S?.rec?.crowd; if (!all || !e?.after) return "";
@@ -133,45 +151,65 @@ function wan(n) {
   return neg + (a < 1e4 ? t(Math.round(a), 0) : a < 1e7 ? `${t(Math.round(a / 1e3) / 10, 1)} 萬` : Math.round(a / 1e4) < 1e4 ? `${t(Math.round(a / 1e4), 0)} 萬` : `${t(Math.round(a / 1e6) / 100, 2)} 億`);
 }
 const halfAge = (a) => `${Math.floor(a)} 歲${a % 1 ? "半" : ""}`;
-/** 這個瀏覽器上榜過的編號（每個開局最多記 5 筆），用來在榜上標出自己。換瀏覽器或刪除紀錄就認不出來。 */
-const myIds = (mode) => load().lb?.[mode] || [];
-function keepId(mode, id) { const o = load(), lb = o.lb || {}; lb[mode] = [id, ...(lb[mode] || []).filter((x) => x !== id)].slice(0, 5); store({ ...o, lb }); }
-const lbRow = (x, rank, me) => `<li${me ? ' class="me"' : ""}><i>${rank}</i><b><span title="${esc(x.name)}">${esc(x.name)}</span>${me ? "<em>你</em>" : ""}</b><span>${halfAge(x.age)}<small>淨資產 ${wan(x.worth ?? 0)}</small></span></li>`;
+/** 這個瀏覽器上榜過的局（每個開局最多記 5 筆 { id, a 年齡, w 淨資產 }；舊版只存編號），用來在榜上標出自己。換瀏覽器或刪除紀錄就認不出來。 */
+const myRuns = (mode) => (load().lb?.[mode] || []).map((x) => (typeof x === "number" ? { id: x } : x));
+const myIds = (mode) => myRuns(mode).map((x) => x.id);
+function keepId(mode, run) { const o = load(), lb = o.lb || {}; lb[mode] = [run, ...myRuns(mode).filter((x) => x.id !== run.id)].slice(0, 5); store({ ...o, lb }); }
+/** 每個開局只送自己最好的那一筆去問名次（年齡小、淨資產多的優先）。 */
+const myBest = () => C0.modes.filter((m) => m.id !== "first").map((m) => myRuns(m.id).sort((a, b) => (a.a ?? 999) - (b.a ?? 999) || (b.w ?? 0) - (a.w ?? 0))[0]?.id).filter(Boolean);
+const lbRow = (x, rank, me) => { const m = x.mem && C0.memories.find((y) => y.id === x.mem);
+  return `<li${me ? ' class="me"' : ""}><i>${rank}</i><div class="lb-n"><b><span title="${esc(x.name)}">${esc(x.name)}</span>${me ? "<em>你</em>" : ""}</b>${m ? `<small>記憶：${esc(m.name)}</small>` : ""}</div><span>${halfAge(x.age)}<small>淨資產 ${wan(x.worth ?? 0)}</small></span></li>`; };
 /** 前 10 名；自己不在裡面時，最下方另外列出自己最好的那一筆。 */
 function topList(d, mode) {
   if (!d?.top?.length) return "<p>還沒有人上榜。</p>";
   const ids = myIds(mode);
-  return `<ol class="lb">${d.top.map((x, i) => lbRow(x, i + 1, ids.includes(x.id))).join("")}</ol>${d.me ? `<ol class="lb lb-me">${lbRow(d.me, d.me.rank, true)}</ol>` : ""}`;
+  return `<ol class="lb">${d.top.map((x, i) => lbRow(x, i + 1, ids.includes(x.id))).join("")}</ol>${d.me ? `<ol class="lb lb-me">${lbRow(d.me, d.me.rank, true)}</ol>` : ""}${d.total > 10 ? `<p class="lb-rule">共 ${fmt(d.total)} 局上榜</p>` : ""}`;
 }
-const LB_RULE = "<p class=\"lb-rule\">先比幾歲財務自由（以半年計），越年輕越前面；同一個半年，比自由那一刻的淨資產（現金＋資產市值－卡債與借款）；再相同就比誰先完成。只列出按了「上排行榜」的局。</p>";
-const lbGet = (mode) => api(`/v1/board?mode=${mode}${myIds(mode).length ? "&me=" + myIds(mode).join(",") : ""}`);
+const LB_RULE = "<p class=\"lb-rule\">先比幾歲財務自由（以半年計），越年輕越前面；同一個半年，比自由那一刻的淨資產（現金＋資產市值－卡債與借款）；再相同就比誰先完成。只列出按了「上排行榜」的局。10 名以外的名次是估算的：淨資產差不到 1% 的算同一名。名字下方是那一世帶的前世記憶。</p>";
+/** 三個開局的排行榜一次拿，頁面上記 60 秒（伺服器也讓瀏覽器快取 60 秒）；上榜時伺服器回傳的榜也存進來。 */
+let LB = null;
+const lbAll = async () => {
+  if (LB && Date.now() - LB.t < 6e4) return LB.d;
+  const d = await api("/v1/board" + (myBest().length ? "?me=" + myBest().join(",") : ""));
+  if (d && !d.error) LB = { t: Date.now(), d };
+  return d && !d.error ? d : null;
+};
 async function boards() {
-  const ms = C0.modes.filter((m) => m.id !== "first"), got = {}, cur = ms.some((m) => m.id === MODE) ? MODE : ms[0].id;
+  const ms = C0.modes.filter((m) => m.id !== "first"), cur = ms.some((m) => m.id === MODE) ? MODE : ms[0].id;
+  let all = LB && Date.now() - LB.t < 6e4 ? LB.d : null;
   sheet("排行榜", `${LB_RULE}<div class="seg lb-tabs" role="tablist" aria-label="開局">${ms.map((m) => `<button type="button" role="tab" id="lbt-${m.id}" data-m="${m.id}" aria-controls="lb-p" aria-selected="false" tabindex="-1">${esc(m.name.split("：")[0])}</button>`).join("")}</div><div id="lb-p" role="tabpanel"></div>`);
   const pick = async (id, focus) => {
     for (const b of $("gm-help-b").querySelectorAll("[role=tab]")) { const on = b.dataset.m === id; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; b.classList.toggle("on", on); if (on && focus) b.focus(); }
     $("lb-p").setAttribute("aria-labelledby", "lbt-" + id);
-    if (!(id in got)) { $("lb-p").innerHTML = "<p>載入中…</p>"; got[id] = await lbGet(id); }
-    if ($("lb-p") && $("lbt-" + id)?.getAttribute("aria-selected") === "true") $("lb-p").innerHTML = got[id] ? topList(got[id], id) : "<p>現在連不上排行榜，請稍後再試。</p>";
-    if (!got[id]) delete got[id];  // 連不上的下次再試
+    if (!all) { $("lb-p").innerHTML = "<p>載入中…</p>"; all = await lbAll(); }
+    if ($("lb-p") && $("lbt-" + id)?.getAttribute("aria-selected") === "true") $("lb-p").innerHTML = all ? topList(all[id], id) : "<p>現在連不上排行榜，請稍後再試。</p>";
   };
   const tabs = $("gm-help-b").querySelector(".lb-tabs");
   tabs.onclick = (e) => { const b = e.target.closest("[data-m]"); if (b) pick(b.dataset.m); };
   tabs.onkeydown = (e) => { const i = ms.findIndex((m) => m.id === document.activeElement?.dataset.m), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (i < 0 || !d) return; e.preventDefault(); pick(ms[(i + d + ms.length) % ms.length].id, true); };
   pick(cur);
 }
-/** 結算：把這一局的種子與操作送去伺服器重玩，拿回名次；財務自由的局可以留名上榜。 */
+/** 結算：把這一局的種子與操作送去伺服器重玩（順便拿下一張票與最新的選擇比例）；財務自由的局顯示上榜後的名次，可以留名上榜。 */
 async function submitRun() {
-  const me = S, r = await api("/v1/run", { tok: me.rec.tok, life: me.rec.life, acts: me.rec.acts }), el = $("rv-rank");
-  if (!r || S !== me || !el) return;
+  const me = S, play = { tok: me.rec.tok, life: me.rec.life, acts: me.rec.acts }, r = await api("/v1/run", play), el = $("rv-rank");
+  if (!r || r.error) return;
+  keepTicket(r.mode, r.tk, r.picks);
+  if (S !== me || !el || !r.board) return;  // 破產或沒自由的局不排名
   el.hidden = false;
-  el.innerHTML = `<p>這一局在${esc(modeName(r.mode).split("：")[0])}排第 <b>${fmt(r.rank)}</b> 名（共 ${fmt(r.total)} 局）</p>` + (r.board ? `<label class="gs-who">名字（選填，會公開在排行榜上）<input id="rv-name" type="text" maxlength="8" autocomplete="nickname" placeholder="匿名" value="${esc(load().name || "")}"></label><div class="gm-act"><button type="button" id="rv-up">上排行榜</button></div><p class="gs-msg" id="rv-msg" role="status"></p>` : "");
+  const mn = esc(modeName(r.mode).split("：")[0]);
+  el.innerHTML = `<p>上${mn}排行榜會是第 <b>${fmt(r.rank)}</b> 名（目前 ${fmt(r.total)} 局上榜）</p>` + (r.board ? `<label class="gs-who">名字（選填，會公開在排行榜上）<input id="rv-name" type="text" maxlength="8" autocomplete="nickname" placeholder="匿名" value="${esc(load().name || "")}"></label><div class="gm-act"><button type="button" id="rv-up">上排行榜</button></div><p class="gs-msg" id="rv-msg" role="status"></p>` : "");
   if (!r.board) return;
   $("rv-up").onclick = async () => {
     const n = G.cleanName($("rv-name").value); $("rv-name").value = n; store({ ...load(), name: n || undefined }); $("rv-up").disabled = true;
-    const b = await api("/v1/board", { tok: me.rec.tok, name: n, me: myIds(r.mode) });
-    if (b) { keepId(r.mode, b.id); el.innerHTML = `<p>上榜了，名字是「${esc(n || "匿名")}」。${esc(modeName(r.mode).split("：")[0])}排行榜：</p>${topList(b, r.mode)}${LB_RULE}`; }
-    else { $("rv-msg").textContent = "現在連不上排行榜，請稍後再按一次。"; $("rv-up").disabled = false; }
+    const b = await api("/v1/board", { ...play, name: n });  // 回傳的榜裡「你」就是剛上榜這一筆
+    if (b?.id) {
+      const d = b.boards[r.mode], x = d.top.find((y) => y.id === b.id) || d.me;
+      keepId(r.mode, { id: b.id, a: x?.age, w: x?.worth }); LB = { t: Date.now(), d: b.boards };
+      el.innerHTML = `<p>上榜了，名字是「${esc(n || "匿名")}」，第 <b>${fmt(b.rank)}</b> 名。${mn}排行榜：</p>${topList(d, r.mode)}${LB_RULE}`;
+    } else {
+      $("rv-msg").textContent = b?.error === "full" ? "今天的排行榜名額已滿，台灣時間早上 8 點後再按一次。" : b?.error === "slow" ? "送出太頻繁了，請過幾分鐘再按一次。" : b?.error === "board" ? "這一局已經上榜了。" : "現在連不上排行榜，請稍後再按一次。";
+      $("rv-up").disabled = b?.error === "board";
+    }
   };
 }
 
@@ -206,7 +244,7 @@ function rebirth() {
   edition(MODE);
   const o = record(), aim = aimOf(o.aim, MODE), lives = G.deal(C, MODE, o.ends, undefined, aim?.birth || (C.hist && palNow()?.birth)), pal = C.hist && palNow(), yr = C.hist ? `${C.hist.start} 年，` : "";
   kick();  // 選卡的時候先載入 3D
-  TK = { mode: MODE, p: api("/v1/start?mode=" + MODE) };  // 選卡的這幾秒順便拿種子票
+  TK = { mode: MODE, p: ticketFor(MODE) };  // 票池有就直接用，沒有就趁選卡的這幾秒去拿
   $("gm-birth-t").textContent = o.lives ? `第 ${o.lives + 1} 世，${yr}你醒來成為…` : `${yr}你醒來，發現自己是…`;
   $("gm-birth-ch").textContent = aim ? `這一世的挑戰「${aim.name}」：${aim.rule}。` : "";
   $("gm-lives").innerHTML = lives.map((l, i) => {
@@ -224,6 +262,7 @@ async function start(old, life, first) {
   if ($("gm-stage").parentNode !== $("gm-play")) $("gm-play").insertBefore($("gm-stage"), $("gm-own"));  // 結算時被搬走的 3D 畫面
   if (old) edition(old.mode); else if (first) edition("first");
   const tk = !old && !first && TK?.mode === MODE ? await Promise.race([TK.p, wait(1500).then(() => null)]) : null; TK = null;  // 1.5 秒內沒拿到就用本機的種子，這一局不參加排行榜
+  if (tk?.tok) { const o = load(); if (o.tk?.[MODE]?.tok === tk.tok) { delete o.tk[MODE]; store(o); } }  // 用掉的票移出票池
   S = old || (first ? G.firstLife(C) : G.newGame(C, tk?.seed, MODE, life)); last = making = null;
   if (tk?.tok) S.rec = { tok: tk.tok, life: { birth: life?.birth ?? null, mem: life?.mem ?? null }, acts: [], crowd: tk.picks || null };
   if (!old && !first) { const o = load(); if (aimOf(o.aim, MODE)) S.aim = o.aim; delete o.aim; store(o); S.aimOut = !!S.aim && G.challenges(S, C).find((x) => x.id === S.aim).dead; }  // 指定的挑戰只管這一世
@@ -724,7 +763,7 @@ function help() {
     ${HIST ? `<h3>和朋友比選擇</h3>
     <p>史實開局的大事件每局都在同一年。玩完後把連結或圖卡傳給朋友，對方遇到同一個關頭、選完之後，就會看到你當時怎麼選。選擇放在連結裡，拿到連結的人都看得到。</p>` : ""}
     <h3>選擇比例與排行榜</h3>
-    <p>每一世結束時，會把這一局的骰子種子和每一步操作匿名送到伺服器，用同樣的規則重玩一次，算出名次${HIST ? "，並統計史實開局每個關頭大家怎麼選" : ""}。不會送出名字、裝置或任何個人資料；財務自由時按「上排行榜」，才會公開你填的名字。連不上伺服器時遊戲照常能玩，只是不顯示名次與比例。</p>
+    <p>每一世結束時，會把這一局的骰子種子和每一步操作匿名送到伺服器，用同樣的規則重玩一次${HIST ? "，統計史實開局每個關頭大家怎麼選" : ""}；財務自由的局會算出上排行榜後的名次。不會送出名字、裝置或任何個人資料；按「上排行榜」，才會公開你填的名字和這一世帶的前世記憶。連不上伺服器時遊戲照常能玩，只是不顯示名次與比例。</p>
     <h3>理財挑戰</h3>
     <p>第一次財務自由之後開放，共 ${C.challenges.length} 個，例如「整局只買指數基金，也能安心退休」。條件寫在開始畫面的「理財挑戰」裡。</p>
     <h3>岔路</h3>
