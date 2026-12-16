@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""桌遊「史實開局」的行情：1985Q1–2024Q4 共 160 季，寫進 web/static/game/history.json 的 q。
+"""桌遊「史實開局」的行情：1985Q1–2024Q4 共 160 季，寫進 games/free-road/web/game/history.json 的 q。
 歷史資料不會變，只有要改範圍或來源時才需要重跑（不在每日更新裡）。事件與標題（events、news）是手寫的，這支腳本不動它們。
 只存「每季變動率」，不存原始點位。來源：S&P 500、那斯達克綜合指數（Yahoo Finance，經 yfinance）；
 美國房價 USSTHPI（FHFA）、聯邦資金利率 FEDFUNDS、10 年期公債殖利率 GS10（FRED）。"""
 import csv, io, json, pathlib, urllib.request
 import yfinance as yf
 
-OUT = pathlib.Path(__file__).resolve().parent.parent / "web/static/game/history.json"
+OUT = pathlib.Path(__file__).resolve().parent.parent / "web/game/history.json"
 Y0, Y1 = 1985, 2024
 QS = [(y, q) for y in range(Y0, Y1 + 1) for q in range(1, 5)]
 prev = lambda k: (k[0] - 1, 4) if k[1] == 1 else (k[0], k[1] - 1)

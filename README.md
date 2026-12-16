@@ -28,6 +28,8 @@ stock-valuation/
 │   ├── server.py            # 本機用：標準庫 http.server，唯讀，綁 127.0.0.1:8788（/data/ 只開網頁要用的 JSON）
 │   └── static/              # index.html + overview.js（卡片總覽）、stock.html + engine.js（估值計算）+ app.js（畫面）、
 │                            # calendar.html + calendar.js（行事曆）、glossary.js（名詞說明）、style.css、vendor/echarts.min.js
+├── games/                   # 遊戲（monorepo：一個遊戲一個資料夾，慣例見 games/README.md）
+│   └── free-road/           # 理財桌遊「自由之路」：web/（發布到網站根目錄）、worker/（Cloudflare 後端）、scripts/、README.md、TODO.md
 └── data/                    # 抓下來的財報 / 股價資料
 ```
 
@@ -66,7 +68,7 @@ python3 web/server.py                                    # → http://127.0.0.1:
 - 同業比較表、Piotroski F 分數（9 項財報體質檢查），同業名單在 `config/watchlist.json`
 - 財報數字以 SEC EDGAR 為準（與 yfinance 偶有出入，例：NET 2026Q2 營業利益、KO 2025 全年營業利益）
 - **學習**（http://127.0.0.1:8788/learn.html）：理財入門是非滑卡，一回合 5 題，答完翻面看白話解釋與真實股票例子；題庫在 `web/static/learn/questions.json`
-- **桌遊**（http://127.0.0.1:8788/game.html）：「自由之路」，選難度、抽一個身世「重生」回 25 歲，擲骰走一條每局都不同的路、買資產，讓被動收入蓋過支出，共十種結局，每種結局會留下一個前世記憶給下一世；新玩家會先活過注定破產的「第一世」（2005–2009 年，滿手質押的股票遇上金融海嘯），輸了才重生；第一次自由之後開放六個「理財挑戰」（例如整局不刷卡、只買指數基金）；另有「史實開局：1985」，用 1985–2024 年的真實行情與大事件（資料與來源在 `web/static/game/history.json`），玩完可以把連結或圖卡傳給朋友，比較同一個歷史關頭各自怎麼選（選擇放在連結裡）；每一世結束時會匿名送到後端（`worker/`，Cloudflare Workers＋D1 免費方案）用同樣的規則重玩，算出名次、史實開局每個關頭的選擇比例，財務自由的局可以留名上排行榜（後端連不上時遊戲照常能玩）；從學習頁進入。卡片與數值在 `web/static/game/cards.json`，平衡模擬 `node scripts/sim_game.mjs`
+- **桌遊**（http://127.0.0.1:8788/game.html）：「自由之路」，理財桌遊，從學習頁進入。程式、規則、後端與說明都在 `games/free-road/`（見該資料夾的 `README.md`）
 - **行事曆**（http://127.0.0.1:8788/calendar.html）：月曆標出聯準會利率決議／會議紀要、非農、GDP、PCE、CPI，以及各股的財報（含電話會議）、除息、拆分；點某天看白話說明、這次結果、當天 S&P 500／個股與 10 年債反應、同類事件歷史表與「比平常波動大幾倍」統計，財報另有 EPS 驚喜 vs 股價反應散點圖
   - 非農公布日依 BLS 規則推算（參考月 12 日所在週的週五＋3 週，元旦/國慶順延）；數值是最新修正值，不是當天初值
   - **CPI 公布日需手動維護**：BLS 日程網頁擋程式，請把 https://www.bls.gov/schedule/news_release/cpi.htm 的日期填進 `data/macro_dates.json` 的 `cpi` 陣列，下次更新自動帶入

@@ -3,10 +3,10 @@
 //   每個請求最多讀約 50 列 → 永遠是請求次數先到上限，D1 不會先爆；寫入另有每日預算（BUDGET）。
 //   全站共用的統計都是一列 JSON，讀寫各算一列；常用的結果在記憶體快取 60 秒（不需要強一致）。
 // 超過額度時 Cloudflare 直接回錯誤，遊戲端遇到錯誤就不顯示這些區塊，所以不會有帳單。
-import * as G from "../../web/static/game-rules.js";
-import CARDS from "../../web/static/game/cards.json";
-import HIST from "../../web/static/game/history.json";
-import QS from "../../web/static/learn/questions.json";
+import * as G from "../../web/game-rules.js";
+import CARDS from "../../web/game/cards.json";
+import HIST from "../../web/game/history.json";
+import QS from "../../../../web/static/learn/questions.json";
 
 const Q = QS.themes.flatMap((t) => t.qs);
 const MODES = ["normal", "hard", "real"];          // 第一世不算

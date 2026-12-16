@@ -1,4 +1,4 @@
-// 自由之路的後端（選擇比例＋排行榜）。部署：在這個資料夾執行 npx wrangler deploy。說明見 docs/development.md「後端（Cloudflare）」。
+// 自由之路的後端（選擇比例＋排行榜）。部署：在這個資料夾執行 npx wrangler deploy。說明見 games/free-road/README.md「後端」。
 {
   "name": "free-road",
   "main": "src/index.js",

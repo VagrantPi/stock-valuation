@@ -1,13 +1,13 @@
 // 桌遊「自由之路」平衡模擬：用幾種玩法各跑 N 局，看獲勝率、破產率與達成年齡。
-// 用法：node scripts/sim_game.mjs [局數=10000]
+// 用法：node games/free-road/scripts/sim_game.mjs [局數=10000]
 // 目標（普通／天崩開局）：認真且分散破產 5–10%／15–20%、獲勝 45–55%／35–50%；一般新手破產 35–45%／50–60%；亂花贏不了且過半破產；十種結局都要能自然出現；
 // 史實開局：認真且分散破產 5–15%；知道歷史、崩盤前賣光的獲勝率最多比抱著不動高 15 個百分點。
 // 留半年到一年生活費的人，破產率要低於全押的人（否則遊戲會教錯觀念）；誘惑「量入為出」要比「永遠不買」好。改 game/cards.json 數值後請重跑。
 import { readFileSync } from "node:fs";
-import * as G from "../web/static/game-rules.js";
-const C0 = JSON.parse(readFileSync(new URL("../web/static/game/cards.json", import.meta.url))), C = C0;
-const H = JSON.parse(readFileSync(new URL("../web/static/game/history.json", import.meta.url)));  // 史實開局
-const Q = JSON.parse(readFileSync(new URL("../web/static/learn/questions.json", import.meta.url))).themes.flatMap((t) => t.qs);
+import * as G from "../web/game-rules.js";
+const C0 = JSON.parse(readFileSync(new URL("../web/game/cards.json", import.meta.url))), C = C0;
+const H = JSON.parse(readFileSync(new URL("../web/game/history.json", import.meta.url)));  // 史實開局
+const Q = JSON.parse(readFileSync(new URL("../../../web/static/learn/questions.json", import.meta.url))).themes.flatMap((t) => t.qs);
 const N = +process.argv[2] || 10000;
 const on = (p) => p.opts.filter((o) => !o.off);
 const own = (p) => on(p).find((o) => o.id !== "debt").id;  // 不借錢時的第一個選項（買 1 份，買不起就跳過）

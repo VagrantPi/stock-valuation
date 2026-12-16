@@ -1,6 +1,6 @@
 #!/bin/bash
 # 把網頁＋資料推到 GitHub Pages（gh-pages 分支）。
-# - _site/ = web/static/* ＋ data/summary.json、events.json、history/*.json（網頁用相對路徑讀 data/…）
+# - _site/ = web/static/* ＋ games/*/web/*（遊戲，合併到根目錄）＋ data/summary.json、events.json、history/*.json（網頁用相對路徑讀 data/…）
 # - gh-pages 每次只留一個 commit（force push），每天的資料不會累積在 repo 裡
 # - 主 repo 沒設定 origin 時直接略過（回傳 0）
 # 用法：scripts/publish_pages.sh（daily_update.sh 每天會呼叫）
@@ -16,6 +16,13 @@ fi
 rm -rf _site
 mkdir -p _site/data/history
 rsync -a --exclude='.*' web/static/ _site/   # 不帶隱藏檔（例：瀏覽器測試工具寫在 web/static/.gstack/ 的紀錄）
+# 遊戲（games/<名稱>/web/）合併到網站根目錄，網址不變；檔名和網站本體或別的遊戲重複就中止，避免互相蓋掉
+for g in games/*/web; do
+  [ -d "$g" ] || continue
+  dup=$(cd "$g" && find . -type f ! -path '*/.*' | while read -r f; do if [ -e "../../../_site/$f" ]; then echo "$f"; fi; done)
+  if [ -n "$dup" ]; then echo "publish: $g 的檔名和網站已有的重複，中止：$dup" >&2; exit 1; fi
+  rsync -a --exclude='.*' "$g/" _site/
+done
 cp data/summary.json data/events.json _site/data/
 cp data/history/*.json _site/data/history/
 if [ -d data/logos ]; then mkdir -p _site/data/logos && cp data/logos/* _site/data/logos/; fi
