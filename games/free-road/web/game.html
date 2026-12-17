@@ -11,7 +11,7 @@
 <meta property="og:title" content="重生 25 歲：這一世，我要財務自由｜理財桌遊「自由之路」">
 <meta property="og:description" content="65 歲那天嘆了口氣，再睜開眼你 25 歲。選一個身世，擲骰子、買資產、躲開卡債，看這一世走到哪個結局。打開網頁就能玩。">
 <meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/game.html">
-<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-game-3.png">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-game-4.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="重生 25 歲：這一世，我要財務自由。理財桌遊「自由之路」">
@@ -427,7 +427,6 @@ body:has(.gm-card.full.on) .gm-fly { display: none; }
 .pg-gm .rv-goal { box-shadow: var(--drop); } .pg-gm .rv-curve .line { stroke: var(--blue); stroke-width: 3; } .pg-gm .rv-curve .area { fill: var(--blue); }
 .pg-gm .gm-help { border: var(--line); background: var(--page); } .pg-gm .gm-help::backdrop { background: rgba(43,33,24,.55); } .pg-gm .gm-help .tiles i { border: 2px solid #2B2118; box-shadow: none; background: var(--tc); }
 .pg-gm .gm-wipe [data-w=yes] { background: var(--tomato); color: #2B2118; } .pg-gm .gs-who input { border: 2px solid #2B2118; }
-.gm-sw { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; color: var(--ink); cursor: pointer; } .gm-sw input { width: 22px; height: 22px; accent-color: var(--blue); flex: none; }
 /* 3D 畫面上的字：描邊比陰影清楚 */
 .pg-gm .gm-title { -webkit-text-stroke: 7px #2B2118; paint-order: stroke fill; text-shadow: none; } .pg-gm .gm-title small { -webkit-text-stroke-width: 5px; }
 .pg-gm .gm-fly { color: #fff; -webkit-text-stroke: 5px #2B2118; paint-order: stroke fill; text-shadow: none; } .pg-gm .gm-fly.ok { color: #7CF0C8; } .pg-gm .gm-fly.bad { color: #FFA99F; } .pg-gm .gm-fly.step { background: none; }
@@ -440,8 +439,12 @@ body:has(.gm-card.full.on) .gm-fly { display: none; }
 .pg-gm .gm-card p.perk, .pg-gm .gm-card p.pal { background: #D8F6EA; color: #0B5A44; } .pg-gm .gm-card .tip { background: #FFF0B8; } .pg-gm .gm-card p.res { font-size: 18px; line-height: 1.5; }
 .gm-big { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .gm-big > div { flex: 1 1 130px; padding: 10px 14px; border: 2px solid #2B2118; border-radius: 14px; background: #fff; }
 .gm-big b { display: block; font: 700 26px/1.15 var(--num); color: var(--ink); white-space: nowrap; } .gm-big .ok b { color: var(--ok); } .gm-big .bad b { color: var(--bad); } .gm-big small { font-size: 12.5px; color: var(--ink-2); }
-.why { margin-top: 12px; } .why summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-size: 14.5px; color: var(--cheap); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; list-style: none; } .why summary::-webkit-details-marker { display: none; }
-.pg-gm .gm-card .why p { margin: 4px 0 0; font-size: 14px; line-height: 1.6; } .why-off { min-height: 44px; padding: 0; border: 0; background: none; font-size: 13.5px; color: var(--ink-2); cursor: pointer; }
+.why { margin-top: 12px; padding: 10px 14px 12px; border-radius: 14px; background: rgba(255,255,255,.62); } .why.off { padding: 0; background: none; } .why.off div { display: none; }
+.why > button { float: right; min-height: 44px; margin: -10px -8px 0 6px; padding: 0 8px; border: 0; background: none; font-size: 13px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } .why.off > button { float: none; margin: 0; }
+.pg-gm .gm-card .why p { margin: 0; font-size: 14px; line-height: 1.6; } .pg-gm .gm-card .why p + p { margin-top: 4px; } .pg-gm .full .why { text-align: left; } .why p b { color: var(--ink); }
+.pg-gm .gm-opts > button.go.hold { background: linear-gradient(var(--brass), var(--brass)) no-repeat left / 0 100%, #F3E8D2; animation: gm-hold 2.5s linear forwards; } @keyframes gm-hold { to { background-size: 100% 100%, auto; } }
+.rv-miss { list-style: none; margin: 4px 0 0; padding: 0; } .rv-miss li { padding: 12px 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); } .rv-miss li + li { border-top: 1px solid var(--line); } .rv-miss b { display: block; color: var(--ink); } .rv-miss span { display: block; font-weight: 700; }
+ .pg-gm .full .why.off { text-align: center; }
 .gm-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .gm-pick > button { display: grid; justify-items: start; align-content: start; gap: 1px; padding: 12px; border: 2.5px solid #C9B692; border-radius: 18px; background: #fff; color: var(--ink-2); text-align: left; cursor: pointer; }
 .gm-pick > button[aria-checked=true] { border-color: #2B2118; box-shadow: var(--drop); background: #FFF7DA; }
@@ -456,7 +459,7 @@ body:has(.gm-card.full.on) .gm-fly { display: none; }
 .full .tag, .full h3, .full #gm-cb { align-self: center; text-align: center; width: 100%; max-width: 440px; } .pg-gm .full .tag { width: auto; background: #fff; } .pg-gm .full h3 { font-size: clamp(28px, 8vw, 36px); }
 .full #gm-cb { margin-block: auto; } .full .gm-opts { width: 100%; max-width: 440px; align-self: center; }
 .gm-hero { display: grid; place-items: center; width: 148px; height: 148px; margin: 6px auto 18px; border: var(--line); border-radius: 50%; background: #fff; box-shadow: 0 6px 0 #2B2118; } .gm-hero .ic { width: 92px; height: 92px; }
-.pg-gm .full p { color: var(--ink); } .pg-gm .full p.one { font-size: 17px; } .pg-gm .full p.res { color: var(--ink); } .full .gm-big { justify-content: center; } .full .gm-big > div { flex: 0 1 200px; } .full .gm-big b { font-size: 32px; } .pg-gm .full .why summary { color: var(--ink); } .full .why-off { color: var(--ink); } .pg-gm .full .gm-facts { text-align: left; }
+.pg-gm .full p { color: var(--ink); } .pg-gm .full p.one { font-size: 17px; } .pg-gm .full p.res { color: var(--ink); } .full .gm-big { justify-content: center; } .full .gm-big > div { flex: 0 1 200px; } .full .gm-big b { font-size: 32px; } .full .why > button { color: var(--ink); } .pg-gm .full .gm-facts { text-align: left; }
 .pg-gm .full.on { animation: gm-flip .42s cubic-bezier(.2,1.2,.4,1) both; }
 @keyframes gm-flip { from { opacity: 0; transform: perspective(900px) rotateY(70deg) scale(.86); } }
 @media (max-height: 700px) { .gm-hero { width: 96px; height: 96px; margin-bottom: 10px; } .gm-hero .ic { width: 58px; height: 58px; } }
