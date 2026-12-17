@@ -271,7 +271,7 @@ async function start(old, life, first) {
   show("gm-play"); scrollTo(0, 0);
   $("gm-st").hidden = true; $("gm-meter").setAttribute("aria-expanded", "false");
   shown.cash = S.cash; shown.pas = G.passive(S); shown.mood = S.mood;
-  view.build(S.map); cells(); hud(true); view.resize(); view.place(S.pos);
+  view.build(S.map); view.dress(S.first ? "first" : S.birth); cells(); hud(true); view.resize(); view.place(S.pos);
   $("gm-die").textContent = ""; $("gm-msg").innerHTML = S.first ? `${esc(C.hist.first.open)}<br>按「擲骰子」往前走，一格是${years(1)}。` : old ? "接著上次的進度。" : `按「擲骰子」開始。每走一格過${years(1)}，領一次結餘。<br>這一局：${esc(places().join(" → "))}` + (S.aim ? `<br>這一世的挑戰「${esc(aimOf(S.aim, S.mode).name)}」：${S.aimOut ? "選了別的身世，這一世不算。" : esc(aimOf(S.aim, S.mode).rule) + "。"}` : "");
   if (!old) await opening();
   next();
@@ -602,7 +602,7 @@ function verdict({ pas, exp, pct, a, best: record, fresh, ends, sc, row, got, go
     <h3 class="sec">結局圖鑑：已收集 ${ends.length}／${C.endings.length}</h3>${gallery(ends, S.end)}`;
   $("rv-logs").innerHTML = logs(pas / exp, row) + `<div class="gm-act"><button type="button" class="alt" id="gm-tolearn">練習名詞</button></div>`;
   const brief = (name, l) => (l ? [{ name, text: `${Math.floor(l.age)} 歲${l.text.replace(/（[^）]*）$/, "")}`, delta: l.d }] : []);
-  const me = last = { card: { over: S.over, end: S.end, a, pct, pos: S.pos, map: S.map, who, done: got.map((c) => c.id), run: S.hs && S.birth ? G.packRun(S, C, load().name) : null, keys: [...brief("最關鍵", best), ...brief("最傷", worst)] } }; making = null;
+  const me = last = { card: { over: S.over, end: S.end, a, pct, pos: S.pos, map: S.map, who, look: S.first ? "first" : S.birth, done: got.map((c) => c.id), run: S.hs && S.birth ? G.packRun(S, C, load().name) : null, keys: [...brief("最關鍵", best), ...brief("最傷", worst)] } }; making = null;
   setTimeout(() => { if (last === me) makeCard().catch(() => {}); }, 1700);  // 等金幣動畫播完，先在背景把圖卡做好
   $("rv-skip").remove();
   el.className = "done " + S.over; document.body.classList.remove("gm-live");
@@ -708,13 +708,13 @@ async function shareAct(kind) {
 const KINDS = Object.keys(TC);
 function pack(d) {
   const { t, xy } = d.map, dir = xy.slice(1).map(([x], i) => (x > xy[i][0] ? "R" : x < xy[i][0] ? "L" : "U")).join("");
-  const s = JSON.stringify([d.end, d.a, d.pct, d.pos, d.who.name, d.who.desc, d.keys.map((k) => [k.name, k.text, +k.delta.toFixed(3)]), t.map((k) => KINDS.indexOf(k)).join(""), xy[0][0] + dir, d.map.sc.join(""), d.map.seed, ...(d.done?.length || d.run ? [d.done || []] : []), ...(d.run ? [d.run] : [])]);
+  const s = JSON.stringify([d.end, d.a, d.pct, d.pos, d.who.name, d.who.desc, d.keys.map((k) => [k.name, k.text, +k.delta.toFixed(3)]), t.map((k) => KINDS.indexOf(k)).join(""), xy[0][0] + dir, d.map.sc.join(""), d.map.seed, ...(d.done?.length || d.run || d.look ? [d.done || []] : []), ...(d.run || d.look ? [d.run || null] : []), ...(d.look ? [d.look] : [])]);  // look（棋子造型）放最後：舊連結沒有
   return btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 /** 讀回圖卡內容；網址可能被截斷或亂改，任何不合理都回傳 null。文字只會畫進圖片，並限制長度。 */
 function unpack(q) {
   try {
-    const [end, a, pct, pos, name, desc, keys, t, p, sc, seed, done = [], run = null] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(q.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
+    const [end, a, pct, pos, name, desc, keys, t, p, sc, seed, done = [], run = null, look = ""] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(q.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
     const n = C.rules.len, over = ENDS(end)?.over, int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi, str = (v, m) => typeof v === "string" && v.length > 0 && v.length <= m;
     if (!over || !int(a, C.start.age, G.ageAt(C, n)) || !int(pct, 0, 1e6) || !int(pos, 0, n) || !str(name, 12) || !str(desc, 40)) return null;
     if (!/^\d+$/.test(t) || t.length !== n + 1 || [...t].some((c) => !KINDS[c]) || !/^[0-4][RLU]+$/.test(p) || p.length !== n + 1) return null;
@@ -724,7 +724,8 @@ function unpack(q) {
     if (run !== null && !(HIST && G.readRun(run, realC()))) return null;
     let x = +p[0], y = 0; const xy = [[x, y], ...[...p.slice(1)].map((c) => [(x += c === "R" ? 1 : c === "L" ? -1 : 0), (y += c === "U" ? 1 : 0)])];
     if (xy.some(([v]) => v < 0 || v > 4)) return null;
-    return { over, end, a, pct, pos, who: { name, desc }, done, run, keys: keys.map(([name, text, delta]) => ({ name, text, delta })), map: { t: [...t].map((c) => KINDS[c]), xy, forks: [], sc: [...sc].map(Number), seed } };
+    const okLook = look === "first" || C0.births.some((b) => b.id === look);  // 不認得的造型就用素面棋子，不擋整張圖卡
+    return { over, end, a, pct, pos, who: { name, desc }, done, run, look: okLook ? look : "", keys: keys.map(([name, text, delta]) => ({ name, text, delta })), map: { t: [...t].map((c) => KINDS[c]), xy, forks: [], sc: [...sc].map(Number), seed } };
   } catch { return null; }
 }
 
@@ -785,7 +786,7 @@ function sheet(title, html) { $("gm-help-b").innerHTML = `<h2 id="gm-help-t">${t
 /* ── 3D 場景（three.js）────────────────────────────────────── */
 const FONT = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
 async function make3d(canvas, stage) {
-  const [THREE, { SKY: TIMES, END_SKY, sceneOf, makeScenery }] = await Promise.all([import("three"), import("./game-scenes.js" + SVQ)]);
+  const [THREE, { SKY: TIMES, END_SKY, sceneOf, makeScenery, makeLook }] = await Promise.all([import("three"), import("./game-scenes.js" + SVQ)]);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -915,11 +916,12 @@ async function make3d(canvas, stage) {
     world.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = o.geometry.type !== "PlaneGeometry"; } });
   }
 
-  // 棋子：圓錐身體＋圓球頭
+  // 棋子：圓錐身體＋圓球頭；outfit 是這一世身世的髮型與配件（game-scenes.js 的 makeLook，dress() 換）
   const pawn = new THREE.Group();
   const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.2, 0.44, 24), lam({ color: 0xc9a35b })); cone.position.y = 0.22;
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), lam({ color: 0xe2c384 })); ball.position.y = 0.5;
-  pawn.add(cone, ball); scene.add(pawn);
+  let outfit = new THREE.Group();
+  pawn.add(cone, ball, outfit); scene.add(pawn);
   const BASE = TH / 2, BACK = -0.27;  // 棋子站在格子靠後的位置，不擋住格名
   let here = 0;
   // 落點亮一下用的光片
@@ -1004,6 +1006,7 @@ async function make3d(canvas, stage) {
   canvas.addEventListener("webglcontextrestored", draw);
 
   return { build, resize, place, gain,
+    dress(id) { pawn.remove(outfit); outfit.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); outfit = makeLook(THREE, lam, id); pawn.add(outfit); draw(); },
     rest() { alive = false; },  // 離開遊戲畫面：停掉天氣動畫
     idle(on) { idle = on; if (on) { shot = "over"; go(); } else { pawn.position.y = BASE; draw(); } },
     fork(k) { if (k === null) return; forkAt = k; shot = "fork"; go(); },
@@ -1096,7 +1099,7 @@ async function make3d(canvas, stage) {
     } };
 }
 /** 平面版：路由 cells() 畫成一排格子；開場用 CSS 讓格子依序出現，走路時每格停一下讓入帳看得到。 */
-const plain = { photo: () => null, build() {}, survey() {}, fork() {}, recallEnd() {}, rest() {}, recall: (i, good, ms) => wait(ms || 0), resize() {}, place() {}, idle() {}, skip() {}, gain() {}, loss() {}, async win() {},
+const plain = { photo: () => null, build() {}, dress() {}, survey() {}, fork() {}, recallEnd() {}, rest() {}, recall: (i, good, ms) => wait(ms || 0), resize() {}, place() {}, idle() {}, skip() {}, gain() {}, loss() {}, async win() {},
   screen() { const r = ($("gm-cells").firstElementChild || $("gm-stage")).getBoundingClientRect(); return { x: r.left + r.width / 2 + scrollX, y: r.top + scrollY - 4 }; },
   async move(r, onStep) { for (let i = 0; i < r.pays.length; i++) { onStep(i); await wait(CALM ? 0 : 180); } },
   async intro() { const c = $("gm-cells"); c.classList.add("deal"); await wait(900); c.classList.remove("deal"); } };
@@ -1150,6 +1153,6 @@ async function init() {
   { const f = new URLSearchParams(location.search).get("f"); if (f) { meetPal(f); history.replaceState(null, "", location.pathname); } }  // 朋友的連結
   intro();
   const q = new URLSearchParams(location.search).get("card"), d = q && unpack(q);  // 從 App 內建瀏覽器跳過來：重現同一張圖卡
-  if (d) { last = { card: d, ready: async () => { await kick(); view.build(d.map); view.place(d.pos); view.recallEnd(d.pos, d.over === "win", d.end); } }; share(); }
+  if (d) { last = { card: d, ready: async () => { await kick(); view.build(d.map); view.dress(d.look); view.place(d.pos); view.recallEnd(d.pos, d.over === "win", d.end); } }; share(); }
 }
 init();

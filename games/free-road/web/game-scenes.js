@@ -139,3 +139,55 @@ export function makeScenery(THREE, { lam, STEP, GY }) {
   }
   return { lay, sky, weather, step, on: () => !!now };
 }
+
+/** 棋子的造型：每個身世一種髮型＋一個配件（cards.json births 的 id；第一世是 "first"）。
+ *  座標以 game.js 的棋子為準：頭是半徑 0.14、中心 y=0.5 的球；身體是 y 0～0.44 的圓錐（底半徑 0.2、頂 0.05）。
+ *  正面朝 +z（鏡頭那一側）。棋子很小，配件刻意做大一點，鏡頭拉遠也認得出來。沒有對應的 id 就回傳空的群組。 */
+export function makeLook(THREE, lam, id) {
+  const g = new THREE.Group(), mats = {}, PI = Math.PI;
+  const mat = (c) => (mats[c] ||= lam({ color: c, side: THREE.DoubleSide }));
+  const add = (geo, c, [x, y, z], [rx, ry, rz] = [0, 0, 0], [sx, sy, sz] = [1, 1, 1]) => {
+    const m = new THREE.Mesh(geo, mat(c)); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.scale.set(sx, sy, sz); m.castShadow = true; g.add(m); return m; };
+  const R = (y) => 0.2 - 0.15 * (y / 0.44), LEAN = Math.atan(0.15 / 0.44);  // 身體在高度 y 的半徑；身體表面往後傾的角度
+  const cap = (c, r = 0.148, len = 0.55, tilt = -0.3, y = 0.5) => {  // 頭頂一片（往後傾，露出額頭）＋蓋住後腦勺到後頸的一片
+    add(new THREE.SphereGeometry(r, 20, 10, 0, PI * 2, 0, PI * len), c, [0, y, 0], [tilt, 0, 0]);
+    add(new THREE.SphereGeometry(r - 0.002, 16, 6, PI * 1.1, PI * 0.8, PI * 0.45, PI * 0.3), c, [0, y, 0]); };
+  const front = (w, h, c, y, d = 0.012) => add(new THREE.BoxGeometry(w, h, d), c, [0, y, R(y) + d], [-LEAN, 0, 0]);   // 貼在身體正面的一片（領帶、圍裙）
+  const apron = (c, y0, y1, w = PI * 0.62) => add(new THREE.CylinderGeometry(R(y1) + 0.008, R(y0) + 0.008, y1 - y0, 20, 1, true, -w / 2, w), c, [0, (y0 + y1) / 2, 0]);  // 包在身體正面的一片弧面
+  const tie = (c) => { front(0.05, 0.19, c, 0.245); front(0.055, 0.04, c, 0.36, 0.02); };
+  const glasses = (r = 0.036) => { for (const x of [-0.056, 0.056]) add(new THREE.TorusGeometry(r, 0.008, 6, 16), 0x24211f, [x, 0.505, 0.132]); add(new THREE.BoxGeometry(0.04, 0.01, 0.01), 0x24211f, [0, 0.51, 0.138]); };
+  const band = (c, y, r = 0.147, t = 0.02) => add(new THREE.TorusGeometry(r, t, 6, 24), c, [0, y, 0], [PI / 2, 0, 0]);
+  const DARK = 0x2f241d, BLACK = 0x1c1a19;
+  ({
+    office() { cap(0x3a2a20); add(new THREE.SphereGeometry(0.06, 10, 8), 0x3a2a20, [0.07, 0.6, 0.05], [0, 0, -0.4], [1.4, 0.55, 1]); tie(0x2f4a7a); },
+    home() { cap(0x4a3527, 0.15, 0.58);
+      for (const [x, z] of [[0, 0.06], [0.08, 0.02], [-0.08, 0.03], [0.05, -0.08], [-0.06, -0.07], [0, -0.02]]) add(new THREE.SphereGeometry(0.045, 8, 6), 0x4a3527, [x, 0.62, z]);
+      add(new THREE.TorusGeometry(0.12, 0.04, 8, 16, PI), 0x8a8f99, [0, 0.4, -0.02], [-PI / 2, 0, 0]);
+      add(new THREE.SphereGeometry(0.09, 12, 8), 0x8a8f99, [0, 0.36, -0.15], [0, 0, 0], [1.2, 0.85, 0.6]); },
+    nurse() { cap(DARK); add(new THREE.SphereGeometry(0.062, 12, 8), DARK, [0, 0.55, -0.14]);
+      add(new THREE.BoxGeometry(0.17, 0.06, 0.09), 0xf4f3ee, [0, 0.655, 0.02], [-0.25, 0, 0]); },
+    shop() { cap(BLACK, 0.147, 0.5); band(0xf2efe6, 0.56, 0.146, 0.024); apron(0xece6d8, 0.03, 0.3); },
+    student() { cap(0x2a2420);
+      for (let i = 0; i < 7; i++) { const a = (i / 7) * PI * 2, x = Math.sin(a) * 0.08, z = Math.cos(a) * 0.08 - 0.02; add(new THREE.ConeGeometry(0.03, 0.08, 6), 0x2a2420, [x, 0.62, z], [Math.cos(a) * 0.6, 0, -Math.sin(a) * 0.6]); }
+      add(new THREE.BoxGeometry(0.2, 0.22, 0.09), 0x6a5a8c, [0, 0.24, -R(0.24) - 0.04], [LEAN, 0, 0]); glasses(); },
+    family() { cap(DARK, 0.146, 0.5);
+      add(new THREE.SphereGeometry(0.153, 20, 10, 0, PI * 2, 0, PI * 0.5), 0x3b5d8c, [0, 0.52, 0]);
+      add(new THREE.BoxGeometry(0.17, 0.014, 0.11), 0x3b5d8c, [0, 0.525, -0.18], [-0.12, 0, 0]); },
+    laidoff() { cap(BLACK, 0.147, 0.5, -0.2);
+      add(new THREE.BoxGeometry(0.22, 0.15, 0.15), 0xb98c55, [0, 0.27, 0.18]); add(new THREE.BoxGeometry(0.225, 0.02, 0.03), 0x8c6a3f, [0, 0.346, 0.18]); },
+    broke() { add(new THREE.SphereGeometry(0.13, 14, 10), 0x4a3a2c, [0, 0.45, -0.06], [0, 0, 0], [1.1, 1.45, 0.75]);
+      add(new THREE.SphereGeometry(0.156, 20, 10, 0, PI * 2, 0, PI * 0.47), 0x9c5b3b, [0, 0.52, 0]); band(0x84492e, 0.55, 0.15, 0.026);
+      add(new THREE.SphereGeometry(0.038, 10, 8), 0xefe7da, [0, 0.69, 0]); },
+    factory() { cap(DARK, 0.146, 0.5);
+      add(new THREE.SphereGeometry(0.16, 20, 10, 0, PI * 2, 0, PI * 0.5), 0xe6bd2e, [0, 0.53, 0]);
+      add(new THREE.CylinderGeometry(0.2, 0.2, 0.016, 24), 0xe6bd2e, [0, 0.535, 0.015]); },
+    trader() { cap(BLACK, 0.147, 0.5, -0.15);
+      add(new THREE.BoxGeometry(0.17, 0.13, 0.05), 0x6b4426, [0.27, 0.1, 0.02]);
+      add(new THREE.TorusGeometry(0.03, 0.008, 6, 12, PI), 0x4a2e19, [0.27, 0.165, 0.02]); },
+    teacher() { cap(0x33261d, 0.15, 0.55);
+      add(new THREE.CylinderGeometry(0.152, 0.165, 0.13, 20, 1, true, PI * 0.28, PI * 1.44), 0x33261d, [0, 0.49, -0.01]); glasses(0.04); },
+    grocer() { cap(0x3d3a36, 0.145, 0.5, -0.1); apron(0x6f7a4a, 0.03, 0.32); },
+    first() { cap(0x77716a, 0.147, 0.42, -0.75); tie(0x7d2f2a); },
+  })[id]?.();
+  return g;
+}
