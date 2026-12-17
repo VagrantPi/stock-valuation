@@ -18,3 +18,4 @@
 - 後端維持 Cloudflare Free 方案，不綁卡、不升級。
 - `worker/.dev.vars`（`SEED_KEY`）與 wrangler 憑證不可印出、不可進 git。
 - 本機 `wrangler dev` 用 8797 埠，8787 是別的程式。
+- 卡片與說明的文字改完，重跑 `scripts/subset_font.py`（用法在檔案開頭）。新說明放進卡片的「為什麼？」，不要加在外面。

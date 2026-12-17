@@ -396,8 +396,8 @@ function next() {
   $("gm-roll").disabled = false; $("gm-hold").disabled = false; $("gm-roll").focus({ preventScroll: true });
 }
 /** 沒走完骰到的步數時，說明為什麼停下來。big：停下來的原因是大事件。 */
-const cut = (big) => big ? `<br>走到這裡遇到<b>「${esc(S.pending.card.name)}」</b>，先停下來處理，剩下的步數不算。`
-  : S.over === "time" ? `${Math.floor(G.age(S, C))} 歲到了，路走到終點。` : !S.over && S.map.t[S.pos] === "spot" ? "經過地標一定要停下來看看，剩下的步數不算。" : S.over === "win" ? "" : "卡債超過上限，先停在這裡。";
+const cut = (big) => big ? `遇到<b>「${esc(S.pending.card.name)}」</b>，先停下來。`
+  : S.over === "time" ? `${Math.floor(G.age(S, C))} 歲到了，路走到終點。` : !S.over && S.map.t[S.pos] === "spot" ? "到了地標，先停下來。" : S.over === "win" ? "" : "卡債超過上限，先停在這裡。";
 async function onRoll() {
   if (busy || !S || S.over || S.pending) return;
   busy = true; $("gm-roll").disabled = true; $("gm-hold").disabled = true; view.idle(false);
@@ -407,9 +407,9 @@ async function onRoll() {
   cells(); hud();
   const stg = G.stage(S, C);
   const big = S.pending && ["world", "slump"].includes(S.pending.t);
-  $("gm-msg").innerHTML = paper(r.news) + `擲出 <b>${r.d}</b>，走 ${n} 格過了${years(n)}，每格領一次結餘，現金共 <b>${sign(S.cash - cash)}</b> 元。停在「${TAG[S.map.t[S.pos]]}」。${n < r.d ? cut(big) : ""}`
-    + (S.salary > sal0 && !S.over ? `<br>又過了 ${years(C.rules.raiseEvery)}，月薪調高 ${fmt(S.salary - sal0)} 元${S.salary - sal0 > C.rules.raise ? "（心情好、工作有勁，多加了一點）" : ""}。` : "")
-    + (stg > stg0 && !S.over ? `<br>進入「${C.stages[stg].name}」：${C.stages[stg].why}，每月生活費多 ${fmt(C.stages[stg].up)} 元。` : "")
+  $("gm-msg").innerHTML = paper(r.news) + `走 <b>${n}</b> 格・<b class="${S.cash >= cash ? "ok" : "bad"}">${sign(S.cash - cash)}</b>${n < r.d ? `<br>${cut(big)}` : ""}`
+    + (S.salary > sal0 && !S.over ? `<br>加薪 <b class="ok">+${fmt(S.salary - sal0)}</b>／月` : "")
+    + (stg > stg0 && !S.over ? `<br>進入「${C.stages[stg].name}」，生活費 <b class="bad">+${fmt(C.stages[stg].up)}</b>／月` : "")
     + (r.seized ? `<br><b>${esc(r.seized)}</b>` : "") + ((x) => (x ? `<br><b>${esc(x)}</b>` : ""))(lost());
   if (stg > stg0 && !S.over && !CALM) { $("gm-title").innerHTML = `<span>${Math.floor(G.age(S, C))} 歲・${esc(C.stages[stg].name)}<small>${esc(places()[stg])}</small></span>`; view.survey(true); await wait(500); await banner(1300); view.survey(false); }
   if (big && !CALM) { $("gm-title").innerHTML = `<span>${esc(S.pending.card.name)}<small>${S.pending.card.when || `${Math.floor(G.age(S, C))} 歲這一年`}</small></span>`; await wait(300); await banner(1100); }
@@ -420,48 +420,71 @@ async function onRoll() {
 /** 路上看到的報紙標題：大事件的預兆。 */
 const paper = (list) => list.map((n) => `<span class="gm-news">${ic("world")}<b>${esc(n.text)}</b></span>`).join("");
 
+/** 卡片底色（貼紙風比棋盤格鮮豔；TC 是棋盤用的，順序也綁著分享網址，不動它）。 */
+const CARD = { opp: "#FFD23F", want: "#FF9ECF", shock: "#FF8A7D", market: "#7CC4FF", quiz: "#B9A2FF", spot: "#FFB25B", slump: "#9DB8FF", fork: "#7FDCC0", repay: "#FF9A8B", hold: "#FFD23F", world: "#FFE066" };
 function cardHead(t, title) {
-  $("gm-card").style.setProperty("--tc", TC[t]);
+  $("gm-card").style.setProperty("--tc", CARD[t] || TC[t]);
   $("gm-tag").innerHTML = `${ic(t)} ${TAG[t]}`;
   $("gm-ct").textContent = title;
 }
-/** 第一次遇到某種格子時多說一句（取代開始畫面的長說明）。 */
-const TIPS = { opp: "現金放著不會變多。買下會配息的資產，每個月就有「被動收入」自己進來。", want: "不買會掉一顆 ♥，歸零會失控花更多；分期則會讓每月支出變高。", shock: "意外一定會來。現金不夠付，就會變成要付利息的卡債。", market: "價格漲跌是帳面的，賣掉才算數；配息通常照領。", world: "大事件時間到了就會發生，和踩到哪一格無關。之前的報紙標題就是預兆。", slump: "大事件時間到了就會發生，和踩到哪一格無關。之前的報紙標題就是預兆。" };
+/** 第一次遇到某種格子時多說一句，放在「為什麼？」裡。 */
+const TIPS = { opp: "先比殖利率：同樣的錢，哪一檔每月帶進比較多。但高得不合理的，可能是生意正在變差。「便宜」「偏貴」是和它平常的價格比。", want: "不買會掉一顆 ♥，歸零會失控花更多；分期則會讓每月支出變高。", shock: "意外一定會來。現金不夠付，就會變成要付利息的卡債。", market: "價格漲跌是帳面的，賣掉才算數；配息通常照領。", world: "大事件時間到了就會發生，和踩到哪一格無關。之前的報紙標題就是預兆。", slump: "大事件時間到了就會發生，和踩到哪一格無關。之前的報紙標題就是預兆。", quiz: "答對就加薪，答錯也不扣錢。", repay: "卡債每年要付利息，先還掉等於穩賺那個利率。" };
+const FULL = ["shock", "market", "world", "slump", "spot"];  // 滿版呈現的事件；其餘從下方滑出
+const big = (list) => list.length ? `<div class="gm-big">${list.map(([v, l, c]) => `<div class="${c || ""}"><b>${v}</b><small>${l}</small></div>`).join("")}</div>` : "";
+const delta = (n, l, flip) => Math.abs(n) >= 1 ? [[sign(n), l, (n > 0) !== !!flip ? "ok" : "bad"]] : [];
+/** 「為什麼？」：說明都收在這裡。第一次遇到這種卡會自動打開，玩家可以關掉（sv.game 的 why: false）。 */
+function why(key, html) {
+  if (!html) return "";
+  const o = load(), seen = o.tips || [], auto = o.why !== false && !S.first && !seen.includes(key);
+  if (auto) store({ ...o, tips: [...seen, key] });
+  return `<details class="why"${auto ? " open" : ""}><summary>為什麼？</summary>${html}${auto ? `<button type="button" class="why-off" data-why>✕ 不要再自動打開</button>` : ""}</details>`;
+}
+const optBtn = (x) => `<button type="button" data-o="${esc(x.id)}"${x.off ? " disabled" : ""}>${esc(x.label)}${x.sub ? `<small>${esc(x.sub)}</small>` : ""}${x.count ? Object.entries(x.count).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<small class="cnt">${ic(k)} ${TAG[k]} ${n}</small>`).join("") : ""}</button>`;
+function options(list, cls = "") { const o = $("gm-opts"); o.className = "gm-opts " + cls; o.innerHTML = list.map(optBtn).join(""); }
+/** 機會卡：上面兩張小卡挑一檔，下面只列這一檔的買法。 */
+function pickSide(i) {
+  const p = S.pending, d = (p.two || [p])[i], c = d.card, f = d.facts, h = S.assets[c.id];
+  for (const b of $("gm-cb").querySelectorAll("[data-side]")) { const on = +b.dataset.side === i; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; }
+  $("gm-one").innerHTML = esc(c.desc);
+  $("gm-more").innerHTML = `<p>${esc(c.kind)}${c.cat === "stock" ? `，本益比 ${f.pe ? Math.round(f.pe) + " 倍" : "虧損中"}${gq("pe")}` : ""}。</p>` + (h?.n ? `<p>你已經有 ${h.n} 份，平均成本 ${fmt(h.cost / h.n)}。</p>` : "");
+  const list = p.opts.filter((x) => (x.side ?? 0) === i || x.id === "skip").filter((x) => !(x.id.startsWith("max") && x.off));
+  options(list, "two" + (list.length > 4 ? " five" : list.length % 2 ? " odd" : ""));
+}
 function card() {
-  const p = S.pending, c = p.card, o = $("gm-opts");
-  cardHead(p.t, p.t === "quiz" ? "這句話對嗎？" : c.name);
+  const p = S.pending, c = p.card, el = $("gm-card"), sides = p.two || [p], more = [], nums = [];
+  el.classList.toggle("full", FULL.includes(p.t));
+  cardHead(p.t, p.t === "quiz" ? "這句話對嗎？" : p.t === "opp" && sides.length > 1 ? "兩檔選一檔" : c.name);
   if (p.t === "spot") { const g = G.stage(S, C); $("gm-tag").innerHTML = `${ic("spot")} ${esc(C.stages[g].scenes[S.map.sc[g]].name)}`; }
   if (c.when) $("gm-tag").innerHTML = `${ic("world")} ${esc(c.when)}`;  // 史實事件：標出真實的年月
   if (p.t === "fork") view.fork(p.k);
-  let body = `<p>${esc(p.t === "quiz" ? c.s : c.desc)}</p>`;
-  if (p.hit?.length) { const dv = p.hit.reduce((a, x) => a + x.dv, 0); if (Math.abs(dv) >= 1 && p.t !== "market") body += `<p class="own">你的資產帳面${dv > 0 ? "多" : "少"}了 <b>${fmt(Math.abs(dv))}</b> 元。</p>`; }
-  if (p.t === "quiz") body += `<p>答對就加薪 ${fmt(G.quizUp(S, C))} 元。</p>`;
-  if (p.t === "want" && c.keep) body += `<p>買了之後每月開銷也會多 ${fmt(c.keep)} 元（${esc(c.keepWhy)}）。</p>`;
-  if (p.t === "want") body += `<p>現金價 ${fmt(c.cost)} 元；分期 ${c.months} 期共 ${fmt(c.pay * c.months)} 元。</p>`
-    + (c.perk ? `<p class="perk">投資自己：買了之後，${esc(C.perks[c.perk])}。</p>` : "");
-  if (p.t === "opp") {
-    const f = p.facts, h = S.assets[c.id];
-    body = `<p class="kind">${esc(c.kind)}</p>` + body + `<dl class="gm-facts">
-      <div><dt>${c.loanPct ? "頭期款" : "每份價格"}</dt><dd>${fmt(f.price)}</dd></div>
-      <div><dt>每月收入</dt><dd>${f.income ? fmt(f.income) : "不配息"}</dd></div>
-      <div><dt>殖利率${gq("yield")}</dt><dd>${f.income ? (f.income * 12 / f.price * 100).toFixed(1) + "%" : "0%"}</dd></div>
-      ${c.cat === "stock" ? `<div><dt>本益比${gq("pe")}</dt><dd>${f.pe ? Math.round(f.pe) + " 倍" : "虧損中"}</dd></div>` : ""}</dl>`
-      + (h?.n ? `<p class="own">你已持有 ${h.n} 份，平均成本 ${fmt(h.cost / h.n)} 元。</p>` : "");
+  let body = `<p class="one" id="gm-one">${esc(p.t === "quiz" ? c.s : c.desc)}</p>`;
+  if (p.t !== "market" && p.hit?.length) nums.push(...delta(p.hit.reduce((a, x) => a + x.dv, 0), "資產帳面"));
+  if (p.t === "shock") { const cost = (c.cost || (c.salaryMonths || 0) * S.salary) * (c.med && S.perks.includes("health") ? 0.5 : 1); nums.push(...delta(-cost, "要付"), ...delta(c.gain || 0, "拿到"), ...delta(c.baseUp || 0, "每月支出", true)); }
+  if (p.t === "quiz") nums.push([`+${fmt(G.quizUp(S, C))}`, "答對，月薪"]);
+  if (p.t === "want") {
+    nums.push([fmt(c.cost), "現金價"], [fmt(c.pay), `分期／月，付 ${c.months} 期`]);
+    if (c.perk) body += `<p class="perk">買了之後，${esc(C.perks[c.perk])}。</p>`;
+    if (c.keep) more.push(`買了之後每月開銷也會多 ${fmt(c.keep)} 元（${esc(c.keepWhy)}）。`);
+    more.push(`分期一共要付 ${fmt(c.pay * c.months)} 元，比現金價貴 ${fmt(c.pay * c.months - c.cost)} 元。`);
   }
+  if (p.t === "opp") body = `<div class="gm-pick" role="radiogroup" aria-label="選一檔">${sides.map((d, i) => { const f = d.facts, y = f.income ? (f.income * 12 / f.price * 100).toFixed(1) : "0";
+    return `<button type="button" role="radio" data-side="${i}" class="q-${d.quote || "none"}"><span class="nm">${esc(d.card.name)}</span><em class="qt">${G.QUOTES[d.quote] || "&nbsp;"}</em><b>${y}<small>%</small></b><small>殖利率</small><span class="ln">${d.card.loanPct ? "頭期款" : "每份"} ${fmt(f.price)}</span><span class="ln">${f.income ? `每月 +${fmt(f.income)}` : "不配息"}</span></button>`; }).join("")}</div>` + body;
   if (p.pledge) { const r = Math.round(p.pledge.ratio * 100), call = Math.round(C.hist.first.call * 100);  // 第一世：質押的狀況
     body += `<dl class="gm-facts tri"><div><dt>股票市值</dt><dd>${fmt(p.pledge.value)}</dd></div><div><dt>質押借款${gq("pledge")}</dt><dd>${fmt(p.pledge.owe)}</dd></div>
       <div><dt>維持率${gq("mratio")}</dt><dd class="${r < call ? "bad" : ""}">${r}%</dd></div></dl>`; }
-  const seen = load().tips || [], tip = C.hist && ["world", "slump"].includes(p.t) ? "真實發生過的事，每一局都在同一年。" : TIPS[p.t];
-  if (tip && !S.first && !seen.includes(p.t)) { body = `<p class="tip">${tip}</p>` + body; store({ ...load(), tips: [...seen, p.t] }); }
-  $("gm-cb").innerHTML = body;
-  const opts = p.opts.filter((x) => !(x.id === "max" && x.off));
-  o.className = "gm-opts" + (p.t === "quiz" || p.t === "fork" || opts.length > 3 ? " two" : "") + (opts.length > 4 ? " five" : "") + (S.first && opts.length === 3 ? " tri" : "");  // 四個選項排兩欄，手機上才不用捲動就看得到「不買」
-  o.innerHTML = opts.map((x) => `<button type="button" data-o="${esc(x.id)}"${x.off ? " disabled" : ""}>${esc(x.label)}${x.sub ? `<small>${esc(x.sub)}</small>` : ""}${x.count ? Object.entries(x.count).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<small class="cnt">${ic(k)} ${TAG[k]} ${n}</small>`).join("") : ""}</button>`).join("");
+  const tip = C.hist && ["world", "slump"].includes(p.t) ? "真實發生過的事，每一局都在同一年。" : TIPS[p.t];
+  if (tip && !S.first) more.unshift(tip);
+  if (p.t === "opp") more.push("");  // 選到的那一檔的說明由 pickSide() 填
+  $("gm-cb").innerHTML = (el.classList.contains("full") ? `<div class="gm-hero" aria-hidden="true">${ic(p.t)}</div>` : "") + body + big(nums) + why(p.t, more.map((x) => (x ? `<p>${x}</p>` : `<div id="gm-more"></div>`)).join(""));
+  if (p.t === "opp") pickSide(0);
+  else options(p.opts, (p.t === "quiz" || p.t === "fork" || p.opts.length > 3 ? "two" : "") + (p.opts.length > 4 ? " five" : "") + (S.first && p.opts.length === 3 ? " tri" : ""));  // 四個選項排兩欄，手機上才不用捲動就看得到「不買」
   openCard();
 }
-function showOut(out, back, e) {
-  const x = lost();
-  $("gm-cb").innerHTML = `<p class="res ${out.good === true ? "ok" : out.good === false ? "bad" : ""}">${esc(out.text)}</p>${palsAt(e)}${crowd(e, S.hs?.[e?.id]) && `<p class="pal">${crowd(e, S.hs[e.id])}</p>`}${x ? `<p class="tip">${esc(x)}</p>` : ""}${out.learn ? `<p class="learn">${esc(out.learn)}</p>` : ""}`;
+/** 選完之後：只留一句結果和大數字，學到的事收進「為什麼？」。was：選之前的 { cash, pas, sal, exp } */
+function showOut(out, back, e, t, was) {
+  const x = lost(), d = was ? [...delta(S.cash - was.cash, "現金"), ...delta(G.passive(S) - was.pas, "被動收入／月"), ...delta(S.salary - was.sal, "月薪"), ...delta(G.expenses(S, C) - was.exp, "支出／月", true)] : [];
+  $("gm-cb").innerHTML = ($("gm-card").classList.contains("full") ? `<div class="gm-hero" aria-hidden="true">${ic(t || "hold")}</div>` : "")
+    + `<p class="res ${out.good === true ? "ok" : out.good === false ? "bad" : ""}">${esc(out.text)}</p>${big(d)}${palsAt(e)}${crowd(e, S.hs?.[e?.id]) && `<p class="pal">${crowd(e, S.hs[e.id])}</p>`}${x ? `<p class="tip">${esc(x)}</p>` : ""}${why("o:" + (t || "sell"), out.learn ? `<p>${esc(out.learn)}</p>` : "")}`;
   $("gm-opts").className = "gm-opts";
   $("gm-opts").innerHTML = `<button type="button" class="go" data-o="${back}">繼續</button>`;
   $("gm-card").scrollTop = 0;
@@ -478,18 +501,19 @@ function onOption(id) {
     hud();
     return showOut({ text: out.text, good: out.pnl >= 0, learn: out.pnl >= 0 ? "賣掉之後，帳面上的獲利才真的變成現金。但它之後的配息與漲幅也不再是你的。" : "賣掉之後，帳面虧損就變成真的了。該不該賣，要看這家公司未來還賺不賺得到錢，不是看你賠了多少。" }, G.held(S).length ? "hold" : "close");
   }
-  const was = S.pending, out = G.choose(S, C, id, QZ);
+  const was = S.pending, v0 = { cash: S.cash, pas: G.passive(S), sal: S.salary, exp: G.expenses(S, C) }, out = G.choose(S, C, id, QZ);
   if (!out) return;
   G.logAct(S, "c" + id);
   if (was?.t === "fork") { view.build(S.map); view.place(S.pos, true); cells(); $("gm-msg").innerHTML = `接下來走「<b>${esc(S.map.forks[was.k].way[S.map.forks[was.k].pick])}</b>」。`; closeCard(); return next(); }  // 選完直接上路，不再多按一次
   hud();
-  showOut(out, "go", was?.card);
+  if (was?.two) $("gm-ct").textContent = id === "skip" ? "都不買" : was.two[+(id.endsWith("1"))].card.name;
+  showOut(out, "go", was?.card, was?.t, v0);
 }
 /** 持股面板：每檔的成本、現值、損益，可以賣一半或全部賣出。只能在擲骰前打開。 */
 function holdings() {
   if (S.pending || S.over) return;
   view.idle(false); $("gm-roll").disabled = true;
-  cardHead("hold", "你的持股");
+  $("gm-card").classList.remove("full"); cardHead("hold", "你的持股");
   $("gm-cb").innerHTML = `<p>${S.first ? "這些都押在銀行，要先還清借款才能自己賣。" : "賣出會拿回現金，但那份資產的每月收入也跟著消失。"}</p>` + G.held(S).map(([id, h]) => {
     const w = G.worth(S, id), pnl = w - h.cost, inc = h.n * S.px[id].income;
     return `<div class="gm-h"><b>${esc(A(id).name)} × ${h.n}</b><span class="${pnl >= 0 ? "ok" : "bad"}">${pnl >= 0 ? "賺" : "賠"} ${fmt(Math.abs(pnl))}（${sign(Math.round((pnl / h.cost) * 100))}%）</span>
@@ -733,7 +757,8 @@ function unpack(q) {
 function help() {
   const R = C.rules, st = C.start, end = G.ageAt(C, R.len);
   const tile = (k, text) => `<li style="--tc:${TC[k]}"><i aria-hidden="true">${ic(k)}</i><div><b>${TAG[k]}</b>　${text}</div></li>`;
-  sheet("玩法說明", `<h3>怎樣算贏</h3>
+  sheet("玩法說明", `<label class="gm-sw"><input type="checkbox" id="gm-why"${load().why === false ? "" : " checked"}>第一次遇到新卡片時，自動打開「為什麼？」</label>
+    <h3>怎樣算贏</h3>
     <p>在 ${end} 歲前，讓<b>每月被動收入 ≥ 每月支出</b>。被動收入是股利、利息、房租這些不用工作也會進來的錢。</p>
     <p>走到 ${end} 歲就退休，看你存的錢夠用幾年。卡債超過 ${fmt(R.bustDebt)} 元時，銀行會用市價的 ${[Math.min, Math.max].map((f) => Math.round(f(...C.modes.map((m) => m.fire)) * 10)).join("～")} 折強制賣掉你的資產抵債，還不夠就破產。自己先賣可以照市價。</p>
     <p>一共有 <b>${C.endings.length} 種結局</b>，開始畫面可以看到你收集了幾種。遊戲沒有計算勞保、勞退等退休金。</p>
@@ -745,7 +770,7 @@ function help() {
     <p>物價每年漲約 ${+(R.inflate * 100).toFixed(1)}%，生活費會慢慢變貴；每進入新的人生階段，開銷也會多一筆。</p>
     <h3>格子</h3>
     <ul class="tiles">
-      ${tile("opp", `可以買一種資產。看清楚價格、每月收入和殖利率再決定。個股可以借錢買，但借的錢算卡債。`)}
+      ${tile("opp", `一次出兩檔，只能買一檔，也可以都不買。股票、基金和套房的價格有時<b>便宜</b>、有時<b>偏貴</b>，配息不變，所以買得便宜，殖利率就高。個股可以借錢買，但借的錢算卡債。`)}
       ${tile("want", `想花錢的東西。可以用現金買、分期買，或不買。有些東西買了之後，每月開銷會一直變多。`)}
       ${tile("shock", `修車、住院、裁員，偶爾也有獎金。現金不夠付就會變成卡債。`)}
       ${tile("market", `個別公司的新聞，會改變那家公司的價格或配息。`)}
@@ -778,7 +803,8 @@ function help() {
     <p>卡債年利率 ${Math.round(R.cardRate * 100)}%，利息會算進每月支出；手上有現金時會問你要不要還。分期的總價比現金價貴，付清前每月支出都會變高。</p>
     <h3>小提醒</h3>
     <p>點「被動收入／每月支出」那一條，可以看完整收支表。中途離開會自動存檔。公司與金額都是虛構的，不是投資建議。</p>
-    <p class="cr">圖示：<a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent Emoji</a>（Microsoft，<a href="game/icons-LICENSE.txt" target="_blank">MIT 授權</a>）</p>`);
+    <p class="cr">圖示：<a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent Emoji</a>（Microsoft，<a href="game/icons-LICENSE.txt" target="_blank">MIT 授權</a>）。字體：<a href="https://github.com/justfont/open-huninn-font" target="_blank" rel="noopener">jf open 粉圓</a>的子集（justfont，<a href="game/round-OFL.txt" target="_blank">OFL 授權</a>）</p>`);
+  $("gm-why").onchange = (e) => store({ ...load(), why: e.target.checked ? undefined : false });
 }
 /** 可捲動的說明彈窗（玩法說明、結局圖鑑共用）。 */
 function sheet(title, html) { $("gm-help-b").innerHTML = `<h2 id="gm-help-t">${title}</h2>${html}`; $("gm-help").showModal(); $("gm-help-b").scrollTop = 0; }
@@ -1145,7 +1171,10 @@ async function init() {
   $("gm-share").onclick = (e) => { const b = e.target.closest("[data-s]"); if (b) shareAct(b.dataset.s); else if (e.target === $("gm-share") || e.target.id === "gs-x") $("gm-share").close(); };
   $("gm-roll").onclick = onRoll;
   $("gm-hold").onclick = () => { if (!busy) holdings(); };
-  $("gm-card").onclick = (e) => { const b = e.target.closest("button[data-o]"); if (b && !b.disabled) onOption(b.dataset.o); };
+  $("gm-card").onclick = (e) => { const b = e.target.closest("button"); if (!b || b.disabled) return;
+    if (b.dataset.side) pickSide(+b.dataset.side); else if (b.dataset.o) onOption(b.dataset.o);
+    else if (b.matches("[data-why]")) { store({ ...load(), why: false }); b.outerHTML = `<small>好，之後要看再點「為什麼？」。在玩法說明可以改回來。</small>`; } };
+  $("gm-cb").onkeydown = (e) => { const b = e.target.closest("[data-side]"), k = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (!b || !k) return; e.preventDefault(); const all = $("gm-cb").querySelectorAll("[data-side]"), n = (+b.dataset.side + k + all.length) % all.length; pickSide(n); all[n].focus(); };
   $("gm-meter").onclick = () => { const st = $("gm-st"); st.hidden = !st.hidden; $("gm-meter").setAttribute("aria-expanded", String(!st.hidden)); hud(true); };
   $("gs-name").onchange = (e) => { const n = G.cleanName(e.target.value); e.target.value = n; store({ ...load(), name: n || undefined }); if (last?.card.run) { last = { ...last, card: { ...last.card, run: G.rename(last.card.run, n) } }; making = null; share(); } };  // 名字在連結裡，改了就要重做圖卡
   $("gm-result").onclick = (e) => { if (e.target.id === "gm-again") { MODE = S.mode; rebirth(); } else if (e.target.id === "gm-goal") { const d = e.target.dataset; takeAim(d.aim || undefined, d.mode || C0.challenges.find((c) => c.id === d.aim)?.mode || S.mode); } else if (e.target.id === "gm-toshare" || e.target.id === "gm-topal") share(); else if (e.target.id === "gm-tolearn") location.href = "learn.html"; };

@@ -1,7 +1,8 @@
 // 桌遊「自由之路」平衡模擬：用幾種玩法各跑 N 局，看獲勝率、破產率與達成年齡。
 // 用法：node games/free-road/scripts/sim_game.mjs [局數=10000]
-// 目標（普通／天崩開局）：認真且分散破產 5–10%／15–20%、獲勝 45–55%／35–50%；一般新手破產 35–45%／50–60%；亂花贏不了且過半破產；十種結局都要能自然出現；
+// 目標（普通／天崩開局）：認真且分散（會比較兩檔）破產 5–10%／15–20%、獲勝 60–70%／50–60%，不比較的 35–45%／25–35%；一般新手破產 55–65%／75–85%；亂花贏不了且過半破產；十種結局都要能自然出現；
 // 史實開局：認真且分散破產 5–15%；知道歷史、崩盤前賣光的獲勝率最多比抱著不動高 15 個百分點。
+// 機會卡一次出兩檔：會比較（挑殖利率高）的人要比只看第一檔的人高至少 8 個百分點。
 // 留半年到一年生活費的人，破產率要低於全押的人（否則遊戲會教錯觀念）；誘惑「量入為出」要比「永遠不買」好。改 game/cards.json 數值後請重跑。
 import { readFileSync } from "node:fs";
 import * as G from "../web/game-rules.js";
@@ -9,9 +10,14 @@ const C0 = JSON.parse(readFileSync(new URL("../web/game/cards.json", import.meta
 const H = JSON.parse(readFileSync(new URL("../web/game/history.json", import.meta.url)));  // 史實開局
 const Q = JSON.parse(readFileSync(new URL("../../../web/static/learn/questions.json", import.meta.url))).themes.flatMap((t) => t.qs);
 const N = +process.argv[2] || 10000;
-const on = (p) => p.opts.filter((o) => !o.off);
-const own = (p) => on(p).find((o) => o.id !== "debt").id;  // 不借錢時的第一個選項（買 1 份，買不起就跳過）
-const buy = (p, big) => (big && on(p).some((o) => o.id === "max") ? "max" : own(p));
+const on = (p) => p.opts.filter((o) => !o.off), has = (p, id) => on(p).some((o) => o.id === id);
+// 機會卡一次出兩檔（p.two），選項 id 後面接 ""／"1" 表示第幾檔；只能買其中一檔
+const sides = (p) => p.two || [p], X = (i) => (i ? String(i) : "");
+const take = (p, i, how) => { const x = X(i); return how === "all" && has(p, "all" + x) ? "all" + x : how !== "one" && has(p, "max" + x) ? "max" + x : has(p, "one" + x) ? "one" + x : "skip"; };
+const buy = (p, big, i = 0) => take(p, i, big ? "max" : "one");  // 只看第一檔
+const yl = (d) => (d.facts.income * 12) / d.facts.price;  // 用這次的出價算殖利率，偏貴的自然比較低
+// 認真的人會比較：兩檔都在名單內，挑殖利率高的
+const pickOpp = (set, big, how = big ? "max" : "one") => (s, p) => { const c = sides(p).map((d, i) => [d, i]).filter(([d]) => set.includes(d.card.id)).sort((a, b) => yl(b[0]) - yl(a[0])); return c.length ? take(p, c[0][1], how) : "skip"; };
 const SOLID = ["telco", "retail", "bank", "index", "bond", "rent"], HOT = ["chip", "bio", "ship", "paper", "tech"];
 // 誘惑怎麼選：量入為出＝投資自己的卡付得起就買；純享受的只在心情 ≤ 2、價格不高、買完還有預備金時用現金買
 const wise = (s, p) => { const c = p.card, ok = s.cash >= c.cost + C.rules.reserve; return ok && (c.perk || (s.mood <= 2 && c.cost <= 100000)) ? "cash" : "skip"; };
@@ -19,19 +25,18 @@ const wise = (s, p) => { const c = p.card, ok = s.cash >= c.cost + C.rules.reser
 const road = (p, f) => { const v = f.want === "loan" ? { want: 2 } : { opp: 2, quiz: 2, calm: 1, shock: -1, want: -1 };
   const sc = p.opts.map((o) => Object.entries(o.count).reduce((a, [k, n]) => a + (v[k] || 0) * n, 0)); return sc[1] > sc[0] ? "w1" : "w0"; };
 const spot = (p, f) => (f.want === "loan" ? on(p).at(-1) : on(p).find((o) => !o.luck) || on(p)[0]).id;
-const has = (p, id) => on(p).some((o) => o.id === id);
 const base = (r, ok = true) => ({ want: wise, market: "ok", shock: "ok", slump: "part", repay: "pay", quizOk: ok });
-const pickOpp = (set, big) => (s, p) => (set.includes(p.card.id) ? buy(p, big) : "skip");
 // 每種玩法：{ opp(s,p) 機會卡怎麼選, sell(s) 擲骰前要賣哪些, 其餘選項 }
 const STRAT = {
   "認真且分散（穩健資產盡量買、不碰投機、不分期）": { ...base(), opp: pickOpp(SOLID, true) },
-  "同上，但全押（幾乎不留現金）": { ...base(), opp: (s, p) => (!SOLID.includes(p.card.id) ? "skip" : has(p, "all") ? "all" : buy(p, true)) },
-  "同上，但留一年生活費": { ...base(), months: 12, opp: (s, p) => (SOLID.includes(p.card.id) && has(p, "max") ? "max" : "skip") },
-  "一般新手（邊玩邊學：隨手買、一半誘惑會買、偶爾分期、進修對八成）": { ...base(), rand: true, opp: (s, p, r) => (r() > 0.75 ? "skip" : r() < 0.3 && has(p, "all") ? "all" : r() < 0.6 && has(p, "max") ? "max" : "one"),
+  "認真但不比較（兩檔只看第一檔，穩健就買）": { ...base(), opp: (s, p) => (SOLID.includes(p.card.id) ? buy(p, true) : "skip") },
+  "同上，但全押（幾乎不留現金）": { ...base(), opp: pickOpp(SOLID, true, "all") },
+  "同上，但留一年生活費": { ...base(), months: 12, opp: (s, p) => { const id = pickOpp(SOLID, true)(s, p); return id.startsWith("max") ? id : "skip"; } },
+  "一般新手（邊玩邊學：隨手挑一檔買、一半誘惑會買、偶爾分期、進修對八成）": { ...base(), rand: true, opp: (s, p, r) => { const i = r() < 0.5 ? 0 : sides(p).length - 1; return r() > 0.75 ? "skip" : take(p, i, r() < 0.3 ? "all" : r() < 0.6 ? "max" : "one"); },
     want: (s, p, r) => (has(p, "cash") && r() < 0.5 ? "cash" : r() < 0.3 ? "loan" : "skip") },
   "認真且分散，但誘惑永遠不買（忍到報復性消費）": { ...base(), opp: pickOpp(SOLID, true), want: "skip" },
   "認真且分散，但誘惑全部用現金買": { ...base(), opp: pickOpp(SOLID, true), want: "cash" },
-  "認真且分散，另外小買熱門股": { ...base(), opp: (s, p) => (SOLID.includes(p.card.id) ? buy(p, true) : p.card.id === "chip" ? buy(p, false) : "skip") },
+  "認真且分散，另外小買熱門股": { ...base(), opp: (s, p) => { const id = pickOpp(SOLID, true)(s, p); return id !== "skip" ? id : pickOpp(["chip"], false)(s, p); } },
   "認真且分散，但一大跌就賣掉一半": { ...base(), opp: pickOpp(SOLID, true), world: "sell" },
   "認真且分散，大跌時加碼": { ...base(), opp: pickOpp(SOLID, true), world: (s, p) => (p.card.act === "crash" ? "add" : "stay") },
   "知道歷史：2000 年與 2008 年崩盤前把股票基金賣光": { ...base(), real: true, opp: pickOpp(SOLID, true), sell: (s) => ([29, 30, 31, 45, 46, 47].includes(s.steps) ? G.held(s).map(([id]) => id).filter((id) => ["telco", "retail", "bank", "index"].includes(id)) : []) },
@@ -41,11 +46,11 @@ const STRAT = {
   "每次只買 1 份": { ...base(), opp: (s, p) => buy(p, false) },
   "亂花（誘惑都分期、不投資、不還債）": { ...base(), opp: () => "skip", want: "loan", repay: "skip" },
   "分期照買、只買 1 份投資、有錢就還": { ...base(), opp: (s, p) => buy(p, false), want: "loan" },
-  "借錢追熱門股（能借就借，不還債）": { ...base(), repay: "skip", opp: (s, p) => (!HOT.includes(p.card.id) ? "skip" : p.opts.some((o) => o.id === "debt") ? "debt" : buy(p, true)) },
+  "借錢追熱門股（能借就借，不還債）": { ...base(), repay: "skip", opp: (s, p) => { const i = sides(p).findIndex((d) => HOT.includes(d.card.id)); return i < 0 ? "skip" : p.opts.some((o) => o.id === "debt" + X(i)) ? "debt" + X(i) : buy(p, true, i); } },
   "隨機": null,
 };
 const BIRTH = (M) => C0.births.filter((b) => b.mode === M.id);
-const R0 = C0.rules.reserveMonths, all = {}, nameOf = (id) => C0.endings.find((e) => e.id === id)?.name || "？" + id;
+const R0 = C0.rules.reserveMonths, WIN = {}, all = {}, nameOf = (id) => C0.endings.find((e) => e.id === id)?.name || "？" + id;
 for (const M of C0.modes) for (const [name, f] of Object.entries(STRAT)) {
   const C = G.edition(C0, H, M.id); if (f?.real && !M.real) continue;
   if (name === Object.keys(STRAT)[0]) console.log(`\n━━ ${M.name} ━━`);
@@ -61,12 +66,15 @@ for (const M of C0.modes) for (const [name, f] of Object.entries(STRAT)) {
     }
     cnt[s.over]++; end[s.end] = (end[s.end] || 0) + 1; all[s.end] = (all[s.end] || 0) + 1; if (s.over === "win") ageSum += G.age(s, C); else prog += Math.min(1, G.progress(s, C));
   }
+  WIN[M.id + name] = (100 * cnt.win) / N;
   const pc = (n) => (100 * n / N).toFixed(1).padStart(5) + "%";
   console.log(`${name}\n  獲勝 ${pc(cnt.win)}  時間到 ${pc(cnt.time)}  破產 ${pc(cnt.bust)}  平均獲勝年齡 ${(ageSum / (cnt.win || 1)).toFixed(1)}  未獲勝者平均進度 ${(100 * prog / ((N - cnt.win) || 1)).toFixed(0)}%  平均擲骰 ${(turns / N).toFixed(1)} 次`);
   console.log("  " + C.endings.filter((e) => end[e.id]).map((e) => `${nameOf(e.id)} ${(100 * end[e.id] / N).toFixed(1)}%`).join("、"));
 }
 console.log("自然出現過的結局：", C0.endings.filter((e) => all[e.id]).length, "／", C0.endings.length, C0.endings.filter((e) => !all[e.id]).map((e) => e.name).join("、"));
 C0.rules.reserveMonths = R0;
+// 機會卡二選一：會比較的人要明顯贏過只看第一檔的人（至少 8 個百分點），否則「買就對了」
+{ const [k0, k1] = Object.keys(STRAT); console.log("比較兩檔的差距：", C0.modes.map((M) => `${M.name} ${(WIN[M.id + k0] - WIN[M.id + k1]).toFixed(1)}`).join("、"), C0.modes.filter((M) => M.id !== "real").every((M) => WIN[M.id + k0] - WIN[M.id + k1] >= 8) ? "無問題" : "差距不足"); }
 // 重現性：同一個種子要得到同一條路、同一個結果；不同種子的路不同
 const run = (seed = 42) => { const s = G.newGame(C, seed); while (!s.over) { G.roll(s, C, Q); while (s.pending) G.choose(s, C, s.pending.opts.find((o) => !o.off).id, Q); } return JSON.stringify(s); };
 console.log("同種子可重現：", run() === run());
@@ -126,7 +134,7 @@ console.log("同種子可重現：", run() === run());
   for (const c of C0.challenges) { const [m, ids, w, birth] = PLAN[c.id], R = G.edition(C0, H, m), bs = C0.births.filter((b) => b.mode === m); let ok = 0;
     for (let i = 0; i < n; i++) { const s = G.newGame(R, i * 7919 + 13, m, { birth: birth || bs[i % bs.length].id });
       while (!s.over) { G.roll(s, R, Q); while (s.pending) { const p = s.pending, o = on(p), add = p.opts.find((z) => z.id === "add");
-        const id = p.t === "opp" ? (ids.includes(p.card.id) ? buy(p, true) : "skip") : p.t === "want" ? wise(s, p) : p.t === "fork" ? road(p, {}) : p.t === "spot" ? spot(p, {}) : p.t === "quiz" ? (p.card.a ? "yes" : "no") : p.t === "slump" ? "part" : p.t === "repay" ? "pay" : p.t === "world" ? (w === "add" && p.card.act === "crash" && add && !add.off && ids.includes(add.a) ? "add" : has(p, "no") ? "no" : "stay") : "ok";
+        const id = p.t === "opp" ? pickOpp(ids, true)(s, p) : p.t === "want" ? wise(s, p) : p.t === "fork" ? road(p, {}) : p.t === "spot" ? spot(p, {}) : p.t === "quiz" ? (p.card.a ? "yes" : "no") : p.t === "slump" ? "part" : p.t === "repay" ? "pay" : p.t === "world" ? (w === "add" && p.card.act === "crash" && add && !add.off && ids.includes(add.a) ? "add" : has(p, "no") ? "no" : "stay") : "ok";
         G.choose(s, R, o.some((z) => z.id === id) ? id : p.t === "world" ? o[0].id : o.at(-1).id, Q); } }
       ok += G.challenges(s, R).find((x) => x.id === c.id).ok; }
     const k = (100 * ok) / n; rate.push(`${c.name} ${k.toFixed(1)}%`); if (k < 8 || k > 65) bad.push(`${c.name}成功率`); }
