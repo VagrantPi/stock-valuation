@@ -25,7 +25,7 @@ function missing(s, C, id, p) {
     const m = Math.max(0, v - R.discount(C, p, k) - p.hand[k]);
     if (m) { need[k] = m; total += m; cashOnly += Math.max(0, m - s.supply[k]); }
   }
-  const cashRoute = p.watch.length < C.cfg.watchLimit ? s.supply.cash : 0;  // 還能靠觀察清單拿到的現金
+  const cashRoute = R.has(s, "watch") && p.watch.length < C.cfg.watchLimit ? s.supply.cash : 0;  // 還能靠觀察清單拿到的現金
   if (cashOnly > p.hand.cash + cashRoute) return { need, total: Infinity };  // 供應區不夠，現金也補不起：買不到
   return { need, total: Math.max(0, total - p.hand.cash) };
 }
@@ -69,7 +69,7 @@ export function decide(s, C, o) {
   if (o.blunder && R.rnd(s) < o.blunder) cards = shuffled(s, cards).slice(0, 3);  // 看走眼：只看到隨機幾張
 
   // 用心玩家：第 8～11 回合把半導體二、三級卡放進觀察清單鎖價
-  if (w.plan && o.semi !== "avoid" && !s.wave && s.round >= 8 && p.watch.length < C.cfg.watchLimit) {
+  if (w.plan && o.semi !== "avoid" && R.has(s, "wave") && !s.wave && s.round >= 8 && p.watch.length < C.cfg.watchLimit) {
     const lock = s.market[3].concat(s.market[2]).find((id) => id && C.byId[id].ind === "semi");
     if (lock) return { type: "watch", id: lock };
   }
@@ -116,7 +116,7 @@ function takeFor(s, C, p, goal, rated) {
   const n = R.take3Count(s, C);
   const inds = R.takeable(s, C).sort((a, b) => (want[b] || 0) - (want[a] || 0) || s.supply[b] - s.supply[a]).slice(0, n);
   if (big && !(need[inds[1]] > 0)) return { type: "take2", ind: big };  // 只缺一種最划算
-  if (!inds.some((k) => need[k]) && p.watch.length < C.cfg.watchLimit && s.supply.cash > 0) {  // 缺的代幣拿不到：放觀察清單換現金
+  if (!inds.some((k) => need[k]) && R.has(s, "watch") && p.watch.length < C.cfg.watchLimit && s.supply.cash > 0) {  // 缺的代幣拿不到：放觀察清單換現金
     const other = goal.watch ? best(rated.filter((x) => !x.watch && x.id !== goal.id), "v") : goal;
     if (other) return { type: "watch", id: other.id };
   }

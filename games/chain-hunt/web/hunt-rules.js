@@ -22,12 +22,13 @@ export function prepare(cfg, cards) {
 
 /**
  * 開新局。opt：seed、players（1 單人／2 對戰）、first（先手是第幾位）、tutorial（教學局：成就門檻改 tutorialNeed）、
+ * off（這局關掉的機制："watch" 觀察清單、"achs" 成就、"wave" AI 浪潮；新手前兩局用）、
  * market／decks（固定牌序：{1:[id…],2:[…],3:[…]}，市場每級 3 張、牌堆從頭抽）、achs（指定翻開的成就）。
  */
 export function newGame(C, opt = {}) {
   const { cfg } = C, n = opt.players || 1;
   const s = { v: VERSION, rng: (opt.seed ?? Date.now()) | 0, round: 1, turn: opt.first || 0, first: opt.first || 0,
-    tutorial: !!opt.tutorial, wave: false, over: false, lastRound: false, pending: null, winner: null, log: [] };
+    tutorial: !!opt.tutorial, off: [...(opt.off || [])], wave: false, over: false, lastRound: false, pending: null, winner: null, log: [] };
   s.supply = Object.fromEntries(C.inds.map((i) => [i, cfg.supply.perIndustry]));
   s.supply.cash = cfg.supply.cash;
   s.decks = {}; s.market = {};
@@ -43,6 +44,7 @@ export function newGame(C, opt = {}) {
     s.achs = [...always, ...shuffle(s, list.filter((id) => !always.includes(id))).slice(0, cfg.achievements.reveal - always.length)];
     s.achs.sort((a, b) => list.indexOf(a) - list.indexOf(b));  // 依表上順序（同回合符合多張時拿前面的）
   }
+  if (s.off.includes("achs")) s.achs = [];  // 照樣洗牌（同 seed 的牌序不變），只是不翻成就
   s.achTaken = {};  // 成就 id → 拿到的玩家
   s.players = Array.from({ length: n }, () => ({ hand: Object.fromEntries([...C.inds, "cash"].map((k) => [k, 0])), owned: [], watch: [], achs: [], wrong: 0, right: 0 }));
   return s;
@@ -106,6 +108,7 @@ export function illegal(s, C, a) {
       if (!C.inds.includes(a.ind)) return "不能拿現金";
       return s.supply[a.ind] >= cfg.take2MinLeft ? null : `這個產業剩 ${cfg.take2MinLeft} 個以上才能拿 2 個`;
     case "watch": {
+      if (!has(s, "watch")) return "這局還沒開放觀察清單";
       if (p.watch.length >= cfg.watchLimit) return `觀察清單最多 ${cfg.watchLimit} 家`;
       const at = where(s, a.id, p);
       return at?.from === "market" ? null : "只能把市場上的公司加入觀察清單";
@@ -184,6 +187,9 @@ export function achMet(s, C, achId, p) {
 /** 星等：單人用了幾回合（stars = [3 星上限, 2 星, 1 星]）。 */
 export const stars = (C, rounds) => C.cfg.stars.filter((x) => rounds <= x).length;
 
+/** 這局有沒有開放某個機制（"watch"／"achs"／"wave"）。 */
+export const has = (s, f) => !s.off?.includes(f);
+
 function startWave(s, C) {
   s.wave = true;
   s.log.push({ r: s.round, event: "wave" });
@@ -202,7 +208,7 @@ function endTurn(s, C) {
   if (s.turn === s.first) {
     if (s.lastRound) { s.over = true; res.over = true; s.result = duelResult(s, C); return res; }
     s.round++;
-    if (s.round === C.cfg.wave.round && !s.wave) { startWave(s, C); res.wave = true; }
+    if (s.round === C.cfg.wave.round && !s.wave && has(s, "wave")) { startWave(s, C); res.wave = true; }
   }
   return res;
 }

@@ -30,9 +30,12 @@ function token(k, n, strike) {
 const me = () => S.players[0];
 
 // ───────── 開局、存檔 ─────────
+/** 新手分局解鎖（SPEC §12）：第 1 局關觀察清單與 AI 浪潮、不計時；第 2 局關 AI 浪潮；第 3 局起完整規則。 */
+const OFF = [["watch", "wave"], ["wave"]];
 function newGame() {
-  S = R.newGame(C, { seed: (Math.random() * 2 ** 31) | 0 });
-  U = { asked: [], learned: [], hint: CFG.hintsPerGame, seen: [] };
+  const n = load().played || 0;
+  S = R.newGame(C, { seed: (Math.random() * 2 ** 31) | 0, off: OFF[n] || [] });
+  U = { asked: [], learned: [], hint: CFG.hintsPerGame, seen: [], untimed: n === 0, game: n + 1 };
   save();
 }
 function save() { const o = load(); o.game = S.over ? null : { S, U, v: R.VERSION }; store(o); }
@@ -57,8 +60,11 @@ function render() {
     return `<div style="background:${bg};color:${fg}" data-ind="${k}"><span class="lb">${TOK[k]}</span><span class="n">${p.hand[k]}</span><span class="d">${d}</span></div>`;
   }).join("");
   $("ht-meta").innerHTML = `<span>手上 ${R.handCount(p)} / ${CFG.handLimit}</span><span>持有 ${p.owned.length} 家・答對 ${p.right}/${p.right + p.wrong}</span>`;
+  $("ht-watch").hidden = !R.has(S, "watch");
   $("ht-watch").innerHTML = `觀察清單 ${p.watch.length}/${CFG.watchLimit}` + p.watch.map((w) => `<button type="button" data-card="${w.id}">${esc(C.byId[w.id].name)}${w.locked && S.wave && C.byId[w.id].ind === "semi" ? "（原價）" : ""}</button>`).join("");
   $("ht-take").disabled = S.over;
+  if (sc !== render.sc) { if (render.sc != null) pop($("ht-score")); render.sc = sc; }
+  hints();
 }
 function achLabel(a) {
   const need = (S.tutorial && a.tutorialNeed) || a.need;
@@ -102,11 +108,12 @@ const ask = (html, btns, opt = {}) => new Promise((res) => {
 });
 
 // ───────── 計時 ─────────
-const timed = () => !S.over && S.round > CFG.timer.untimedRounds && turnSec() > 0;
+const timed = () => !S.over && !U.untimed && S.round > CFG.timer.untimedRounds && turnSec() > 0;
 function turnSec() { const m = CFG.timer.modes[load().timer || "standard"]; return m ? CFG.timer.turnSec * m : 0; }
 function startTurn() {
   clearInterval(timer); paused = false;
-  if (!timed()) { $("ht-sec").textContent = S.round <= CFG.timer.untimedRounds && turnSec() ? "前 3 回合不計時" : ""; $("ht-bar").firstChild.style.width = "100%"; return; }
+  if (!timed()) { $("ht-sec").textContent = U.untimed ? "第一局不計時" : S.round <= CFG.timer.untimedRounds && turnSec() ? "前 3 回合不計時" : ""; $("ht-bar").firstChild.style.width = "100%"; return; }
+  tip("timer", `從這回合開始，每回合 ${turnSec()} 秒。來不及的話，左上角選單可以改寬鬆或不限時。`);
   deadline = Date.now() + turnSec() * 1000;
   timer = setInterval(tick, 250); tick();
 }
@@ -127,10 +134,11 @@ function timeout() {
 const pause = (on) => { paused = on; };
 
 // ───────── 行動 ─────────
-async function act(a) {
+async function act(a, fx) {
+  $("ht-tip").hidden = true;  // 玩家動了，上一則提示就收起來（render 會換下一則）
   const r = R.apply(S, C, a);
   if (!r.ok) { toast(r.err); return r; }
-  save(); render();
+  save(); render(); fx?.();
   if (r.discard) { pause(true); await discardSheet(r.discard); pause(false); return r; }
   await afterTurn(r);
   return r;
@@ -142,7 +150,7 @@ async function afterTurn(r) {
   if (r.ach) list.push(() => achPopup(r.ach));
   if (r.over) { list.push(endScreen); await chain(list); return; }
   if (r.wave) list.push(wavePopup);
-  const news = CFG.news[S.round];
+  const news = R.has(S, "wave") && CFG.news[S.round];
   if (news && !U.seen.includes(S.round)) { U.seen.push(S.round); save(); list.push(() => newsPopup(news)); }
   await chain(list);
   render(); startTurn();
@@ -169,7 +177,12 @@ function takeSheet() {
       draw();
     }));
     $("tk-x").onclick = closeSheet;
-    $("tk-ok").onclick = () => { closeSheet(); act(sel.length === 2 && sel[0] === sel[1] ? { type: "take2", ind: sel[0] } : { type: "take3", inds: sel }); };
+    $("tk-ok").onclick = () => {
+      const from = sel.map((k) => [k, $("ht-sheet").querySelector(`[data-k="${k}"]`).getBoundingClientRect()]);
+      closeSheet();
+      act(sel.length === 2 && sel[0] === sel[1] ? { type: "take2", ind: sel[0] } : { type: "take3", inds: sel },
+        () => from.forEach(([k, r], i) => fly(r, $("ht-hand").querySelector(`[data-ind="${k}"]`), token(k, null), "tok", i * 90)));
+    };
   };
   draw();
 }
@@ -211,8 +224,8 @@ function cardSheet(id) {
     <div class="btns">${canWatch ? `<button type="button" class="sub" id="cd-w">加入觀察清單${S.supply.cash ? "（拿 1 現金）" : ""}</button>` : ""}
     <button type="button" id="cd-b" ${can ? "" : "disabled"}>買下</button><button type="button" class="sub" id="cd-x">關閉</button></div>`);
   $("cd-x").onclick = closeSheet;
-  if (canWatch) $("cd-w").onclick = () => { closeSheet(); act({ type: "watch", id }); };
-  $("cd-b").onclick = () => { closeSheet(); c.tier >= 2 ? quizFlow(id) : act({ type: "buy", id }); };
+  if (canWatch) $("cd-w").onclick = () => { const fx = moveFx(id, () => $("ht-watch")); closeSheet(); act({ type: "watch", id }, fx); };
+  $("cd-b").onclick = () => { closeSheet(); c.tier >= 2 ? quizFlow(id) : act({ type: "buy", id }, buyFx(id)); };
 }
 
 // 答題：考前閱讀 → 15 秒四選一（先選再確定、一局一次提示）→ 回饋
@@ -224,13 +237,14 @@ async function quizFlow(id) {
   U.asked.push(q.id);
   const order = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
   const ans = await quizSheet(q, order);
-  const correct = ans === q.ans;
+  const correct = ans === q.ans, fx = correct ? buyFx(id) : null;
   const r = R.apply(S, C, { type: "buy", id, correct });
   U.learned = [...new Set([...U.learned, ...q.terms])];
   const wrong = new Set(o.wrong || []); correct ? wrong.delete(q.id) : wrong.add(q.id);
   store({ ...load(), wrong: [...wrong].slice(-200) });
   save(); render();
   await feedback(q, ans, order);
+  fx?.();
   pause(false);
   if (r.discard) await discardSheet(r.discard); else await afterTurn(r);
 }
@@ -294,7 +308,8 @@ async function endScreen() {
   clearInterval(timer);
   const p = me(), res = S.result, o = load(), acc = p.right + p.wrong ? Math.round((100 * p.right) / (p.right + p.wrong)) : null;
   const best = o.best && o.best <= res.rounds ? o.best : res.rounds;
-  store({ ...o, best, game: null });
+  const played = (o.played || 0) + 1, next = ["", "下一局開放「觀察清單」：先把想買的公司收起來，還能拿 1 個現金。", "下一局開放「AI 浪潮」和產業新聞，就是完整規則了。"][played] || "";
+  store({ ...o, best, played, game: null });
   const per = C.inds.map((k) => `${IND[k].name} ${R.discount(C, p, k)}`).join("・");
   const terms = U.learned.map((t) => TERM[t]).filter(Boolean).map((t) => `<li><b>${esc(t.term)}</b>${esc(t.plain)}<br><span class="note">${esc(t.analogy)}</span></li>`).join("");
   const v = await ask(`<h2 id="ht-h">15 分到手！</h2><div class="ht-stars" aria-label="${res.stars} 顆星">${"★".repeat(res.stars)}${"☆".repeat(3 - res.stars)}</div>
@@ -302,17 +317,22 @@ async function endScreen() {
     <p class="yan">${esc(CFG.endLines[res.stars].replace("{r}", res.rounds))}</p>
     <p>答對率 ${acc == null ? "—" : acc + "%"}・持有 ${p.owned.length} 家<br><span class="note">${per}</span></p>
     ${terms ? `<h2 style="font-size:16px;margin-top:14px">這局你學到</h2><ul class="ht-terms">${terms}</ul>` : ""}
-    <p class="note">${esc(CFG.disclaimer.end)}</p>`, [{ t: "再玩一局", v: "again" }], { full: true });
+    ${next ? `<p class="yan">${esc(next)}</p>` : ""}<p class="note">${esc(CFG.disclaimer.end)}</p>`, [{ t: "再玩一局", v: "again" }], { full: true });
   if (v === "again") { newGame(); render(); await opening(); startTurn(); }
 }
+const INTRO = [
+  "目標：收集公司，拿到 15 分。拿研究點、買下公司，同產業越買越便宜。這局不計時，慢慢來。",
+  "這局新開放「觀察清單」：點公司卡可以先收起來，還能拿 1 個現金。",
+  "這局新開放「AI 浪潮」：第 12 回合半導體會大漲，之前會有產業新聞。從這局起是完整規則。",
+];
 function opening() {
-  return ask(`<h2 id="ht-h">產業鏈尋寶</h2>${CFG.opening.map((t) => `<p class="yan">${esc(t)}</p>`).join("")}
-    <ul class="ht-terms">${CFG.disclaimer.start.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`, [{ t: "我了解，開始" }], { full: true });
+  return ask(`<h2 id="ht-h">產業鏈尋寶${U.game > 1 ? `・第 ${U.game} 局` : ""}</h2><p class="yan">${esc(INTRO[U.game - 1] || "先看懂，再出手。目標 15 分。")}</p>
+    <p class="note">${esc(CFG.disclaimerShort)}。完整聲明在畫面下方 ⓘ。</p>`, [{ t: "開始" }]);
 }
 function menu() {
   pause(true);
   const cur = load().timer || "standard";
-  ask(`<h2 id="ht-h">選單</h2><p class="note">回合倒數：${{ standard: "標準（20 秒）", relaxed: "寬鬆（40 秒）", off: "不限時" }[cur]}</p>`, [
+  ask(`<h2 id="ht-h">選單</h2><p class="note">回合倒數：${{ standard: "標準（20 秒）", relaxed: "寬鬆（40 秒）", off: "不限時" }[cur]}${U.untimed ? "（第一局不計時，下一局起生效）" : ""}</p>`, [
     { t: "繼續玩", v: "go" }, { t: "倒數：標準", v: "standard", sub: true }, { t: "倒數：寬鬆", v: "relaxed", sub: true }, { t: "不限時", v: "off", sub: true }, { t: "放棄這局，重新開始", v: "new", sub: true },
   ]).then(async (v) => {
     if (["standard", "relaxed", "off"].includes(v)) { store({ ...load(), timer: v }); toast("下一回合開始生效"); }
@@ -338,12 +358,65 @@ function achSheet() {
   $("ac-x").onclick = closeSheet;
 }
 
+// ───────── 一句話提示（每則只出現一次）─────────
+function tip(k, text) {
+  const o = load(), seen = o.tips || [];
+  if (seen.includes(k) || !$("ht-tip").hidden) return;  // 一次只顯示一則，關掉才會出下一則
+  store({ ...o, tips: [...seen, k] });
+  const el = $("ht-tip");
+  el.querySelector("span").textContent = text; el.hidden = false;
+}
+function hints() {
+  if (S.over) return;
+  const p = me();
+  if (!p.owned.length && R.handCount(p) === 0) tip("start", "先按下面「拿研究點」：選 3 種不同的各拿 1 個。");
+  if (!p.owned.length && document.querySelector("#ht-market .can")) tip("can", "有公司亮「✓可買」了！點它看看。大一點的公司要先答一題，答案都在公司小卡上。");
+  if (p.owned.length === 1) tip("disc", "買下的公司讓這個產業永久「折 1」：之後同產業的公司都少付 1 個，越買越便宜。");
+  if (R.handCount(p) >= CFG.handLimit - 2) tip("limit", `研究點最多拿 ${CFG.handLimit} 個，超過要退回。該買就買。`);
+  if (R.has(S, "watch") && !p.watch.length) tip("watch", "觀察清單：點公司卡選「加入觀察清單」，先收起來慢慢存，還能拿 1 個現金。");
+}
+
+// ───────── 動畫（偏好減少動態時全部略過）─────────
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function pop(el) { if (!still && el) el.animate([{ transform: "scale(1)" }, { transform: "scale(1.25)" }, { transform: "scale(1)" }], { duration: 320, easing: "ease-out" }); }
+/** 從 from（DOMRect）飛一個 html 到 to 元素，抵達時 to 跳一下。 */
+function fly(from, to, html, cls = "", delay = 0) {
+  if (still || !from || !to) return pop(to);
+  const b = to.getBoundingClientRect(), el = document.createElement("div");
+  el.className = "ht-fly " + cls; el.innerHTML = html;
+  Object.assign(el.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px" });
+  document.body.append(el);
+  const dx = b.left + b.width / 2 - (from.left + from.width / 2), dy = b.top + b.height / 2 - (from.top + from.height / 2);
+  el.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(.35)`, opacity: 0.5 }],
+    { duration: 520, delay, easing: "cubic-bezier(.5,0,.3,1)", fill: "both" }).onfinish = () => { el.remove(); pop(to); };
+}
+/** 卡片從市場飛到 target()，原位置補上的新牌翻出來。要在 apply 之前呼叫（記下位置），回傳 render 後要跑的函式。 */
+function moveFx(id, target) {
+  const at = R.where(S, id), r = document.querySelector(`#ht-market [data-card="${id}"]`)?.getBoundingClientRect();
+  const html = `<b>${esc(C.byId[id].name)}</b>`;
+  return () => {
+    fly(r, target(), html, "card");
+    const nid = at?.from === "market" && S.market[at.tier][at.slot], nu = nid && document.querySelector(`#ht-market [data-card="${nid}"]`);
+    if (nu && !still) nu.animate([{ opacity: 0, transform: "rotateY(90deg)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 300, easing: "ease-out", fill: "backwards" });
+  };
+}
+/** 買下：卡片飛進持有公司，該產業的「折 +n」亮一下。 */
+function buyFx(id) {
+  const ind = C.byId[id].ind, f = moveFx(id, () => $("ht-owned"));
+  return () => {
+    f();
+    const cell = $("ht-hand").querySelector(`[data-ind="${ind}"]`);
+    if (cell && !still) setTimeout(() => { cell.classList.add("flash"); pop(cell); setTimeout(() => cell.classList.remove("flash"), 900); }, 450);
+  };
+}
+
 // ───────── 事件 ─────────
 document.addEventListener("click", (e) => {
   const c = e.target.closest("[data-card]");
   if (c && !S.over && !isOpen()) return cardSheet(c.dataset.card);
   if (e.target.closest("[data-ach]") && !isOpen()) return achSheet();
 });
+$("ht-tip").onclick = () => { $("ht-tip").hidden = true; hints(); };
 $("ht-take").onclick = () => !S.over && takeSheet();
 $("ht-owned").onclick = ownedSheet;
 $("ht-menu").onclick = menu;

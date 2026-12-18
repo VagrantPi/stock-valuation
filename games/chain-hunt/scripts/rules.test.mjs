@@ -213,3 +213,17 @@ test('狀態可以 JSON 存檔，讀回來接著玩結果一樣', () => {
   ok(s, { type: 'take2', ind: 'mat' }); ok(t, { type: 'take2', ind: 'mat' });
   assert.deepEqual(s, t);
 });
+
+test('新手分局：off 關掉觀察清單與 AI 浪潮；成就照常；牌序和完整規則同 seed 一樣', () => {
+  const s = R.newGame(C, { seed: 5, off: ['watch', 'wave'] }), full = R.newGame(C, { seed: 5 });
+  assert.deepEqual(s.market, full.market);
+  assert.equal(s.achs.length, 3);
+  assert.equal(R.has(s, 'watch'), false);
+  no(s, { type: 'watch', id: s.market[1][0] }, /還沒開放/);
+  s.round = C.cfg.wave.round - 1;
+  ok(s, { type: 'take3', inds: ['semi', 'elec', 'fin'] });
+  assert.equal(s.round, C.cfg.wave.round);
+  assert.equal(s.wave, false);
+  const t = R.newGame(C, { seed: 5, off: ['achs'] });
+  assert.deepEqual(t.achs, []);
+});
