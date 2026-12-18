@@ -13,6 +13,8 @@ web/hunt/config.json    規則數值、成就、產業新聞文案
 web/hunt/cards.json     54 家公司：分數、成本、小卡（真實名只給圖鑑用）
 web/hunt/questions.json 60 題（二、三級每家 2 題）
 web/hunt/terms.json     30 張名詞卡
+web/hunt.html           頁面（版面與樣式）
+web/hunt.js             畫面流程：計時、答題、彈窗、存檔（localStorage 的 sv.hunt）
 web/hunt-rules.js       規則（純計算；瀏覽器、模擬、機器人共用）
 web/hunt-ai.js          電腦玩家：一般貪心、用心玩家（模擬與對戰機器人用）
 scripts/rules.test.mjs  規則單元測試
@@ -21,6 +23,8 @@ scripts/check_data.mjs  資料檢查
 ```
 
 `web/` 發布時合併到網站根目錄，所以資料網址是 `hunt/cards.json`；本遊戲的檔名一律用 `hunt` 前綴。
+
+本機試玩：http://127.0.0.1:8788/hunt.html（新增檔案後伺服器要重啟：`launchctl kickstart -k gui/$(id -u)/com.stockval.web`）。
 
 ## 常用指令（repo 根目錄）
 
