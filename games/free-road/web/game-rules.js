@@ -2,7 +2,7 @@
 // 一條 80 格的路，一格＝半年（25 → 65 歲退休）；每走一格就結算六個月的收支。被動收入 ≥ 每月支出就獲勝；結局分十種（ending）。
 // 路（格子種類與形狀）每局由 makeMap() 用亂數產生，存在 s.map。大環境事件和格子無關：時間到了就發生（timeline() 排好，存在 s.world）。
 // 狀態是一個可以直接 JSON 存檔的物件；所有函式都直接修改它。卡片與數值在 game/cards.json。
-export const VERSION = 10;  // 存檔格式版本：規則改到狀態結構時加 1，舊存檔會被丟棄
+export const VERSION = 11;  // 存檔格式版本：規則改到狀態結構時加 1，舊存檔會被丟棄
 
 /** 可重現的亂數（mulberry32）：亂數狀態存在 s.rng，所以存檔後接續玩結果一致。 */
 function rnd(s) {
@@ -375,7 +375,7 @@ function offer(s, C, a, side) {
     { id: "one" + x, side, label: h?.n ? "加碼 1 份" : "買 1 份", sub: `${fmt(pr)} 元`, off: can < 1 },
     { id: "max" + x, side, label: `買 ${most} 份`, sub: `留 ${R.reserveMonths} 個月生活費`, off: most < 2, n: most },
     ...(all > Math.max(1, most) ? [{ id: "all" + x, side, label: `全押 ${all} 份`, sub: "幾乎不留現金", n: all }] : []),
-    ...(lend && s.card + lend * pr <= R.bustDebt ? [{ id: "debt" + x, side, label: `借錢買 ${lend} 份`, sub: `卡債，年利率 ${Math.round(rate(s, C) * 100)}%`, n: lend }] : [])] };
+    ...(lend && s.card + lend * pr * (1 + (R.borrowFee || 0)) <= R.bustDebt ? [{ id: "debt" + x, side, label: `借錢買 ${lend} 份`, sub: `卡債，年利率 ${Math.round(rate(s, C) * 100)}%，先收 ${Math.round((R.borrowFee || 0) * 100)}% 手續費`, n: lend }] : [])] };
 }
 
 const STOP = new Set(["spot"]);  // 走到一定停下來的格子
@@ -513,7 +513,8 @@ export function choose(s, C, id, quiz = []) {
     const n = id.startsWith("one") ? 1 : o.n || 0, kind = id.replace(/\d$/, "");
     if (n) {
       const h = (s.assets[c.id] ||= { n: 0, cost: 0, loan: 0 });
-      if (kind === "debt") { s.card += n * d.price; s.why.hot += n * d.price; if (s.ch) s.ch.owe++; } else s.cash -= n * d.price;
+      const fee = kind === "debt" ? Math.round(n * d.price * (C.rules.borrowFee || 0)) : 0;  // 預借現金手續費：一借就收，馬上還也拿不回來
+      if (kind === "debt") { s.card += n * d.price + fee; s.why.hot += n * d.price + fee; if (s.ch) s.ch.owe++; } else s.cash -= n * d.price;
       put(s, n * d.price); bought(s, c.id);
       h.n += n; h.cost += n * d.price;
       if (c.loanPct) h.loan += n * s.px[c.id].value * c.loanPct;
@@ -522,7 +523,7 @@ export function choose(s, C, id, quiz = []) {
       const gap = Math.round(n * ((d.fair ?? d.price) - d.price));  // 和合理價差多少：偏貴時是負的
       if (d.quote === "pricey") { out.text += `買在偏貴的價格，帳面先少了 ${fmt(-gap)} 元。`; out.good = false; }
       else if (d.quote === "cheap") out.text += `買在便宜的價格，帳面先多了 ${fmt(gap)} 元。`;
-      if (kind === "debt") { out.text += `多了 ${fmt(n * d.price)} 元卡債，每月利息 ${fmt(cardPay(s, C) - card0)} 元。`; out.learn = C.borrowLearn; out.good = false; }
+      if (kind === "debt") { out.text += `多了 ${fmt(n * d.price + fee)} 元卡債（其中 ${fmt(fee)} 元是預借現金手續費），每月利息 ${fmt(cardPay(s, C) - card0)} 元。`; out.learn = C.borrowLearn; out.good = false; }
       note(s, C, "opp", `${kind === "debt" ? "借錢" : ""}買 ${n} 份${c.name}（${fmt(n * d.price)} 元${d.quote && d.quote !== "fair" ? "，" + QUOTES[d.quote] : ""}）`, kind === "debt" || d.quote === "pricey" ? false : null);
     } else { const names = (p.two || [p]).map((x) => x.card.name).join("、"); out = { text: `沒有買${names}。`, learn: c.learn, good: null }; if ((p.two || [p]).some((x) => s.cash >= x.price)) note(s, C, "opp", `沒有買${names}`, null); }
   } else if (p.t === "want") {
