@@ -18,7 +18,8 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
    index.html + home.js          首頁（入口頁：新手三步、這週重點、合理價速覽、市場大事；資料自動寫成白話，估值區間用 engine.js 的 verdict()）
    fair.html + overview.js       合理價（原本的總覽：全體量尺、卡片／手機精簡列；2026-12 從 index.html 搬來）
    stock.html + engine.js + app.js  個股估值（engine.js＝計算、app.js＝畫面）
-   calendar.html + calendar.js   行事曆
+   calendar.html + calendar.js   行事曆（篩選：事件類型三選＋股票範圍＋「選股票」抽屜，存 localStorage `sv.cal`；顏色代表事件類型，不代表股票）
+   fav.js                        我關注的股票（`sv.fav`，每檔記時間、取消也留紀錄，方便跨裝置合併）；星號在合理價卡片、個股頁、選股票抽屜
    glossary.js                   名詞「?」說明抽屜
    settings.js                   設定（漲跌顏色、安裝成 App）、頁尾免責、註冊 service worker
    sw.js / manifest.webmanifest  PWA 與快取

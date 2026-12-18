@@ -29,7 +29,7 @@
   // 資料網址帶「發布版本號」：資料一天只在發布時變一次，同版本內可放心快取（service worker 先用快取）。
   // "__V__" 由 scripts/publish_pages.sh 換成版本；本機沒換時不加版本、照舊每次重抓。改成即時股價前務必先看 docs/development.md「快取」
   { const v = "__V__"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }
-  window.SV_PRE = { events: fetch("data/events.json" + SV_Q, SV_OPT).catch(() => null) };
+  window.SV_PRE = { events: fetch("data/events.json" + SV_Q, SV_OPT).catch(() => null), summary: fetch("data/summary.json" + SV_Q, SV_OPT).catch(() => null) };  // summary：股票分組與公司名
 </script>
 <script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
 <link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -38,8 +38,34 @@
 .cal-wrap { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); gap: 16px; margin-top: 14px; align-items: start; }
 .cal-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .cal-head .title { font-size: 22px; font-weight: 700; font-stretch: 87.5%; color: var(--ink); font-family: var(--num); min-width: 120px; }
-.filters { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12.5px; color: var(--ink-mut); }
-.filters label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+/* 篩選兩排：① 事件類型（固定三個，不隨股票數變長）② 股票範圍＋「選股票」抽屜 */
+.filters, .range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-mut); margin-top: 10px; }
+.tg { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--ring); background: transparent;
+      color: var(--ink-mut); font: inherit; font-size: 13px; cursor: pointer; }
+.tg[aria-pressed="true"] { background: var(--raised); color: var(--ink); border-color: var(--axis); }
+.tg[aria-pressed="false"] .sw { opacity: .3; }
+.range select { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--ring); border-radius: 999px; padding: 5px 10px; max-width: 60vw; }
+.range .pick { font: inherit; font-size: 13px; color: var(--brass-2); background: transparent; border: 1px solid rgba(201,163,91,.5); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.range .pick:hover { background: rgba(201,163,91,.12); }
+.range .hint { font-size: 12px; }
+/* 選股票：<dialog>，手機是底部抽屜、桌面是置中小視窗 */
+.picker { width: min(520px, 94vw); max-height: 80vh; margin: auto; padding: 0; border: 0; border-radius: var(--r-lg); background: var(--surface); color: var(--ink-2); }
+.picker::backdrop { background: rgba(5,10,8,.6); }
+.picker form { display: flex; flex-direction: column; max-height: 80vh; }
+.pk-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 8px; }
+.pk-head b { color: var(--ink); font-size: 17px; }
+.pk-head button, .pk-acts button { font: inherit; font-size: 13px; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.pk-head button { background: var(--brass); color: var(--on-brass); border: 0; font-weight: 600; }
+.pk-acts { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px 8px; }
+.pk-acts button { background: transparent; color: var(--ink-2); border: 1px solid var(--ring); }
+.picker input[type=search] { margin: 0 16px 8px; padding: 9px 12px; font-size: 16px; border-radius: var(--r-md); }
+.pk-list { overflow-y: auto; padding: 0 16px 14px; }
+.pk-list h4 { margin: 12px 0 4px; font-size: 12px; color: var(--ink-mut); font-weight: 600; }
+.pk-list label { display: flex; align-items: center; gap: 10px; min-height: 40px; border-bottom: 1px solid var(--grid); cursor: pointer; }
+.pk-list label b { color: var(--ink); min-width: 52px; }
+.pk-list label span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+.pk-list input { width: 18px; height: 18px; flex: none; }
+.pk-list .empty { padding: 14px 0; }
 /* 圖例色塊：style.css 的 .sw 是合理價頁點陣量尺的圓點（絕對定位），這裡要蓋掉，否則色塊跑出滑動列、手機整頁被撐寬 */
 .pg-cal .sw, .pg-cal .sw:hover { position: static; transform: none; box-shadow: none; transition: none; flex: none;
   display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
@@ -85,8 +111,11 @@ td.l { text-align: left; font-family: var(--sans); }
   .chip { display: inline-block; width: 7px; height: 7px; padding: 0; margin: 0 1px; border-radius: 50%; font-size: 0; vertical-align: top; }
   .chip.future { border: 1.5px solid currentColor; }
   .controls { margin-top: 10px; }
-  .filters, .upcoming { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; margin: 0 -10px; padding: 0 10px; }
-  .filters::-webkit-scrollbar, .upcoming::-webkit-scrollbar { display: none; }
+  .upcoming { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; margin: 0 -10px; padding: 0 10px; }
+  .upcoming::-webkit-scrollbar { display: none; }
+  .filters { gap: 6px; } .tg { padding: 5px 10px; }
+  .range select { flex: 1; min-width: 0; max-width: none; }
+  .picker { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: var(--r-lg) var(--r-lg) 0 0; }
   .upcoming { margin-top: 8px; }
   .upcoming a { flex: none; background: var(--surface); border: 1px solid var(--ring); border-radius: 999px; padding: 3px 10px; }
   .panel { scroll-margin-top: 8px; }
@@ -104,8 +133,15 @@ td.l { text-align: left; font-family: var(--sans); }
     <span class="seg"><button id="prev" aria-label="上個月">‹</button><button id="today">今天</button><button id="next" aria-label="下個月">›</button></span>
     <span class="title" id="title"></span>
   </div>
-  <div class="filters" id="filters"></div>
+  <div class="filters" id="filters" aria-label="事件類型"></div>
+  <div class="range" id="range"></div>
 </div>
+<dialog class="picker" id="picker" aria-labelledby="pk-title"><form method="dialog">
+  <div class="pk-head"><b id="pk-title">選股票</b><button>完成</button></div>
+  <input type="search" id="pk-q" placeholder="搜尋代號或公司名" aria-label="搜尋代號或公司名">
+  <div class="pk-acts"><button type="button" data-a="all">全選</button><button type="button" data-a="none">全不選</button><button type="button" data-a="fav">只勾我關注的</button></div>
+  <div class="pk-list" id="pk-list"></div>
+</form></dialog>
 <div class="upcoming" id="upcoming"></div>
 <div class="cal-wrap">
   <div class="grid" id="grid"></div>
@@ -125,6 +161,7 @@ td.l { text-align: left; font-family: var(--sans); }
   <a href="learn.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
 </nav>
 <script src="glossary.js"></script>
+<script src="fav.js"></script>
 <script src="calendar.js"></script>
 <script src="settings.js"></script>
 </body>

@@ -529,3 +529,11 @@ dialog.settings::backdrop { background: rgba(5,10,8,.6); }
 .sr-mk .est { font-size: 10px; padding: 0 5px; }
 .est-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--ink-2); }
 .est-note .est { margin-right: 8px; }
+
+/* 關注星號（fav.js 的 FAV.button）：黃銅色，不用估值／漲跌／品質色 */
+.fav { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; margin: -6px -6px -6px 0; padding: 0; border: 0; border-radius: 50%;
+       background: transparent; color: var(--ink-mut); cursor: pointer; }
+.fav svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.fav:hover, .fav:focus-visible { color: var(--brass-2); background: var(--raised); outline: none; }
+.fav.on { color: var(--brass-2); } .fav.on svg { fill: currentColor; }
+.sc-head .vchip { margin-left: auto; }

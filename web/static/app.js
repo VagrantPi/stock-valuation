@@ -404,7 +404,7 @@ function drawNav() {
   const res = state.lastRes, last = res?.rows.at(-1), t = res ? threePrices(res) : null;
   const prem = t && last ? last.price / t.fair - 1 : null;
   $("stocknav").innerHTML = `<a class="back" href="fair.html" aria-label="回合理價">← <span class="d-only">合理價</span></a>
-    <span class="cur">${LOGO(cur || { ticker: state.t })}<b>${state.t}</b> <span class="muted">${name}</span></span>
+    <span class="cur">${LOGO(cur || { ticker: state.t })}<b>${state.t}</b> <span class="muted">${name}</span></span>${FAV.button(state.t)}
     ${last ? `<span class="np m-only"><b>$${fmt(last.price)}</b>${prem != null ? `<span class="${verdict(prem)[0]}">${pct(prem, 0)}</span>` : ""}</span>` : ""}
     ${n > 1 ? `<span class="pn"><a href="${go(-1)}" title="上一檔（${order[(i - 1 + n) % n]}）">◀<span class="d-only"> ${order[(i - 1 + n) % n]}</span></a><span class="muted">${i + 1} / ${n}</span><a href="${go(1)}" title="下一檔（${order[(i + 1) % n]}）"><span class="d-only">${order[(i + 1) % n]} </span>▶</a></span>` : ""}`;
 }
