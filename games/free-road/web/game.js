@@ -24,7 +24,7 @@ const fmt = (n) => G.fmt(n), sign = (n) => (n >= 0 ? "+" : "−") + fmt(Math.abs
 const A = (id) => C.assets.find((x) => x.id === id);
 
 /** 切換畫面。live：進行中（含回顧），手機上會收起頁首與分頁列，整個螢幕給遊戲。 */
-function show(id, live = id === "gm-play") { document.body.classList.toggle("gm-live", live); for (const k of ["gm-intro", "gm-birth", "gm-play", "gm-result", "gm-death"]) $(k).hidden = k !== id; }
+function show(id, live = id === "gm-play") { if (id !== "gm-play") coachEnd(); document.body.classList.toggle("gm-live", live); for (const k of ["gm-intro", "gm-birth", "gm-play", "gm-result", "gm-death"]) $(k).hidden = k !== id; }
 const edition = (id) => { C = G.edition(C0, HIST, id); };
 /** 史實開局顯示「1987 年」，其他開局顯示「28 歲」。i 是第幾格。 */
 const when = (i) => (C.hist ? `${G.yearAt(C, i)} 年` : `${Math.floor(G.ageAt(C, i))} 歲`);
@@ -418,6 +418,74 @@ function cells() {
   $("gm-cells").innerHTML = list.map((k, i) => `<div class="${i ? "" : "here"}" style="--tc:${TC[k]};--i:${i}"><i>${ic(k)}</i>${TAG[k]}</div>`).join("");
 }
 
+/* ── 新手引導：半透明遮罩挖一個洞框住目標，旁邊一個泡泡。只在第一世帶一小段，之後第一次遇到機會卡、進修題各提示一次。
+ *  記在 sv.game 的 tour（first／opp／quiz）；玩法說明可以重看。步驟：{ el 目標選擇器（沒有就置中）, text, act（"click" 按目標、"gloss" 點「?」看完說明；沒有就是按「下一步」） } */
+let COACH = null;
+const tourDone = (k) => !!load().tour?.[k];
+const tourMark = (k) => store({ ...load(), tour: { ...load().tour, [k]: 1 } });
+function coach(key, steps, last = true) {  // last：這一段走完就記成完成（第一世分三段，最後一段才記）
+  coachEnd();
+  $("gm-coach").hidden = false;
+  COACH = { key, steps, last, i: -1, saw: false };
+  coachStep();
+  const tick = () => { if (!COACH) return; coachPlace(); if (COACH) COACH.raf = requestAnimationFrame(tick); };
+  tick();
+}
+function coachEnd(done) {
+  if (!COACH) return;
+  cancelAnimationFrame(COACH.raf); COACH.off?.();
+  if (done) tourMark(COACH.key);
+  COACH = null; $("gm-coach").hidden = true;
+}
+function coachStep() {
+  const c = COACH; if (!c) return; c.off?.(); c.off = null; c.saw = false;
+  if (++c.i >= c.steps.length) return coachEnd(c.last);
+  const st = c.steps[c.i], el = st.el && document.querySelector(st.el);
+  if (st.el && (!el || !el.getClientRects().length)) return coachStep();  // 目標不在畫面上就跳過這一步
+  $("gm-coach-t").innerHTML = st.text;
+  $("gm-coach-n").hidden = !!st.act; $("gm-coach-n").textContent = c.i === c.steps.length - 1 && c.last ? "知道了" : "下一步";
+  $("gm-coach").classList.toggle("act", !!st.act);
+  el?.scrollIntoView({ block: "nearest" });
+  if (st.act === "click") { const go = () => setTimeout(coachStep); el.addEventListener("click", go, { once: true }); c.off = () => el.removeEventListener("click", go); }
+  (st.act ? el : $("gm-coach-n")).focus({ preventScroll: true });
+}
+function coachPlace() {
+  const c = COACH, st = c.steps[c.i], box = $("gm-coach"), open = document.body.classList.contains("gopen");
+  box.classList.toggle("away", open);  // 名詞說明打開時先讓開
+  if (st.act === "gloss") { if (open) c.saw = true; else if (c.saw) return coachStep(); }
+  const vw = innerWidth, vh = innerHeight, el = st.el && document.querySelector(st.el), r = el?.getBoundingClientRect(), P = 6;
+  const [t, l, b, rt] = (r ? [Math.max(0, r.top - P), Math.max(0, r.left - P), Math.min(vh, r.bottom + P), Math.min(vw, r.right + P)] : [vh / 2, vw / 2, vh / 2, vw / 2]).map(Math.round);  // 取整數，擋板之間才不會有細縫
+  const [B1, B2, B3, B4] = box.querySelectorAll(".cb"), at = (e, x, y, w, h) => { e.style.cssText = `left:${x}px;top:${y}px;width:${Math.max(0, w)}px;height:${Math.max(0, h)}px`; };
+  at(B1, 0, 0, vw, t); at(B2, 0, b, vw, vh - b); at(B3, 0, t, l, b - t); at(B4, rt, t, vw - rt, b - t);
+  const ring = box.querySelector(".cr"); at(ring, l, t, rt - l, b - t); ring.hidden = !r;
+  const u = $("gm-coach-b"), h = u.offsetHeight, w = u.offsetWidth;
+  const y = !r ? (vh - h) / 2 : b + 12 + h <= vh ? b + 12 : t - 12 - h >= 0 ? t - 12 - h : vh - h - 12;
+  u.style.left = Math.round(Math.min(vw - w - 12, Math.max(12, (r ? (l + rt) / 2 : vw / 2) - w / 2))) + "px"; u.style.top = Math.round(Math.max(12, y)) + "px";
+}
+/** 第一世：進場到第一次擲骰（等擲骰子時）→ 第一張卡（點「?」、看選項）→ 選完的結果。之後的機會卡、進修題各一次。 */
+const TOUR = {
+  start: [{ text: "這一世你 46 歲，有股票也有套房，差一點就財務自由。我帶你走一小段。" },
+    { el: "#gm-meter", text: "這條是<b>自由進度</b>。被動收入是不用上班也會進來的錢，像房租、股利；它超過每月支出，你就自由了。" },
+    { el: "#gm-own", text: "這些是你的家當。第一個是跟銀行借的錢，紅字是每個月要付的利息。" },
+    { el: "#gm-roll", act: "click", text: "按「擲骰子」往前走，一格是半年。" }],
+  card: [{ el: "#gm-cb .q", act: "gloss", text: "看不懂的詞，點旁邊的「?」，會跳出白話說明。點點看。" },
+    { el: "#gm-opts", text: "看懂了再選。這一世的結局已經寫好了，每個選擇都會告訴你學到什麼。" }],
+  out: [{ el: "#gm-cb", text: "選完會看到發生了什麼，還有學到什麼。之後的路就交給你了。" }],
+  opp: [{ el: ".gm-pick", text: "機會卡一次給兩檔，只能買一檔。先比<b>殖利率</b>：數字越大，同樣的錢每個月領越多。" },
+    { el: "#gm-more .why", text: "下面是白話說明，看不懂的詞一樣點「?」。" }],
+  quiz: [{ el: "#gm-cb", text: "進修題先看下面的例子，再判斷這句話對不對。答對會加薪。" }],  // 框整張題目，泡泡才不會蓋住題目
+};
+function tourAt(when) {
+  if (!S || COACH) return;
+  if (S.first) {
+    if (tourDone("first")) return;
+    if (when === "roll" && S.next === 0) coach("first", TOUR.start, false);
+    else if (when === "card" && S.next === 1 && S.pending?.card.id === C.hist.first.events[0].id) { S.tourOut = true; coach("first", TOUR.card, false); }
+    else if (when === "out" && S.tourOut) { delete S.tourOut; coach("first", TOUR.out); }
+    else if (when !== "roll") tourMark("first");  // 重整時已經過了第一張卡：直接當作看完
+  } else if (when === "card" && ["opp", "quiz"].includes(S.pending?.t) && !tourDone(S.pending.t)) coach(S.pending.t, TOUR[S.pending.t]);
+}
+
 /* ── 回合流程 ──────────────────────────────────────────────── */
 function next() {
   save(); busy = false;
@@ -425,6 +493,7 @@ function next() {
   if (S.pending) return card();
   view.fork(null); view.idle(true);
   $("gm-roll").disabled = false; $("gm-hold").disabled = false; $("gm-roll").focus({ preventScroll: true });
+  tourAt("roll");
 }
 /** 沒走完骰到的步數時，說明為什麼停下來。big：停下來的原因是大事件。 */
 const cut = (big) => big ? `遇到<b>「${esc(S.pending.card.name)}」</b>，先停下來。`
@@ -532,7 +601,7 @@ function card() {
   $("gm-cb").innerHTML = (el.classList.contains("full") ? `<div class="gm-hero" aria-hidden="true">${ic(p.t)}</div>` : "") + body + big(nums) + (p.t === "opp" ? `<div id="gm-more"></div>` : why(cardKey(p.t, c), more.map((x) => `<p>${x}</p>`).join("")));  // 機會卡的說明跟著選中的那一檔換（pickSide）
   if (p.t === "opp") pickSide(0);
   else options(p.opts, (p.t === "quiz" || p.t === "fork" || p.opts.length > 3 ? "two" : "") + (p.opts.length > 4 ? " five" : "") + (S.first && p.opts.length === 3 ? " tri" : ""));  // 四個選項排兩欄，手機上才不用捲動就看得到「不買」
-  openCard();
+  openCard(); tourAt("card");
 }
 /** 進修答錯：題目、答案、解說一定都看得到（不管有沒有隱藏說明），按鈕等一下才能按，才不會連點就跳過。 */
 function missed(q) {
@@ -550,7 +619,7 @@ function showOut(out, back, e, t, was) {
     + `<p class="res ${out.good === true ? "ok" : out.good === false ? "bad" : ""}">${esc(out.text)}</p>${big(d)}${palsAt(e)}${crowd(e, S.hs?.[e?.id]) && `<p class="pal">${crowd(e, S.hs[e.id])}</p>`}${x ? `<p class="tip">${esc(x)}</p>` : ""}${why(cardKey(t || "sell", e), out.learn ? `<p>${esc(out.learn)}</p>` : "")}`;
   $("gm-opts").className = "gm-opts";
   $("gm-opts").innerHTML = `<button type="button" class="go" data-o="${back}">繼續</button>`;
-  $("gm-card").scrollTop = 0;
+  $("gm-card").scrollTop = 0; tourAt("out");
   $("gm-opts").firstChild.focus({ preventScroll: true });
 }
 function onOption(id) {
@@ -865,6 +934,8 @@ function help() {
     <p>薪水、物價、房租和個別公司是遊戲數值，不是當年的金額，也不代表當年在台灣買得到這些基金。過去的表現不代表未來。資料：Yahoo Finance、<a href="https://fred.stlouisfed.org/" target="_blank" rel="noopener">FRED</a>（FHFA 房價指數、聯邦資金利率、10 年期公債）。</p>` : ""}
     ${HIST?.first ? `<h3>第一世</h3>
     <p>新玩家會先活過注定破產的第一世（2005 年底到 2009 年 3 月），骰子和事件都是固定的，輸了才重生。它不算成績，也不佔結局圖鑑。${esc(HIST.first.fact)}${FEAT ? `至今全站有 ${fmt(FEAT["first:escape"] || 0)} 人躲過第一世。` : ""}</p>` : ""}
+    <h3>新手引導</h3>
+    <p>第一世會帶你走一小段，之後第一次遇到機會卡、進修題時各提示一次。</p><button type="button" class="gm-again1" id="gm-tour">重看新手引導</button>
     ${HIST ? `<h3>和朋友比選擇</h3>
     <p>史實開局的大事件每局都在同一年。玩完後把連結或圖卡傳給朋友，對方遇到同一個關頭、選完之後，就會看到你當時怎麼選。選擇放在連結裡，拿到連結的人都看得到。</p>` : ""}
     <h3>選擇比例與排行榜</h3>
@@ -883,6 +954,7 @@ function help() {
     <h3>小提醒</h3>
     <p>點「被動收入／每月支出」那一條，可以看完整收支表。中途離開會自動存檔。公司與金額都是虛構的，不是投資建議。</p>
     <p class="cr">圖示：<a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent Emoji</a>（Microsoft，<a href="game/icons-LICENSE.txt" target="_blank">MIT 授權</a>）。字體：<a href="https://github.com/justfont/open-huninn-font" target="_blank" rel="noopener">jf open 粉圓</a>的子集（justfont，<a href="game/round-OFL.txt" target="_blank">OFL 授權</a>）</p>`);
+  $("gm-tour").onclick = () => { store({ ...load(), tour: {} }); $("gm-help").close(); };
 }
 /** 可捲動的說明彈窗（玩法說明、結局圖鑑共用）。 */
 function sheet(title, html) { $("gm-help-b").innerHTML = `<h2 id="gm-help-t">${title}</h2>${html}`; $("gm-help").showModal(); $("gm-help-b").scrollTop = 0; }
@@ -1270,6 +1342,8 @@ async function init() {
   $("gm-helpbtn").onclick = $("gm-help2").onclick = help;
   $("gm-own").onclick = (e) => { if (e.target.closest("button") && !busy) holdings(); };
   $("gm-help-x").onclick = () => $("gm-help").close();
+  $("gm-coach-n").onclick = coachStep; $("gm-coach-x").onclick = () => coachEnd(true);  // 跳過：這一段記成看完
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && COACH && !document.body.classList.contains("gopen")) { e.preventDefault(); coachEnd(true); } }, true);  // 比名詞說明的 Esc 先執行，關說明時不會順便跳過引導
   $("gm-help").onclick = (e) => { if (e.target === $("gm-help")) $("gm-help").close(); };  // 點彈窗外面也能關
   $("gm-share").onclick = (e) => { const b = e.target.closest("[data-s]"); if (b) shareAct(b.dataset.s); else if (e.target === $("gm-share") || e.target.id === "gs-x") $("gm-share").close(); };
   $("gm-roll").onclick = onRoll;

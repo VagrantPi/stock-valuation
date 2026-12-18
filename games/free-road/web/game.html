@@ -412,6 +412,17 @@ body:has(.gm-card.full.on) .gm-fly { display: none; }
 .pg-gm .gm-past { color: var(--ink); text-shadow: none; }
 .gm-lives button { display: grid; grid-template-columns: 64px 1fr; column-gap: 12px; align-items: start; } .gm-lives button > :not(.av) { grid-column: 2; }
 .gm-lives .av { grid-row: 1 / span 6; width: 60px; height: 60px; margin: 2px; border-radius: 18px; box-shadow: 0 0 0 2px #2B2118; background: url(game/births.webp) calc(var(--av) * -60px) 0 / auto 100%; }
+/* 新手引導：四塊擋板圍出一個洞（.cr 是洞的框）；.act 時洞裡可以按，其他時候整個畫面只能按泡泡。層級在卡片（40）之上、名詞說明（90）之下 */
+.gm-coach { position: fixed; inset: 0; z-index: 80; pointer-events: none; } .gm-coach.away { visibility: hidden; }
+.gm-coach .cb { position: fixed; background: rgba(43,33,24,.62); pointer-events: auto; }
+.gm-coach .cr { position: fixed; border: 3px solid #FFD84A; border-radius: 14px; box-shadow: 0 0 0 4px rgba(255,216,74,.35); pointer-events: auto; } .gm-coach.act .cr { pointer-events: none; }
+.gm-coach-b { position: fixed; display: flex; gap: 10px; width: min(340px, calc(100vw - 24px)); padding: 12px 14px; border: 2px solid #2B2118; border-radius: 18px; background: #FFFDF6; box-shadow: 0 6px 0 #2B2118; pointer-events: auto; }
+.gm-coach-b .av { flex: none; width: 48px; height: 48px; border-radius: 14px; box-shadow: 0 0 0 2px #2B2118; background: url(game/births.webp) calc(12 * -48px) 0 / auto 100%; }
+.gm-coach-b p { margin: 0; font-size: 15.5px; line-height: 1.6; color: var(--ink); text-wrap: pretty; } .gm-coach-b p b { color: var(--brass-2); }
+.gm-coach-b .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
+.gm-coach-b button { min-height: 40px; padding: 0 16px; border: 2px solid #2B2118; border-radius: 12px; background: #FFD84A; font: inherit; font-weight: 700; color: #2B2118; cursor: pointer; }
+.gm-coach-b button.skip { border: 0; background: none; padding: 0 4px; font-weight: 500; color: var(--ink-mut); text-decoration: underline; }
+@media (prefers-reduced-motion: no-preference) { .gm-coach:not([hidden]) .gm-coach-b { animation: coach-in .25s ease-out; } @keyframes coach-in { from { opacity: 0; transform: translateY(6px); } } }
 .gm-lives .st { gap: 2px 16px; } .gm-lives .st span { display: flex; flex-direction: column; font-size: 11.5px; line-height: 1.25; } .gm-lives .st span b { font-size: 16px; }
 .gm-lives .bad-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; } .gm-lives .bad-tags span { padding: 1px 8px; border-radius: 999px; background: #FFE1DC; color: var(--bad); font-size: 12px; font-weight: 700; }
 .pg-gm .gm-life { background: var(--tomato); color: #2B2118; border: var(--line); }
@@ -536,6 +547,9 @@ body:has(.gm-card.full.on) .gm-fly { display: none; }
   <section id="gm-result" hidden></section>
 
   <section id="gm-death" hidden aria-labelledby="gd-t"></section>
+  <div class="gm-coach" id="gm-coach" hidden><i class="cb"></i><i class="cb"></i><i class="cb"></i><i class="cb"></i><i class="cr"></i>
+    <div class="gm-coach-b" id="gm-coach-b" role="dialog" aria-label="新手引導"><i class="av" aria-hidden="true"></i><div><p id="gm-coach-t" aria-live="polite"></p><div class="row"><button type="button" class="skip" id="gm-coach-x">跳過引導</button><button type="button" id="gm-coach-n">下一步</button></div></div></div>
+  </div>
 </main>
 
 <div class="gm-card" id="gm-card" role="dialog" aria-labelledby="gm-ct" aria-hidden="true">
