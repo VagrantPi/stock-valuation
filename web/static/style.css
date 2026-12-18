@@ -195,9 +195,9 @@ section[data-p] h2:first-child { margin-top: 20px; }
 .q:hover, .q:focus-visible { color: var(--on-brass); background-color: var(--brass); box-shadow: none; }
 .gmask { position: fixed; inset: 0; background: rgba(5,10,8,.55); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 90; }
 .gdrawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 90vw); background: var(--surface); border-left: 1px solid var(--ring);
-           box-shadow: -24px 0 48px rgba(0,0,0,.35); transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1); z-index: 91; overflow-y: auto; }
+           transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s; z-index: 91; overflow-y: auto; }  /* 陰影只在打開時才有：關著時抽屜在畫面右邊外面，陰影會滲進畫面，變成右緣一條黑影 */
 body.gopen .gmask { opacity: 1; pointer-events: auto; }
-body.gopen .gdrawer { transform: translateX(0); }
+body.gopen .gdrawer { transform: translateX(0); box-shadow: -24px 0 48px rgba(0,0,0,.35); }
 .ghead { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px;
          background: var(--surface); padding: 18px 22px 12px; border-bottom: 1px solid var(--grid); }
 .ghead h3 { font-size: 18px; color: var(--ink); }
