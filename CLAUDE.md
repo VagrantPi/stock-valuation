@@ -1,6 +1,6 @@
 # stock-valuation 專案指引
 
-美股估值看板：Python／Node 腳本每天產生 `data/*.json`，`web/static/` 純靜態網頁在瀏覽器計算，發布到 GitHub Pages
+網站「理財白話文」（美股合理價、市場大事、理財入門；主要對象是新手）：Python／Node 腳本每天產生 `data/*.json`，`web/static/` 純靜態網頁在瀏覽器計算，發布到 GitHub Pages
 （https://vagrantpi.github.io/stock-valuation/ ）。完整開發文件：**`docs/development.md`**（動手前先讀相關章節）。
 
 ## ⚠ 資料有快取（改成即時股價前必讀）

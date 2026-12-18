@@ -1,4 +1,4 @@
-# 開發文件：股價合理性看板
+# 開發文件：理財白話文（原「股價合理性看板」）
 
 網站：https://vagrantpi.github.io/stock-valuation/ （GitHub Pages，`gh-pages` 分支）
 程式碼：`main` 分支。使用說明與指標意義見 `README.md`、`docs/valuation-guide.md`。
@@ -15,7 +15,8 @@ SEC EDGAR 財報 + yfinance 股價
    │  scripts/build_events.py    → data/events.json（行事曆）
    ▼
 web/static/（純靜態網頁，全部在瀏覽器計算）
-   index.html + overview.js      總覽（全體量尺、卡片／手機精簡列）
+   index.html + home.js          首頁（入口頁：新手三步、這週重點、合理價速覽、市場大事；資料自動寫成白話，估值區間用 engine.js 的 verdict()）
+   fair.html + overview.js       合理價（原本的總覽：全體量尺、卡片／手機精簡列；2026-12 從 index.html 搬來）
    stock.html + engine.js + app.js  個股估值（engine.js＝計算、app.js＝畫面）
    calendar.html + calendar.js   行事曆
    glossary.js                   名詞「?」說明抽屜
@@ -100,7 +101,7 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 ## 6. 手機版（≤720px，同一份程式）
 
 - `MOBILE = matchMedia("(max-width: 720px)")`；CSS `.m-only`／`.d-only`。
-- 底部分頁列 `.tabbar`（總覽｜行事曆｜設定）；桌遊頁在手機上不顯示，改由頁首的標誌與「← 學習」離開；總覽精簡列 `.sr` ＋「排序與篩選」底部抽屜。
+- 底部分頁列 `.tabbar`（首頁｜合理價｜行事曆｜學習＋`settings.js` 補上的設定）；桌遊頁在手機上不顯示，改由頁首的標誌與「← 學習」離開；總覽精簡列 `.sr` ＋「排序與篩選」底部抽屜。
 - 總覽精簡列 `.sr`（`overview.js` `row()`）：左欄 logo＋代號／公司名；右欄股價＋結論 chip＋相對合理價，下面重用卡片的 `gauge()` 迷你量尺，
   三個價格只留數字並上色（便宜藍／合理沙／昂貴橙）。使用者嫌擠，所以手機列**不放**週漲跌與小走勢（在桌面卡片與個股頁）。
 - 個股頁：`#stocknav` 與 `#subtabs` 頂部固定，`[data-mp]` 分頁一次顯示一塊；`stackTables()` 把寬表格轉成一列一張卡。
@@ -109,7 +110,7 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 
 - `manifest.webmanifest`、`icon.svg`、`icon-192/512.png`、`icon-maskable-512.png`、`apple-touch-icon.png`。
 - 設定面板「安裝成 App」：Android／桌面 Chrome 用 `beforeinstallprompt` 顯示安裝按鈕；iPhone 顯示「分享 → 加入主畫面」；已安裝顯示提示。
-- og／twitter 標籤在三頁 `<head>`；`og:image` 是寫死的 Pages 絕對網址 `…/og.png`（1200×630，靜態品牌圖）。改 repo 名稱時要一起改。
+- og／twitter 標籤在各頁 `<head>`，每頁有自己的 description；`og:image` 是寫死的 Pages 絕對網址 `…/og.png`（1200×630，靜態品牌圖：品牌名＋「看懂美股貴不貴，從白話開始」＋量尺）。改 repo 名稱時要一起改。
 - 桌遊頁的預覽圖與分享 QR Code 見 `games/free-road/README.md`「分享預覽」。
 - 圖示與預覽圖是用 HTML 排版後以 browse 截圖產生，原始 HTML 未進 repo；要改就重做一張同尺寸 PNG。
 
@@ -142,7 +143,7 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
   2. **Simple Icons**（CC0 圖庫，https://simpleicons.org ，`simple-icons@16`）：做成「品牌色底＋白色圖形」方塊 SVG，風格統一（使用者選定的風格）。
      用公司名比對（去掉 Inc／Corporation／The 等字尾）；比對不到或比錯時在該股設 `"icon": "<slug>"`（slug 查 simpleicons.org）。每次執行重產
   3. 沒收錄才用：`"logo": "<圖片網址>"` → 官網 apple-touch-icon／icon（≥64px）→ Google favicon（只補缺的，要重抓就刪 `data/logos/<代號>.*`）
-- 商標屬各公司所有；有公司標誌的頁面（總覽、個股、行事曆）底部有「公司標誌來自 Simple Icons」標示，不要拿掉。桌遊與學習頁沒有公司標誌，所以不顯示。
+- 商標屬各公司所有；有公司標誌的頁面（首頁、合理價、個股、行事曆）底部有「公司標誌來自 Simple Icons」標示，不要拿掉。桌遊與學習頁沒有公司標誌，所以不顯示。
 
 ## 10. 學習頁（是非滑卡，`learn.html`）
 
@@ -163,8 +164,7 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 - **退回文字版**：沒有 WebGL 或使用者設定「減少動態」時不載入 three，改用 `#lv-card` 純文字卡（同一套流程；`body.has3d` 才顯示 canvas）。
   `#lv-card` 在 3D 模式下仍保留給螢幕閱讀器（`aria-live`）。
 - **顏色**：答對／答錯用品質色（`.ok/.bad`），不用漲跌色或估值色。
-- **入口**：三頁的導覽列與手機底部分頁「學習」；總覽頁 `#newbie` 新手提示（寫在 HTML、同步決定顯示，避免版面跳動；
-  關閉記在 `sv.hint`，玩過學習頁也不再出現）。
+- **入口**：各頁的導覽列與手機底部分頁「學習」；首頁「第一次來？照這三步走」（學習 → 桌遊 → 合理價，用 `sv.learn`／`sv.game` 同步標出做過的步驟）。舊版總覽頁的 `#newbie` 新手提示已移除（`sv.hint` 不再使用）。
 - **測試注意**：無頭瀏覽器沒有 WebGL，只會看到文字版；要驗 3D 需用有視窗的瀏覽器（browse `--headed`）。
 
 ## 11. 桌遊「自由之路」

@@ -1,4 +1,4 @@
-// 總覽頁：讀 data/summary.json（build_summary.mjs 用詳情頁同一份估值引擎算好），畫成卡片。
+// 合理價頁（fair.html，原本的總覽）：讀 data/summary.json（build_summary.mjs 用詳情頁同一份估值引擎算好），畫成卡片。
 // 市場、分組、排序、篩選存 localStorage；目前顯示順序存 sessionStorage，詳情頁的 ◀ ▶ 照這個順序切換。
 
 const $ = (id) => document.getElementById(id);
@@ -293,7 +293,7 @@ function sheet(open) { document.body.classList.toggle("sheet-open", open); }
 
 async function init() {
   const r = await (window.SV_PRE?.summary || fetch("data/summary.json" + (window.SV_Q || ""), window.SV_OPT || { cache: "no-cache" }).catch(() => null));
-  if (!r?.ok) { $("status").textContent = "還沒有總覽資料：請先跑 node scripts/build_summary.mjs"; return; }
+  if (!r?.ok) { $("status").textContent = "還沒有合理價資料：請先跑 node scripts/build_summary.mjs"; return; }
   S = await r.json();
   if (!S.markets[st.market]) st.market = "US";
   const latest = S.stocks.map((s) => s.date).sort().at(-1);

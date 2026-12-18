@@ -113,7 +113,7 @@ function result() {
   $("lv-result").innerHTML = `<h2>${esc(st.th.name)}</h2>
     <p class="lv-score" aria-label="答對 ${n} 題，共 ${qs.length} 題">${n}<small> / ${qs.length}</small></p>
     <p class="lv-lede">${n === qs.length ? "全對。這個主題的觀念你都有了。" : `答錯的 ${qs.length - n} 題再看一次解釋，下面每題都可以點名詞看更多。`}</p>
-    <div class="lv-act">${nx ? `<button type="button" class="lv-go" data-t="${esc(nx.id)}">下一個主題：${esc(nx.name)}</button>` : `<button type="button" class="lv-go" data-home>去看股票總覽</button>`}</div>
+    <div class="lv-act">${nx ? `<button type="button" class="lv-go" data-t="${esc(nx.id)}">下一個主題：${esc(nx.name)}</button>` : `<button type="button" class="lv-go" data-home>去看合理價</button>`}</div>
     <div class="lv-more"><button type="button" data-t="${esc(st.th.id)}">再玩一次</button><button type="button" data-menu>換主題</button></div>
     <ol class="lv-rev">${qs.map((q, k) => {
       const ok = st.ans[k] === q.a, term = q.term && G[q.term];
@@ -315,7 +315,7 @@ async function init() {
   $("lv-themes").onclick = (e) => { const b = e.target.closest("[data-t]"); if (b) start(b.dataset.t); };
   $("lv-result").onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.t) start(b.dataset.t); else if ("menu" in b.dataset) menu(); else if ("home" in b.dataset) location.href = "./";
+    if (b.dataset.t) start(b.dataset.t); else if ("menu" in b.dataset) menu(); else if ("home" in b.dataset) location.href = "fair.html";
   };
   $("lv-quit").onclick = menu;
   $("lv-no").onclick = () => answer(false);

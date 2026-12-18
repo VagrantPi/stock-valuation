@@ -1,7 +1,7 @@
 {
-  "name": "股價合理性看板",
-  "short_name": "股價合理性",
-  "description": "把六種估值方法加權成一個合理價，看股價落在便宜、合理還是偏貴；美股每日更新。",
+  "name": "理財白話文",
+  "short_name": "理財白話文",
+  "description": "美股合理價、市場大事、理財入門：用白話講給沒學過投資的人，每天更新。",
   "lang": "zh-Hant",
   "id": "./",
   "start_url": "./",
@@ -16,6 +16,7 @@
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
+    { "name": "合理價", "url": "fair.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
     { "name": "行事曆", "url": "calendar.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
   ]
 }

@@ -1,4 +1,6 @@
-# stock-valuation — 股價合理性研究
+# stock-valuation — 理財白話文（股價合理性研究）
+
+網站「理財白話文」：美股合理價、市場大事、理財入門，用白話講給沒學過投資的人（主要對象），也讓懂估值的人快速看合理價區間。
 
 判斷「目前股價是否合理」的指標、財報判讀方法與個股研究紀錄。
 
@@ -26,7 +28,7 @@ stock-valuation/
 │   └── build_events.py      # 行事曆：聯準會/BEA/BLS/yfinance 事件與市場反應 → data/events.json
 ├── web/                     # 歷史股價 vs 歷史合理價看板（架構同 polymarket-btc-5m/dashboard）
 │   ├── server.py            # 本機用：標準庫 http.server，唯讀，綁 127.0.0.1:8788（/data/ 只開網頁要用的 JSON）
-│   └── static/              # index.html + overview.js（卡片總覽）、stock.html + engine.js（估值計算）+ app.js（畫面）、
+│   └── static/              # index.html + home.js（首頁入口）、fair.html + overview.js（合理價，原本的卡片總覽）、stock.html + engine.js（估值計算）+ app.js（畫面）、
 │                            # calendar.html + calendar.js（行事曆）、glossary.js（名詞說明）、style.css、vendor/echarts.min.js
 ├── games/                   # 遊戲（monorepo：一個遊戲一個資料夾，慣例見 games/README.md）
 │   └── free-road/           # 理財桌遊「自由之路」：web/（發布到網站根目錄）、worker/（Cloudflare 後端）、scripts/、README.md、TODO.md
@@ -42,7 +44,7 @@ python3 web/server.py                                    # → http://127.0.0.1:
 ```
 
 - **每日自動更新**：launchd `com.stockval.daily`，台灣時間週二～週六 07:37 跑 `scripts/daily_update.sh`（估值資料 → 總覽卡片 → 行事曆，各段失敗互不影響；紀錄在 `logs/daily_update.log`）；安裝／停用指令寫在 `scripts/launchd/com.stockval.daily.plist` 檔頭
-- **手機版**（螢幕寬 ≤ 720px 自動切換，同一份程式）：底部分頁列（總覽｜行事曆｜設定）；總覽改精簡列，排序與篩選收在「排序與篩選」底部抽屜；
+- **手機版**（螢幕寬 ≤ 720px 自動切換，同一份程式）：底部分頁列（首頁｜合理價｜行事曆｜學習｜設定）；總覽改精簡列，排序與篩選收在「排序與篩選」底部抽屜；
   個股頁頂部固定「← 代號 股價 ◀ ▶」與分頁列（概覽｜走勢｜估值拆解｜長期持有 & 體質｜同業｜倍數歷史｜季度財報｜說明），一次看一塊，寬表格變成一列一張卡；
   行事曆格子內事件改成彩色小圓點，點日期自動捲到明細
 - **設計系統**（`web/static/style.css` 檔頭有說明）：深雲杉墨底＋黃銅指針；數字用自架 Archivo 可變字體（`vendor/fonts/`，OFL 授權）。
@@ -56,7 +58,8 @@ python3 web/server.py                                    # → http://127.0.0.1:
   所以本機伺服器和 Pages 是同一套檔案。每日排程最後跑 `scripts/publish_pages.sh`，把 `web/static/` 與資料組成 `_site/` 後
   force push 到 `gh-pages`（估值或總覽失敗時不發布）；`main` 分支只放程式碼，`data/` 不進版控（`data/macro_dates.json` 除外）
 - **網頁自動啟動**：launchd `com.stockval.web`，登入後自動啟動、掛掉自動重開；重啟／移除指令寫在 `scripts/launchd/com.stockval.web.plist` 檔頭
-- **首頁＝卡片總覽**：市場切換（美股／台股，台股目前未追蹤）、分組標籤、排序（最便宜／長期持有分數／本週漲跌／代號）、只看有配息、隱藏價值陷阱、搜尋；最上方「全體量尺」：每檔股票一根指針，位置是股價相對綜合合理價（對數刻度，色帶同 ±10%／±30% 門檻），下方「便宜／合理／偏貴」按鈕可篩選。卡片含股價與週漲跌、三價落點條、5 級結論、近 1 年股價 vs 合理價小走勢、長期持有／F 分數／殖利率，整片照排序排列
+- **首頁（`./`）**：新手三步（學習 → 桌遊 → 合理價）、這週美股重點（自動產生）、合理價速覽、市場大事（最近公布／接下來）。
+- **合理價（`fair.html`，原本的首頁卡片總覽）**：市場切換（美股／台股，台股目前未追蹤）、分組標籤、排序（最便宜／長期持有分數／本週漲跌／代號）、只看有配息、隱藏價值陷阱、搜尋；最上方「全體量尺」：每檔股票一根指針，位置是股價相對綜合合理價（對數刻度，色帶同 ±10%／±30% 門檻），下方「便宜／合理／偏貴」按鈕可篩選。卡片含股價與週漲跌、三價落點條、5 級結論、近 1 年股價 vs 合理價小走勢、長期持有／F 分數／殖利率，整片照排序排列
   - 卡片數字由 `build_summary.mjs` 以詳情頁同一份 `engine.js` 計算（綜合、10 年、持有檢查 5 年），與詳情頁預設一致
   - 點卡片進詳情頁（`stock.html#/KO/mix`，舊網址 `/#/KO` 自動轉址）；詳情頁的「◀ ▶」依總覽當下的排序／篩選順序切換
   - **新增股票**：在 `config/watchlist.json` 的 `stocks` 加一筆（ticker、market、group、cik、peers；同業的 CIK 補進 `peer_cik`），新分組加進 `groups`，再跑 `daily_update.sh`

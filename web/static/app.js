@@ -1,4 +1,4 @@
-// 股價合理性看板前端。所有估值都在瀏覽器端用 data/history/<代號>.json 的原始季度資料即時計算。
+// 理財白話文：個股估值頁前端。所有估值都在瀏覽器端用 data/history/<代號>.json 的原始季度資料即時計算。
 // 資料是靜態 JSON（data/…，相對路徑）：本機由 web/server.py 提供，GitHub Pages 則是 publish_pages.sh 一起放上去。
 // 預設「綜合」：依公司類型給各方法權重；DCF/DDM/EPV 參數全部由財報自動推出，使用者可選擇覆寫。
 // 網址格式：#/KO/mix
@@ -393,7 +393,7 @@ function drawTiles(res) {
   document.querySelectorAll("#mtiles .mt").forEach((b) => (b.onclick = () => { location.hash = `#/${state.t}/${b.dataset.m}`; }));
 }
 
-/** 頂部導覽：← 總覽、目前股票、◀ 上一檔／下一檔 ▶。順序沿用總覽當下的排序與篩選（sessionStorage），直接開網址時用設定檔順序。 */
+/** 頂部導覽：← 合理價、目前股票、◀ 上一檔／下一檔 ▶。順序沿用總覽當下的排序與篩選（sessionStorage），直接開網址時用設定檔順序。 */
 function drawNav() {
   let order = [];
   try { order = JSON.parse(sessionStorage.getItem("sv.order") || "[]"); } catch (e) { /* 壞資料就用預設 */ }
@@ -403,7 +403,7 @@ function drawNav() {
   const go = (k) => `#/${order[(i + k + n) % n]}${state.m && state.m !== "mix" ? "/" + state.m : ""}`;
   const res = state.lastRes, last = res?.rows.at(-1), t = res ? threePrices(res) : null;
   const prem = t && last ? last.price / t.fair - 1 : null;
-  $("stocknav").innerHTML = `<a class="back" href="./" aria-label="回總覽">← <span class="d-only">總覽</span></a>
+  $("stocknav").innerHTML = `<a class="back" href="fair.html" aria-label="回合理價">← <span class="d-only">合理價</span></a>
     <span class="cur">${LOGO(cur || { ticker: state.t })}<b>${state.t}</b> <span class="muted">${name}</span></span>
     ${last ? `<span class="np m-only"><b>$${fmt(last.price)}</b>${prem != null ? `<span class="${verdict(prem)[0]}">${pct(prem, 0)}</span>` : ""}</span>` : ""}
     ${n > 1 ? `<span class="pn"><a href="${go(-1)}" title="上一檔（${order[(i - 1 + n) % n]}）">◀<span class="d-only"> ${order[(i - 1 + n) % n]}</span></a><span class="muted">${i + 1} / ${n}</span><a href="${go(1)}" title="下一檔（${order[(i + 1) % n]}）"><span class="d-only">${order[(i + 1) % n]} </span>▶</a></span>` : ""}`;
