@@ -10,9 +10,9 @@ import QS from "../../../../web/static/learn/questions.json";
 
 const Q = QS.themes.flatMap((t) => t.qs);
 const MODES = ["normal", "hard", "real"];          // 第一世不算
-const EDITION = Object.fromEntries(MODES.map((m) => [m, G.edition(CARDS, HIST, m)]));
+const EDITION = Object.fromEntries([...MODES, "first"].map((m) => [m, G.edition(CARDS, HIST, m)]));
 const TTL = 30 * 864e5, MIN_PICKS = 30, TOP = 10, CACHE = 6e4;
-const COST = { run: 3, board: 5 };                 // 寫入列數：預算 1＋（票 1＋選擇 1）／（board 3＋分布 1）
+const COST = { run: 2, row: 1, board: 5 };         // 寫入列數：run＝預算 1＋票 1，再加每份要更新的統計（選擇比例、成就人數）各 1；board＝預算 1＋board 3＋分布 1
 const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
@@ -25,13 +25,16 @@ async function ticket(env, mode) {
   const seed = crypto.getRandomValues(new Uint32Array(1))[0] >>> 1, body = `${seed}.${mode}.${Date.now()}`;
   return { seed, tok: `${body}.${await sign(env, body)}` };
 }
+/** 第一世的票：種子能被 LUCK（預設 1000）整除才是幸運局，所以機率由伺服器決定，玩家改票會對不上簽章。 */
+const lucky = (env, t) => t.mode === "first" && t.seed % (+env.LUCK || 1000) === 0;
 async function readTicket(env, tok) {
-  const m = /^(\d{1,10})\.(normal|hard|real)\.(\d{13})\.([\w-]{24})$/.exec(typeof tok === "string" ? tok : "");
+  const m = /^(\d{1,10})\.(normal|hard|real|first)\.(\d{13})\.([\w-]{24})$/.exec(typeof tok === "string" ? tok : "");
   if (!m || Date.now() - +m[3] > TTL || +m[3] > Date.now() + 6e4) return null;
   const good = await sign(env, `${m[1]}.${m[2]}.${m[3]}`);
   return good === m[4] ? { seed: +m[1], mode: m[2], sig: m[4] } : null;
 }
-const replay = (t, body) => G.replay(EDITION[t.mode], Q, { seed: t.seed, mode: t.mode, life: body.life || {}, acts: body.acts });
+const replay = (env, t, body) => (t.mode === "first" ? G.replayFirst(EDITION.first, { lucky: lucky(env, t), acts: body.acts })
+  : G.replay(EDITION[t.mode], Q, { seed: t.seed, mode: t.mode, life: body.life || {}, acts: body.acts }));
 
 /* ── 記憶體快取：每個 isolate 各自一份，60 秒過期；自己剛寫入的直接換成新值 ── */
 const mem = new Map();
@@ -54,6 +57,8 @@ const hists = (env) => cached("hist", async () => {
   return Object.fromEntries(MODES.map((m) => [m, json(results.find((r) => r.k === "hist:" + m)?.j)]));
 });
 const picksRaw = (env) => cached("picks", async () => json((await env.DB.prepare("SELECT j FROM stat WHERE k = 'picks'").first())?.j));
+/** 全站成就人數 {"end:<結局>": 人數, "ch:<挑戰>": 人數, "first:escape": 人數}（一列）。 */
+const featRaw = (env) => cached("feat", async () => json((await env.DB.prepare("SELECT j FROM stat WHERE k = 'feat'").first())?.j));
 /** {"關頭:選項": 次數} → {關頭: {選項: 次數}}；人太少的關頭不公布。 */
 function picksOut(raw) {
   const out = {};
@@ -117,27 +122,31 @@ function limited(env, ip) {
 }
 
 async function start(env) {
-  const tk = Object.fromEntries(await Promise.all(MODES.map(async (m) => [m, await ticket(env, m)])));
+  const tk = Object.fromEntries(await Promise.all([...MODES, "first"].map(async (m) => [m, await ticket(env, m)])));
+  tk.first.lucky = lucky(env, { mode: "first", seed: tk.first.seed });  // 只是告訴遊戲要不要出隱藏選項；送結算時伺服器會自己再算一次
   return [200, { tk, picks: picksOut(await picksRaw(env)) }];
 }
 async function run(env, body) {
   const t = await readTicket(env, body?.tok);
   if (!t) return [400, { error: "ticket" }];
-  const s = replay(t, body);
+  const s = replay(env, t, body);
   if (!s) return [422, { error: "replay" }];
-  const out = { mode: t.mode, over: s.over, end: s.end, age: Math.floor(G.ageAt(EDITION[t.mode], s.steps)), tk: await ticket(env, t.mode) };
-  if (t.mode === "real") {  // 史實開局：記這一局在各關頭的選擇（同一張票只算一次；今天額滿就不記）
-    const keys = Object.entries(s.hs || {}).map(([ev, c]) => `${ev}:${c}`);
-    let raw = null;
-    if (keys.length && (await env.DB.prepare("SELECT 1 FROM used WHERE sig = ?").bind(t.sig).first())) return [409, { error: "used" }];  // 先讀再扣預算：重送同一張票不會燒預算
-    if (keys.length && (await spend(env, COST.run))) {
+  const out = { mode: t.mode, over: s.over, end: s.end, age: Math.floor(G.ageAt(EDITION[t.mode], s.steps)) };
+  if (t.mode !== "first") out.tk = await ticket(env, t.mode);
+  // 要寫的統計：史實開局各關頭的選擇；成就只算「這個瀏覽器第一次拿到」（feat，用戶端記在 sv.feat）而且重玩確實拿到的
+  const picks = t.mode === "real" ? Object.entries(s.hs || {}).map(([ev, c]) => `${ev}:${c}`) : [];
+  const got = G.feats(s, EDITION[t.mode]), feat = [...new Set(Array.isArray(body.feat) ? body.feat : [])].filter((k) => got.includes(k));
+  let raw = null, fr = null;
+  if (picks.length || feat.length) {  // 同一張票只算一次；先讀再扣預算，重送同一張票不會燒預算；今天額滿就不記
+    if (await env.DB.prepare("SELECT 1 FROM used WHERE sig = ?").bind(t.sig).first()) return [409, { error: "used" }];
+    if (await spend(env, COST.run + (picks.length ? COST.row : 0) + (feat.length ? COST.row : 0))) {
       const first = await env.DB.prepare("INSERT OR IGNORE INTO used (sig, t) VALUES (?, ?)").bind(t.sig, Date.now()).run();
       if (!first.meta.changes) return [409, { error: "used" }];
-      raw = await bump(env, "picks", keys);
-      if (raw) put("picks", raw);
+      if (picks.length && (raw = await bump(env, "picks", picks))) put("picks", raw);
+      if (feat.length && (fr = await bump(env, "feat", feat))) { put("feat", fr); out.feat = Object.fromEntries(feat.map((k) => [k, fr[k]])); }  // 你是第幾位
     }
-    out.picks = picksOut(raw || (await picksRaw(env)));
   }
+  if (t.mode === "real") out.picks = picksOut(raw || (await picksRaw(env)));
   if (s.over === "win") {
     const [T, H] = await Promise.all([tops(env), hists(env)]);
     Object.assign(out, { board: true, ...rankOf(T[t.mode], H[t.mode], s.steps, Math.round(G.netWorth(s))) });
@@ -147,7 +156,8 @@ async function run(env, body) {
 async function board(env, body) {
   const t = await readTicket(env, body?.tok);
   if (!t) return [400, { error: "ticket" }];
-  const s = replay(t, body);
+  if (t.mode === "first") return [400, { error: "win" }];
+  const s = replay(env, t, body);
   if (!s) return [422, { error: "replay" }];
   if (s.over !== "win") return [400, { error: "win" }];
   if (await env.DB.prepare("SELECT 1 FROM board WHERE sig = ?").bind(t.sig).first()) return [409, { error: "board" }];
@@ -170,6 +180,7 @@ export default {
     try {
       if (!ok) return send([403, { error: "origin" }]);  // 只認自己的網站（擋亂逛的爬蟲；真正的保證是每個請求的讀寫上限）
       if (req.method === "GET" && url.pathname === "/v1/start") return send(await start(env));
+      if (req.method === "GET" && url.pathname === "/v1/feat") return send([200, await featRaw(env)], "public, max-age=300");
       if (req.method === "GET" && url.pathname === "/v1/board") return send([200, await boards(env, ids(url.searchParams.get("me")).slice(0, 3))], "private, max-age=60");
       if (req.method === "POST" && (url.pathname === "/v1/run" || url.pathname === "/v1/board")) {
         if (limited(env, req.headers.get("CF-Connecting-IP") || "?")) return send([429, { error: "slow" }]);

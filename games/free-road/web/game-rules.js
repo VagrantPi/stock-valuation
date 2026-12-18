@@ -698,6 +698,24 @@ export function replay(C, quiz, rec) {
   return s.over ? s : null;
 }
 
+/** 伺服器重玩第一世（只有幸運局需要）：rec＝{ lucky, acts }；走完回傳狀態，否則 null。C 是 edition(…, "first")。 */
+export function replayFirst(C, rec) {
+  if (!rec || !Array.isArray(rec.acts) || rec.acts.length > ACT_MAX) return null;
+  const s = firstLife(C, !!rec.lucky);
+  for (const a of rec.acts) {
+    if (typeof a !== "string" || !a || s.over) return null;
+    const ok = a[0] === "r" ? !s.pending && roll(s, C) : a[0] === "c" ? !!s.pending && choose(s, C, a.slice(1)) : null;
+    if (!ok) return null;
+  }
+  return s.over ? s : null;
+}
+/** 這一局（已結束）拿到的成就代號：結局 end:<id>、理財挑戰 ch:<id>、躲過第一世 first:escape。全站人數用同一組代號。 */
+export function feats(s, C) {
+  if (!s.over) return [];
+  if (s.first) return s.end === "escape" ? ["first:escape"] : [];
+  return [`end:${s.end}`, ...challenges(s, C).filter((x) => x.ok).map((x) => `ch:${x.id}`)];
+}
+
 /** 第一次財務自由（或已經完成過挑戰）之後才開放挑戰。 */
 export const unlocked = (o) => Object.keys(o.done || {}).length > 0 || Object.values(o.best || {}).some((b) => b.age);
 /** 結算時的「下一個目標」，只給一個：{ text, aim 挑戰 id, mode 開局 id }（後兩個可能沒有）。o：已經記入這一局的紀錄 { done, best, ends }。 */
@@ -748,9 +766,11 @@ function firstEdition(R) {
   return { ...R, hist: { ...R.hist, events: F.events, news: [...R.hist.news.filter((n) => n.at < F.end), ...F.news] }, world: F.events, rules: { ...R.rules, raiseEvery: 999 },
     assets: [...R.assets.map((a) => (F.assets[a.id] ? { ...a, ...F.assets[a.id] } : a)), ...F.add] };
 }
-export function firstLife(C) {
+/** lucky：伺服器發的幸運票（約千分之一），咖啡那張卡會多一個「全部賣掉，還清借款」，選了就走 first.escape 的劇本（躲過）。
+ *  s.first.out＝已經選了；躲過的結局是 s.over＝s.end＝"escape"，s.first.worth 是最後的淨資產。 */
+export function firstLife(C, lucky = false) {
   const F = C.hist.first, s = newGame(C, F.seed, "first");
-  Object.assign(s, { pos: F.start, steps: F.start, q: F.start * 2, cash: F.cash, salary: F.salary, base: F.base, mood: 5, pledge: F.pledge, first: { peak: 0, at: F.start, left: 0 } });
+  Object.assign(s, { pos: F.start, steps: F.start, q: F.start * 2, cash: F.cash, salary: F.salary, base: F.base, mood: 5, pledge: F.pledge, first: { peak: 0, at: F.start, left: 0, lucky: !!lucky } });
   for (const f of s.map.forks) f.pick = 0;  // 序章不問岔路
   for (const [id, h] of Object.entries(F.own)) s.assets[id] = { loan: 0, ...h };
   for (const id in s.assets) { const a = A(C, id); s.px[id] = { value: a.value, income: a.income }; }
@@ -777,12 +797,14 @@ function sellRooms(s, C, n) { const h = s.assets.rent, got = n * s.px.rent.value
 const fill = (t, o) => t.replace(/\{(\w+)\}/g, (_, k) => fmt(o[k]));
 const man = (x) => Math.round(x / 10000) * 10000;
 function scene(s, C, e) {
-  const F = C.hist.first, V = stockValue(s, C), L = s.pledge, room = s.assets.rent?.n || 0;
+  const F = C.hist.first, X = F.escape, V = stockValue(s, C), L = s.pledge, room = s.assets.rent?.n || 0;
+  if (s.first.out) e = X.events.find((x) => x.of === e.id) || e;                    // 躲過的人，後面換成另一套劇本
+  else if (s.first.lucky && e.id === X.at) e = { ...e, opts: [...e.opts, X.opt] };  // 幸運局才有的選項，外觀和其他選項一樣
   top(s);
   const more = Math.max(0, man((F.lend * V - L) / (1 - F.lend)));                 // 再借多少買股票，會剛好到銀行願意借的上限
   const short = Math.max(0, Math.ceil((L - V / F.call) / 10000) * 10000);          // 用現金補多少，維持率才回到門檻
   const hit = held(s).filter(([id]) => s.was[id]).map(([id, h]) => ({ id, name: A(C, id).name, dv: worth(s, id) - s.was[id].w, di: h.n * s.px[id].income - s.was[id].i }));
-  const x = { more, half: man(more / 2), short, trim: man(V * F.trim), treat: F.treat, fee: man(L * F.fee), cut: man(V / 2), vacant: Math.min(2, room) };
+  const x = { more, half: man(more / 2), short, trim: man(V * F.trim), treat: F.treat, fee: man(L * F.fee), cut: man(V / 2), vacant: Math.min(2, room), help: X.help, owe: L, worth: V };
   if (e.lay) { s.out = 2; if (room) s.px.rent.income = (s.px.rent.income * (room - x.vacant) - F.vacant * x.vacant) / room; }  // 失業；空著的套房沒有房租，房貸照付
   s.pending = { t: e.lay ? "slump" : "world", card: { ...e, desc: fill(e.desc, x) }, hit: e.calm ? [] : hit, x, pledge: pledge(s, C),
     opts: e.opts.map((o) => ({ ...o, sub: o.sub && fill(o.sub, x), off: (o.id === "cash" && s.cash < short) || (o.id === "room" && !room) || (["more", "half"].includes(o.id) && x[o.id] < 50000) })) };
@@ -799,6 +821,9 @@ function act(s, C, p, o) {
   else if (o.id === "debt") { s.card += x.short; s.pledge -= x.short; }
   else if (o.id === "room") { r.got = sellRooms(s, C, 1); const pay = Math.min(Math.max(0, r.got), x.short); s.cash += r.got - pay; s.pledge -= pay; }
   else if (o.id === "wait") { s.card += x.fee; }
+  else if (o.id === "exit") { r.got = cutBack(s, C, Infinity); s.first.out = true; }  // 隱藏選項：賣光股票還清質押
+  else if (o.id === "lend") spend(s, x.help, "loan");
+  else if (o.id === "live") { r.worth = s.first.worth = netWorth(s); }
   else if (o.id === "end") {  // 斷頭：股票照市價、套房打折，全部賣掉還債
     r.stock = cutBack(s, C, Infinity); r.room = s.assets.rent ? sellRooms(s, C, s.assets.rent.n) : 0; s.cash += r.room;
     r.left = s.first.left = s.pledge + s.card - s.cash; s.cash = 0; s.card = Math.max(0, r.left); s.pledge = 0;
@@ -809,7 +834,8 @@ function act(s, C, p, o) {
   r.ratio = s.pledge ? Math.round(100 * pledge(s, C).ratio) : 0;
   note(s, C, "world", `${p.card.name}：${o.label}`, o.good ?? null); mark(s, C, n0, pr0);
   s.pending = null; s.todo = false; top(s);
-  if (s.late && o.id !== "end") { s.late = false; market(s, C); }  // 2007 年 10 月的高點在半年中間，選完才跑第四季
+  if (s.late && o.id !== "end" && o.id !== "live") { s.late = false; market(s, C); }  // 2007 年 10 月的高點在半年中間，選完才跑第四季
   if (o.id === "end") { s.over = "bust"; s.end = "first"; }
+  if (o.id === "live") s.over = s.end = "escape";
   return { text: text + (r.ratio && p.card.show ? `維持率現在是 ${r.ratio}%。` : ""), learn: o.learn || p.card.learn, good: o.good ?? null, cash: s.cash - cash0 };
 }

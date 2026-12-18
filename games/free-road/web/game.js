@@ -39,15 +39,15 @@ function record() { const o = load(); return o.ver === G.VERSION ? o : { ...o, b
 /** 結局圖鑑：看過的顯示名稱與說明，沒看過的只給提示。now：這一局剛拿到的。 */
 function gallery(ends, now) {
   return `<ul class="gm-ends">${C.endings.map((e) => { const got = ends.includes(e.id);
-    return `<li class="${e.over}${got ? " got" : ""}${e.id === now ? " now" : ""}"><b>${got ? esc(e.name) : "？？？"}</b>${esc(got ? e.learn : e.hint)}${got ? `<em>前世記憶：${esc(memOf(e.id).name)}</em>` : ""}</li>`; }).join("")}</ul>`;
+    return `<li class="${e.over}${got ? " got" : ""}${e.id === now ? " now" : ""}"><b>${got ? esc(e.name) : "？？？"}</b>${esc(got ? e.learn : e.hint)}${got ? `<em>前世記憶：${esc(memOf(e.id).name)}</em>` : ""}${featN("end:" + e.id, "走到")}</li>`; }).join("")}</ul>`;
 }
 /** 前世紀錄：每一世結束時記一筆（o.past 只記上一世，o.hist 是全部），最新的在前面，最多留 100 筆。 */
 function keep(o, x) { o.hist = [...(o.hist || []), { n: o.lives, t: Date.now(), mode: S.mode, birth: S.birth, ...x }].slice(-100); }
 function pastLives() {
   const o = record(), list = o.hist || [], lost = (list[0]?.n || (o.lives || 0) + 1) - 1;  // lost：加入這個功能以前活過幾世，沒有細節
-  const row = (x) => { const d = new Date(x.t), first = x.end === "first", e = !first && ENDS(x.end), b = C0.births.find((z) => z.id === x.birth);
-    return `<li class="${first ? "bust" : e.over}"><b>第 ${x.n} 世：${first ? "破產" : esc(e.name)}</b><time>${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}</time>
-      <span>${first ? `金融海嘯，${x.a} 歲破產，還欠 ${fmt(x.left)} 元` : `${esc(C0.modes.find((m) => m.id === x.mode)?.name || "")}${b ? `・${esc(b.name)}` : ""}<br>${{ win: `${x.a} 歲財務自由`, time: `${x.a} 歲退休，自由進度 ${x.pct}%`, bust: `${x.a} 歲破產` }[e.over]}`}</span></li>`; };
+  const row = (x) => { const d = new Date(x.t), out = x.end === "escape", first = out || x.end === "first", e = !first && ENDS(x.end), b = C0.births.find((z) => z.id === x.birth);
+    return `<li class="${out ? "win" : first ? "bust" : e.over}"><b>第 ${x.n} 世：${out ? "躲過金融海嘯" : first ? "破產" : esc(e.name)}</b><time>${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}</time>
+      <span>${out ? `2006 年還清借款，${x.a} 歲時還有 ${fmt(x.w)} 元${x.nth ? `，全站第 ${fmt(x.nth)} 位` : ""}` : first ? `金融海嘯，${x.a} 歲破產，還欠 ${fmt(x.left)} 元` : `${esc(C0.modes.find((m) => m.id === x.mode)?.name || "")}${b ? `・${esc(b.name)}` : ""}<br>${{ win: `${x.a} 歲財務自由`, time: `${x.a} 歲退休，自由進度 ${x.pct}%`, bust: `${x.a} 歲破產` }[e.over]}`}</span></li>`; };
   sheet("前世紀錄", `${list.length ? `<ul class="past">${[...list].reverse().map(row).join("")}</ul>` : ""}
     ${lost ? `<p>${lost > 1 ? `第 1～${lost} 世` : "第 1 世"}是在有這個紀錄之前活過的，沒有留下細節。</p>` : list.length ? "" : "<p>還沒有活完任何一世。</p>"}
     ${HIST?.first && G.unlocked(o) && !saved() ? `<button type="button" class="gm-again1" id="gm-first2">重看第一世</button>` : ""}
@@ -70,7 +70,7 @@ function challengeSheet() {
   const o = record(), done = o.done || {};
   sheet("理財挑戰", `<p>換一種方法再贏一次。每局結束會自動檢查全部挑戰，不用先選；先選一個的話，中途失敗時會提醒你。</p>
     <ul class="gm-chs">${C0.challenges.map((c) => { const d = done[c.id], ok = !c.mode || C0.modes.some((m) => m.id === c.mode);
-      return `<li class="${d ? "got" : ""}"><b>${esc(c.name)}</b><small>${c.mode ? esc(modeName(c.mode) || "史實開局") : "任何開局"}</small><p>${esc(c.rule)}。${!d && c.tip ? esc(c.tip) : ""}</p>
+      return `<li class="${d ? "got" : ""}"><b>${esc(c.name)}</b><small>${c.mode ? esc(modeName(c.mode) || "史實開局") : "任何開局"}</small>${featN("ch:" + c.id, "完成")}<p>${esc(c.rule)}。${!d && c.tip ? esc(c.tip) : ""}</p>
         ${d ? `<p class="ok">✓ 第 ${d.n} 世完成，當時 ${d.a} 歲。${esc(c.learn)}</p>` : ok ? `<button type="button" data-aim="${c.id}">${saved() ? "放棄目前這一世，" : "這一世"}挑戰這個</button>` : ""}</li>`; }).join("")}</ul>`);
   $("gm-help-b").querySelector(".gm-chs").onclick = (e) => { const b = e.target.closest("[data-aim]"); if (b) { $("gm-help").close(); takeAim(b.dataset.aim); } };
 }
@@ -123,6 +123,26 @@ const api = (path, body) => fetch(API + path, { method: body ? "POST" : "GET", .
 /** 票池（sv.game 的 tk）：伺服器一次給三個開局各一張票，每局結算時再補一張同開局的，所以連續玩的人不用另外拿票。
  *  史實開局的選擇比例快照存在 crowd，一天內有效；沒有快照時才去拿（順便換一批票）。 */
 const TK_AGE = 29 * 864e5, CROWD_AGE = 864e5;
+/* ── 成就：sv.feat（不在 sv.game 裡，「刪除所有紀錄」不會清掉）＝{ roll 擲過第一世的幸運票, got 已經算進全站人數的成就代號 } ──
+ *  每個瀏覽器每種成就只送一次；全站人數 FEAT＝{ 代號: 人數 }（GET /v1/feat，一小時內用快照） */
+const FKEY = "sv.feat", FEAT_AGE = 36e5;
+const featMine = () => { try { const f = JSON.parse(localStorage.getItem(FKEY) || "{}"); return { roll: !!f.roll, got: Array.isArray(f.got) ? f.got : [] }; } catch { return { roll: false, got: [] }; } };
+const featSave = (f) => { try { localStorage.setItem(FKEY, JSON.stringify(f)); } catch { /* 無痕模式 */ } };
+let FEAT = null;
+function featLoad() {
+  const o = load(), now = Date.now();
+  if (o.featN && now - o.featN.t < FEAT_AGE) { FEAT = o.featN.d; return Promise.resolve(FEAT); }
+  return api("/v1/feat").then((d) => { if (d && !d.error) { if (FEAT) for (const k in FEAT) d[k] = Math.max(d[k] || 0, FEAT[k]); FEAT = d; store({ ...load(), featN: { t: Date.now(), d } }); } return FEAT; });
+}
+/** 「全站 N 人」；還沒拿到人數就不顯示。 */
+const featN = (k, verb = "") => (FEAT ? `<small class="feat-n">全站 ${fmt(FEAT[k] || 0)} 人${verb}</small>` : "");
+/** 送結算時附上「這個瀏覽器第一次拿到」的成就；伺服器確認後回傳 { 代號: 你是第幾位 }，才記進 sv.feat。 */
+const featNew = (s) => { const got = featMine().got; return G.feats(s, C).filter((k) => !got.includes(k)); };
+function featDone(nth) {
+  if (!nth) return;
+  const f = featMine(); f.got = [...new Set([...f.got, ...Object.keys(nth)])]; featSave(f);
+  if (FEAT) { FEAT = { ...FEAT }; for (const [k, n] of Object.entries(nth)) FEAT[k] = Math.max(FEAT[k] || 0, n); store({ ...load(), featN: { t: Date.now(), d: FEAT } }); }
+}
 function keepTicket(mode, tk, picks) {
   const o = load(), now = Date.now();
   if (tk) o.tk = { ...o.tk, [mode]: { seed: tk.seed, tok: tk.tok, t: now } };
@@ -191,9 +211,11 @@ async function boards() {
 }
 /** 結算：把這一局的種子與操作送去伺服器重玩（順便拿下一張票與最新的選擇比例）；財務自由的局顯示上榜後的名次，可以留名上榜。 */
 async function submitRun() {
-  const me = S, play = { tok: me.rec.tok, life: me.rec.life, acts: me.rec.acts }, r = await api("/v1/run", play), el = $("rv-rank");
+  const me = S, play = { tok: me.rec.tok, life: me.rec.life, acts: me.rec.acts }, r = await api("/v1/run", { ...play, feat: featNew(me) }), el = $("rv-rank");
   if (!r || r.error) return;
-  keepTicket(r.mode, r.tk, r.picks);
+  keepTicket(r.mode, r.tk, r.picks); featDone(r.feat);
+  if (S === me && r.feat) $("rv-stamp")?.insertAdjacentHTML("beforeend", Object.entries(r.feat).map(([k, n]) => { const [t, id] = k.split(":"), x = t === "end" ? ENDS(id) : C.challenges.find((c) => c.id === id);
+    return x ? `<p class="rv-nth">你是全站第 ${fmt(n)} 位${t === "end" ? "走到" : "完成"}「${esc(x.name)}」的人</p>` : ""; }).join(""));
   if (S !== me || !el || !r.board) return;  // 破產或沒自由的局不排名
   el.hidden = false;
   const mn = esc(modeName(r.mode).split("：")[0]);
@@ -220,7 +242,8 @@ function intro() {
   $("gm-resume").hidden = !saved();
   $("gm-ends").textContent = `結局圖鑑 ${o.ends.length}／${C.endings.length}`;
   const F = HIST?.first, newbie = !!F && !o.lives;  // 還沒活過任何一世：先玩注定破產的第一世，輸了才選開局
-  $("gm-past").textContent = o.past ? (o.past.end === "first" ? F?.past || C.firstLife : ENDS(o.past.end).past.replace("{a}", o.past.a)) : newbie ? F.poster : C.firstLife;  // 上一世的結局就是這一世的開場白
+  featLoad();
+  $("gm-past").textContent = o.past ? (o.past.end === "escape" ? F?.escape.past || C.firstLife : o.past.end === "first" ? F?.past || C.firstLife : ENDS(o.past.end).past.replace("{a}", o.past.a)) : newbie ? F.poster : C.firstLife;  // 上一世的結局就是這一世的開場白
   const pal = palNow(); $("gm-pal").hidden = !pal;
   if (pal) $("gm-pal").innerHTML = `<b>${esc(callIt(pal))}</b>在史實開局 ${{ win: `${pal.a} 歲財務自由`, time: `${pal.a} 歲退休`, bust: `${pal.a} 歲破產` }[pal.over]}。${newbie ? "先活過第一世，再" : "換你試試，"}看看你們在同樣的關頭會怎麼選。`;
   $("gm-life").textContent = newbie ? "第 1 世" : o.lives ? `第 ${o.lives + 1} 世` : "";
@@ -267,8 +290,12 @@ async function start(old, life, first) {
   if (old) edition(old.mode); else if (first) edition("first");
   const tk = !old && !first && TK?.mode === MODE ? await Promise.race([TK.p, wait(1500).then(() => null)]) : null; TK = null;  // 1.5 秒內沒拿到就用本機的種子，這一局不參加排行榜
   if (tk?.tok) { const o = load(); if (o.tk?.[MODE]?.tok === tk.tok) { delete o.tk[MODE]; store(o); } }  // 用掉的票移出票池
-  S = old || (first ? G.firstLife(C) : G.newGame(C, tk?.seed, MODE, life)); last = making = null;
+  // 第一世的幸運票（約千分之一，伺服器決定）：每個瀏覽器只有第一次玩第一世時擲一次，先記下來，重整、重看、刪除紀錄都不會重擲
+  const f1 = first && !old && !record().lives && !featMine().roll ? (featSave({ ...featMine(), roll: true }), await Promise.race([ticketFor("first"), wait(1500).then(() => null)])) : null;
+  if (f1?.tok) { const o = load(); delete o.tk?.first; store(o); }
+  S = old || (first ? G.firstLife(C, !!f1?.lucky) : G.newGame(C, tk?.seed, MODE, life)); last = making = null;
   if (tk?.tok) S.rec = { tok: tk.tok, life: { birth: life?.birth ?? null, mem: life?.mem ?? null }, acts: [], crowd: tk.picks || null };
+  if (f1?.lucky) S.rec = { tok: f1.tok, acts: [] };  // 躲過的話要送伺服器重玩，才算進全站人數
   if (!old && !first) { const o = load(); if (aimOf(o.aim, MODE)) S.aim = o.aim; delete o.aim; store(o); S.aimOut = !!S.aim && G.challenges(S, C).find((x) => x.id === S.aim).dead; }  // 指定的挑戰只管這一世
   busy = true; $("gm-roll").disabled = true;
   document.body.classList.remove("gm-bust");
@@ -621,23 +648,33 @@ async function result() {
   if (!log.length) list.innerHTML = `<li><span></span><i>·</i><div>這一局沒有做任何決定。</div></li>`;
   verdict({ pas, exp, pct, a, best, fresh, ends: o.ends, sc, row, got, goal });
 }
-/** 第一世的結局：不算成績、不進圖鑑，也沒有前世記憶。按「再睜開眼」回到海報頁選開局。 */
+/** 第一世的結局：不算成績、不進圖鑑，也沒有前世記憶。按「再睜開眼」回到海報頁選開局。
+ *  躲過（S.end＝"escape"，只有幸運局選了隱藏選項才會發生）：送伺服器重玩，算進全站人數，畫面顯示你是第幾位。 */
 async function death() {
-  const F = C.hist.first, o = record(); o.s = null;
-  if (!o.lives) { o.lives = 1; o.past = { end: "first", a: Math.floor(G.age(S, C)) }; keep(o, { ...o.past, left: S.first.left }); }  // 玩過的人重看時，不改上一世與第幾世
+  const F = C.hist.first, X = F.escape, out = S.end === "escape", o = record(), a = Math.floor(G.age(S, C)); o.s = null;
+  if (!o.lives) { o.lives = 1; o.past = { end: out ? "escape" : "first", a }; keep(o, { ...o.past, ...(out ? { w: S.first.worth } : { left: S.first.left }) }); }  // 玩過的人重看時，不改上一世與第幾世
   store(o);
-  closeCard(); view.idle(false); document.body.classList.add("gm-bust"); view.recallEnd(S.pos, false, "hot");
-  if (!CALM) { $("gm-msg").textContent = ""; $("gm-title").innerHTML = `<span>2009 年 3 月<small>${Math.floor(G.age(S, C))} 歲，破產</small></span>`; await wait(700); await banner(1900); }
-  const past = load().past?.end === "first";
-  $("gm-death").innerHTML = `<p class="gd-when">2009 年 3 月・${Math.floor(G.age(S, C))} 歲</p><h2 id="gd-t" tabindex="-1">第一世，破產</h2>
-    <div class="gm-stats"><div>${G.yearAt(C, S.first.at)} 年，身家最高<b>${fmt(S.first.peak)}</b></div><div>全部賣光後，還欠<b class="bad">${fmt(S.first.left)}</b></div></div>
-    <h3>是從哪裡開始輸的</h3>
-    <ul class="gd-why">${F.why.map((w) => `<li><b>${esc(w.name)}</b>${esc(w.text)}</li>`).join("")}</ul>
-    <p class="gd-last">${esc(F.last)}</p>
+  const me = S, sent = out && S.rec?.tok ? api("/v1/run", { tok: S.rec.tok, acts: S.rec.acts, feat: featNew(S) }) : null;
+  closeCard(); view.idle(false); document.body.classList.toggle("gm-bust", !out); view.recallEnd(S.pos, out, "hot");
+  if (!CALM) { $("gm-msg").textContent = ""; $("gm-title").innerHTML = `<span>2009 年 3 月<small>${a} 歲，${out ? "躲過了" : "破產"}</small></span>`; await wait(700); await banner(1900); }
+  const past = ["first", "escape"].includes(load().past?.end);
+  $("gm-death").innerHTML = `<p class="gd-when">2009 年 3 月・${a} 歲</p><h2 id="gd-t" tabindex="-1">${out ? esc(X.title) : "第一世，破產"}</h2>
+    ${out ? `<p class="gd-rare" id="gd-rare">${esc(X.rare)}</p>
+    <div class="gm-stats"><div>${G.yearAt(C, S.first.at)} 年，身家最高<b>${fmt(S.first.peak)}</b></div><div>2009 年 3 月，還有<b class="ok">${fmt(S.first.worth)}</b></div></div>
+    <h3>為什麼躲得過</h3>` : `<div class="gm-stats"><div>${G.yearAt(C, S.first.at)} 年，身家最高<b>${fmt(S.first.peak)}</b></div><div>全部賣光後，還欠<b class="bad">${fmt(S.first.left)}</b></div></div>
+    <h3>是從哪裡開始輸的</h3>`}
+    <ul class="gd-why">${(out ? X.why : F.why).map((w) => `<li><b>${esc(w.name)}</b>${esc(w.text)}</li>`).join("")}</ul>
+    <p class="gd-last">${esc(out ? X.events.at(-1).learn : F.last)}</p>
     <div class="gm-act"><button type="button" id="gd-wake">${past ? "再睜開眼" : "回到開始畫面"}</button></div>
     <p class="gd-fact">${esc(F.fact)}<a href="${F.factSrc[0]}" target="_blank" rel="noopener">資料來源</a></p>`;
   $("gd-wake").onclick = () => { document.body.classList.remove("gm-bust"); intro(); scrollTo(0, 0); $("gm-start").focus({ preventScroll: true }); };
   show("gm-death"); scrollTo(0, 0); $("gd-t").focus({ preventScroll: true });
+  const r = await sent, n = r?.feat?.["first:escape"];
+  featDone(r?.feat);
+  if (n) {  // 第幾位：記進前世紀錄，畫面上補一句
+    const o2 = load(), h = o2.hist?.findLast?.((x) => x.end === "escape"); if (h) { h.nth = n; store(o2); }
+    if (S === me && $("gd-rare")) $("gd-rare").textContent = `${X.rare}你是全站第 ${fmt(n)} 位躲過的人。`;
+  }
 }
 /** 蓋章：結局、稱號、最關鍵與最傷的一步、數字、按鈕。 */
 function verdict({ pas, exp, pct, a, best: record, fresh, ends, sc, row, got, goal }) {
@@ -827,7 +864,7 @@ function help() {
     <p>從 ${HIST.start} 年開始，走到 2024 年底。指數基金跟著 <b>S&P 500</b>、科技股基金跟著<b>那斯達克</b>、套房跟著<b>美國平均房價</b>、存款與債券利息跟著當時的利率，都用真實的季變動，每局相同。大事件也在真實的年份發生，所以記得歷史就是你的金手指。</p>
     <p>薪水、物價、房租和個別公司是遊戲數值，不是當年的金額，也不代表當年在台灣買得到這些基金。過去的表現不代表未來。資料：Yahoo Finance、<a href="https://fred.stlouisfed.org/" target="_blank" rel="noopener">FRED</a>（FHFA 房價指數、聯邦資金利率、10 年期公債）。</p>` : ""}
     ${HIST?.first ? `<h3>第一世</h3>
-    <p>新玩家會先活過注定破產的第一世（2005 年底到 2009 年 3 月），骰子和事件都是固定的，輸了才重生。它不算成績，也不佔結局圖鑑。${esc(HIST.first.fact)}</p>` : ""}
+    <p>新玩家會先活過注定破產的第一世（2005 年底到 2009 年 3 月），骰子和事件都是固定的，輸了才重生。它不算成績，也不佔結局圖鑑。${esc(HIST.first.fact)}${FEAT ? `至今全站有 ${fmt(FEAT["first:escape"] || 0)} 人躲過第一世。` : ""}</p>` : ""}
     ${HIST ? `<h3>和朋友比選擇</h3>
     <p>史實開局的大事件每局都在同一年。玩完後把連結或圖卡傳給朋友，對方遇到同一個關頭、選完之後，就會看到你當時怎麼選。選擇放在連結裡，拿到連結的人都看得到。</p>` : ""}
     <h3>選擇比例與排行榜</h3>

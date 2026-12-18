@@ -128,7 +128,19 @@ console.log("同種子可重現：", run() === run());
     if (p.card.call && p.pledge.ratio >= F.hist.first.call) fail("沒有追繳"); if (G.sell(s, F, "bank")) fail("可以自己賣");
     for (const o of on(p)) { const z = JSON.parse(JSON.stringify(s)), r = G.choose(z, F, o.id, Q); if (/NaN|undefined|\{/.test(p.card.desc + o.label + (o.sub || "") + r.text)) fail("文字沒填好"); go(z, n + 1); } };
   const s0 = G.firstLife(F), p0 = G.progress(s0, F); if (p0 < 0.85 || p0 > 0.95) fail("起始進度"); go(s0, 0); if (top >= 1) fail("自由了");
-  console.log(`第一世檢查（${left.length} 種選法全部走過）：`, Object.keys(bad).length ? bad : `無問題；起始進度 ${Math.round(p0 * 100)}%、最高 ${(top * 100).toFixed(1)}%，最後欠 ${G.fmt(Math.min(...left))}～${G.fmt(Math.max(...left))} 元`); }
+  console.log(`第一世檢查（${left.length} 種選法全部走過）：`, Object.keys(bad).length ? bad : `無問題；起始進度 ${Math.round(p0 * 100)}%、最高 ${(top * 100).toFixed(1)}%，最後欠 ${G.fmt(Math.min(...left))}～${G.fmt(Math.max(...left))} 元`);
+  // 幸運局（隱藏選項）：沒選隱藏選項的路照樣破產；選了的每一條路都撐到 2009 年 3 月、淨資產大於 0、沒有卡債；伺服器重玩結果一樣
+  const X = F.hist.first.escape, safe = [], lost = [], bad2 = {}, no = (k) => (bad2[k] = (bad2[k] || 0) + 1);
+  const walk = (s, acts) => {
+    if (s.over) { const r = G.replayFirst(F, { lucky: true, acts }); if (!r || r.end !== s.end) no("重玩對不上");
+      if (s.end === "escape") { if (!s.first.out || s.first.worth <= 0 || s.card > 0 || s.steps !== F.hist.first.end) no("躲過了但撐不住"); safe.push(s.first.worth); if (G.feats(s, F).join() !== "first:escape") no("成就代號"); }
+      else { if (s.first.out) no("選了還是破產"); if (s.first.left < 1e6) no("欠太少"); lost.push(s.first.left); } return; }
+    G.roll(s, F, Q); const p = s.pending, n = p.opts.filter((o) => o.id === X.opt.id).length;
+    if (n !== (!s.first.out && p.card.id === X.at ? 1 : 0)) no("隱藏選項出現的位置");
+    for (const o of on(p)) { const z = JSON.parse(JSON.stringify(s)), r = G.choose(z, F, o.id, Q); if (/NaN|undefined|\{/.test(p.card.desc + o.label + (o.sub || "") + r.text)) no("文字沒填好"); walk(z, [...acts, "r", "c" + o.id]); } };
+  walk(G.firstLife(F, true), []);
+  if (!safe.length) no("沒有躲過的路"); if (G.replayFirst(F, { lucky: false, acts: ["r", "cexit"] })) no("一般局也能選隱藏選項");
+  console.log(`第一世幸運局（躲過 ${safe.length} 種、破產 ${lost.length} 種）：`, Object.keys(bad2).length ? bad2 : `無問題；躲過的人最後有 ${G.fmt(Math.min(...safe))}～${G.fmt(Math.max(...safe))} 元`); }
 // 理財挑戰：用適合的玩法各跑一輪，成功率要在 8%～65%（做得到，但不是隨便玩就過）；再逐一檢查每種動作有沒有被正確記錄
 { const n = Math.min(N, 3000), PLAN = { hold: ["real", SOLID, "add"], index: ["normal", ["index"], "add"], broke: ["hard", SOLID, "stay", "broke"], nocard: ["hard", SOLID, "stay"], basket: ["real", SOLID, "add"], beat: ["real", SOLID, "add"] }, bad = [], rate = [];
   for (const c of C0.challenges) { const [m, ids, w, birth] = PLAN[c.id], R = G.edition(C0, H, m), bs = C0.births.filter((b) => b.mode === m); let ok = 0;
