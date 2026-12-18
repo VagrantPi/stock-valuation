@@ -649,6 +649,7 @@ function verdict({ pas, exp, pct, a, best: record, fresh, ends, sc, row, got, go
     <p class="rv-who"><small>你是</small>${esc(who.name)}</p><p class="gm-lede">${esc(who.desc)}</p>
     <div class="gm-stats">${last4}<div>每月被動收入<b>${fmt(pas)}</b></div><div>每月支出<b>${fmt(exp)}</b></div>
       <div>現金<b>${fmt(S.cash)}</b></div><div>資產現值<b>${fmt(G.assetValue(S))}</b></div></div>
+    <p class="rv-real">遊戲比現實樂觀：沒有算稅和手續費，存錢也比較容易。真實世界通常要花更久。</p>
     <div class="rv-goal"><small>${goal.open ? "理財挑戰開放了，下一個目標" : "下一個目標"}</small><p>${esc(goal.text)}</p>${goal.aim || goal.mode ? `<button type="button" id="gm-goal" data-aim="${goal.aim || ""}" data-mode="${goal.mode || ""}">${goal.aim ? (goal.aim === S.aim ? "再挑戰一次" : "下一世挑戰") + `「${esc(C.challenges.find((c) => c.id === goal.aim).name)}」` : `下一世選${esc(modeName(goal.mode))}`}</button>` : ""}</div>
     <div class="gm-act"><button type="button" id="gm-toshare" aria-haspopup="dialog">分享結果</button><button type="button" class="alt" id="gm-again">再重生一次</button></div>
     <div class="rv-rank" id="rv-rank" hidden></div>
@@ -796,6 +797,9 @@ function help() {
     <p>在 ${end} 歲前，讓<b>每月被動收入 ≥ 每月支出</b>。被動收入是股利、利息、房租這些不用工作也會進來的錢。</p>
     <p>走到 ${end} 歲就退休，看你存的錢夠用幾年。卡債超過 ${fmt(R.bustDebt)} 元時，銀行會用市價的 ${[Math.min, Math.max].map((f) => Math.round(f(...C.modes.map((m) => m.fire)) * 10)).join("～")} 折強制賣掉你的資產抵債，還不夠就破產。自己先賣可以照市價。</p>
     <p>一共有 <b>${C.endings.length} 種結局</b>，開始畫面可以看到你收集了幾種。遊戲沒有計算勞保、勞退等退休金。</p>
+    <h3>遊戲比現實樂觀</h3>
+    <p>為了一局幾分鐘玩得完，40 年被壓成二十幾次擲骰，每按一次就入帳一年多的結餘，所以錢看起來來得很快。</p>
+    <p>遊戲也比現實寬鬆：沒有算股利所得稅、健保補充保費和買賣手續費；開局的薪水能存下將近一半。真實世界通常要更久、也更難，但做法相同：先存好生活費、少用分期和卡債、長期抱著會配息或會成長的資產。</p>
     <h3>重生</h3>
     <p>每一世會翻開 3 張身世卡，選一張開始。走到新的結局會得到一個前世記憶，之後的身世卡有機會帶著它。「天崩開局」的身世比較辛苦，寒冬也比較多。</p>
     <h3>每一回合</h3>
