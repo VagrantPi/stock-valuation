@@ -463,7 +463,11 @@ body:has(.gm-card.full.on) .gm-fly { display: none; }
 .why { margin-top: 12px; padding: 10px 14px 12px; border-radius: 14px; background: rgba(255,255,255,.62); } .why.off { padding: 0; background: none; } .why.off div { display: none; }
 .why > button { float: right; min-height: 44px; margin: -10px -8px 0 6px; padding: 0 8px; border: 0; background: none; font-size: 13px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } .why.off > button { float: none; margin: 0; }
 .pg-gm .gm-card .why p { margin: 0; font-size: 14px; line-height: 1.6; } .pg-gm .gm-card .why p + p { margin-top: 4px; } .pg-gm .full .why { text-align: left; } .why p b { color: var(--ink); }
-.pg-gm .gm-opts > button.go.hold { background: linear-gradient(var(--brass), var(--brass)) no-repeat left / 0 100%, #F3E8D2; animation: gm-hold 2.5s linear forwards; } @keyframes gm-hold { to { background-size: 100% 100%, auto; } }
+.pg-gm .gm-opts > button.go.hold { background: linear-gradient(var(--brass), var(--brass)) no-repeat left / 0 100%, #F3E8D2; animation: gm-hold var(--rd, 2.5s) linear forwards; } @keyframes gm-hold { to { background-size: 100% 100%, auto; } }
+/* 進修解說的螢光筆：mark 跨行時背景當成一整條（box-decoration-break 預設 slice），寬度從 0 拉到 100% 就會一行一行畫過去；和「看懂了」同時跑完 */
+.why.read .hl { color: inherit; padding: 0 2px; background: linear-gradient(transparent 52%, #FFE27A 52%, #FFE27A 92%, transparent 92%) no-repeat 0 0 / 0% 100%; animation: gm-hl var(--rd, 2.5s) linear forwards; }
+@keyframes gm-hl { to { background-size: 100% 100%; } }
+@media (prefers-reduced-motion: reduce) { .why.read .hl { animation: none; background-size: 100% 100%; } .pg-gm .gm-opts > button.go.hold { animation: none; } }
 .rv-real { margin: 10px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--ink-2); }
 .rv-miss { list-style: none; margin: 4px 0 0; padding: 0; } .rv-miss li { padding: 12px 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); } .rv-miss li + li { border-top: 1px solid var(--line); } .rv-miss b { display: block; color: var(--ink); } .rv-miss span { display: block; font-weight: 700; }
  .pg-gm .full .why.off { text-align: center; }

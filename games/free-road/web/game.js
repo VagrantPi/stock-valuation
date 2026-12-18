@@ -637,14 +637,16 @@ function card() {
   else options(p.opts, (p.t === "quiz" || p.t === "fork" || p.opts.length > 3 ? "two" : "") + (p.opts.length > 4 ? " five" : "") + (S.first && p.opts.length === 3 ? " tri" : ""));  // 四個選項排兩欄，手機上才不用捲動就看得到「不買」
   openCard(); tourAt("card");
 }
-/** 進修答錯：題目、答案、解說一定都看得到（不管有沒有隱藏說明），按鈕等一下才能按，才不會連點就跳過。 */
-function missed(q) {
-  S.miss = [...(S.miss || []).filter((id) => id !== q.id), q.id];
-  $("gm-ct").textContent = "答錯了，看一下為什麼";
-  $("gm-cb").innerHTML = `<p class="one">${esc(q.s)}</p><p class="res bad">這句話是${q.a ? "對" : "錯"}的。</p><section class="why"><div><p>${esc(q.why)}</p>${HINT[q.id] ? `<p><b>剛才的例子</b>　${HINT[q.id]}</p>` : ""}</div></section>`;
-  $("gm-opts").className = "gm-opts"; $("gm-opts").innerHTML = `<button type="button" class="go hold" data-o="go" disabled>看懂了</button>`;
+/** 進修作答之後（答對答錯都一樣）：題目、答案、解說一定都看得到（不管有沒有隱藏說明）。
+ *  解說用螢光筆一行一行畫過去，「看懂了」同時跟著填滿，畫完才能按，才不會連點就跳過。等多久看解說長短（一個字約 0.09 秒，2.5～5 秒）。 */
+function quizRead(q, out, was) {
+  if (!out.good) S.miss = [...(S.miss || []).filter((id) => id !== q.id), q.id];
+  const ms = Math.round(Math.min(5000, Math.max(2500, q.why.length * 90))), d = out.good ? delta(S.salary - was.sal, "月薪") : [];
+  $("gm-ct").textContent = out.good ? "答對了，再看一下為什麼" : "答錯了，看一下為什麼";
+  $("gm-cb").innerHTML = `<p class="one">${esc(q.s)}</p><p class="res ${out.good ? "ok" : "bad"}">${esc(out.text)}</p>${big(d)}<section class="why read" style="--rd:${ms}ms"><div><p><mark class="hl">${esc(q.why)}</mark></p>${HINT[q.id] ? `<p><b>${out.good ? "例子" : "剛才的例子"}</b>　${HINT[q.id]}</p>` : ""}</div></section>`;
+  $("gm-opts").className = "gm-opts"; $("gm-opts").innerHTML = `<button type="button" class="go hold" data-o="go" disabled style="--rd:${ms}ms">看懂了</button>`;
   $("gm-card").scrollTop = 0;
-  const b = $("gm-opts").firstChild; setTimeout(() => { b.disabled = false; b.classList.remove("hold"); if (b.isConnected) b.focus({ preventScroll: true }); }, 2500);
+  const b = $("gm-opts").firstChild; setTimeout(() => { b.disabled = false; b.classList.remove("hold"); if (b.isConnected) b.focus({ preventScroll: true }); }, ms);
 }
 /** 選完之後：只留一句結果和大數字，學到的事放在說明裡。was：選之前的 { cash, pas, sal, exp } */
 function showOut(out, back, e, t, was) {
@@ -672,7 +674,7 @@ function onOption(id) {
   G.logAct(S, "c" + id);
   if (was?.t === "fork") { view.build(S.map); view.place(S.pos, true); cells(); $("gm-msg").innerHTML = `接下來走「<b>${esc(S.map.forks[was.k].way[S.map.forks[was.k].pick])}</b>」。`; closeCard(); return next(); }  // 選完直接上路，不再多按一次
   hud();
-  if (was?.t === "quiz" && out.good === false) return missed(was.card);
+  if (was?.t === "quiz") return quizRead(was.card, out, v0);
   const side = was?.two?.[id === "skip" ? 0 : +(id.match(/\d$/)?.[0] || 0)];
   if (side) $("gm-ct").textContent = id === "skip" ? "都不買" : side.card.name;
   showOut(out, "go", side?.card || was?.card, was?.t, v0);
