@@ -15,7 +15,7 @@ games/free-road/
     game-rules.js      規則（純計算，瀏覽器、Node 模擬、Worker 共用）
     game-scenes.js     沿路景物、天色、天氣（只有 3D 版載入）
     game-share.js      分享圖卡
-    game/              cards.json 卡片與數值、history.json 史實資料、icons.json 圖示、round.woff2 圓體字、封面圖
+    game/              cards.json 卡片與數值、history.json 史實資料、icons.json 圖示、round.woff2 圓體字、封面圖、births.webp 身世頭像
     og-game-4.png      分享預覽圖（og-game-2.png、og-game-3.png 是舊版，留著給已被快取的連結）
   worker/              Cloudflare Worker＋D1：發票、重玩驗證、選擇比例、排行榜
   scripts/
@@ -139,6 +139,7 @@ scripts/publish_pages.sh                                       # 發布整個網
     - 形狀都從 `game-scenes.js` 的 `box()`（圓角方塊 `softBox`）、`ball()`、`cone()`、`cyl()` 拿，不要直接用直角方塊。景物與地面的顏色會經過 `pop()` 調鮮。
     - 格子側面的顏色是 `TILE`。`TC` 的順序綁著舊的分享網址，不可改。
     - 格子與路牌的文字用圓體，所以 `make3d()` 會先等字體載好。
+  - **身世頭像**：選身世畫面的頭像在 `game/births.webp`（每格 192px，順序是 `game.js` 的 `AVATAR`），是用 3D 棋子的造型拍的，所以沒有 WebGL 也看得到。**新增身世或改造型時要重拍這張圖**，不在清單裡的身世不顯示頭像。
   - **棋子造型**：每個身世一種髮型＋配件，在 `game-scenes.js` 的 `makeLook(THREE, lam, id)`（id 是 `cards.json` births 的 id，第一世是 `first`），開局與讀存檔時 `view.dress()` 換上。
     正面朝鏡頭（+z），只用基本形狀拼。身體是 `BODY` 的曲線，頭與高於 0.42 的零件會一起照 `HEAD` 放大。**新增身世時要在 `makeLook` 加一筆**，沒有的話就是素面棋子。顏色避開格子種類色與好壞色。
     分享圖卡網址（`pack()`）最後一欄帶造型 id，舊網址沒有這欄就用素面；讀回時只接受認得的 id。

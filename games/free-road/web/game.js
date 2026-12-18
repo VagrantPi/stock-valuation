@@ -240,6 +240,8 @@ function pickMode(id) {
   $("gm-best").innerHTML = esc(c ? `這一世的挑戰：${c.name}（${c.rule}）` : b.age ? `${m.name}最佳紀錄：${b.age} 歲財務自由` : b.pct ? `${m.name}最佳紀錄：被動收入達到支出的 ${b.pct}%` : "") + ` <button type="button" class="gm-lb" id="gm-lb">排行榜</button>`;
 }
 /** 重生：翻開三張身世卡（身世＋一個前世記憶），選一張就開始。 */
+/** game/births.webp 裡頭像的順序（用 3D 棋子的造型拍的，每格 192px）。新增身世時要重拍這張圖，沒有的就不顯示頭像。 */
+const AVATAR = ["office", "home", "nurse", "shop", "student", "family", "laidoff", "broke", "factory", "trader", "teacher", "grocer", "first"];
 function rebirth() {
   edition(MODE);
   const o = record(), aim = aimOf(o.aim, MODE), lives = G.deal(C, MODE, o.ends, undefined, aim?.birth || (C.hist && palNow()?.birth)), pal = C.hist && palNow(), yr = C.hist ? `${C.hist.start} 年，` : "";
@@ -249,9 +251,11 @@ function rebirth() {
   $("gm-birth-ch").textContent = aim ? `這一世的挑戰「${aim.name}」：${aim.rule}。` : "";
   $("gm-lives").innerHTML = lives.map((l, i) => {
     const b = C.births.find((x) => x.id === l.birth), m = l.mem && memOf(l.mem), s = G.newGame(C, 1, MODE, l), st = (k, v, bad) => `<span${bad ? ' class="bad"' : ""}>${k} <b>${v}</b></span>`;
-    return `<button type="button" data-l="${i}" style="--i:${i}"><b>${esc(b.name)}</b><p>${esc(b.story)}</p>
-      <div class="st">${st("現金", fmt(s.cash), s.cash < 20000)}${st("月薪", fmt(s.salary))}${st("每月支出", fmt(s.base))}${s.card ? st("卡債", fmt(s.card), true) : ""}${s.loans.map((x) => st(esc(x.name), `每月 ${fmt(x.pay)}`, true)).join("")}${s.out ? st("失業", `${s.out * C.rules.months} 個月`, true) : ""}</div>
-      ${pal?.birth === b.id ? `<p class="mem">${esc(callIt(pal))}也是這個身世</p>` : ""}${m ? `<p class="mem">前世記憶「${esc(m.name)}」：${esc(m.desc)}</p>` : ""}</button>`; }).join("");
+    const bad = [s.card && `卡債 ${fmt(s.card)}`, ...s.loans.map((x) => `${x.name}每月 ${fmt(x.pay)}`), s.out && `先失業 ${s.out * C.rules.months} 個月`, s.mood < 3 && `心情少 ${3 - s.mood} 顆`].filter(Boolean), av = AVATAR.indexOf(b.id);
+    return `<button type="button" data-l="${i}" style="--i:${i}">${av < 0 ? "" : `<i class="av" style="--av:${av}" aria-hidden="true"></i>`}<b>${esc(b.name)}</b><p>${esc(b.story)}</p>
+      <div class="st">${st("現金", fmt(s.cash), s.cash < 20000)}${st("月薪", fmt(s.salary))}${st("月支出", fmt(s.base))}</div>
+      ${bad.length ? `<div class="bad-tags">${bad.map((x) => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
+      ${pal?.birth === b.id ? `<p class="mem">${esc(callIt(pal))}也是這個身世</p>` : ""}${m ? `<p class="mem" title="${esc(m.name)}">前世記憶：${esc(m.desc)}</p>` : ""}</button>`; }).join("");
   $("gm-lives").onclick = (e) => { const b = e.target.closest("[data-l]"); if (b) start(null, lives[b.dataset.l]); };
   show("gm-birth", true); scrollTo(0, 0); $("gm-birth-t").focus({ preventScroll: true });
 }

@@ -9,18 +9,18 @@
     { "id": "real", "name": "史實開局：1985", "desc": "美股真實走勢，你記得哪一年會崩盤嗎？", "real": true, "slumps": 0, "events": 0, "out": 3, "shock": 5.4, "fire": 0.35, "fx": {} }
   ],
   "births": [
-    { "id": "office", "mode": "normal", "name": "剛畢業的上班族", "story": "第一份工作，第一張薪資單，什麼都還來得及。" },
-    { "id": "home", "mode": "normal", "name": "住家裡的小資族", "story": "薪水不高，但晚餐有人煮。媽媽問你什麼時候要搬出去。", "salary": -4000, "base": -3200 },
-    { "id": "nurse", "mode": "normal", "name": "輪大夜班的護理師", "story": "薪水比同學多一點，睡眠比同學少很多。", "salary": 4000, "base": 2000, "mood": -1 },
-    { "id": "shop", "mode": "normal", "name": "早餐店的第二代", "story": "爸媽把第一桶金交給你，也把凌晨四點的鬧鐘交給你。", "cash": 80000, "salary": -1200, "mood": -1 },
-    { "id": "student", "mode": "hard", "name": "背著學貸的新鮮人", "story": "畢業證書還沒裱框，第一張還款通知已經到了。", "cash": -40000, "loan": { "name": "學貸", "pay": 5000, "months": 96 } },
-    { "id": "family", "mode": "hard", "name": "替家裡還債的孩子", "story": "醒來第一通電話是討債公司。欠錢的不是你，但接電話的是你。", "cash": -60000, "base": 500, "card": 60000 },
+    { "id": "office", "mode": "normal", "name": "剛畢業的上班族", "story": "第一份工作，什麼都還來得及。" },
+    { "id": "home", "mode": "normal", "name": "住家裡的小資族", "story": "晚餐有人煮，房租不用繳。", "salary": -4000, "base": -3200 },
+    { "id": "nurse", "mode": "normal", "name": "輪大夜班的護理師", "story": "薪水多一點，睡眠少很多。", "salary": 4000, "base": 2000, "mood": -1 },
+    { "id": "shop", "mode": "normal", "name": "早餐店的第二代", "story": "拿到第一桶金，和凌晨四點的鬧鐘。", "cash": 80000, "salary": -1200, "mood": -1 },
+    { "id": "student", "mode": "hard", "name": "背著學貸的新鮮人", "story": "畢業證書還沒裱框，學貸先到了。", "cash": -40000, "loan": { "name": "學貸", "pay": 5000, "months": 96 } },
+    { "id": "family", "mode": "hard", "name": "替家裡還債的孩子", "story": "欠錢的不是你，接電話的是你。", "cash": -60000, "base": 500, "card": 60000 },
     { "id": "laidoff", "mode": "hard", "name": "報到當天被裁員", "story": "識別證拍好了，公司沒了。", "cash": 20000, "base": 500, "out": 1 },
-    { "id": "broke", "mode": "hard", "name": "戶頭剩三位數", "story": "發薪日還有十二天，錢包裡只剩一張悠遊卡。", "cash": -99400, "base": 1000 },
-    { "id": "factory", "mode": "real", "name": "加工出口區的領班", "story": "訂單多到三班輪，產線上的收音機整天放著同一首歌。", "salary": -2000, "base": -1800 },
-    { "id": "trader", "mode": "real", "name": "提皮箱跑外銷的業務", "story": "英文說不清楚的地方，就拿計算機比給客戶看。", "salary": 4000, "base": 2000, "mood": -1 },
-    { "id": "teacher", "mode": "real", "name": "剛分發的國中老師", "story": "薪水不算多，但每個月都準時。家裡逢人就說你捧了鐵飯碗。", "salary": -800, "cash": 10000 },
-    { "id": "grocer", "mode": "real", "name": "雜貨店的孩子", "story": "巷口新開了一間晚上不關門的店，爸媽說那種店撐不久。", "cash": 60000, "salary": -2500 }
+    { "id": "broke", "mode": "hard", "name": "戶頭剩三位數", "story": "離發薪日還有十二天。", "cash": -99400, "base": 1000 },
+    { "id": "factory", "mode": "real", "name": "加工出口區的領班", "story": "訂單多到三班輪。", "salary": -2000, "base": -1800 },
+    { "id": "trader", "mode": "real", "name": "提皮箱跑外銷的業務", "story": "英文說不通，就用計算機比給客戶看。", "salary": 4000, "base": 2000, "mood": -1 },
+    { "id": "teacher", "mode": "real", "name": "剛分發的國中老師", "story": "薪水不多，但每個月都準時。", "salary": -800, "cash": 10000 },
+    { "id": "grocer", "mode": "real", "name": "雜貨店的孩子", "story": "巷口開了一間晚上不關門的店。", "cash": 60000, "salary": -2500 }
   ],
   "memories": [
     { "id": "legend", "name": "早就知道要早點開始", "desc": "一開始多 60,000 元", "cash": 60000 },

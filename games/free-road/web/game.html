@@ -409,6 +409,10 @@ body:has(.gm-card.full.on) .gm-fly { display: none; }
 .pg-gm .gm-name span { color: #FFD23F; background: none; -webkit-text-fill-color: #FFD23F; -webkit-text-stroke: 9px #2B2118; paint-order: stroke fill; filter: drop-shadow(0 5px 0 #2B2118); }
 .pg-gm .gm-name small { color: var(--ink); text-shadow: none; margin-top: 10px; }
 .pg-gm .gm-past { color: var(--ink); text-shadow: none; }
+.gm-lives button { display: grid; grid-template-columns: 64px 1fr; column-gap: 12px; align-items: start; } .gm-lives button > :not(.av) { grid-column: 2; }
+.gm-lives .av { grid-row: 1 / span 6; width: 60px; height: 60px; margin: 2px; border-radius: 18px; box-shadow: 0 0 0 2px #2B2118; background: url(game/births.webp) calc(var(--av) * -60px) 0 / auto 100%; }
+.gm-lives .st { gap: 2px 16px; } .gm-lives .st span { display: flex; flex-direction: column; font-size: 11.5px; line-height: 1.25; } .gm-lives .st span b { font-size: 16px; }
+.gm-lives .bad-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; } .gm-lives .bad-tags span { padding: 1px 8px; border-radius: 999px; background: #FFE1DC; color: var(--bad); font-size: 12px; font-weight: 700; }
 .pg-gm .gm-life { background: var(--tomato); color: #2B2118; border: var(--line); }
 .pg-gm .gm-mode [aria-pressed=true] { background: var(--brass); box-shadow: var(--drop); } .pg-gm .gm-mode button { background: #fff; color: var(--ink); } .pg-gm .gm-mode small { color: var(--ink-2); }
 .pg-gm .gm-pal { background: #fff; box-shadow: none; border: var(--line); }
