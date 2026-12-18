@@ -5,6 +5,7 @@
 | 資料夾 | 遊戲 | 網址 |
 |---|---|---|
 | `free-road/` | 理財桌遊「自由之路」 | https://vagrantpi.github.io/stock-valuation/game.html |
+| `chain-hunt/` | 台股卡牌「產業鏈尋寶」（開發中，前綴 `hunt`） | 尚未上線 |
 
 ## 資料夾長相
 

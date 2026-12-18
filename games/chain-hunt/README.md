@@ -1,0 +1,30 @@
+# 產業鏈尋寶
+
+台股版「能力圈投資人」：拿產業研究點、買公司累積永久折扣，越懂一個產業越省力。買二、三級公司前要答對一題。
+規則與數值看 **`SPEC.md`**；進度與待辦看 **`TODO.md`**。
+
+## 檔案地圖
+
+```
+SPEC.md                 規格（實作用濃縮版，規則以此為準）
+TODO.md                 分階段進度與內容待辦
+design/source-*.md      設計文件全文的本機副本（不進 git；原文件在 Claude Docs）
+web/hunt/config.json    規則數值、成就、產業新聞文案
+web/hunt/cards.json     54 家公司：分數、成本、小卡（真實名只給圖鑑用）
+web/hunt/questions.json 60 題（二、三級每家 2 題）
+web/hunt/terms.json     30 張名詞卡
+scripts/check_data.mjs  資料檢查
+```
+
+`web/` 發布時合併到網站根目錄，所以資料網址是 `hunt/cards.json`；本遊戲的檔名一律用 `hunt` 前綴。
+
+## 常用指令（repo 根目錄）
+
+```bash
+node games/chain-hunt/scripts/check_data.mjs   # 改完資料檔必跑
+```
+
+## 資料來源
+
+`web/hunt/*.json` 從設計文件「寶石引擎機制的金融主題包裝提案」（2026-12-18 版）轉出：卡表取自「完整內容」第 1.3 節，
+小卡與題目取自第 4 項，名詞卡、成就與新聞文案取自第 6 項。之後以本資料夾的 JSON 為準，改了再回頭更新文件。
