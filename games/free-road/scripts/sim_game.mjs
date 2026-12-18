@@ -1,8 +1,8 @@
 // 桌遊「自由之路」平衡模擬：用幾種玩法各跑 N 局，看獲勝率、破產率與達成年齡。
 // 用法：node games/free-road/scripts/sim_game.mjs [局數=10000]
-// 目標（普通／天崩開局）：認真且分散（會比較兩檔）破產 5–10%／15–20%、獲勝 45–55%／38–48%，不比較的 25–35%／18–28%；一般新手破產 55–65%／75–85%；亂花贏不了且過半破產；十種結局都要能自然出現；
+// 目標（普通／天崩開局）：認真且分散（會比較殖利率）破產 5–10%／15–20%、獲勝 50–62%／42–52%（衝刺以後機會卡出三檔，會比較的人更吃香），不比較的 25–35%／18–28%；一般新手破產 55–65%／75–85%；亂花贏不了且過半破產；十種結局都要能自然出現；
 // 史實開局：認真且分散破產 5–15%；知道歷史、崩盤前賣光的獲勝率最多比抱著不動高 15 個百分點。
-// 機會卡一次出兩檔：會比較（挑殖利率高）的人要比只看第一檔的人高至少 8 個百分點。
+// 機會卡一次出兩到三檔：會比較（挑殖利率高）的人要比只看第一檔的人高至少 8 個百分點。
 // 留半年到一年生活費的人，破產率要低於全押的人（否則遊戲會教錯觀念）；誘惑「量入為出」要比「永遠不買」好。改 game/cards.json 數值後請重跑。
 import { readFileSync } from "node:fs";
 import * as G from "../web/game-rules.js";
@@ -11,7 +11,7 @@ const H = JSON.parse(readFileSync(new URL("../web/game/history.json", import.met
 const Q = JSON.parse(readFileSync(new URL("../../../web/static/learn/questions.json", import.meta.url))).themes.flatMap((t) => t.qs);
 const N = +process.argv[2] || 10000;
 const on = (p) => p.opts.filter((o) => !o.off), has = (p, id) => on(p).some((o) => o.id === id);
-// 機會卡一次出兩檔（p.two），選項 id 後面接 ""／"1" 表示第幾檔；只能買其中一檔
+// 機會卡一次出好幾檔（p.two，越後面的人生階段越多），選項 id 後面接 ""／"1"／"2"… 表示第幾檔；只能買其中一檔
 const sides = (p) => p.two || [p], X = (i) => (i ? String(i) : "");
 const take = (p, i, how) => { const x = X(i); return how === "all" && has(p, "all" + x) ? "all" + x : how !== "one" && has(p, "max" + x) ? "max" + x : has(p, "one" + x) ? "one" + x : "skip"; };
 const buy = (p, big, i = 0) => take(p, i, big ? "max" : "one");  // 只看第一檔
@@ -32,7 +32,7 @@ const STRAT = {
   "認真但不比較（兩檔只看第一檔，穩健就買）": { ...base(), opp: (s, p) => (SOLID.includes(p.card.id) ? buy(p, true) : "skip") },
   "同上，但全押（幾乎不留現金）": { ...base(), opp: pickOpp(SOLID, true, "all") },
   "同上，但留一年生活費": { ...base(), months: 12, opp: (s, p) => { const id = pickOpp(SOLID, true)(s, p); return id.startsWith("max") ? id : "skip"; } },
-  "一般新手（邊玩邊學：隨手挑一檔買、一半誘惑會買、偶爾分期、進修對八成）": { ...base(), rand: true, opp: (s, p, r) => { const i = r() < 0.5 ? 0 : sides(p).length - 1; return r() > 0.75 ? "skip" : take(p, i, r() < 0.3 ? "all" : r() < 0.6 ? "max" : "one"); },
+  "一般新手（邊玩邊學：隨手挑一檔買、一半誘惑會買、偶爾分期、進修對八成）": { ...base(), rand: true, opp: (s, p, r) => { const i = Math.floor(r() * sides(p).length); return r() > 0.75 ? "skip" : take(p, i, r() < 0.3 ? "all" : r() < 0.6 ? "max" : "one"); },
     want: (s, p, r) => (has(p, "cash") && r() < 0.5 ? "cash" : r() < 0.3 ? "loan" : "skip") },
   "認真且分散，但誘惑永遠不買（忍到報復性消費）": { ...base(), opp: pickOpp(SOLID, true), want: "skip" },
   "認真且分散，但誘惑全部用現金買": { ...base(), opp: pickOpp(SOLID, true), want: "cash" },
@@ -170,7 +170,7 @@ console.log("同種子可重現：", run() === run());
 // 和朋友比選擇：隨機玩 1,000 局，分享代碼壓縮再讀回要完全一樣、每個走過的歷史關頭都有記到；亂改代碼不會出錯；「後來」的漲跌和季資料另外算的相同
 { const R = G.edition(C0, H, "real"), ev = G.moments(R), bs = C0.births.filter((b) => b.mode === "real"), bad = {}, fail = (k) => (bad[k] = (bad[k] || 0) + 1), seen = {}, names = ["", "小明", "名字超過八個字會被截斷", "<b>x</b>"]; let code, far = 0;
   for (let i = 0; i < 1000; i++) { const s = G.newGame(R, i * 31 + 7, "real", { birth: bs[i % bs.length].id }); let x = i + 1; const r = () => ((x = (x * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
-    while (!s.over) { G.roll(s, R, Q); while (s.pending) { const o = on(s.pending); G.choose(s, R, o[Math.floor(r() * o.length)].id, Q); } }
+    while (!s.over) { G.roll(s, R, Q); while (s.pending) { const o = on(s.pending), sk = i % 10 === 0 && s.pending.t === "opp" && o.find((y) => y.id === "skip"); G.choose(s, R, (sk || o[Math.floor(r() * o.length)]).id, Q); } }  // 每 10 局有 1 局不買機會卡：大事件時手上沒有股票的選法（先觀望、買進）才遇得到
     code = G.packRun(s, R, names[i % 4]); const q = G.readRun(code, R), want = ev.filter((e) => s.hs[e.id]).map((e) => e.id + s.hs[e.id]).join();
     if (!q || ev.filter((e) => q.pick[e.id]).map((e) => e.id + q.pick[e.id]).join() !== want || q.birth !== s.birth || q.end !== s.end || q.name !== G.cleanName(names[i % 4])) fail("代碼來回不一致");
     for (const e of ev) { if (e.at < s.steps && !s.hs[e.id]) fail("漏記 " + e.id); if (s.hs[e.id]) (seen[e.id] ||= new Set()).add(s.hs[e.id]); }

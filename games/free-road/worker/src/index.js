@@ -66,12 +66,13 @@ function picksOut(raw) {
   for (const [ev, x] of Object.entries(out)) if (Object.values(x).reduce((a, b) => a + b, 0) < MIN_PICKS) delete out[ev];
   return out;
 }
-/** 把 {鍵: 加幾} 一句加進某一列 JSON，並回傳加完的整份（讀 2 列、寫 1 列，不論幾個鍵）。鍵只會是規則算出來的代號。 */
+/** 把鍵一句加進某一列 JSON，並回傳加完的整份（讀 2 列、寫 1 列，不論幾個鍵）。鍵只會是規則算出來的代號。
+ *  keys 的每一項是鍵（加 1）或 [鍵, 加幾]；同一個鍵不可出現兩次（json_extract 讀的是更新前的值）。 */
 async function bump(env, k, keys) {
-  const ks = keys.filter((x) => /^[\w:-]+$/.test(x));
+  const ks = keys.map((x) => (Array.isArray(x) ? x : [x, 1])).filter(([x, d]) => /^[\w:-]+$/.test(x) && Number.isInteger(d));
   if (!ks.length) return null;
-  const sets = ks.map(() => "?, COALESCE(json_extract(j, ?), 0) + 1").join(", ");
-  const r = await env.DB.prepare(`UPDATE stat SET j = json_set(j, ${sets}) WHERE k = ? RETURNING j`).bind(...ks.flatMap((x) => [`$."${x}"`, `$."${x}"`]), k).first();
+  const sets = ks.map(() => "?, COALESCE(json_extract(j, ?), 0) + ?").join(", ");
+  const r = await env.DB.prepare(`UPDATE stat SET j = json_set(j, ${sets}) WHERE k = ? RETURNING j`).bind(...ks.flatMap(([x, d]) => [`$."${x}"`, `$."${x}"`, d]), k).first();
   return r ? json(r.j) : null;
 }
 
@@ -150,6 +151,7 @@ async function run(env, body) {
   if (s.over === "win") {
     const [T, H] = await Promise.all([tops(env), hists(env)]);
     Object.assign(out, { board: true, ...rankOf(T[t.mode], H[t.mode], s.steps, Math.round(G.netWorth(s))) });
+    if (T[t.mode][0]) out.first = { steps: T[t.mode][0].steps, worth: T[t.mode][0].worth };  // 第 1 名：結算時顯示差多少
   }
   return [200, out];
 }
@@ -161,11 +163,18 @@ async function board(env, body) {
   if (!s) return [422, { error: "replay" }];
   if (s.over !== "win") return [400, { error: "win" }];
   if (await env.DB.prepare("SELECT 1 FROM board WHERE sig = ?").bind(t.sig).first()) return [409, { error: "board" }];
-  if (!(await spend(env, COST.board))) return [429, { error: "full" }];
   const worth = Math.round(G.netWorth(s)), name = G.cleanName(body.name) || "匿名";
-  const r = await env.DB.prepare("INSERT OR IGNORE INTO board (mode, steps, worth, mem, name, sig, t) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id").bind(t.mode, s.steps, worth, s.mem || null, name, t.sig, Date.now()).first();
+  // 每個瀏覽器每個開局只留最好的一筆：own 是這個瀏覽器上榜過的局的票簽章（只有自己知道，API 不會回傳），找得到就比好壞
+  const own = [...new Set(Array.isArray(body.own) ? body.own : [])].filter((x) => typeof x === "string" && /^[\w-]{24}$/.test(x)).slice(0, 5);
+  const mine = own.length ? (await env.DB.prepare(`SELECT id, steps, worth FROM board WHERE mode = ? AND sig IN (${own.map(() => "?").join(",")})`).bind(t.mode, ...own).all()).results.sort((a, c) => (ahead(a, c.steps, c.worth, c.id) ? -1 : 1))[0] : null;
+  if (mine && !(s.steps < mine.steps || (s.steps === mine.steps && worth > mine.worth))) return [409, { error: "worse", steps: mine.steps, worth: mine.worth }];  // 一樣好也不換
+  if (!(await spend(env, COST.board))) return [429, { error: "full" }];
+  const r = mine
+    ? await env.DB.prepare("UPDATE board SET steps = ?, worth = ?, mem = ?, name = ?, sig = ?, t = ? WHERE id = ? RETURNING id").bind(s.steps, worth, s.mem || null, name, t.sig, Date.now(), mine.id).first()
+    : await env.DB.prepare("INSERT OR IGNORE INTO board (mode, steps, worth, mem, name, sig, t) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id").bind(t.mode, s.steps, worth, s.mem || null, name, t.sig, Date.now()).first();
   if (!r) return [409, { error: "board" }];
-  const h = await bump(env, "hist:" + t.mode, [hkey(s.steps, worth)]);
+  const k0 = mine && hkey(mine.steps, mine.worth), k1 = hkey(s.steps, worth);  // 名次分布：換掉的那一筆先減掉
+  const h = k0 === k1 ? null : await bump(env, "hist:" + t.mode, mine ? [[k0, -1], [k1, 1]] : [k1]);
   if (h) { const H = await hists(env); put("hist", { ...H, [t.mode]: h }); }
   mem.delete("tops");  // 榜變了：這個 isolate 下次重讀；其他 isolate 最多晚 60 秒
   const all = await boards(env, ids([r.id, ...ids(body.me)])), [T, H] = await Promise.all([tops(env), hists(env)]);

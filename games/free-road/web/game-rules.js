@@ -2,7 +2,7 @@
 // 一條 80 格的路，一格＝半年（25 → 65 歲退休）；每走一格就結算六個月的收支。被動收入 ≥ 每月支出就獲勝；結局分十種（ending）。
 // 路（格子種類與形狀）每局由 makeMap() 用亂數產生，存在 s.map。大環境事件和格子無關：時間到了就發生（timeline() 排好，存在 s.world）。
 // 狀態是一個可以直接 JSON 存檔的物件；所有函式都直接修改它。卡片與數值在 game/cards.json。
-export const VERSION = 9;  // 存檔格式版本：規則改到狀態結構時加 1，舊存檔會被丟棄
+export const VERSION = 10;  // 存檔格式版本：規則改到狀態結構時加 1，舊存檔會被丟棄
 
 /** 可重現的亂數（mulberry32）：亂數狀態存在 s.rng，所以存檔後接續玩結果一致。 */
 function rnd(s) {
@@ -434,9 +434,10 @@ function shake(s, C, fx, heal) {
 export const reserve = (s, C) => Math.max(C.rules.reserve, Math.ceil((C.rules.reserveMonths * expenses(s, C)) / 10000) * 10000);
 function land(s, C, quiz) {
   const t = s.map.t[s.pos], R = C.rules, st = inStage(s, C), yr = yearAt(C, s.steps);
-  if (t === "opp") {  // 一次兩檔，只能買其中一檔：第一檔的選項代號照舊（one、max…），第二檔加上 "1"
-    const ok = (x) => st(x) && (!x.max || (s.assets[x.id]?.n || 0) < x.max), a = draw(s, "opp", C.assets, ok), b = draw(s, "opp", C.assets, (x) => ok(x) && x.id !== a.id);
-    const two = [offer(s, C, a, 0), ...(b.id !== a.id ? [offer(s, C, b, 1)] : [])], broke = two.every((d) => d.opts.every((o) => o.off));
+  if (t === "opp") {  // 一次給好幾檔（越後面的人生階段越多，rules.oppPick），只能買其中一檔：第一檔的選項代號照舊（one、max…），第 i 檔加上 i
+    const ok = (x) => st(x) && (!x.max || (s.assets[x.id]?.n || 0) < x.max), got = [];
+    for (let i = 0; i < (R.oppPick?.[stage(s, C)] || 2); i++) { const a = draw(s, "opp", C.assets, (x) => ok(x) && !got.includes(x)); if (got.includes(a)) break; got.push(a); }
+    const two = got.map((a, i) => offer(s, C, a, i)), broke = two.every((d) => d.opts.every((o) => o.off));
     s.pending = { t, ...two[0], two, opts: [...two.flatMap((d) => d.opts), { id: "skip", label: broke ? "現金不夠，跳過" : two.length > 1 ? "都不買" : "不買" }] };
   } else if (t === "want") {
     const w = priced(s, C, draw(s, "want", C.wants, (x) => st(x) && !s.perks.includes(x.perk))); if (w.keep) w.keep = Math.round((w.keep * mem(s, C, "keep", 1)) / 100) * 100;

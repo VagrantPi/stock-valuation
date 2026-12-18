@@ -153,6 +153,10 @@ ol.lb-me { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--axi
 #gm-death { max-width: 560px; margin: 0 auto; padding: 28px 0 12px; } #gm-death h2 { margin-top: 2px; font-size: 40px; font-weight: 900; } #gm-death h2:focus { outline: none; } .gd-when { color: var(--ink-2); } .gm-stats b.bad { color: var(--bad); } .gm-stats b.ok { color: var(--ok); } .gd-rare { margin-top: 8px; font-size: 15px; font-weight: 700; color: var(--brass-2); }
 .feat-n { display: block; margin-top: 4px; font-size: 12px; color: var(--ink-mut); } .rv-nth { margin: 6px 0 0; font-size: 14px; font-weight: 700; color: var(--brass-2); }
 #gm-death h3 { margin-top: 24px; font-size: 17px; color: var(--ink); } .gd-why { list-style: none; margin: 4px 0 0; padding: 0; } .gd-why li { padding: 10px 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); } .gd-why li + li { border-top: 1px solid var(--ring); } .gd-why b { display: block; color: var(--ink); font-size: 16px; }
+#gm-ready { max-width: 560px; margin: 0 auto; padding: 28px 0 12px; } #gm-ready h2 { margin-top: 2px; font-size: 34px; font-weight: 900; } #gm-ready h2:focus { outline: none; }
+.gr-lede { margin-top: 10px; font-size: 15.5px; line-height: 1.6; color: var(--ink-2); text-wrap: pretty; }
+.gr-list { list-style: none; margin: 10px 0 0; padding: 0; } .gr-list li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; padding: 10px 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); } .gr-list li + li { border-top: 1px solid var(--ring); }
+.gr-list i { display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid #2B2118; border-radius: 11px; background: var(--tc); font-style: normal; font-size: 20px; color: #E0345A; } .gr-list b { color: var(--ink); } .gr-list div > b:first-child { display: block; font-size: 16.5px; }
 .gd-last { margin-top: 12px; font-size: 18px; font-weight: 700; line-height: 1.6; color: var(--brass-2); text-wrap: pretty; } .gd-fact { margin-top: 16px; font-size: 12.5px; line-height: 1.6; color: var(--ink-mut); } .gd-fact a { color: inherit; margin-left: 4px; }
 .gm-facts dd.bad { color: var(--bad); }
 .gm-q { display: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
@@ -285,6 +289,7 @@ ol.lb-me { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--axi
 @media (min-width: 1000px) { .has3d .done .rv-stamp { padding: 60px 12px 168px; background: linear-gradient(transparent, rgba(10,18,16,.88) 45%); } }  /* 畫面和視窗一樣高、上面還有頁首，所以把字往上墊，不捲動就看得到 */
 @keyframes rv-stamp { from { opacity: 0; transform: scale(2.1) rotate(-7deg); } }
 .rv-end { font-size: clamp(30px, 8.5vw, 42px); line-height: 1.2; font-weight: 800; letter-spacing: .04em; color: var(--ink); } .rv-sub { margin-top: 2px; font-size: 16px; font-weight: 600; color: var(--brass-2); }
+.rv-vs { margin-top: 2px; font-size: 14px; color: var(--ink-2); } .has3d .rv-hero .rv-vs { color: #F3EBDA; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
 .has3d .rv-end { color: #fff; } .bust .rv-sub { color: var(--bad); }
 .rv-learn { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: rgba(201,163,91,.1); color: var(--ink); font-size: 14px; line-height: 1.6; }
 .gm-ends { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -469,6 +474,10 @@ body:has(.gm-card.full.on) .gm-fly { display: none; }
 .gm-pick .q-cheap .qt { background: #2257D6; color: #fff; } .gm-pick .q-pricey .qt { background: #FF9A4A; }
 .gm-pick > button > b { font: 700 30px/1.1 var(--num); color: var(--ink); } .gm-pick > button > b small { font-size: 17px; } .gm-pick > button > small { font-size: 12px; } .gm-pick .ln { font-size: 13.5px; }
 @media (max-height: 700px) { .pg-gm .gm-card { max-height: 88dvh; padding-top: 14px; } .gm-pick > button { padding: 9px 10px; } .gm-pick > button > b { font-size: 25px; } }
+/* 三、四檔：電腦上排一列；手機排兩欄（三檔時第三張橫跨兩欄），小卡縮小，才看得到下面的買法 */
+.gm-pick.n3, .gm-pick.n4 { gap: 8px; } .gm-pick.n3 > button, .gm-pick.n4 > button { padding: 9px 10px; } .gm-pick.n3 > button > b, .gm-pick.n4 > button > b { font-size: 24px; } .gm-pick.n3 .ln, .gm-pick.n4 .ln { font-size: 12.5px; } .gm-pick.n3 .nm, .gm-pick.n4 .nm { font-size: 15px; } .gm-pick.n3 .qt, .gm-pick.n4 .qt { margin: 2px 0; font-size: 12px; }
+@media (min-width: 721px) { .gm-pick.n3 { grid-template-columns: repeat(3, 1fr); } .gm-pick.n4 { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 720px) { .gm-pick.n3 > button:nth-child(3) { grid-column: 1 / -1; } }
 
 /* 事件：滿版一張卡，底色跟著類型；桌機置中、四周變暗 */
 .pg-gm .gm-card.full { inset: 0; width: 100%; height: 100dvh; max-height: none; display: flex; flex-direction: column; border: 0; border-radius: 0; box-shadow: none; transform: none; transition: none;
@@ -547,6 +556,7 @@ body:has(.gm-card.full.on) .gm-fly { display: none; }
   <section id="gm-result" hidden></section>
 
   <section id="gm-death" hidden aria-labelledby="gd-t"></section>
+  <section id="gm-ready" hidden aria-labelledby="gr-t"></section>
   <div class="gm-coach" id="gm-coach" hidden><i class="cb"></i><i class="cb"></i><i class="cb"></i><i class="cb"></i><i class="cr"></i>
     <div class="gm-coach-b" id="gm-coach-b" role="dialog" aria-label="新手引導"><i class="av" aria-hidden="true"></i><div><p id="gm-coach-t" aria-live="polite"></p><div class="row"><button type="button" class="skip" id="gm-coach-x">跳過引導</button><button type="button" id="gm-coach-n">下一步</button></div></div></div>
   </div>
