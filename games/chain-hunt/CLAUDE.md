@@ -3,6 +3,7 @@
 本檔路徑都相對於 `games/chain-hunt/`。動手前先讀 `SPEC.md` 相關段落與 `TODO.md`；**不要重讀整份設計文件**，需要原文時查 `design/source-*.md`。
 
 - 規則有疑問以 `SPEC.md` 為準；改規則先改 `SPEC.md`。
+- 規則只寫在 `web/hunt-rules.js`：純計算、不碰 DOM。改了要跑單元測試；改到數值或 AI 要跑 `scripts/sim.mjs`。
 - 改 `web/hunt/*.json` 後跑 `node games/chain-hunt/scripts/check_data.mjs`（repo 根目錄）。
 - 檔名一律用 `hunt` 前綴（`hunt.html`、`hunt-*.js`、`hunt/`），不可和 `web/static/` 或其他遊戲撞名。
 - 遊戲畫面只顯示諧音名；真實公司名與代號只放在圖鑑頁。

@@ -13,6 +13,10 @@ web/hunt/config.json    規則數值、成就、產業新聞文案
 web/hunt/cards.json     54 家公司：分數、成本、小卡（真實名只給圖鑑用）
 web/hunt/questions.json 60 題（二、三級每家 2 題）
 web/hunt/terms.json     30 張名詞卡
+web/hunt-rules.js       規則（純計算；瀏覽器、模擬、機器人共用）
+web/hunt-ai.js          電腦玩家：一般貪心、用心玩家（模擬與對戰機器人用）
+scripts/rules.test.mjs  規則單元測試
+scripts/sim.mjs         單人模擬，和 SPEC §9 基準比
 scripts/check_data.mjs  資料檢查
 ```
 
@@ -22,6 +26,8 @@ scripts/check_data.mjs  資料檢查
 
 ```bash
 node games/chain-hunt/scripts/check_data.mjs   # 改完資料檔必跑
+node --test games/chain-hunt/scripts/rules.test.mjs  # 改完規則必跑
+node games/chain-hunt/scripts/sim.mjs [局數]     # 平衡檢查，預設每格 3000 局（約 1 分鐘）
 ```
 
 ## 資料來源
