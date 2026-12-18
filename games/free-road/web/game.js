@@ -637,16 +637,19 @@ function card() {
   else options(p.opts, (p.t === "quiz" || p.t === "fork" || p.opts.length > 3 ? "two" : "") + (p.opts.length > 4 ? " five" : "") + (S.first && p.opts.length === 3 ? " tri" : ""));  // 四個選項排兩欄，手機上才不用捲動就看得到「不買」
   openCard(); tourAt("card");
 }
-/** 進修作答之後（答對答錯都一樣）：題目、答案、解說一定都看得到（不管有沒有隱藏說明）。
- *  解說用螢光筆一行一行畫過去，「看懂了」同時跟著填滿，畫完才能按，才不會連點就跳過。等多久看解說長短（一個字約 0.09 秒，2.5～5 秒）。 */
+/** 進修作答之後：題目、答案、解說一定都看得到（不管有沒有隱藏說明），解說用螢光筆一行一行畫過去。
+ *  只有答錯才要等：「看懂了」跟著螢光筆填滿，畫完才能按（一個字約 0.09 秒，2.5～5 秒）；這題的解說以前答錯時看過（sv.game 的 qread）就只等一半。
+ *  答對不用等，螢光筆照畫，按鈕馬上能按，不打斷節奏。 */
 function quizRead(q, out, was) {
-  if (!out.good) S.miss = [...(S.miss || []).filter((id) => id !== q.id), q.id];
-  const ms = Math.round(Math.min(5000, Math.max(2500, q.why.length * 90))), d = out.good ? delta(S.salary - was.sal, "月薪") : [];
+  const o = load(), seen = (o.qread || []).includes(q.id);
+  if (!out.good) { S.miss = [...(S.miss || []).filter((id) => id !== q.id), q.id]; if (!seen) store({ ...o, qread: [...(o.qread || []), q.id].slice(-300) }); }
+  const full = Math.round(Math.min(5000, Math.max(2500, q.why.length * 90))), ms = out.good ? 0 : seen ? Math.round(full / 2) : full, d = out.good ? delta(S.salary - was.sal, "月薪") : [];
   $("gm-ct").textContent = out.good ? "答對了，再看一下為什麼" : "答錯了，看一下為什麼";
-  $("gm-cb").innerHTML = `<p class="one">${esc(q.s)}</p><p class="res ${out.good ? "ok" : "bad"}">${esc(out.text)}</p>${big(d)}<section class="why read" style="--rd:${ms}ms"><div><p><mark class="hl">${esc(q.why)}</mark></p>${HINT[q.id] ? `<p><b>${out.good ? "例子" : "剛才的例子"}</b>　${HINT[q.id]}</p>` : ""}</div></section>`;
-  $("gm-opts").className = "gm-opts"; $("gm-opts").innerHTML = `<button type="button" class="go hold" data-o="go" disabled style="--rd:${ms}ms">看懂了</button>`;
+  $("gm-cb").innerHTML = `<p class="one">${esc(q.s)}</p><p class="res ${out.good ? "ok" : "bad"}">${esc(out.text)}</p>${big(d)}<section class="why read" style="--rd:${ms || full}ms"><div><p><mark class="hl">${esc(q.why)}</mark></p>${HINT[q.id] ? `<p><b>${out.good ? "例子" : "剛才的例子"}</b>　${HINT[q.id]}</p>` : ""}</div></section>`;
+  $("gm-opts").className = "gm-opts"; $("gm-opts").innerHTML = ms ? `<button type="button" class="go hold" data-o="go" disabled style="--rd:${ms}ms">看懂了</button>` : `<button type="button" class="go" data-o="go">繼續</button>`;
   $("gm-card").scrollTop = 0;
-  const b = $("gm-opts").firstChild; setTimeout(() => { b.disabled = false; b.classList.remove("hold"); if (b.isConnected) b.focus({ preventScroll: true }); }, ms);
+  const b = $("gm-opts").firstChild; if (!ms) return b.focus({ preventScroll: true });
+  setTimeout(() => { b.disabled = false; b.classList.remove("hold"); if (b.isConnected) b.focus({ preventScroll: true }); }, ms);
 }
 /** 選完之後：只留一句結果和大數字，學到的事放在說明裡。was：選之前的 { cash, pas, sal, exp } */
 function showOut(out, back, e, t, was) {
