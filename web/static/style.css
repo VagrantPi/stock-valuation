@@ -537,3 +537,11 @@ dialog.settings::backdrop { background: rgba(5,10,8,.6); }
 .fav:hover, .fav:focus-visible { color: var(--brass-2); background: var(--raised); outline: none; }
 .fav.on { color: var(--brass-2); } .fav.on svg { fill: currentColor; }
 .sc-head .vchip { margin-left: auto; }
+
+/* 設定面板裡的「跨裝置同步」（sync-google.js；沒設定 client ID 時不出現） */
+.st-sync p { font-size: 13px; color: var(--ink-2); margin-bottom: 10px; }
+.st-sync p.muted { font-size: 12px; color: var(--ink-mut); }
+.st-sync a { color: var(--brass-2); }
+.st-sync .alert { margin: 10px 0 0; }
+.st-off { margin-left: 6px; background: transparent; color: var(--ink-mut); border: 1px solid var(--ring); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+.st-off:hover { color: var(--ink); }

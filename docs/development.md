@@ -20,6 +20,8 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
    stock.html + engine.js + app.js  個股估值（engine.js＝計算、app.js＝畫面）
    calendar.html + calendar.js   行事曆（篩選：事件類型三選＋股票範圍＋「選股票」抽屜，存 localStorage `sv.cal`；顏色代表事件類型，不代表股票）
    fav.js                        我關注的股票（`sv.fav`，每檔記時間、取消也留紀錄，方便跨裝置合併）；星號在合理價卡片、個股頁、選股票抽屜
+   sync-google.js               選用的跨裝置同步：關注清單存進使用者自己 Google 雲端硬碟的 appDataFolder（`drive.appdata`，token 只在記憶體）；開頭 `CLIENT_ID` 空字串時整段不顯示；入口在設定面板
+   privacy.html                 隱私權說明（Google OAuth 同意畫面要用的網址，改同步行為時要一起改）
    glossary.js                   名詞「?」說明抽屜
    settings.js                   設定（漲跌顏色、安裝成 App）、頁尾免責、註冊 service worker
    sw.js / manifest.webmanifest  PWA 與快取
