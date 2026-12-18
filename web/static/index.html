@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>理財白話文｜看懂美股貴不貴</title>
 <meta name="description" content="美股這週發生什麼、哪些股票便宜或偏貴、接下來有哪些大事，用白話講給沒學過投資的人；還有 5 題理財練習和理財桌遊。">
-<meta name="theme-color" content="#0F1A17">
+<meta name="theme-color" content="#F0EBE1">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="理財白話文">
 <meta property="og:title" content="理財白話文：美股合理價、市場大事、理財入門">
@@ -38,6 +38,7 @@
   window.addEventListener("hashchange", toStock);
 </script>
 <script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
 <link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <style>

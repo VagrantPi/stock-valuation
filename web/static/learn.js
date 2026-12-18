@@ -126,7 +126,11 @@ function result() {
 
 /* ── 3D 卡片（three.js）────────────────────────────────────── */
 const FONT = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
-const C = { face: "#1C2C27", ink: "#E7EEE8", ink2: "#A9B8B0", mut: "#7D8F86", brass: "#E2C384", ok: "#86C9A6", bad: "#E58A8C", rule: "#34473F" };
+// 卡面顏色取自 CSS 變數（跟著淺色／深色主題），每次畫卡片前讀一次
+const C = {};
+const cssv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const syncC = () => Object.assign(C, { face: cssv("--raised"), ink: cssv("--ink"), ink2: cssv("--ink-2"), mut: cssv("--ink-mut"),
+  brass: cssv("--brass-2"), ok: cssv("--ok"), bad: cssv("--bad"), rule: cssv("--axis") });
 
 /** 中文逐字換行；英數與符號連在一起不拆；行首不放標點。 */
 function wrap(g, text, maxW) {
@@ -139,6 +143,7 @@ function wrap(g, text, maxW) {
   return out;
 }
 function paintBase(g, W, H) {
+  syncC();
   g.clearRect(0, 0, W, H);
   g.fillStyle = C.face; g.beginPath(); g.roundRect(0, 0, W, H, 30); g.fill();
   g.textBaseline = "middle";
@@ -197,7 +202,8 @@ async function make3d(canvas, stage) {
   const back = new THREE.Mesh(faceGeo, new THREE.MeshBasicMaterial({ map: B.tex, transparent: true }));
   front.position.z = D / 2 + 0.003; back.position.z = -D / 2 - 0.003; back.rotation.y = Math.PI;
   const card = new THREE.Group(); card.add(body, front, back);
-  const under = new THREE.Mesh(bodyGeo, new THREE.MeshBasicMaterial({ color: 0x2c4037 }));  // 下一張的影子，做出一疊的感覺
+  const underColor = () => (document.documentElement.dataset.theme === "light" ? 0xd8cfbd : 0x2c4037);
+  const under = new THREE.Mesh(bodyGeo, new THREE.MeshBasicMaterial({ color: underColor() }));  // 下一張的影子，做出一疊的感覺
   under.position.set(0, -0.3, -0.35); under.scale.setScalar(0.955);
   scene.add(under, card);
 
@@ -264,17 +270,25 @@ async function make3d(canvas, stage) {
   canvas.addEventListener("pointercancel", end);
   canvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
   canvas.addEventListener("webglcontextrestored", () => { F.tex.needsUpdate = B.tex.needsUpdate = true; draw(); });
+  // 切換淺色／深色：用新顏色重畫目前的正反面
+  let lastF = null, lastB = null;
+  addEventListener("sv:theme", () => {
+    under.material.color.setHex(underColor());
+    if (lastF) { paintFront(F.cv, ...lastF); F.tex.needsUpdate = true; }
+    if (lastB) { paintBack(B.cv, ...lastB); B.tex.needsUpdate = true; }
+    draw();
+  });
 
   return {
     resize,
     ask(q, i, n) {
-      paintFront(F.cv, q, i, n); F.tex.needsUpdate = true;
+      lastF = [q, i, n]; paintFront(F.cv, q, i, n); F.tex.needsUpdate = true;
       card.rotation.set(0, 0, 0); card.position.set(0, 0, 0); side(0);
       $("lv-tip").textContent = "左右滑動卡片，或按按鈕回答";
       anim(320, (k) => { card.position.y = lerp(-0.3, 0, k); card.position.z = lerp(-0.35, 0, k); card.scale.setScalar(lerp(0.955, 1, k)); });
     },
     reveal(q, ok, ex, done) {
-      paintBack(B.cv, q, ok, ex); B.tex.needsUpdate = true;
+      lastB = [q, ok, ex]; paintBack(B.cv, q, ok, ex); B.tex.needsUpdate = true;
       const x = card.position.x, y = card.position.y, z = card.rotation.z, dir = x < 0 ? -1 : 1;
       side(0);
       anim(520, (k) => {  // 回到中間同時翻面

@@ -34,6 +34,10 @@ const EC = window.echarts ? Promise.resolve() : new Promise((ok) => {
 });
 /** "2026-12-10" → "12/10（三）"：股價日期是美東交易日 */
 const mdw = (d) => { const t = new Date(d + "T00:00:00Z"); return `${t.getUTCMonth() + 1}/${t.getUTCDate()}（${"日一二三四五六"[t.getUTCDay()]}）`; };
+/** "#RRGGBB" → rgba 字串（echarts 不認 color-mix） */
+const alpha = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+// 切換淺色／深色：圖表顏色在畫的時候讀 CSS 變數，所以重畫一次
+addEventListener("sv:theme", () => { if (window.echarts && state.lastRes) { drawMain(state.lastRes); drawMult(state.lastRes); } });
 function chart(id) {
   if (state.charts[id]) state.charts[id].dispose();
   $(id).innerHTML = "";
@@ -134,7 +138,7 @@ function drawMain(res) {
              min: (v) => Math.max(v.min, state.log ? 0.01 : -Infinity) * 0.85, max: (v) => v.max * 1.15,
              ...axis({ axisLabel: { color: INK().m, fontSize: 10, formatter: tick } }) },
     dataZoom: [{ type: "inside" }, { type: "slider", height: 18, bottom: 8, textStyle: { color: INK().m },
-                 borderColor: css("--ring"), fillerColor: "rgba(57,135,229,.15)" }],
+                 borderColor: css("--ring"), fillerColor: alpha(css("--cheap"), .15) }],
     series,
   });
 }

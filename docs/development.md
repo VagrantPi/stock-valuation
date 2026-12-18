@@ -86,7 +86,15 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 
 詳見 `web/static/style.css` 檔頭。重點：
 - 概念「量尺」：股價落在合理價量尺的哪裡；量尺與黃銅指針是唯一主角。
-- 色票：底 `#0F1A17`、面 `#15231F`、凸起 `#1C2C27`；文字 `#E7EEE8`／`#A9B8B0`／`#7D8F86`；黃銅 `#C9A35B`。
+- 外觀：**網站預設淺色**（暖紙色），設定可選「淺色／深色／跟著手機」（localStorage `sv.theme`）。
+  - 各頁 `<head>` 內聯腳本在第一次繪製前設 `<html data-theme="light|dark">` 與 `data-theme-pref`，並改 `theme-color`；設定面板只在有 `data-theme-pref` 的頁面顯示外觀選項。
+  - 深色值寫在 `:root`，淺色值寫在 `html[data-theme="light"]`（只覆寫變數）。遊戲頁固定 `data-theme="dark"`、沒有 `data-theme-pref`，所以永遠深色。
+  - 新增顏色一律用變數：半透明黏頂列 `--glass`、遮罩 `--scrim`、陰影 `--shadow-*`、刻度 `--tick*`、實心色塊上的字 `--on-cheap/--on-exp/--chip-ink`；
+    語意色的淡底用 `color-mix(in srgb, var(--cheap) 16%, transparent)`，不要再寫死 `rgba()`。echarts 不認 `color-mix`，在 JS 裡用 `alpha(hex, a)`。
+  - 切換時發 `sv:theme` 事件：個股圖表、行事曆、學習頁 3D 卡片會用新顏色重畫。
+  - 淺色版所有文字需達 WCAG AA（內文 4.5:1），改色後在 390／768／1440 各頁跑對比掃描。
+- 色票（深色）：底 `#0F1A17`、面 `#15231F`、凸起 `#1C2C27`；文字 `#E7EEE8`／`#A9B8B0`／`#7D8F86`；黃銅 `#C9A35B`。
+  （淺色）：底 `#F0EBE1`、面 `#FCFAF6`、凸起 `#EBE5D8`；文字 `#15221C`／`#3A4A42`／`#56665E`；黃銅 `#B08636`（小字用 `--brass-2` `#80591A`）。
 - **顏色語意分三組不混用**：
   - 估值 `.pos/.mid/.neg`＝便宜藍 `--cheap`／合理沙 `--fairc`／偏貴橙 `--exp`（類別名沿用 engine.js `verdict()` 的回傳值）
   - 股價漲跌 `.up/.down`＝`--up/--down`，依 `<html data-updown="tw|us">` 切換（設定存 localStorage `sv.updown`，head 內聯腳本先套用不閃爍）

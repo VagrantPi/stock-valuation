@@ -1,4 +1,4 @@
-// 設定（三頁共用）：目前只有「漲跌顏色」——台股習慣紅漲綠跌、美股習慣綠漲紅跌。
+// 設定（各頁共用）：「漲跌顏色」與「外觀」（淺色／深色／跟著手機，只在網站頁面出現）——台股習慣紅漲綠跌、美股習慣綠漲紅跌。
 // 存 localStorage；<head> 內聯腳本在第一次繪製前就套上 <html data-updown>，所以不會閃。
 // 桌面：頁尾「設定」；手機：底部分頁列第三格「設定」。改了會發 sv:updown 事件，讓圖表重畫。
 (() => {
@@ -15,10 +15,14 @@
   dlg.innerHTML = `<div class="st-head"><h3 id="st-title">設定</h3><button class="gclose" type="button" aria-label="關閉設定">×</button></div>
     <form class="st-body" method="dialog">
       <fieldset><legend>股價漲跌的顏色</legend>
-        ${opt("tw", "紅色是漲、綠色是跌", "#F2554F", "#2DB57A")}
-        ${opt("us", "綠色是漲、紅色是跌", "#2DB57A", "#F2554F")}
+        ${opt("tw", "紅色是漲、綠色是跌", "var(--ud-red)", "var(--ud-green)")}
+        ${opt("us", "綠色是漲、紅色是跌", "var(--ud-green)", "var(--ud-red)")}
       </fieldset>
       <p class="muted" style="margin:6px 0 16px">只影響股價漲跌。估值的便宜／合理／偏貴固定用藍／沙／橙，不會和漲跌混淆。</p>
+      ${root.dataset.themePref ? `<fieldset class="st-theme"><legend>外觀</legend><div class="seg" role="radiogroup" aria-label="外觀">
+        <label><input type="radio" name="th" value="light"><span>淺色</span></label>
+        <label><input type="radio" name="th" value="dark"><span>深色</span></label>
+        <label><input type="radio" name="th" value="auto"><span>跟著手機</span></label></div></fieldset>` : ""}
       <fieldset><legend>安裝成 App</legend><div class="st-install" id="st-install"></div></fieldset>
       <div style="text-align:right"><button class="st-done">完成</button></div>
     </form>`;
@@ -28,7 +32,20 @@
   const label = () => document.querySelectorAll("[data-ud-name]").forEach((e) => (e.textContent = NAME[cur()]));
   dlg.querySelector(".gclose").onclick = () => dlg.close();
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });  // 點遮罩關閉
+  // 外觀（只有網站頁面有：<head> 設了 data-theme-pref 才算；遊戲頁自己的 data-theme 不受影響）：淺色／深色／跟著手機，存 sv.theme
+  const TKEY = "sv.theme", dark = matchMedia("(prefers-color-scheme: dark)");
+  const themePref = () => { try { return localStorage.getItem(TKEY) || "light"; } catch { return "light"; } };
+  function applyTheme() {
+    const t = themePref() === "auto" ? (dark.matches ? "dark" : "light") : themePref();
+    if (root.dataset.theme === t) return;
+    root.dataset.theme = t;
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "dark" ? "#0F1A17" : "#F0EBE1";
+    dispatchEvent(new Event("sv:theme"));
+  }
+  if (root.dataset.themePref) dark.addEventListener("change", () => themePref() === "auto" && applyTheme());
   dlg.addEventListener("change", (e) => {
+    if (e.target.name === "th") { try { localStorage.setItem(TKEY, e.target.value); } catch {} root.dataset.themePref = e.target.value; applyTheme(); return; }
+    if (e.target.name !== "ud") return;
     root.dataset.updown = e.target.value;
     try { localStorage.setItem(KEY, e.target.value); } catch {}
     label();
@@ -52,7 +69,8 @@
   addEventListener("appinstalled", () => { promptEv = null; install(); });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
-  const open = () => { dlg.querySelector(`input[value="${cur()}"]`).checked = true; install(); dlg.showModal(); };
+  const open = () => { dlg.querySelector(`input[value="${cur()}"]`).checked = true;
+    const th = dlg.querySelector(`input[name="th"][value="${themePref()}"]`); if (th) th.checked = true; install(); dlg.showModal(); };
 
   // 桌面頁尾
   const foot = document.createElement("footer");

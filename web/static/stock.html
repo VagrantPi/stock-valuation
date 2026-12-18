@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>個股估值｜理財白話文</title>
 <meta name="description" content="單一美股的歷史股價與歷史合理價：六種估值方法、財報體質、長期持有檢查，資料來自 SEC 財報，每天更新。">
-<meta name="theme-color" content="#0F1A17">
+<meta name="theme-color" content="#F0EBE1">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="理財白話文">
 <meta property="og:title" content="個股估值｜理財白話文">
@@ -35,6 +35,7 @@
 </script>
 <!-- echarts 本地載入（與 polymarket-btc-5m/dashboard 同一份，sha256 e84270bd…，npm echarts@5.5.1） -->
 <script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
 <link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>

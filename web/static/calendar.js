@@ -65,6 +65,8 @@ function drawGrid() {
 }
 
 function redraw() { RANGE = inRange(); saveF(); drawFilters(); drawGrid(); drawUpcoming(); drawPanel(); }
+// 切換淺色／深色：事件顏色是畫的時候讀 CSS 變數，所以整個重畫
+addEventListener("sv:theme", () => { if (state.doc) redraw(); });
 
 function drawFilters() {
   $("filters").innerHTML = Object.entries(KIND).map(([k, [name, c]]) =>

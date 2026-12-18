@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>行事曆｜理財白話文</title>
 <meta name="description" content="聯準會利率決議、CPI、非農就業與財報什麼時候公布，以及過去公布時美股怎麼反應。">
-<meta name="theme-color" content="#0F1A17">
+<meta name="theme-color" content="#F0EBE1">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="理財白話文">
 <meta property="og:title" content="美股行事曆｜理財白話文">
@@ -32,6 +32,7 @@
   window.SV_PRE = { events: fetch("data/events.json" + SV_Q, SV_OPT).catch(() => null), summary: fetch("data/summary.json" + SV_Q, SV_OPT).catch(() => null) };  // summary：股票分組與公司名
 </script>
 <script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
 <link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <style>
@@ -45,12 +46,12 @@
 .tg[aria-pressed="true"] { background: var(--raised); color: var(--ink); border-color: var(--axis); }
 .tg[aria-pressed="false"] .sw { opacity: .3; }
 .range select { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--ring); border-radius: 999px; padding: 5px 10px; max-width: 60vw; }
-.range .pick { font: inherit; font-size: 13px; color: var(--brass-2); background: transparent; border: 1px solid rgba(201,163,91,.5); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
-.range .pick:hover { background: rgba(201,163,91,.12); }
+.range .pick { font: inherit; font-size: 13px; color: var(--brass-2); background: transparent; border: 1px solid color-mix(in srgb, var(--brass) 50%, transparent); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.range .pick:hover { background: color-mix(in srgb, var(--brass) 12%, transparent); }
 .range .hint { font-size: 12px; }
 /* 選股票：<dialog>，手機是底部抽屜、桌面是置中小視窗 */
 .picker { width: min(520px, 94vw); max-height: 80vh; margin: auto; padding: 0; border: 0; border-radius: var(--r-lg); background: var(--surface); color: var(--ink-2); }
-.picker::backdrop { background: rgba(5,10,8,.6); }
+.picker::backdrop { background: var(--scrim); }
 .picker form { display: flex; flex-direction: column; max-height: 80vh; }
 .pk-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 8px; }
 .pk-head b { color: var(--ink); font-size: 17px; }
@@ -74,20 +75,20 @@
 .day { min-height: 88px; padding: 5px 5px 6px; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); cursor: pointer; }
 .day:nth-child(7n) { border-right: 0; }
 .day:hover { background: var(--raised); }
-.day.out { background: rgba(15,26,23,.45); }
+.day.out { background: color-mix(in srgb, var(--page) 45%, transparent); }
 .day.out .n { color: var(--ink-mut); }
 .day.out .chip { opacity: .45; }
-.day.sel { background: rgba(201,163,91,.10); outline: 1.5px solid var(--brass); outline-offset: -1.5px; }
+.day.sel { background: color-mix(in srgb, var(--brass) 10%, transparent); outline: 1.5px solid var(--brass); outline-offset: -1.5px; }
 .day .n { font-size: 12px; font-family: var(--num); font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .day.today .n { color: var(--on-brass); background: var(--brass); font-weight: 700; border-radius: 9px; padding: 0 6px; }
-.chip { display: block; font-size: 11px; font-weight: 600; line-height: 1.4; margin-top: 3px; padding: 1px 6px; border-radius: 4px; color: #0F1A17;
+.chip { display: block; font-size: 11px; font-weight: 600; line-height: 1.4; margin-top: 3px; padding: 1px 6px; border-radius: 4px; color: var(--chip-ink);
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip.future { background: transparent !important; border: 1px dashed currentColor; }
 .panel { background: var(--surface); border-radius: var(--r-lg); padding: 18px 20px; }
 .panel .ph { display: block; font-size: 17px; color: var(--ink); margin: 0 0 2px; }
 .panel .ph::after { content: none; }
 .ev + .ev { border-top: 1px solid var(--grid); margin-top: 16px; padding-top: 16px; }
-.ev .tag { font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; color: #0F1A17; margin-right: 6px; }
+.ev .tag { font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; color: var(--chip-ink); margin-right: 6px; }
 .ev .meta { font-size: 12px; color: var(--ink-mut); margin: 4px 0 8px; }
 .ev dl { font-size: 13px; }
 .ev dt { color: var(--ink-mut); font-size: 12px; margin-top: 10px; }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>理財入門練習｜理財白話文</title>
 <meta name="description" content="一次 5 題是非題，30 秒學一個理財名詞：EPS、本益比、殖利率、安全邊際，用真實股票舉例。">
-<meta name="theme-color" content="#0F1A17">
+<meta name="theme-color" content="#F0EBE1">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="理財白話文">
 <meta property="og:title" content="理財入門練習｜理財白話文">
@@ -32,6 +32,7 @@
   window.SV_PRE = { summary: fetch("data/summary.json" + SV_Q, SV_OPT).catch(() => null), questions: fetch("learn/questions.json" + SV_Q, SV_OPT).catch(() => null) };
 </script>
 <script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
 <link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <style>
@@ -43,7 +44,7 @@
 .lv-themes { display: grid; gap: 10px; margin-top: 22px; min-height: 287px; align-content: start; }  /* 先留三個主題的高度，題庫載入後頁尾不會跳 */
 .lv-th { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 14px; text-align: left; width: 100%; background: var(--surface); border: 0; border-radius: var(--r-lg);
          padding: 18px 20px; color: var(--ink-2); font: inherit; cursor: pointer; box-shadow: inset 0 0 0 1px transparent; transition: background .15s, box-shadow .15s; }
-.lv-th:hover, .lv-th:focus-visible { background: var(--raised); box-shadow: inset 0 0 0 1px rgba(201,163,91,.55); outline: none; }
+.lv-th:hover, .lv-th:focus-visible { background: var(--raised); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brass) 55%, transparent); outline: none; }
 .lv-th b { font-size: 18px; color: var(--ink); }
 .lv-th span { grid-column: 1; font-size: 12.5px; color: var(--ink-mut); }
 .lv-th em { grid-row: 1 / 3; grid-column: 2; font-style: normal; font-family: var(--num); font-size: 13px; font-weight: 600; color: var(--ink-mut); white-space: nowrap; }
@@ -72,9 +73,9 @@
 .lv-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; cursor: grab; outline: none; }
 .lv-stage canvas:active { cursor: grabbing; }
 .lv-side { position: absolute; top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 700; padding: 8px 14px; border-radius: 999px; opacity: 0; pointer-events: none; }
-.lv-side.l { left: 2px; color: var(--bad); background: rgba(229,138,140,.14); } .lv-side.r { right: 2px; color: var(--ok); background: rgba(134,201,166,.14); }
+.lv-side.l { left: 2px; color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); } .lv-side.r { right: 2px; color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
 .lv-card { position: absolute; inset: 14px 6%; display: flex; flex-direction: column; justify-content: center; gap: 16px; background: var(--raised); border-radius: 22px; padding: 26px 24px;
-           box-shadow: inset 0 0 0 2px rgba(201,163,91,.7); overflow: auto; }
+           box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--brass) 70%, transparent); overflow: auto; }
 .lv-q { font-size: 22px; line-height: 1.55; font-weight: 600; color: var(--ink); }
 .lv-a { font-size: 15px; line-height: 1.7; color: var(--ink-2); }
 .lv-a b { display: block; font-size: 19px; margin-bottom: 4px; }
@@ -83,8 +84,8 @@
 .has3d .lv-card { position: absolute; inset: auto; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; box-shadow: none; }
 .lv-act { display: flex; gap: 12px; margin-top: 12px; }
 .lv-act > button { flex: 1; min-height: 54px; border-radius: 16px; border: 0; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
-#lv-no { background: rgba(229,138,140,.15); color: var(--bad); } #lv-yes { background: rgba(134,201,166,.15); color: var(--ok); }
-#lv-no:hover { background: rgba(229,138,140,.26); } #lv-yes:hover { background: rgba(134,201,166,.26); }
+#lv-no { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); } #lv-yes { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+#lv-no:hover { background: color-mix(in srgb, var(--bad) 26%, transparent); } #lv-yes:hover { background: color-mix(in srgb, var(--ok) 26%, transparent); }
 #lv-next, .lv-go { background: var(--brass); color: var(--on-brass); }
 .lv-tip { margin-top: 8px; text-align: center; font-size: 12px; color: var(--ink-mut); }
 .lv-more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; min-height: 36px; }
