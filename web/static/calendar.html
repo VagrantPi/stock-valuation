@@ -40,7 +40,9 @@
 .cal-head .title { font-size: 22px; font-weight: 700; font-stretch: 87.5%; color: var(--ink); font-family: var(--num); min-width: 120px; }
 .filters { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12.5px; color: var(--ink-mut); }
 .filters label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
-.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+/* 圖例色塊：style.css 的 .sw 是合理價頁點陣量尺的圓點（絕對定位），這裡要蓋掉，否則色塊跑出滑動列、手機整頁被撐寬 */
+.pg-cal .sw, .pg-cal .sw:hover { position: static; transform: none; box-shadow: none; transition: none; flex: none;
+  display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
 .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--surface); border-radius: var(--r-lg); overflow: hidden; }
 .grid .dow { font-size: 11px; color: var(--ink-mut); text-align: center; padding: 6px 0; border-bottom: 1px solid var(--grid); }
 .day { min-height: 88px; padding: 5px 5px 6px; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); cursor: pointer; }
