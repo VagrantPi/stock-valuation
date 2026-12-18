@@ -423,8 +423,8 @@ function cells() {
   $("gm-cells").innerHTML = list.map((k, i) => `<div class="${i ? "" : "here"}" style="--tc:${TC[k]};--i:${i}"><i>${ic(k)}</i>${TAG[k]}</div>`).join("");
 }
 
-/* ── 新手引導：半透明遮罩挖一個洞框住目標，旁邊一個泡泡。只在第一世帶一小段，之後第一次遇到機會卡、進修題各提示一次。
- *  記在 sv.game 的 tour（first／opp／quiz）；玩法說明可以重看。步驟：{ el 目標選擇器（沒有就置中）, text, act（"click" 按目標、"gloss" 點「?」看完說明；沒有就是按「下一步」） } */
+/* ── 新手引導：半透明遮罩挖一個洞框住目標，旁邊一個泡泡。只在第一世帶一小段，第一世結束後再一頁「交給你了」（handOff）。
+ *  記在 sv.game 的 tour（first／ready）；玩法說明可以重看。步驟：{ el 目標選擇器（沒有就置中）, text, act（"click" 按目標、"gloss" 點「?」看完說明；沒有就是按「下一步」） } */
 let COACH = null;
 const tourDone = (k) => !!load().tour?.[k];
 const tourMark = (k) => store({ ...load(), tour: { ...load().tour, [k]: 1 } });
@@ -477,7 +477,7 @@ function coachPlace() {
   const y = !r ? (vh - h) / 2 : b + 12 + h <= vh ? b + 12 : t - 12 - h >= 0 ? t - 12 - h : vh - h - 12;
   u.style.left = Math.round(Math.min(vw - w - 12, Math.max(12, (r ? (l + rt) / 2 : vw / 2) - w / 2))) + "px"; u.style.top = Math.round(Math.max(12, y)) + "px";
 }
-/** 第一世：進場到第一次擲骰（等擲骰子時）→ 第一張卡（點「?」、看選項）→ 選完的結果。之後的機會卡、進修題各一次。 */
+/** 第一世：進場到第一次擲骰（等擲骰子時）→ 第一張卡（點「?」、看選項）→ 選完的結果 → 回到擲骰子（心情、誘惑、持股）。看完記 tour.first。 */
 const TOUR = {
   start: [{ text: "這一世你 46 歲，有股票也有套房，差一點就財務自由。我帶你走一小段。" },
     { el: "#gm-meter", text: "這條是<b>自由進度</b>。被動收入是不用上班也會進來的錢，像房租、股利；它超過每月支出，你就自由了。" },
@@ -485,16 +485,21 @@ const TOUR = {
     { el: "#gm-roll", act: "click", text: "按「擲骰子」往前走，一格是半年。" }],
   card: [{ el: "#gm-cb .q", act: "gloss", text: "看不懂的詞，點旁邊的「?」，會跳出白話說明。點點看。" },
     { el: "#gm-opts", text: "看懂了再選。這一世的結局已經寫好了，每個選擇都會告訴你學到什麼。" }],
-  out: [{ el: "#gm-cb", text: "選完會看到發生了什麼，還有學到什麼。接下來幾步自己走走看。" }],
+  out: [{ el: "#gm-cb", text: "選完會看到發生了什麼，還有學到什麼。" }],
+  hud: [{ el: "#gm-mood", text: "這些愛心是<b>心情</b>，最多 5 顆。路上紫色的「誘惑」格是想花錢的東西：買了心情變好，忍住不買少 1 顆。" },
+    { el: "#gm-mood", text: "心情歸零會<b>報復性消費</b>，一次花掉一大筆。存錢之餘，偶爾也要犒賞自己。" },
+    { el: "#gm-hold", text: "按「持股」看手上每一檔賺賠多少，擲骰前也能在這裡賣掉。這一世的股票押給銀行了，還不能賣。" },
+    { text: "接下來幾步，自己走走看。" }],
 };
 function tourAt(when) {
   if (!S || COACH) return;
   if (S.first) {
     if (tourDone("first")) return;
-    if (when === "roll" && S.next === 0) coach("first", TOUR.start, false);
+    if (when === "roll" && S.tourHud) coach("first", TOUR.hud);  // 第一張卡選完、回到擲骰子：介紹心情、誘惑、持股
+    else if (when === "roll" && S.next === 0) coach("first", TOUR.start, false);
     else if (when === "card" && S.next === 1 && S.pending?.card.id === C.hist.first.events[0].id) { S.tourOut = true; coach("first", TOUR.card, false); }
-    else if (when === "out" && S.tourOut) { delete S.tourOut; coach("first", TOUR.out); }
-    else if (when !== "roll") tourMark("first");  // 重整時已經過了第一張卡：直接當作看完
+    else if (when === "out" && S.tourOut) { delete S.tourOut; S.tourHud = true; coach("first", TOUR.out, false); }
+    else if (when !== "roll" && !S.tourHud) tourMark("first");  // 重整時已經過了第一張卡：直接當作看完
   }
 }
 /** 引導的最後一頁（獨立一頁）：第一世結束、要重生之前，介紹之後路上會遇到的格子與心情，看完就交給玩家（tour.ready）。
