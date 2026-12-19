@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>產業鏈尋寶｜理財白話文</title>
 <meta name="description" content="收集產業研究點、買下台股公司，越懂一個產業越省力。用卡牌遊戲認識產業鏈、能力圈與景氣循環。">
-<meta name="robots" content="noindex">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="理財白話文">
 <meta property="og:title" content="產業鏈尋寶｜用卡牌認識台股六大產業">
@@ -131,6 +130,12 @@ body.pg-hunt { margin: 0; padding: env(safe-area-inset-top) 0 0;  /* 共用 styl
 .ht-terms { list-style: none; padding: 0; margin: 6px 0; }
 .ht-terms li { border-top: 1px solid var(--grid); padding: 6px 0; font-size: 14px; line-height: 1.5; }
 .ht-terms li b { margin-right: 6px; }
+.ht-tms { display: flex; flex-wrap: wrap; gap: 6px; }
+.ht-tms .tm { min-height: 32px; padding: 0 10px; border: 1.5px dashed var(--brass); border-radius: 16px; background: var(--surface); color: var(--brass); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.ht-tms .tm.on { border-style: solid; background: var(--brass); color: #fff; }
+.ht-tmx { margin: -2px 0 8px; padding: 8px 10px; border-radius: var(--r-md); background: var(--raised); font-size: 14px; line-height: 1.6; }
+.ht-tmx b { margin-right: 6px; color: var(--brass); }
+.dx-q { margin: 0 6px 0 -2px; font-size: 11px; color: var(--ok); border: 1px solid var(--ok); border-radius: 4px; padding: 0 4px; }
 .ht-res.ok { color: var(--ok); font-weight: 700; }
 .ht-res.bad { color: var(--bad); font-weight: 700; }
 
@@ -150,6 +155,12 @@ body.pg-hunt { margin: 0; padding: env(safe-area-inset-top) 0 0;  /* 共用 styl
 .ht-opp .o-mt { color: var(--ink-mut); font-size: 12px; } .ht-opp .o-dc { margin-left: auto; display: flex; gap: 2px; } .ht-opp .o-dc .tk { font-size: 12px; }
 .hunt .ht-botbar { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); z-index: 6; display: block; width: min(464px, calc(100% - 16px)); box-shadow: 0 6px 18px rgba(0,0,0,.2); margin: 0; padding: 10px 12px; border: 0; border-radius: var(--r-md); background: var(--brass); color: var(--on-brass); font: inherit; font-weight: 700; text-align: left; animation: ht-tipin .25s ease-out; }
 .ht-botbar[hidden] { display: none; }
+.ht-say { position: fixed; z-index: 7; max-width: min(440px, calc(100% - 32px)); padding: 7px 12px; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); box-shadow: var(--paper); font-size: 14px; line-height: 1.45; pointer-events: none; }
+.ht-say::before { content: ""; position: absolute; top: -7px; left: 18px; width: 10px; height: 10px; background: #fff; border-left: 1.5px solid var(--ink); border-top: 1.5px solid var(--ink); transform: rotate(45deg); }
+.ht-say b, .ht-botq b { margin-right: 6px; color: var(--brass); }
+.ht-say.in { animation: ht-tipin .25s ease-out; }
+.ht-say[hidden] { display: none; }
+.ht-botq { background: var(--raised); border-radius: var(--r-md); padding: 8px 12px; }
 .ht-achs button.lost { opacity: .5; text-decoration: line-through; }
 .hunt .ht-tip { position: fixed; bottom: calc(80px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 6; display: flex; gap: 10px; align-items: flex-start; width: min(464px, calc(100% - 16px)); margin: 0; padding: 10px 12px; border: 0; border-radius: var(--r-md); background: var(--ink); color: var(--surface); font: inherit; font-size: 14px; line-height: 1.5; text-align: left; box-shadow: 0 6px 18px rgba(0,0,0,.18); animation: ht-tipin .3s ease-out; }
 .ht-tip[hidden] { display: none; }
@@ -223,6 +234,7 @@ body:has(#tut-say:not([hidden])) .ht-sheet.on { padding-top: calc(var(--tut-h, 0
   <div class="ht-bar" id="ht-bar"><i></i></div>
   <div class="ht-opp" id="ht-opp" hidden aria-live="polite"></div>
   <button type="button" class="ht-botbar" id="ht-botbar" hidden></button>
+  <div class="ht-say" id="ht-say" hidden aria-live="polite"></div>
   <div class="ht-achs" id="ht-achs"></div>
   <section class="ht-market" id="ht-market" aria-label="市場"></section>
   <div class="ht-hand" id="ht-hand" aria-label="手上的研究點"></div>

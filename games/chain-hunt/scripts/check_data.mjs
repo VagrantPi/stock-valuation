@@ -61,12 +61,23 @@ for (const c of cards) {
 }
 
 // 設定
-check(terms.length === 30, `名詞卡要 30 張，現在 ${terms.length}`);
+check(terms.length === 32, `名詞卡要 32 張，現在 ${terms.length}`);
+for (const c of cards) for (const t of c.terms || []) check(termSet.has(t), `${c.name} 小卡名詞「${t}」不在名詞卡`);
 const achIds = cfg.achievements.list.map((a) => a.id);
 check(achIds.length === 6, '成就要 6 張');
 for (const a of cfg.achievements.always) check(achIds.includes(a), `固定成就 ${a} 不存在`);
 for (const a of cfg.achievements.list) for (const k of Object.keys(a.need || {})) check(inds.includes(k), `成就 ${a.id} 產業 ${k} 不存在`);
 for (const r of [8, 9, 10, 11]) check(cfg.news[r], `缺第 ${r} 回合新聞`);
+// 對手台詞：三個難度、每種情境都要有；20 字內；不出現評價或買賣建議
+const SITU = ['start', 'buy', 'snipe', 'watch', 'miss', 'ach', 'lostAch', 'youBig', 'idle', 'wave', 'win', 'lose', 'tie'];
+for (const b of ['easy', 'normal', 'hard']) for (const s of SITU) {
+  const lines = cfg.botLines?.[b]?.[s];
+  check(Array.isArray(lines) && lines.length > 0, `對手台詞 ${b}.${s} 缺`);
+  for (const l of lines || []) {
+    check([...l].length <= 20, `對手台詞太長（${[...l].length} 字）：${l}`);
+    check(!/值得買|看好|低估|高估|推薦|必漲|穩賺|買進|賣出|快買/.test(l), `對手台詞有評價或買賣建議：${l}`);
+  }
+}
 
 if (errors.length) {
   console.error(`✗ ${errors.length} 個問題：\n- ` + errors.join('\n- '));

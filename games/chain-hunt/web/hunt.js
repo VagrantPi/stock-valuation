@@ -160,6 +160,8 @@ function turnSec() { const m = CFG.timer.modes[load().timer || "standard"]; retu
 function startTurn() {
   clearInterval(timer); paused = false;
   if (U.bot && S.turn !== 0) return;
+  clearTimeout(idleT);
+  if (U.bot) idleT = setTimeout(() => { if (S.turn === 0 && !S.over) say("idle"); }, 8000);
   if (!timed()) { $("ht-sec").textContent = U.tut ? "教學中・不計時" : U.untimed ? "第一局不計時" : S.round <= CFG.timer.untimedRounds && turnSec() ? "前 3 回合不計時" : ""; $("ht-bar").firstChild.style.width = "100%"; return; }
   tip("timer", `從這回合開始，每回合 ${turnSec()} 秒。來不及的話，左上角選單可以改寬鬆或不限時。`);
   deadline = Date.now() + turnSec() * 1000;
@@ -189,7 +191,8 @@ async function act(a, fx) {
   const r = R.apply(S, C, a);
   if (!r.ok) { toast(r.err); return r; }
   save(); render(); fx?.();
-  if (a.type === "buy" && me().owned.includes(a.id)) addDex(a.id);
+  clearTimeout(idleT);
+  if (a.type === "buy" && me().owned.includes(a.id)) { addDex(a.id); if (C.byId[a.id].pts >= 3 && !r.ach) say("youBig"); }
   tutEvent("act", a);
   if (r.discard) { pause(true); await discardSheet(r.discard); pause(false); return r; }
   await afterTurn(r);
@@ -200,9 +203,9 @@ async function afterTurn(r, bot = false) {
   clearInterval(timer);
   const list = [];
   if (r.ach && U.tut) { list.push(() => achPopup(r.ach).then(() => tutEvent("ach-close"))); await chain(list); return; }  // 教學局：成就就是終點
-  if (r.ach) list.push(() => (bot ? ask(`<h2 id="ht-h">${esc(botName())} 拿走成就「${esc(CFG.achievements.list.find((x) => x.id === r.ach).name)}」</h2><p class="note">成就先達成的人拿走，這張你拿不到了。</p>`, [{ t: "知道了" }]) : achPopup(r.ach)));
+  if (r.ach) list.push(() => (bot ? ask(`<h2 id="ht-h">${esc(botName())} 拿走成就「${esc(CFG.achievements.list.find((x) => x.id === r.ach).name)}」</h2><p class="note">成就先達成的人拿走，這張你拿不到了。</p>`, [{ t: "知道了" }]).then(() => say("ach")) : achPopup(r.ach).then(() => say("lostAch"))));
   if (r.over) { list.push(endScreen); await chain(list); return; }
-  if (r.wave) list.push(waveShow);
+  if (r.wave) list.push(waveShow, () => say("wave"));
   const news = R.has(S, "wave") && CFG.news[S.round];
   if (news && !U.seen.includes(S.round)) { U.seen.push(S.round); save(); list.push(() => newsPopup(news)); }
   await chain(list);
@@ -222,6 +225,20 @@ function oppBar() {
   el.innerHTML = `<b>${esc(botName())}</b><span class="o-sc">${R.score(S, C, q)}<small> 分</small></span><span class="o-mt">${q.owned.length} 家・研究點 ${R.handCount(q)}</span><span class="o-dc">${disc}</span>`;
   el.classList.toggle("on", S.turn === 1 && !S.over);
 }
+/** 對手台詞：對手列下方的小泡泡，約 2.6 秒自動消失、不擋操作。chance < 1 的閒聊至少隔 6 秒，避免太吵。 */
+let sayT = 0, sayAt = 0, idleT = 0;
+const talkOn = () => load().talk !== false;
+function say(kind, chance = 1) {
+  const lines = U.bot && talkOn() && CFG.botLines?.[U.bot]?.[kind];
+  if (!lines?.length || Math.random() > chance || (chance < 1 && Date.now() - sayAt < 6000)) return;
+  sayAt = Date.now();
+  const el = $("ht-say"), o = $("ht-opp").getBoundingClientRect();
+  el.style.top = `${Math.round(o.bottom + 8)}px`; el.style.left = `${Math.round(o.left + 6)}px`;
+  el.innerHTML = `<b>${esc(BOTS[U.bot].name.slice(-2))}</b>${esc(lines[Math.floor(Math.random() * lines.length)])}`;
+  el.hidden = false; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in");
+  clearTimeout(sayT); sayT = setTimeout(() => (el.hidden = true), 2600);
+}
+const botLine = (k) => { const l = CFG.botLines?.[U.bot]?.[k]; return l?.length ? l[Math.floor(Math.random() * l.length)] : ""; };
 function botSays(text) {
   const el = $("ht-botbar");
   el.textContent = text; el.hidden = false;
@@ -240,12 +257,14 @@ function describe(a) {
   return `${n} 退回研究點`;
 }
 async function botTurn() {
-  clearInterval(timer);
+  clearInterval(timer); clearTimeout(idleT);
   $("ht-sec").textContent = `${botName()} 思考中…`;
   render();
-  let r;
+  let r, talk = null;
   do {
     const a = decide(S, C, BOTS[U.bot]);
+    if (a.type === "buy") talk = a.correct === false ? "miss" : C.byId[a.id].pts >= 3 ? "snipe" : "buy";
+    else if (a.type === "watch") talk = "watch";
     await botSays(describe(a));
     const m = $("ht-market").getBoundingClientRect(), r0 = new DOMRect(m.left + m.width / 2 - 13, m.top, 26, 26);
     const toks = a.type === "take3" ? a.inds : a.type === "take2" ? [a.ind, a.ind] : [];
@@ -256,6 +275,7 @@ async function botTurn() {
     save(); render(); fx?.();
   } while (r.discard);
   $("ht-botbar").hidden = true;
+  if (talk && !r.ach) say(talk, 0.4);
   await afterTurn(r, true);
 }
 
@@ -316,7 +336,7 @@ function discardSheet(n) {
 
 // 公司小卡
 function cardInfo(c) {
-  return `<dl><dt>一句話</dt><dd>${esc(c.intro)}</dd><dt>主要業務</dt><dd>${esc(c.biz)}</dd><dt>產業鏈位置</dt><dd>${esc(c.chain)}</dd><dt>生活連結</dt><dd>${esc(c.life)}</dd></dl>`;
+  return `<dl><dt>一句話</dt><dd>${esc(c.intro)}</dd><dt>主要業務</dt><dd>${esc(c.biz)}</dd><dt>產業鏈位置</dt><dd>${esc(c.chain)}</dd><dt>生活連結</dt><dd>${esc(c.life)}</dd>${c.terms?.length ? `<dt>名詞</dt><dd class="ht-tms">${c.terms.map((x) => `<button type="button" class="tm" data-term="${esc(x)}">${esc(x)}</button>`).join("")}</dd>` : ""}</dl><div class="ht-tmx" hidden></div>`;
 }
 function cardSheet(id) {
   if (U.tut && !tutAllow({ type: "card", id })) return;
@@ -457,6 +477,7 @@ async function duelEnd() {
     <p style="text-align:center;font-size:22px"><b>${res.scores[0]}</b> : ${res.scores[1]}</p>
     <p class="note" style="text-align:center">第 ${res.rounds} 輪結束・同分時公司少的人贏</p>
     <p>你的成就：${mine.map(esc).join("、") || "—"}<br>${esc(botName())}：${theirs.map(esc).join("、") || "—"}</p>
+    ${talkOn() ? `<p class="ht-botq"><b>${esc(BOTS[k].name.slice(-2))}</b>${esc(botLine(win ? "lose" : tie ? "tie" : "win"))}</p>` : ""}
     <p>對 ${esc(botName())} 戰績：${rec[k].w} 勝 ${rec[k].l} 敗${rec[k].d ? ` ${rec[k].d} 和` : ""}</p>
     ${unlock ? `<p class="yan">贏過阿衡了！困難的「分析師老K」開放挑戰。</p>` : ""}
     <p class="note">${esc(CFG.disclaimer.end)}</p>`, [{ t: "再來一局", v: "again" }, { t: "換模式", v: "mode", sub: true }], { full: true });
@@ -494,10 +515,11 @@ function opening() {
 function menu() {
   pause(true);
   const cur = load().timer || "standard";
-  ask(`<h2 id="ht-h">選單</h2><p class="note">回合倒數：${{ standard: "標準（20 秒）", relaxed: "寬鬆（40 秒）", off: "不限時" }[cur]}${U.untimed ? "（第一局不計時，下一局起生效）" : ""}・音效：${soundOn() ? "開" : "關"}</p>`, [
+  ask(`<h2 id="ht-h">選單</h2><p class="note">回合倒數：${{ standard: "標準（20 秒）", relaxed: "寬鬆（40 秒）", off: "不限時" }[cur]}${U.untimed ? "（第一局不計時，下一局起生效）" : ""}・音效：${soundOn() ? "開" : "關"}・對手台詞：${talkOn() ? "開" : "關"}</p>`, [
     { t: "繼續玩", v: "go" }, { t: "倒數：標準", v: "standard", sub: true }, { t: "倒數：寬鬆", v: "relaxed", sub: true }, { t: "不限時", v: "off", sub: true },
-    { t: soundOn() ? "關掉音效" : "打開音效", v: "sound", sub: true }, { t: "放棄這局，回首頁", v: "new", sub: true },
+    { t: soundOn() ? "關掉音效" : "打開音效", v: "sound", sub: true }, { t: talkOn() ? "關掉對手台詞" : "打開對手台詞", v: "talk", sub: true }, { t: "放棄這局，回首頁", v: "new", sub: true },
   ]).then(async (v) => {
+    if (v === "talk") { store({ ...load(), talk: !talkOn() }); toast(talkOn() ? "對手台詞開了" : "對手台詞關了"); }
     if (v === "sound") { store({ ...load(), sound: !soundOn() }); toast(soundOn() ? "音效開了" : "音效關了"); }
     if (["standard", "relaxed", "off"].includes(v)) { store({ ...load(), timer: v }); toast("下一回合開始生效"); }
     if (v === "new") { clearInterval(timer); store({ ...load(), game: null }); home(); return; }
@@ -590,10 +612,10 @@ function buyFx(id) {
 function addDex(id) { const o = load(); if (!(o.dex || []).includes(id)) store({ ...o, dex: [...(o.dex || []), id] }); }
 function dexSheet(tab = "co") {
   return new Promise((res) => {
-    const o = load(), dex = o.dex || [], learned = o.terms || [];
+    const o = load(), dex = o.dex || [], quizzed = o.terms || [], learned = [...new Set([...quizzed, ...(o.seen || [])])];
     const co = C.inds.map((k) => `<h3 class="dx-h">${icon(k, 18)} ${IND[k].name}</h3><div class="dx-grid">${C.cards.filter((c) => c.ind === k).sort((a, b) => a.tier - b.tier)
       .map((c) => dex.includes(c.id) ? `<button type="button" data-dx="${c.id}"><b>${esc(c.name)}</b><small>${TIER[c.tier]}</small></button>` : `<span class="lk">？？？<small>${TIER[c.tier]}</small></span>`).join("")}</div>`).join("");
-    const tm = TERMS.map((x) => learned.includes(x.term) ? `<li><b>${esc(x.term)}</b>${esc(x.plain)}<br><span class="note">${esc(x.analogy)}</span></li>` : `<li class="lk"><b>${esc(x.term)}</b>玩到就會解鎖</li>`).join("");
+    const tm = TERMS.map((x) => learned.includes(x.term) ? `<li><b>${esc(x.term)}</b>${quizzed.includes(x.term) ? '<span class="dx-q">答題學到</span>' : ""}${esc(x.plain)}<br><span class="note">${esc(x.analogy)}</span></li>` : `<li class="lk"><b>${esc(x.term)}</b>玩到就會解鎖</li>`).join("");
     sheet(`<h2 id="ht-h">圖鑑</h2><div class="dx-tabs"><button type="button" data-tab="co" class="${tab === "co" ? "on" : ""}">公司 ${dex.length}/${C.cards.length}</button><button type="button" data-tab="tm" class="${tab === "tm" ? "on" : ""}">名詞 ${learned.length}/${TERMS.length}</button></div>
       ${tab === "co" ? `<p class="sub2">買下過的公司會收進來。這裡才看得到真實公司名。</p>${co}` : `<ul class="ht-terms">${tm}</ul>`}
       <div class="btns"><button type="button" class="sub" id="dx-x">關閉</button></div>`, { full: true, close: res });
@@ -718,6 +740,19 @@ document.addEventListener("click", (e) => {
   if (c && !S.over && !isOpen() && c.closest("main #ht-market")) { if (S.turn !== 0) return toast(`現在是 ${botName()} 的回合`); return cardSheet(c.dataset.card); }
   if (e.target.closest("[data-ach]") && !isOpen()) return achSheet();
 });
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-term]"), x = TERM[b?.dataset.term];
+  if (!x) return;
+  const box = b.closest(".ht-sheet")?.querySelector(".ht-tmx");
+  if (!box) return;
+  const on = !b.classList.contains("on");
+  b.parentElement.querySelectorAll(".tm").forEach((y) => y.classList.remove("on"));
+  b.classList.toggle("on", on);
+  box.hidden = !on;
+  box.innerHTML = on ? `<b>${esc(x.term)}</b>${esc(x.plain)}<br><span class="note">${esc(x.analogy)}</span>` : "";
+  const o = load();
+  if (on && !(o.seen || []).includes(x.term)) store({ ...o, seen: [...(o.seen || []), x.term] });
+});
 $("ht-tip").onclick = () => { $("ht-tip").hidden = true; hints(); };
 $("tut-block").onclick = () => { const st = tutStep(); if (st?.tap || st?.btn) tutNext(); };
 $("tut-say").querySelector(".go").onclick = () => tutNext();
@@ -781,6 +816,7 @@ async function begin(mode) {
   if (mode === "solo") await opening();
   else if (mode === "daily") await ask(`<h2 id="ht-h">每日挑戰 ${U.daily.slice(5).replace("-", "/")}</h2><p class="yan">今天大家拿到的牌序都一樣，完整規則，看你幾回合拿到 ${CFG.winScore} 分。</p><p class="note">${esc(CFG.disclaimerShort)}。</p>`, [{ t: "開始" }]);
   else await ask(`<h2 id="ht-h">對戰 ${esc(botName())}</h2><p class="yan">${esc(S.first === 0 ? "你先手。" : `${botName()} 先手。`)}市場和研究點兩人共用，成就先達成的人拿走。有人到 ${CFG.winScore} 分就把這一輪走完，分數高的贏。</p><p class="note">${esc(CFG.disclaimerShort)}。</p>`, [{ t: "開始" }]);
+  if (U.bot) say("start");
   if (U.bot && S.turn === 1) return botTurn();
   startTurn();
 }
