@@ -223,6 +223,11 @@ ol.lb-me { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--axi
 /* 玩法說明彈窗：從頁首的按鈕打開，遊戲進行中也能看，不影響進度 */
 .gm-helpbtn { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1px var(--ring); }
 .gm-helpbtn:hover { box-shadow: inset 0 0 0 2px var(--brass); }
+.gm-setbtn { width: 44px; padding: 0; margin-left: 8px; display: grid; place-items: center; }
+@media (max-width: 720px) { .pg-gm > header { flex-wrap: nowrap; } .pg-gm > header > * { white-space: nowrap; flex: none; } .gm-setbtn { margin-left: -10px; } }
+@media (max-width: 374px) { .pg-gm > header { column-gap: 12px; } .gm-helpbtn:not(.gm-setbtn) { padding: 0 12px; } .gm-setbtn { margin-left: -6px; } }
+@media (max-width: 340px) { .pg-gm > header h1 a { font-size: 0; gap: 0; } }  /* 很窄的手機：品牌只留圖示 */  /* 手機：設定鈕和玩法說明同一行 */
+.gm-q svg { display: block; margin: auto; }
 .gm-help { margin: auto; width: min(560px, calc(100vw - 24px)); max-height: min(86dvh, 760px); padding: 0; border: 0; border-radius: 22px; background: var(--raised); color: var(--ink-2); font-size: 15px; line-height: 1.65; overflow: hidden; }
 .gm-help[open] { display: flex; flex-direction: column; }
 .gm-help::backdrop { background: rgba(5,10,8,.65); }
@@ -368,7 +373,7 @@ ol.lb-me { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--axi
   .gm-live #gm-play, .gm-live #gm-result { display: flex; flex-direction: column; height: 100dvh; padding: max(6px, env(safe-area-inset-top)) 0 calc(10px + env(safe-area-inset-bottom)); }
   .gm-live #gm-play > * { flex: none; }
   .gm-live:not(.has3d) #gm-play { overflow: hidden auto; }
-  .gm-live .gm-hud { grid-template-columns: auto 1fr auto auto; } .gm-live .gm-q { display: block; }
+  .gm-live .gm-hud { grid-template-columns: auto 1fr auto auto auto; } .gm-live .gm-q { display: block; }
   .gm-live .gm-meter { padding: 8px 14px 9px; } .gm-live .gm-bar { margin-top: 6px; } .gm-live .gm-meter .row.sub { margin-top: 6px; }
   .gm-live #gm-play > .gm-sheet-st { flex: 0 1 auto; min-height: 120px; max-height: 50dvh; overflow: auto; }
   .has3d.gm-live #gm-play > .gm-stage { flex: 1 1 0; min-height: 120px; width: 100%; aspect-ratio: auto; margin-top: 8px; }
@@ -598,6 +603,7 @@ html[data-gm-theme=book] .pg-gm .gm-card[data-stamp] h3 { padding-right: 64px; }
   <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
   <span class="statusline">理財桌遊</span><a class="m-only gm-exit" href="learn.html">← 學習</a>
   <button type="button" class="gm-helpbtn" id="gm-helpbtn" aria-haspopup="dialog">玩法說明</button>
+  <button type="button" class="gm-helpbtn gm-setbtn" id="gm-setbtn" aria-label="設定" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html" class="on">學習</a></nav>
 </header>
 
@@ -629,6 +635,7 @@ html[data-gm-theme=book] .pg-gm .gm-card[data-stamp] h3 { padding-right: 64px; }
       <button type="button" id="gm-quit" aria-label="離開這一局（進度會保留）">←</button>
       <span class="gm-when"><b id="gm-age">25</b> 歲・<span id="gm-stg">起步</span> <span class="gm-mood" id="gm-mood" role="img" aria-label="心情 3 顆，滿分 5 顆"></span></span>
       <button type="button" class="gm-q" id="gm-help2" aria-label="玩法說明" aria-haspopup="dialog">？</button>
+      <button type="button" class="gm-q" id="gm-set2" aria-label="設定" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
       <span class="gm-cash">現金<b id="gm-cash">0</b></span>
       <div class="gm-road" id="gm-road" aria-hidden="true"><i id="gm-dot"></i></div>
       <button type="button" class="gm-meter" id="gm-meter" aria-expanded="false" aria-controls="gm-st">

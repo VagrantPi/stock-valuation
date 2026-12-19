@@ -1066,14 +1066,6 @@ function help() {
     <p>薪水、物價、房租和個別公司是遊戲數值，不是當年的金額，也不代表當年在台灣買得到這些基金。過去的表現不代表未來。資料：Yahoo Finance、<a href="https://fred.stlouisfed.org/" target="_blank" rel="noopener">FRED</a>（FHFA 房價指數、聯邦資金利率、10 年期公債）。</p>` : ""}
     ${HIST?.first ? `<h3>第一世</h3>
     <p>新玩家會先活過注定破產的第一世（2005 年底到 2009 年 3 月），骰子和事件都是固定的，輸了才重生。它不算成績，也不佔結局圖鑑。${esc(HIST.first.fact)}${FEAT ? `至今全站有 ${fmt(FEAT["first:escape"] || 0)} 人躲過第一世。` : ""}</p>` : ""}
-    ${LOOK_PICK ? `<h3>外觀</h3>
-    <p>換的是畫面和 3D 世界的樣子，規則和進度都一樣。換了會重新整理頁面，進行中的這一世在開始畫面按「接著這一世」繼續。</p>
-    <div class="gm-mode gm-look" role="group" aria-label="外觀">${[["book", "存摺", "紙色存摺、紙模型小鎮"], ["sticker", "貼紙", "奶油色、粗描邊、軟糖棋盤"]].map(([id, n, d]) => `<button type="button" data-look="${id}" aria-pressed="${document.documentElement.dataset.gmTheme === id}">${n}<small>${d}</small></button>`).join("")}</div>` : ""}
-    <h3>音樂與音效</h3>
-    <p>音樂和音效可以分開關，設定會記在這台裝置。</p>
-    <div class="gm-mode" role="group" aria-label="音樂與音效">${[["music", "音樂", musicOn()], ["sound", "音效", soundOn()]].map(([k, n, on]) => `<button type="button" data-snd="${k}" aria-pressed="${on}">${n}<small>${on ? "開著" : "關著"}</small></button>`).join("")}</div>
-    <h3>新手引導</h3>
-    <p>第一世會帶你走一小段，結束時有一頁介紹之後會遇到的格子與心情。</p><button type="button" class="gm-again1" id="gm-tour">重看新手引導</button>
     ${HIST ? `<h3>和朋友比選擇</h3>
     <p>史實開局的大事件每局都在同一年。玩完後把連結或圖卡傳給朋友，對方遇到同一個關頭、選完之後，就會看到你當時怎麼選。選擇放在連結裡，拿到連結的人都看得到。</p>` : ""}
     <h3>選擇比例與排行榜</h3>
@@ -1092,6 +1084,17 @@ function help() {
     <h3>小提醒</h3>
     <p>點「被動收入／每月支出」那一條，可以看完整收支表。中途離開會自動存檔。公司與金額都是虛構的，不是投資建議。</p>
     <p class="cr">圖示：<a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent Emoji</a>（Microsoft，<a href="game/icons-LICENSE.txt" target="_blank">MIT 授權</a>）。字體：<a href="https://github.com/justfont/open-huninn-font" target="_blank" rel="noopener">jf open 粉圓</a>的子集（justfont，<a href="game/round-OFL.txt" target="_blank">OFL 授權</a>）。音樂與音效：Kenney、pmiller、Zane Little Music（<a href="game/CREDITS.md" target="_blank">CC0</a>）</p>`);
+}
+/** 設定：外觀、音樂與音效、重看新手引導（和玩法說明分開）。 */
+function settings() {
+  sheet("設定", `${LOOK_PICK ? `<h3>外觀</h3>
+    <p>換的是畫面和 3D 世界的樣子，規則和進度都一樣。換了會重新整理頁面，進行中的這一世在開始畫面按「接著這一世」繼續。</p>
+    <div class="gm-mode gm-look" role="group" aria-label="外觀">${[["book", "存摺", "紙色存摺、紙模型小鎮"], ["sticker", "貼紙", "奶油色、粗描邊、軟糖棋盤"]].map(([id, n, d]) => `<button type="button" data-look="${id}" aria-pressed="${document.documentElement.dataset.gmTheme === id}">${n}<small>${d}</small></button>`).join("")}</div>` : ""}
+    <h3>音樂與音效</h3>
+    <p>音樂和音效可以分開關，設定會記在這台裝置。</p>
+    <div class="gm-mode" role="group" aria-label="音樂與音效">${[["music", "音樂", musicOn()], ["sound", "音效", soundOn()]].map(([k, n, on]) => `<button type="button" data-snd="${k}" aria-pressed="${on}">${n}<small>${on ? "開著" : "關著"}</small></button>`).join("")}</div>
+    <h3>新手引導</h3>
+    <p>第一世會帶你走一小段，結束時有一頁介紹之後會遇到的格子與心情。</p><button type="button" class="gm-again1" id="gm-tour">重看新手引導</button>`);
   for (const b of document.querySelectorAll("[data-look]")) b.onclick = () => setTheme(b.dataset.look);
   for (const b of document.querySelectorAll("[data-snd]")) b.onclick = () => {
     const k = b.dataset.snd, on = !(k === "music" ? musicOn() : soundOn());
@@ -1100,7 +1103,7 @@ function help() {
   };
   $("gm-tour").onclick = () => { store({ ...load(), tour: {} }); $("gm-help").close(); };
 }
-/** 可捲動的說明彈窗（玩法說明、結局圖鑑共用）。 */
+/** 可捲動的說明彈窗（玩法說明、設定、結局圖鑑共用）。 */
 function sheet(title, html) { $("gm-help-b").innerHTML = `<h2 id="gm-help-t">${title}</h2>${html}`; $("gm-help").showModal(); $("gm-help-b").scrollTop = 0; }
 
 /* ── 3D 場景（three.js）────────────────────────────────────── */
@@ -1500,6 +1503,7 @@ async function init() {
   $("gm-resume").onclick = () => start(saved());
   $("gm-quit").onclick = intro;
   $("gm-helpbtn").onclick = $("gm-help2").onclick = help;
+  $("gm-setbtn").onclick = $("gm-set2").onclick = settings;
   $("gm-own").onclick = (e) => { if (e.target.closest("button") && !busy) holdings(); };
   $("gm-help-x").onclick = () => $("gm-help").close();
   $("gm-coach-n").onclick = coachStep; $("gm-coach-x").onclick = coachAsk;  // 跳過：問過一次才記成看完
