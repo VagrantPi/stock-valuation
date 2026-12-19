@@ -515,10 +515,11 @@ function opening() {
 function menu() {
   pause(true);
   const cur = load().timer || "standard";
-  ask(`<h2 id="ht-h">選單</h2><p class="note">回合倒數：${{ standard: "標準（20 秒）", relaxed: "寬鬆（40 秒）", off: "不限時" }[cur]}${U.untimed ? "（第一局不計時，下一局起生效）" : ""}・音效：${soundOn() ? "開" : "關"}・對手台詞：${talkOn() ? "開" : "關"}</p>`, [
+  ask(`<h2 id="ht-h">選單</h2><p class="note">回合倒數：${{ standard: "標準（20 秒）", relaxed: "寬鬆（40 秒）", off: "不限時" }[cur]}${U.untimed ? "（第一局不計時，下一局起生效）" : ""}・音樂：${musicOn() ? "開" : "關"}・音效：${soundOn() ? "開" : "關"}・對手台詞：${talkOn() ? "開" : "關"}</p>`, [
     { t: "繼續玩", v: "go" }, { t: "倒數：標準", v: "standard", sub: true }, { t: "倒數：寬鬆", v: "relaxed", sub: true }, { t: "不限時", v: "off", sub: true },
-    { t: soundOn() ? "關掉音效" : "打開音效", v: "sound", sub: true }, { t: talkOn() ? "關掉對手台詞" : "打開對手台詞", v: "talk", sub: true }, { t: "放棄這局，回首頁", v: "new", sub: true },
+    { t: musicOn() ? "關掉音樂" : "打開音樂", v: "music", sub: true }, { t: soundOn() ? "關掉音效" : "打開音效", v: "sound", sub: true }, { t: talkOn() ? "關掉對手台詞" : "打開對手台詞", v: "talk", sub: true }, { t: "放棄這局，回首頁", v: "new", sub: true },
   ]).then(async (v) => {
+    if (v === "music") { store({ ...load(), music: !musicOn() }); bgm(); toast(musicOn() ? "音樂開了" : "音樂關了"); }
     if (v === "talk") { store({ ...load(), talk: !talkOn() }); toast(talkOn() ? "對手台詞開了" : "對手台詞關了"); }
     if (v === "sound") { store({ ...load(), sound: !soundOn() }); toast(soundOn() ? "音效開了" : "音效關了"); }
     if (["standard", "relaxed", "off"].includes(v)) { store({ ...load(), timer: v }); toast("下一回合開始生效"); }
@@ -547,6 +548,32 @@ function achSheet() {
 // ───────── 音效（Web Audio 合成，不下載音檔；選單可關）─────────
 let AC;
 const soundOn = () => load().sound !== false;
+
+// ───────── 配樂（兩首都是 CC0，來源見 hunt/CREDITS.md）─────────
+// 用 <audio loop> 串流（整首解碼會吃掉近 90MB 記憶體）；音量走 Web Audio 的 GainNode，iOS 才調得動。
+// 瀏覽器不准沒有手勢就播：第一次點畫面時才開始。音樂和音效分開開關。
+const musicOn = () => load().music !== false;
+const BGM_VOL = 0.25;
+let MAC = null, bgmGain = null, bgmEl = null, bgmWant = "calm";
+function bgm(name = bgmWant) {
+  bgmWant = name;
+  if (!musicOn()) { bgmEl?.pause(); return; }
+  try {
+    MAC ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (!bgmGain) { bgmGain = MAC.createGain(); bgmGain.gain.value = 0; bgmGain.connect(MAC.destination); }
+    if (!bgmEl || bgmEl.dataset.n !== name) {
+      bgmEl?.pause();
+      bgmEl = new Audio(`hunt/bgm/${name}.m4a` + SVQ);
+      bgmEl.loop = true; bgmEl.preload = "none"; bgmEl.dataset.n = name;  // 真的要播才下載
+      MAC.createMediaElementSource(bgmEl).connect(bgmGain);
+      bgmGain.gain.setValueAtTime(0, MAC.currentTime);
+    }
+    if (document.hidden) return;
+    MAC.resume?.();
+    bgmEl.play().then(() => bgmGain.gain.setTargetAtTime(BGM_VOL, MAC.currentTime, 0.8)).catch(() => {});
+  } catch {}
+}
+document.addEventListener("pointerdown", () => { if (musicOn() && (!bgmEl || bgmEl.paused)) bgm(); }, true);
 function tone(fn) { if (!soundOn()) return; try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); fn(AC, AC.currentTime); } catch {} }
 function beep(f = 880, d = 0.12, v = 0.15) {
   tone((a, t) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g).connect(a.destination); o.start(t); o.stop(t + d); });
@@ -660,6 +687,7 @@ function tutSteps() {
   ];
 }
 async function startTutorial() {
+  bgm("calm");
   TUTD ||= await get("tutorial");
   closeSheet();
   newGame("tut"); render(); startTurn();
@@ -763,12 +791,12 @@ $("ht-owned").onclick = ownedSheet;
 $("ht-watch").onclick = watchSheet;
 $("ht-menu").onclick = menu;
 $("ht-info").onclick = () => {
-  sheet(`<h2 id="ht-h">聲明</h2><ul class="ht-terms">${CFG.disclaimer.start.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><div class="btns"><button type="button" class="sub" id="in-x">關閉</button></div>`);
+  sheet(`<h2 id="ht-h">聲明</h2><ul class="ht-terms">${CFG.disclaimer.start.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><p class="note">音樂：〈Calm Track〉pmiller、〈Apple Cider〉Zane Little Music，皆取自 OpenGameArt.org，CC0 授權。</p><div class="btns"><button type="button" class="sub" id="in-x">關閉</button></div>`);
   $("in-x").onclick = closeSheet;
 };
 $("ht-scrim").onclick = () => { if (!$("ht-sheet").dataset.modal) closeSheet(); };
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen() && !$("ht-sheet").dataset.modal) closeSheet(); });
-document.addEventListener("visibilitychange", () => { if (timed()) pause(document.hidden); });
+document.addEventListener("visibilitychange", () => { if (timed()) pause(document.hidden); if (document.hidden) bgmEl?.pause(); else if (bgmEl) bgm(); });
 
 // ───────── 開始 ─────────
 /**
@@ -777,6 +805,7 @@ document.addEventListener("visibilitychange", () => { if (timed()) pause(documen
  */
 async function home() {
   clearInterval(timer);
+  bgm("calm");
   const o = load(), n = o.played || 0;
   if (!S || U.tut) { S = R.newGame(C, { seed: 1, off: ["watch", "wave"] }); U = { asked: [], learned: [], hint: 0, seen: [], untimed: true }; render(); $("ht-sec").textContent = ""; }  // 底圖
   if (!n && !o.tutDone && !o.askedTut) {
@@ -812,6 +841,7 @@ async function home() {
 }
 async function begin(mode) {
   render.sc = null;
+  bgm(BOTS[mode] ? "cider" : "calm");
   newGame(mode); render();
   if (mode === "solo") await opening();
   else if (mode === "daily") await ask(`<h2 id="ht-h">每日挑戰 ${U.daily.slice(5).replace("-", "/")}</h2><p class="yan">今天大家拿到的牌序都一樣，完整規則，看你幾回合拿到 ${CFG.winScore} 分。</p><p class="note">${esc(CFG.disclaimerShort)}。</p>`, [{ t: "開始" }]);
@@ -823,7 +853,7 @@ async function begin(mode) {
 const saved = load().game;
 if (saved?.U?.tut) { store({ ...load(), game: null }); startTutorial(); }  // 教學中斷：從頭再帶一次
 else if (saved?.v === R.VERSION && saved.S && !saved.S.over) {
-  S = saved.S; U = saved.U; render(); toast("接著上一局玩");
+  S = saved.S; U = saved.U; render(); toast("接著上一局玩"); bgmWant = U.bot ? "cider" : "calm";
   if (U.bot && S.turn === 1) botTurn();
   else if (S.pending) discardSheet(S.pending.discard);  // 退完會自己進下一回合
   else startTurn();

@@ -14,6 +14,7 @@ web/hunt/cards.json     54 家公司：分數、成本、小卡（真實名只�
 web/hunt/questions.json 60 題（二、三級每家 2 題）
 web/hunt/terms.json     30 張名詞卡
 web/hunt/tutorial.json  新手教學局：固定牌序、劇本、教學題
+web/hunt/bgm/*.m4a      配樂（CC0，來源與授權見 web/hunt/CREDITS.md）
 web/og-hunt.png         分享預覽圖（1200×630），由 scripts/og.html 截圖產生
 web/hunt.html           頁面（版面與樣式）
 web/hunt.js             畫面流程：計時、答題、彈窗、存檔（localStorage 的 sv.hunt）
