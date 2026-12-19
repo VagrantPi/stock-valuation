@@ -4,6 +4,13 @@
 //   planner：用心玩家。用「價值 ÷ 預估花費回合（含答錯風險）」挑目標；算成就；第 8 回合起相信新聞，浪潮前把半導體二、三級卡放進觀察清單鎖價。
 import * as R from "./hunt-rules.js";
 
+/** 對戰機器人（SPEC §8）：acc = 1 − 研究失誤率；blunder 看走眼機率；snipe 會搶你下回合買得起的高分卡；w 覆寫打法權重。 */
+export const BOTS = {
+  easy: { name: "實習生小安", style: "greedy", acc: 0.6, blunder: 0.5 },  // 文件寫 30% 亂選；我們的「看走眼」較溫和，0.5 才對上勝率表
+  normal: { name: "研究員阿衡", style: "greedy", acc: 0.8 },
+  hard: { name: "分析師老K", style: "planner", acc: 0.9, snipe: true, w: { ach: 3 } },  // 成就權重加重（掃過 disc／ach），對用心玩家勝率才對上
+};
+
 export const STYLES = {
   greedy: { disc: 0.35, ach: 1.0, plan: false },
   planner: { disc: 0.5, ach: 1.6, plan: true },
@@ -32,7 +39,7 @@ function missing(s, C, id, p) {
 
 /** 一張卡對玩家的價值。 */
 function value(s, C, id, p, o) {
-  const c = C.byId[id], w = STYLES[o.style];
+  const c = C.byId[id], w = { ...STYLES[o.style], ...o.w };
   let v = R.cardPts(s, C, id);
   if (c.ind === "semi" && !s.wave && w.plan && s.round >= 8) v += C.cfg.wave.bonus[c.tier];  // 相信新聞：浪潮會加分
   // 折扣價值：這個產業的折扣能讓看得到的其他卡少付幾個
@@ -59,14 +66,15 @@ function value(s, C, id, p, o) {
 }
 
 /**
- * 決定這一步要做什麼。o：{ style: "greedy"|"planner", acc: 答對率, semi: "hoard"|"avoid"|undefined, blunder: 亂選機率 }
+ * 決定這一步要做什麼。o：{ style: "greedy"|"planner", acc: 答對率, semi: "hoard"|"avoid"|undefined, blunder: 亂選機率, snipe: 搶卡 }
  * 回傳行動物件（買二、三級卡會附上依 acc 擲骰的 correct）。
  */
 export function decide(s, C, o) {
-  const p = R.me(s), w = STYLES[o.style];
+  const p = R.me(s), w = { ...STYLES[o.style], ...o.w };
   if (s.pending) return discardFor(s, C, p, o);
   let cards = visible(s, p).filter((x) => !(o.semi === "avoid" && C.byId[x.id].ind === "semi"));
   if (o.blunder && R.rnd(s) < o.blunder) cards = shuffled(s, cards).slice(0, 3);  // 看走眼：只看到隨機幾張
+  if (o.snipe && s.players.length > 1) { const a = snipe(s, C, p, o); if (a) return a; }
 
   // 用心玩家：第 8～11 回合把半導體二、三級卡放進觀察清單鎖價
   if (w.plan && o.semi !== "avoid" && R.has(s, "wave") && !s.wave && s.round >= 8 && p.watch.length < C.cfg.watchLimit) {
@@ -84,9 +92,21 @@ export function decide(s, C, o) {
   return takeFor(s, C, p, goal, rated);
 }
 
+/** 搶卡：對手下回合買得起的 3 分以上市場卡，自己買得起就先買走；買不起而對手已 6 分以上，就放進觀察清單。 */
+function snipe(s, C, p, o) {
+  const q = s.players.find((x) => x !== p);
+  const hot = [3, 2, 1].flatMap((t) => s.market[t]).filter((id) => id && R.cardPts(s, C, id) >= 3 && R.canBuy(s, C, id, q))
+    .sort((a, b) => R.cardPts(s, C, b) - R.cardPts(s, C, a));
+  if (!hot.length) return null;
+  const mine = hot.find((id) => R.canBuy(s, C, id, p));
+  if (mine) return buy(s, C, mine, o);
+  if (R.score(s, C, q) >= 6 && R.has(s, "watch") && p.watch.length < C.cfg.watchLimit) return { type: "watch", id: hot[0] };
+  return null;
+}
+
 /** 幫候選卡打分：v 價值、m 缺口、score（用心玩家是價值 ÷ 預估回合）。 */
 function rate(s, C, p, o, cards) {
-  const w = STYLES[o.style];
+  const w = { ...STYLES[o.style], ...o.w };
   return cards.map((x) => {
     const m = missing(s, C, x.id, p), tier = C.byId[x.id].tier;
     const v = value(s, C, x.id, p, o);

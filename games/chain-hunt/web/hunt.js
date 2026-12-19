@@ -1,5 +1,6 @@
 // 「產業鏈尋寶」畫面與流程（陽春單人版）。規則全在 hunt-rules.js，這裡只負責顯示、輸入、計時、答題與存檔。
 import * as R from "./hunt-rules.js";
+import { decide, BOTS } from "./hunt-ai.js";
 
 const SVQ = window.SV_Q || "";
 const $ = (id) => document.getElementById(id);
@@ -32,10 +33,18 @@ const me = () => S.players[0];
 // ───────── 開局、存檔 ─────────
 /** 新手分局解鎖（SPEC §12）：第 1 局關觀察清單與 AI 浪潮、不計時；第 2 局關 AI 浪潮；第 3 局起完整規則。 */
 const OFF = [["watch", "wave"], ["wave"]];
-function newGame() {
-  const n = load().played || 0;
-  S = R.newGame(C, { seed: (Math.random() * 2 ** 31) | 0, off: OFF[n] || [] });
-  U = { asked: [], learned: [], hint: CFG.hintsPerGame, seen: [], untimed: n === 0, game: n + 1 };
+/** bot：對戰難度（easy／normal／hard），不給就是單人。對戰一律完整規則、先後手輪流（SPEC §8）。 */
+function newGame(bot) {
+  const o = load(), n = o.played || 0, seed = (Math.random() * 2 ** 31) | 0;
+  if (bot) {
+    const k = o.duelN || 0;
+    store({ ...o, duelN: k + 1 });
+    S = R.newGame(C, { seed, players: 2, first: k % 2 });
+    U = { asked: [], learned: [], hint: CFG.hintsPerGame, seen: [], bot, game: 0 };
+  } else {
+    S = R.newGame(C, { seed, off: OFF[n] || [] });
+    U = { asked: [], learned: [], hint: CFG.hintsPerGame, seen: [], untimed: n === 0, game: n + 1 };
+  }
   save();
 }
 function save() { const o = load(); o.game = S.over ? null : { S, U, v: R.VERSION }; store(o); }
@@ -43,11 +52,12 @@ function save() { const o = load(); o.game = S.over ? null : { S, U, v: R.VERSIO
 // ───────── 畫面 ─────────
 function render() {
   const p = me(), sc = R.score(S, C, p);
-  $("ht-round").textContent = `第 ${S.round} 回合`;
+  $("ht-round").textContent = `第 ${S.round} ${U.bot ? "輪" : "回合"}`;
+  oppBar();
   $("ht-score").innerHTML = `<b>${sc}</b> / ${CFG.winScore} 分`;
   $("ht-achs").innerHTML = S.achs.map((id) => {
-    const a = CFG.achievements.list.find((x) => x.id === id), got = p.achs.includes(id);
-    return `<button type="button" class="${got ? "got" : ""}" data-ach="${id}"><b>${esc(a.name)}</b>${got ? "已達成 +3" : esc(achLabel(a))}</button>`;
+    const a = CFG.achievements.list.find((x) => x.id === id), got = p.achs.includes(id), lost = !got && id in S.achTaken;
+    return `<button type="button" class="${got ? "got" : lost ? "lost" : ""}" data-ach="${id}"><b>${esc(a.name)}</b>${got ? "已達成 +3" : lost ? `${esc(botName())} 拿走了` : esc(achLabel(a))}</button>`;
   }).join("");
   let m = "";
   for (const t of [3, 2, 1]) {
@@ -62,7 +72,7 @@ function render() {
   $("ht-meta").innerHTML = `<span>手上 ${R.handCount(p)} / ${CFG.handLimit}</span><span>持有 ${p.owned.length} 家・答對 ${p.right}/${p.right + p.wrong}</span>`;
   $("ht-watch").hidden = !R.has(S, "watch");
   $("ht-watch").innerHTML = `觀察清單 ${p.watch.length}/${CFG.watchLimit}` + p.watch.map((w) => `<button type="button" data-card="${w.id}">${esc(C.byId[w.id].name)}${w.locked && S.wave && C.byId[w.id].ind === "semi" ? "（原價）" : ""}</button>`).join("");
-  $("ht-take").disabled = S.over;
+  $("ht-take").disabled = S.over || S.turn !== 0;
   if (sc !== render.sc) { if (render.sc != null) pop($("ht-score")); render.sc = sc; }
   hints();
 }
@@ -76,7 +86,7 @@ function costHtml(id, p = me()) {
   return Object.entries(c).map(([k, v]) => { const d = R.discount(C, p, k), n = Math.max(0, v - d); return token(k, n, d ? v : null); }).join("");
 }
 function cardHtml(id) {
-  const c = C.byId[id], pts = R.cardPts(S, C, id), can = R.canBuy(S, C, id);
+  const c = C.byId[id], pts = R.cardPts(S, C, id), can = R.canBuy(S, C, id, me());
   return `<button type="button" class="ht-card${can ? " can" : ""}${c.tier >= 2 ? " quiz" : ""}" data-card="${id}">
     <span class="nm">${esc(c.name)}</span><span class="ind">${IND[c.ind].name}</span>
     <span class="pt${pts > c.pts ? " up" : ""}">${pts}</span>${can ? `<span class="ok">✓可買</span>` : ""}
@@ -112,6 +122,7 @@ const timed = () => !S.over && !U.untimed && S.round > CFG.timer.untimedRounds &
 function turnSec() { const m = CFG.timer.modes[load().timer || "standard"]; return m ? CFG.timer.turnSec * m : 0; }
 function startTurn() {
   clearInterval(timer); paused = false;
+  if (U.bot && S.turn !== 0) return;
   if (!timed()) { $("ht-sec").textContent = U.untimed ? "第一局不計時" : S.round <= CFG.timer.untimedRounds && turnSec() ? "前 3 回合不計時" : ""; $("ht-bar").firstChild.style.width = "100%"; return; }
   tip("timer", `從這回合開始，每回合 ${turnSec()} 秒。來不及的話，左上角選單可以改寬鬆或不限時。`);
   deadline = Date.now() + turnSec() * 1000;
@@ -144,16 +155,63 @@ async function act(a, fx) {
   return r;
 }
 /** 回合結束後：成就 → 結算或下一回合（AI 浪潮、新聞） */
-async function afterTurn(r) {
+async function afterTurn(r, bot = false) {
   clearInterval(timer);
   const list = [];
-  if (r.ach) list.push(() => achPopup(r.ach));
+  if (r.ach) list.push(() => (bot ? ask(`<h2 id="ht-h">${esc(botName())} 拿走成就「${esc(CFG.achievements.list.find((x) => x.id === r.ach).name)}」</h2><p class="note">成就先達成的人拿走，這張你拿不到了。</p>`, [{ t: "知道了" }]) : achPopup(r.ach)));
   if (r.over) { list.push(endScreen); await chain(list); return; }
   if (r.wave) list.push(wavePopup);
   const news = R.has(S, "wave") && CFG.news[S.round];
   if (news && !U.seen.includes(S.round)) { U.seen.push(S.round); save(); list.push(() => newsPopup(news)); }
   await chain(list);
-  render(); startTurn();
+  render();
+  if (U.bot && S.turn === 1) return botTurn();
+  startTurn();
+}
+
+// ───────── 機器人回合：動作條播 1.5 秒（點一下跳過）再執行 ─────────
+const botName = () => (U.bot ? BOTS[U.bot].name : "");
+const opp = () => S.players[1];
+function oppBar() {
+  const el = $("ht-opp");
+  el.hidden = !U.bot;
+  if (!U.bot) return;
+  const q = opp(), disc = C.inds.map((k) => [k, R.discount(C, q, k)]).filter(([, n]) => n).map(([k, n]) => token(k, n)).join("");
+  el.innerHTML = `<b>${esc(botName())}</b><span class="sc">${R.score(S, C, q)} 分</span><span>持有 ${q.owned.length}・研究點 ${R.handCount(q)}${q.watch.length ? `・觀察 ${q.watch.length}` : ""}</span><span class="dc">${disc || "還沒有折扣"}</span>`;
+  el.classList.toggle("on", S.turn === 1 && !S.over);
+}
+function botSays(text) {
+  const el = $("ht-botbar");
+  el.textContent = text; el.hidden = false;
+  return new Promise((res) => {
+    const done = () => { clearTimeout(to); el.onclick = null; res(); };
+    const to = setTimeout(done, 1500);
+    el.onclick = done;
+  });
+}
+function describe(a) {
+  const n = botName();
+  if (a.type === "take3") return `${n} 拿了 ${a.inds.map((k) => TOK[k]).join("、")}`;
+  if (a.type === "take2") return `${n} 拿了 2 個${TOK[a.ind]}`;
+  if (a.type === "watch") return `${n} 把「${C.byId[a.id].name}」放進觀察清單`;
+  if (a.type === "buy") return C.byId[a.id].tier >= 2 && !a.correct ? `${n} 研究「${C.byId[a.id].name}」失誤，這回合沒買成` : `${n} 買下「${C.byId[a.id].name}」（${R.cardPts(S, C, a.id)} 分）`;
+  return `${n} 退回研究點`;
+}
+async function botTurn() {
+  clearInterval(timer);
+  $("ht-sec").textContent = `${botName()} 思考中…`;
+  render();
+  let r;
+  do {
+    const a = decide(S, C, BOTS[U.bot]);
+    await botSays(describe(a));
+    const fx = a.type === "buy" && a.correct !== false ? moveFx(a.id, () => $("ht-opp")) : a.type === "watch" ? moveFx(a.id, () => $("ht-opp")) : null;
+    r = R.apply(S, C, a);
+    if (!r.ok) { console.error("機器人行動不合法", a, r.err); r = R.apply(S, C, R.autoAction(S, C)); }
+    save(); render(); fx?.();
+  } while (r.discard);
+  $("ht-botbar").hidden = true;
+  await afterTurn(r, true);
 }
 
 // 拿研究點
@@ -304,8 +362,26 @@ function wavePopup() {
     <li>還沒買的半導體公司，成本多 ${w.extraCost.semi} 個晶圓</li><li>浪潮前就放進觀察清單的，維持原價</li></ul>
     <p class="yan">${esc(have ? T.have : T.none)}</p><p class="note">${esc(T.foot)}</p>`, [{ t: "繼續" }], { full: true });
 }
+async function duelEnd() {
+  const o = load(), res = S.result, rec = { ...(o.duel || {}) }, k = U.bot, r0 = rec[k] || { w: 0, l: 0, d: 0 };
+  const win = res.winner === 0, tie = res.winner === null;
+  rec[k] = { w: r0.w + (win ? 1 : 0), l: r0.l + (!win && !tie ? 1 : 0), d: r0.d + (tie ? 1 : 0) };
+  const unlock = k === "normal" && win && !(r0.w > 0);
+  store({ ...o, duel: rec, game: null });
+  const mine = me().achs.map((id) => CFG.achievements.list.find((x) => x.id === id).name), theirs = opp().achs.map((id) => CFG.achievements.list.find((x) => x.id === id).name);
+  const v = await ask(`<h2 id="ht-h">${win ? "你贏了！" : tie ? "平手" : `${esc(botName())} 贏了`}</h2>
+    <p style="text-align:center;font-size:22px"><b>${res.scores[0]}</b> : ${res.scores[1]}</p>
+    <p class="note" style="text-align:center">第 ${res.rounds} 輪結束・同分時公司少的人贏</p>
+    <p>你的成就：${mine.map(esc).join("、") || "—"}<br>${esc(botName())}：${theirs.map(esc).join("、") || "—"}</p>
+    <p>對 ${esc(botName())} 戰績：${rec[k].w} 勝 ${rec[k].l} 敗${rec[k].d ? ` ${rec[k].d} 和` : ""}</p>
+    ${unlock ? `<p class="yan">贏過阿衡了！困難的「分析師老K」開放挑戰。</p>` : ""}
+    <p class="note">${esc(CFG.disclaimer.end)}</p>`, [{ t: "再來一局", v: "again" }, { t: "換模式", v: "mode", sub: true }], { full: true });
+  if (v === "again") { newGame(k); render(); startTurn(); if (S.turn === 1) botTurn(); }
+  else start();
+}
 async function endScreen() {
   clearInterval(timer);
+  if (U.bot) return duelEnd();
   const p = me(), res = S.result, o = load(), acc = p.right + p.wrong ? Math.round((100 * p.right) / (p.right + p.wrong)) : null;
   const best = o.best && o.best <= res.rounds ? o.best : res.rounds;
   const played = (o.played || 0) + 1, next = ["", "下一局開放「觀察清單」：先把想買的公司收起來，還能拿 1 個現金。", "下一局開放「AI 浪潮」和產業新聞，就是完整規則了。"][played] || "";
@@ -318,7 +394,7 @@ async function endScreen() {
     <p>答對率 ${acc == null ? "—" : acc + "%"}・持有 ${p.owned.length} 家<br><span class="note">${per}</span></p>
     ${terms ? `<h2 style="font-size:16px;margin-top:14px">這局你學到</h2><ul class="ht-terms">${terms}</ul>` : ""}
     ${next ? `<p class="yan">${esc(next)}</p>` : ""}<p class="note">${esc(CFG.disclaimer.end)}</p>`, [{ t: "再玩一局", v: "again" }], { full: true });
-  if (v === "again") { newGame(); render(); await opening(); startTurn(); }
+  if (v === "again") start();
 }
 const INTRO = [
   "目標：收集公司，拿到 15 分。拿研究點、買下公司，同產業越買越便宜。這局不計時，慢慢來。",
@@ -336,7 +412,7 @@ function menu() {
     { t: "繼續玩", v: "go" }, { t: "倒數：標準", v: "standard", sub: true }, { t: "倒數：寬鬆", v: "relaxed", sub: true }, { t: "不限時", v: "off", sub: true }, { t: "放棄這局，重新開始", v: "new", sub: true },
   ]).then(async (v) => {
     if (["standard", "relaxed", "off"].includes(v)) { store({ ...load(), timer: v }); toast("下一回合開始生效"); }
-    if (v === "new") { newGame(); render(); startTurn(); return; }
+    if (v === "new") { clearInterval(timer); store({ ...load(), game: null }); start(); return; }
     pause(false);
   });
 }
@@ -392,7 +468,7 @@ function fly(from, to, html, cls = "", delay = 0) {
 }
 /** 卡片從市場飛到 target()，原位置補上的新牌翻出來。要在 apply 之前呼叫（記下位置），回傳 render 後要跑的函式。 */
 function moveFx(id, target) {
-  const at = R.where(S, id), r = document.querySelector(`#ht-market [data-card="${id}"]`)?.getBoundingClientRect();
+  const at = R.where(S, id, R.me(S)), r = document.querySelector(`#ht-market [data-card="${id}"]`)?.getBoundingClientRect();
   const html = `<b>${esc(C.byId[id].name)}</b>`;
   return () => {
     fly(r, target(), html, "card");
@@ -413,7 +489,7 @@ function buyFx(id) {
 // ───────── 事件 ─────────
 document.addEventListener("click", (e) => {
   const c = e.target.closest("[data-card]");
-  if (c && !S.over && !isOpen()) return cardSheet(c.dataset.card);
+  if (c && !S.over && !isOpen() && c.closest("#ht-market, #ht-watch")) { if (S.turn !== 0) return toast(`現在是 ${botName()} 的回合`); return cardSheet(c.dataset.card); }
   if (e.target.closest("[data-ach]") && !isOpen()) return achSheet();
 });
 $("ht-tip").onclick = () => { $("ht-tip").hidden = true; hints(); };
@@ -429,8 +505,33 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen()
 document.addEventListener("visibilitychange", () => { if (timed()) pause(document.hidden); });
 
 // ───────── 開始 ─────────
+/** 選模式：還沒玩完第一局就直接開單人；之後選單人或對戰（困難要先贏過普通一次）。 */
+async function start() {
+  const o = load(), n = o.played || 0;
+  let mode = "solo";
+  if (n > 0) {
+    if (!S) { S = R.newGame(C, { seed: 1 }); U = { asked: [], learned: [], hint: 0, seen: [] }; render(); }  // 底圖
+    const rec = o.duel || {}, beat = (rec.normal?.w || 0) > 0;
+    const tag = (k) => (rec[k] ? `（${rec[k].w} 勝 ${rec[k].l} 敗）` : "");
+    mode = await ask(`<h2 id="ht-h">產業鏈尋寶</h2><p class="note">單人挑戰比回合數；對戰機器人是完整規則，比誰先到 15 分。</p>`, [
+      { t: `單人挑戰・第 ${n + 1} 局`, v: "solo" },
+      { t: `對戰 實習生小安（簡易）${tag("easy")}`, v: "easy", sub: true },
+      { t: `對戰 研究員阿衡（普通）${tag("normal")}`, v: "normal", sub: true },
+      beat ? { t: `對戰 分析師老K（困難）${tag("hard")}`, v: "hard", sub: true } : { t: "分析師老K（困難）：先贏阿衡一次才開放", v: "locked", sub: true },
+    ]);
+    if (mode === "locked") { toast("先贏過研究員阿衡一次，老K 才會接受挑戰"); return start(); }
+  }
+  render.sc = null;
+  newGame(mode === "solo" ? null : mode); render();
+  if (mode === "solo") await opening();
+  else await ask(`<h2 id="ht-h">對戰 ${esc(botName())}</h2><p class="yan">${esc(S.first === 0 ? "你先手。" : `${botName()} 先手。`)}市場和研究點兩人共用，成就先達成的人拿走。有人到 ${CFG.winScore} 分就把這一輪走完，分數高的贏。</p><p class="note">${esc(CFG.disclaimerShort)}。</p>`, [{ t: "開始" }]);
+  if (U.bot && S.turn === 1) return botTurn();
+  startTurn();
+}
 const saved = load().game;
-if (saved?.v === R.VERSION && saved.S && !saved.S.over) { S = saved.S; U = saved.U; render(); toast("接著上一局玩"); }
-else { newGame(); render(); await opening(); }
-if (S.pending) discardSheet(S.pending.discard);  // 退完會自己進下一回合
-else startTurn();
+if (saved?.v === R.VERSION && saved.S && !saved.S.over) {
+  S = saved.S; U = saved.U; render(); toast("接著上一局玩");
+  if (U.bot && S.turn === 1) botTurn();
+  else if (S.pending) discardSheet(S.pending.discard);  // 退完會自己進下一回合
+  else startTurn();
+} else start();

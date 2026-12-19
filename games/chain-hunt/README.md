@@ -19,6 +19,7 @@ web/hunt-rules.js       規則（純計算；瀏覽器、模擬、機器人共�
 web/hunt-ai.js          電腦玩家：一般貪心、用心玩家（模擬與對戰機器人用）
 scripts/rules.test.mjs  規則單元測試
 scripts/sim.mjs         單人模擬，和 SPEC §9 基準比
+scripts/duel.mjs        對戰模擬（玩家策略 × 三種機器人），和 SPEC §9 對戰表比
 scripts/check_data.mjs  資料檢查
 ```
 
@@ -32,6 +33,7 @@ scripts/check_data.mjs  資料檢查
 node games/chain-hunt/scripts/check_data.mjs   # 改完資料檔必跑
 node --test games/chain-hunt/scripts/rules.test.mjs  # 改完規則必跑
 node games/chain-hunt/scripts/sim.mjs [局數]     # 平衡檢查，預設每格 3000 局（約 1 分鐘）
+node games/chain-hunt/scripts/duel.mjs [局數]    # 對戰勝率，預設每組 2000 局（約 20 秒）
 ```
 
 ## 資料來源
