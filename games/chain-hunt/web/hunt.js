@@ -102,13 +102,13 @@ function render() {
     return `<div data-ind="${k}" title="${TOK[k]}${k === "cash" ? "（萬用）" : ""}" aria-label="${TOK[k]} ${p.hand[k]} 個${dn ? `，買這產業少付 ${dn} 個` : ""}">${icon(k, 22)}<span class="n">${p.hand[k]}</span>${dn ? `<b class="dc">−${dn}</b>` : ""}</div>`;
   }).join("");
   const q = U.bot && opp(), mc = (id) => `<span class="mc" data-id="${id}" style="--c:${CFG.colors[C.byId[id].ind][0]}"><b>${esc(C.byId[id].name)}</b><i>${R.cardPts(S, C, id)}</i></span>`;
-  $("ht-foe").innerHTML = `<div class="seat">${esc(q ? botName() : "阿研（教練）")}</div>` + (q ? `<div class="fh">${[...C.inds, "cash"].map((k) => {  // 對面（只有桌機顯示）：對手的研究點與持有公司
+  $("ht-foe").innerHTML = U.tut && !desk() ? "" : `<div class="seat"><b class="plate${q && S.turn === 1 && !S.over ? " on" : ""}">${esc(q ? botName() : "阿研（教練）")}${q ? `<i>${R.score(S, C, q)} 分</i>` : ""}</b></div>` + (q ? `<div class="fh">${[...C.inds, "cash"].map((k) => {  // 對面（桌機與夠高的手機）：對手的研究點與持有公司
     const dn = k === "cash" ? 0 : R.discount(C, q, k);
     return `<div data-ind="${k}">${icon(k, 18)}<span class="n">${q.hand[k]}</span>${dn ? `<b class="dc">−${dn}</b>` : ""}</div>`;
   }).join("")}</div><div class="fm">${C.inds.map((k) => { const l = q.owned.filter((id) => C.byId[id].ind === k); return `<div>${l.slice(-3).map(mc).join("")}${l.length > 3 ? `<em>+${l.length - 3}</em>` : ""}</div>`; }).join("")}</div>` : "");
   $("ht-mine").innerHTML = C.inds.map((k) => {  // 持有公司（桌機與夠高的手機顯示）：依產業疊放，最多露出 5 張
     const l = p.owned.filter((id) => C.byId[id].ind === k);
-    return `<div data-ind="${k}"><small>${IND[k].name.slice(0, 2)}</small>${l.slice(-5).map((id) => `<span class="mc" data-id="${id}" style="--c:${CFG.colors[k][0]}"><b>${esc(C.byId[id].name)}</b><i>${R.cardPts(S, C, id)}</i></span>`).join("")}${l.length > 5 ? `<em>+${l.length - 5}</em>` : ""}</div>`;
+    return `<div data-ind="${k}"><small>${IND[k].name.slice(0, 2)}${l.length ? ` ${l.length}` : ""}</small>${l.slice(-5).map((id) => `<span class="mc" data-id="${id}" style="--c:${CFG.colors[k][0]}"><b>${esc(C.byId[id].name)}</b><i>${R.cardPts(S, C, id)}</i></span>`).join("")}${l.length > 5 ? `<em>+${l.length - 5}</em>` : ""}</div>`;
   }).join("");
   $("ht-take").innerHTML = `拿研究點<small>手上 ${R.handCount(p)}/${CFG.handLimit}</small>`;
   $("ht-owned").innerHTML = `持有<small>${p.owned.length} 家</small>`;
@@ -233,6 +233,8 @@ async function afterTurn(r, bot = false) {
 // ───────── 機器人回合：動作條播 1.5 秒（點一下跳過）再執行 ─────────
 const botName = () => (U.bot ? BOTS[U.bot].name : "");
 const opp = () => S.players[1];
+const foeOn = () => $("ht-foe").getClientRects().length > 0 && !!$("ht-foe").firstChild;  // 對面有座位（桌機、夠高的手機）
+const oppEl = () => (foeOn() ? $("ht-foe") : $("ht-opp"));
 function oppBar() {
   const el = $("ht-opp");
   el.hidden = !U.bot;
@@ -249,8 +251,8 @@ function say(kind, chance = 1) {
   if (!lines?.length || Math.random() > chance || (chance < 1 && Date.now() - sayAt < 6000)) return;
   sayAt = Date.now();
   view3d?.react("nod");
-  const el = $("ht-say"), o = $("ht-opp").getBoundingClientRect();
-  el.style.top = `${Math.round(o.bottom + 8)}px`; el.style.left = `${Math.round(o.left + 6)}px`;
+  const el = $("ht-say"), s = foeOn() && $("ht-foe").querySelector(".seat").getBoundingClientRect(), o = s || $("ht-opp").getBoundingClientRect();
+  el.style.top = `${Math.round(s ? s.bottom + 4 : o.bottom + 8)}px`; el.style.left = `${Math.round(s ? s.left + 4 : o.left + 6)}px`;  // 有座位：泡泡在對面那個人下方
   el.innerHTML = `<b>${esc(BOTS[U.bot].name.slice(-2))}</b>${esc(lines[Math.floor(Math.random() * lines.length)])}`;
   el.hidden = false; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in");
   clearTimeout(sayT); sayT = setTimeout(() => (el.hidden = true), 2600);
@@ -285,9 +287,9 @@ async function botTurn() {
     await botSays(describe(a));
     const m = $("ht-market").getBoundingClientRect(), r0 = new DOMRect(m.left + m.width / 2 - 13, m.top, 26, 26);
     const toks = a.type === "take3" ? a.inds : a.type === "take2" ? [a.ind, a.ind] : [];
-    const d3 = view3d && !U.tut && desk();  // 桌機 3D：硬幣直接落到對面那疊（hunt-3d.js）
-    const fx = (a.type === "buy" && a.correct !== false) || a.type === "watch" ? moveFx(a.id, () => $("ht-opp"))
-      : toks.length ? (d3 ? null : () => toks.forEach((k, i) => fly(r0, $("ht-opp"), icon(k, 26), "tok", i * 90))) : null;
+    const d3 = view3d && !U.tut && foeOn();  // 3D 有座位：硬幣直接落到對面那疊（hunt-3d.js）
+    const fx = (a.type === "buy" && a.correct !== false) || a.type === "watch" ? moveFx(a.id, oppEl)
+      : toks.length ? (d3 ? null : () => toks.forEach((k, i) => fly(r0, oppEl(), icon(k, 26), "tok", i * 90))) : null;
     if (toks.length || a.type === "buy" || a.type === "watch") view3d?.react("reach");
     r = R.apply(S, C, a);
     if (!r.ok) { console.error("機器人行動不合法", a, r.err); r = R.apply(S, C, R.autoAction(S, C)); }
@@ -661,10 +663,11 @@ function fly(from, to, html, cls = "", delay = 0) {
 function moveFx(id, target) {
   const at = R.where(S, id, R.me(S)), r = document.querySelector(`#ht-market [data-card="${id}"]`)?.getBoundingClientRect();
   const html = `<b>${esc(C.byId[id].name)}</b>`, d3 = view3d && !U.tut;
-  if (d3) view3d.hint(id, target() === $("ht-opp") ? "opp" : "me");
+  const theirs = () => target() === $("ht-opp") || target() === $("ht-foe");
+  if (d3) view3d.hint(id, theirs() ? "opp" : "me");
   return () => {
     if (d3) return pop(target());
-    if (target() !== $("ht-opp")) setTimeout(() => sfx("pay"), 80);  // 3D：舊牌往拿走的人那邊離場、新牌從框外飛進來（hunt-3d.js）
+    if (!theirs()) setTimeout(() => sfx("pay"), 80);  // 3D：舊牌往拿走的人那邊離場、新牌從框外飛進來（hunt-3d.js）
     fly(r, target(), html, "card");
     const nid = at?.from === "market" && S.market[at.tier][at.slot], nu = nid && document.querySelector(`#ht-market [data-card="${nid}"]`);
     if (nu && !still) nu.animate([{ opacity: 0, transform: "rotateY(90deg)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 300, easing: "ease-out", fill: "backwards" });
@@ -854,6 +857,7 @@ function cardView(id) {
     cost: Object.entries(cost).map(([k, v]) => { const d = R.discount(C, p, k); return [k, Math.max(0, v - d), d ? v : null]; }) };
 }
 const viewMode = () => load().view || "3d";
+const shown = (el) => el.getClientRects().length > 0;  // 手機的持有條只露出每個產業最新的一張
 const mcView = (el) => { const id = el.dataset.id, c = C.byId[id]; return { el, v: { id, name: c.name, band: CFG.colors[c.ind][0], pts: R.cardPts(S, C, id) } }; };
 /** 發牌（3D 才有動畫；平面版什麼都不做）。 */
 function dealNow() { undealt = false; view3d?.deal(); }
@@ -878,13 +882,13 @@ async function start3d() {
     const { mount3d } = await import("./hunt-3d.js" + SVQ);
     view3d = mount3d({
       canvas: $("ht-3d"), shape: SHAPE, colors: CFG.colors, tok: TOK,
-      area: () => (desk() ? [$("ht-foe"), $("ht-market"), $("ht-hand"), $("ht-mine")] : [$("ht-market"), $("ht-hand"), $("ht-mine")]).filter((e) => e.getClientRects().length), pad: () => (desk() ? 22 * zoomK : 14), scale: () => (desk() ? zoomK : 1),
+      area: () => [$("ht-foe"), $("ht-market"), $("ht-hand"), $("ht-mine")].filter((e) => e.getClientRects().length && e.offsetHeight), pad: () => (desk() ? 22 * zoomK : 14), scale: () => (desk() ? zoomK : 1),
       sfx,
       decks: () => [...$("ht-market").querySelectorAll(".ht-deck")].map((el) => ({ el, v: { t: +el.dataset.tier, tier: TIER[el.dataset.tier], n: S.decks[el.dataset.tier].length } })),
-      mine: () => [...$("ht-mine").querySelectorAll(".mc")].map(mcView),
+      mine: () => [...$("ht-mine").querySelectorAll(".mc")].filter(shown).map(mcView),
       foe: () => { const el = $("ht-foe").querySelector(".seat"); return el && { el, kind: U.bot || "coach", active: !!U.bot && S.turn === 1 && !S.over }; },
-      foeHand: () => (U.bot ? [...$("ht-foe").querySelectorAll(".fh > div")].map((el) => ({ el, v: { k: el.dataset.ind, n: opp().hand[el.dataset.ind], d: el.dataset.ind === "cash" ? 0 : R.discount(C, opp(), el.dataset.ind) } })) : []),
-      foeOwned: () => [...$("ht-foe").querySelectorAll(".mc")].map(mcView),
+      foeHand: () => (U.bot && foeOn() ? [...$("ht-foe").querySelectorAll(".fh > div")].map((el) => ({ el, v: { k: el.dataset.ind, n: opp().hand[el.dataset.ind], d: el.dataset.ind === "cash" ? 0 : R.discount(C, opp(), el.dataset.ind) } })) : []),
+      foeOwned: () => [...$("ht-foe").querySelectorAll(".mc")].filter(shown).map(mcView),
       cards: () => [...$("ht-market").querySelectorAll(".ht-card")].map((el) => ({ el, v: el.dataset.card ? cardView(el.dataset.card) : { empty: true } })),
       hand: () => [...$("ht-hand").children].map((el) => ({ el, v: { k: el.dataset.ind, n: me().hand[el.dataset.ind], d: el.dataset.ind === "cash" ? 0 : R.discount(C, me(), el.dataset.ind) } })),
     });
