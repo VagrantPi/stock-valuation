@@ -93,12 +93,17 @@ function render() {
   }).join("");
   let m = "";
   for (const t of [3, 2, 1]) {
+    m += `<div class="ht-deck" data-tier="${t}" aria-hidden="true"><b>${TIER[t]}</b><span>剩 ${S.decks[t].length} 張</span></div>`;  // 牌堆：只有桌機顯示
     m += S.market[t].map((id) => (id ? cardHtml(id) : `<div class="ht-card empty">已經沒牌</div>`)).join("");
   }
   $("ht-market").innerHTML = m;
   $("ht-hand").innerHTML = [...C.inds, "cash"].map((k) => {
-    const d = k === "cash" ? "萬用" : `折+${R.discount(C, p, k)}`;
-    return `<div data-ind="${k}" title="${TOK[k]}">${icon(k, 22)}<span class="n">${p.hand[k]}</span><span class="d">${d}</span></div>`;
+    const dn = k === "cash" ? 0 : R.discount(C, p, k);  // 折扣：持有這產業幾家，買這產業就少付幾個
+    return `<div data-ind="${k}" title="${TOK[k]}${k === "cash" ? "（萬用）" : ""}" aria-label="${TOK[k]} ${p.hand[k]} 個${dn ? `，買這產業少付 ${dn} 個` : ""}">${icon(k, 22)}<span class="n">${p.hand[k]}</span>${dn ? `<b class="dc">−${dn}</b>` : ""}</div>`;
+  }).join("");
+  $("ht-mine").innerHTML = C.inds.map((k) => {  // 持有公司（只有桌機顯示）：依產業疊放，最多露出 5 張
+    const l = p.owned.filter((id) => C.byId[id].ind === k);
+    return `<div data-ind="${k}"><small>${IND[k].name.slice(0, 2)}</small>${l.slice(-5).map((id) => `<span class="mc" data-id="${id}" style="--c:${CFG.colors[k][0]}"><b>${esc(C.byId[id].name)}</b><i>${R.cardPts(S, C, id)}</i></span>`).join("")}${l.length > 5 ? `<em>+${l.length - 5}</em>` : ""}</div>`;
   }).join("");
   $("ht-take").innerHTML = `拿研究點<small>手上 ${R.handCount(p)}/${CFG.handLimit}</small>`;
   $("ht-owned").innerHTML = `持有<small>${p.owned.length} 家</small>`;
@@ -312,7 +317,7 @@ function takeSheet() {
       const from = sel.map((k) => [k, $("ht-sheet").querySelector(`[data-k="${k}"]`).getBoundingClientRect()]);
       closeSheet();
       act(sel.length === 2 && sel[0] === sel[1] ? { type: "take2", ind: sel[0] } : { type: "take3", inds: sel },
-        () => from.forEach(([k, r], i) => fly(r, $("ht-hand").querySelector(`[data-ind="${k}"]`), token(k, null), "tok", i * 90)));
+        () => view3d && !U.tut ? null : from.forEach(([k, r], i) => { fly(r, $("ht-hand").querySelector(`[data-ind="${k}"]`), token(k, null), "tok", i * 90); setTimeout(() => sfx("chip"), 520 + i * 90); }));  // 3D：籌碼從上面掉下來（hunt-3d.js）
     };
   };
   draw();
@@ -552,9 +557,27 @@ function achSheet() {
   $("ac-x").onclick = closeSheet;
 }
 
-// ───────── 音效（Web Audio 合成，不下載音檔；選單可關）─────────
+// ───────── 音效（提示音用 Web Audio 合成；籌碼與發牌用 Kenney Casino Audio 的 CC0 音檔；選單可關）─────────
 let AC;
 const soundOn = () => load().sound !== false;
+const SFX = {}, sfxAt = {};
+let sfxLoading = false;
+/** 第一次點畫面才抓音檔（每個 6～8KB），不進預快取。 */
+function sfxLoad() {
+  if (sfxLoading || !soundOn() || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return;
+  sfxLoading = true;
+  try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+  for (const n of ["chip1", "chip2", "chip3", "pay", "deal"]) fetch(`hunt/sfx/${n}.m4a` + SVQ).then((r) => r.arrayBuffer()).then((b) => AC.decodeAudioData(b)).then((a) => (SFX[n] = a)).catch(() => {});
+}
+document.addEventListener("pointerdown", sfxLoad, true);
+/** 播一個音檔音效：chip 從三種落下聲隨機挑、音高稍微變化；同一種 45ms 內只播一次。 */
+function sfx(name, vol = 0.55) {
+  if (!soundOn()) return;
+  sfxLoad();
+  const t = performance.now(); if (t - (sfxAt[name] || 0) < 45) return; sfxAt[name] = t;
+  const b = SFX[name === "chip" ? `chip${1 + Math.floor(Math.random() * 3)}` : name]; if (!b) return;
+  tone((a, at) => { const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.playbackRate.value = 0.94 + Math.random() * 0.12; g.gain.value = vol; s.connect(g).connect(a.destination); s.start(at); });
+}
 
 // ───────── 配樂（兩首都是 CC0，來源見 hunt/CREDITS.md）─────────
 // 用 <audio loop> 串流（整首解碼會吃掉近 90MB 記憶體）；音量走 Web Audio 的 GainNode，iOS 才調得動。
@@ -629,7 +652,8 @@ function moveFx(id, target) {
   const html = `<b>${esc(C.byId[id].name)}</b>`, d3 = view3d && !U.tut;
   if (d3) view3d.hint(id, target() === $("ht-opp") ? "opp" : "me");
   return () => {
-    if (d3) return pop(target());  // 3D：舊牌往拿走的人那邊離場、新牌從框外飛進來（hunt-3d.js）
+    if (d3) return pop(target());
+    if (target() !== $("ht-opp")) setTimeout(() => sfx("pay"), 80);  // 3D：舊牌往拿走的人那邊離場、新牌從框外飛進來（hunt-3d.js）
     fly(r, target(), html, "card");
     const nid = at?.from === "market" && S.market[at.tier][at.slot], nu = nid && document.querySelector(`#ht-market [data-card="${nid}"]`);
     if (nu && !still) nu.animate([{ opacity: 0, transform: "rotateY(90deg)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 300, easing: "ease-out", fill: "backwards" });
@@ -641,7 +665,7 @@ function buyFx(id) {
   return () => {
     f();
     const cell = $("ht-hand").querySelector(`[data-ind="${ind}"]`);
-    if (cell && !still) setTimeout(() => { cell.classList.add("flash"); pop(cell); setTimeout(() => cell.classList.remove("flash"), 900); }, 450);
+    if (cell && !still) setTimeout(() => { cell.classList.add("flash"); pop(cell.querySelector(".dc") || cell); setTimeout(() => cell.classList.remove("flash"), 900); }, 450);
   };
 }
 
@@ -798,10 +822,12 @@ $("tut-say").querySelector(".skip").onclick = () => tutSkip();
 $("tut-say").onclick = (e) => { if (e.target.closest("button")) return; const st = tutStep(); if (st?.tap) tutNext(); };
 $("ht-take").onclick = () => !S.over && takeSheet();
 $("ht-owned").onclick = ownedSheet;
+$("ht-mine").onclick = ownedSheet;
+$("ht-mine").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ownedSheet(); } };
 $("ht-watch").onclick = watchSheet;
 $("ht-menu").onclick = menu;
 $("ht-info").onclick = () => {
-  sheet(`<h2 id="ht-h">聲明</h2><ul class="ht-terms">${CFG.disclaimer.start.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><p class="note">音樂：〈Calm Track〉pmiller、〈Apple Cider〉Zane Little Music，皆取自 OpenGameArt.org，CC0 授權。</p><div class="btns"><button type="button" class="sub" id="in-x">關閉</button></div>`);
+  sheet(`<h2 id="ht-h">聲明</h2><ul class="ht-terms">${CFG.disclaimer.start.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><p class="note">音樂：〈Calm Track〉pmiller、〈Apple Cider〉Zane Little Music，皆取自 OpenGameArt.org，CC0 授權。籌碼與發牌音效：Kenney〈Casino Audio〉，CC0 授權。</p><div class="btns"><button type="button" class="sub" id="in-x">關閉</button></div>`);
   $("in-x").onclick = closeSheet;
 };
 $("ht-scrim").onclick = () => { if (!$("ht-sheet").dataset.modal) closeSheet(); };
@@ -826,7 +852,7 @@ function fitTable() {
   const z = $("ht-zoom"), box = $("ht-table");
   if (!desk()) { if (zoomK !== 1) { zoomK = 1; z.style.removeProperty("--k"); } return; }
   z.style.setProperty("--k", 1);
-  const r = z.getBoundingClientRect(), k = Math.max(1, Math.min(2.2, (box.clientWidth - 64) / r.width, (box.clientHeight - 64) / r.height));
+  const r = z.getBoundingClientRect(), k = Math.max(0.8, Math.min(2.2, (box.clientWidth - 120) / r.width, (box.clientHeight - 110) / r.height));  // 四周留白，桌框不貼邊
   z.style.setProperty("--k", k.toFixed(3));
   if (Math.abs(k - zoomK) > 0.001) { zoomK = k; view3d?.sync(); }
 }
@@ -840,9 +866,12 @@ async function start3d() {
     const { mount3d } = await import("./hunt-3d.js" + SVQ);
     view3d = mount3d({
       canvas: $("ht-3d"), shape: SHAPE, colors: CFG.colors, tok: TOK,
-      area: () => (desk() ? [$("ht-table")] : [$("ht-market"), $("ht-hand")]), pad: () => (desk() ? 0 : 14), scale: () => (desk() ? zoomK : 1),
-      cards: () => [...$("ht-market").children].map((el) => ({ el, v: el.dataset.card ? cardView(el.dataset.card) : { empty: true } })),
-      hand: () => [...$("ht-hand").children].map((el) => ({ el, v: { k: el.dataset.ind, n: me().hand[el.dataset.ind], d: el.dataset.ind === "cash" ? "萬用" : `折+${R.discount(C, me(), el.dataset.ind)}` } })),
+      area: () => (desk() ? [$("ht-market"), $("ht-hand"), $("ht-mine")] : [$("ht-market"), $("ht-hand")]), pad: () => (desk() ? 22 * zoomK : 14), scale: () => (desk() ? zoomK : 1),
+      sfx,
+      decks: () => [...$("ht-market").querySelectorAll(".ht-deck")].map((el) => ({ el, v: { t: +el.dataset.tier, tier: TIER[el.dataset.tier], n: S.decks[el.dataset.tier].length } })),
+      mine: () => [...$("ht-mine").querySelectorAll(".mc")].map((el) => { const id = el.dataset.id, c = C.byId[id]; return { el, v: { id, name: c.name, band: CFG.colors[c.ind][0], pts: R.cardPts(S, C, id) } }; }),
+      cards: () => [...$("ht-market").querySelectorAll(".ht-card")].map((el) => ({ el, v: el.dataset.card ? cardView(el.dataset.card) : { empty: true } })),
+      hand: () => [...$("ht-hand").children].map((el) => ({ el, v: { k: el.dataset.ind, n: me().hand[el.dataset.ind], d: el.dataset.ind === "cash" ? 0 : R.discount(C, me(), el.dataset.ind) } })),
     });
     if (!undealt) view3d.deal();
     render();

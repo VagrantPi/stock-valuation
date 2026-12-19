@@ -7,6 +7,7 @@ import * as THREE from "three";
 const INK = "#1F2A44", INK2 = "#5A6378", OK = "#2E7D32", BAD = "#B3261E", FONT = `-apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
 const TILT = 0.52;   // 鏡頭偏離垂直的角度（弧度，約 30°）：看得到卡片厚度與桌框，遠排的字只縮一點
 const FOV = 30;
+const BRASS = "#C9A35B";
 
 /**
  * @param {{ canvas: HTMLCanvasElement, cards: () => {el: Element, v: object}[], hand: () => {el: Element, v: object}[],
@@ -156,8 +157,37 @@ export function mount3d(o) {
     g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
     g.strokeStyle = INK; g.lineWidth = 1.5; g.strokeRect(0.75, 0.75, w - 1.5, h - 1.5);
     if (!v.n) { g.globalAlpha = 0.28; drawIcon(g, v.k, w / 2 - 11, 4, 22, true); g.globalAlpha = 1; }  // 0 個：淡淡的圖示（有籌碼時籌碼疊在這裡）
-    g.textAlign = "center"; g.fillStyle = INK; g.font = `800 17px ${FONT}`; g.textBaseline = "alphabetic"; g.fillText(String(v.n), w / 2, h - 15);
-    g.fillStyle = INK2; g.font = `10px ${FONT}`; g.fillText(v.d, w / 2, h - 3);
+    g.textAlign = "center"; g.fillStyle = INK; g.font = `800 17px ${FONT}`; g.textBaseline = "alphabetic"; g.fillText(String(v.n), w / 2, h - 5);
+    if (v.d) {  // 折扣小徽章（右上角）：持有這產業幾家，買這產業就少付幾個
+      const r = 8.5, x = w - r - 2, y = r + 2;
+      g.fillStyle = BRASS; g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = INK; g.font = `800 10.5px ${FONT}`; g.textBaseline = "middle"; g.fillText(`−${v.d}`, x, y + 0.5);
+    }
+    return c;
+  }
+  /** 牌堆頂面（卡背）：方格紙＋等級＋剩幾張 */
+  function deckFace(v, w, h) {
+    const [c, g] = canvasFor(w, h), k = K();
+    g.scale(k, k); w /= k; h /= k;
+    g.fillStyle = "#2E3A5A"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "rgba(255,255,255,.12)"; g.lineWidth = 1;
+    for (let x = 6; x < w; x += 8) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    for (let y = 6; y < h; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    g.strokeStyle = BRASS; g.lineWidth = 2; g.strokeRect(5, 5, w - 10, h - 10);
+    g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff";
+    g.font = `800 15px ${FONT}`; g.fillText(v.tier, w / 2, h / 2 - 10);
+    g.fillStyle = BRASS; g.font = `700 11px ${FONT}`; g.fillText(`剩 ${v.n} 張`, w / 2, h / 2 + 10);
+    return c;
+  }
+  /** 持有公司小卡：左邊產業色條、名稱、分數 */
+  function mineFace(v, w, h) {
+    const [c, g] = canvasFor(w, h), k = K();
+    g.scale(k, k); w /= k; h /= k;
+    g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+    g.fillStyle = v.band; g.fillRect(0, 0, 4, h);
+    g.strokeStyle = INK; g.lineWidth = 1; g.strokeRect(0.5, 0.5, w - 1, h - 1);
+    g.fillStyle = INK; g.textBaseline = "middle"; g.font = `700 10px ${FONT}`; g.textAlign = "left"; g.fillText(v.name, 7, h / 2 + 0.5, w - 26);
+    g.textAlign = "right"; g.font = `800 10px ${FONT}`; g.fillText(`${v.pts}`, w - 4, h / 2 + 0.5);
     return c;
   }
   function chipTop(k) {
@@ -198,20 +228,44 @@ export function mount3d(o) {
   // 每個市場位置一張卡（slot）。換牌時舊牌變成「離場分身」往拿走的人那邊移走，新牌從桌框右外側蓋著飛進來翻開。
   const T = 9;  // 卡片厚度（約 px）
   const CHIP_H = 4.5, CHIP_MAX = 10;
-  let raf = 0, hover = null, matKey = "", dealt = false, boardR = 0;
-  const ghosts = [], hints = new Map();  // hints：卡片 id → "me"／"opp"（被誰拿走），moveFx 在動作前先告訴我們
+  let raf = 0, hover = null, matKey = "", dealt = false, boardR = 0, payTo = null;
+  const ghosts = [], hints = new Map(), piles = [], deckTop = {}, mine = new Map(), flyers = [], parts = [];  // hints：卡片 id → "me"／"opp"（被誰拿走），moveFx 在動作前先告訴我們
   const now = () => performance.now();
   const ease = (x) => 1 - Math.pow(1 - x, 3);
   function slotMaterials(top) { return [edge, edge, top, under, edge, edge]; }
-  function arrive(c, delay) {  // 新牌：從桌框右外側、同一排高度飛進來，途中由背面翻成正面
-    c.anim = { t0: now() + delay, dur: 560, from: new THREE.Vector3(boardR + c.w * 0.9, 70, c.base.z - 10) };
+  // 新牌：桌機從該排牌堆頂端翻出來；手機（沒有牌堆）從桌框右外側、同一排高度飛進來。途中由背面翻成正面
+  function arrive(c, delay, tier) {
+    const dk = deckTop[tier];
+    c.anim = { t0: now() + delay, dur: 560, from: dk ? dk.clone() : new THREE.Vector3(boardR + c.w * 0.9, 70, c.base.z - 10), ding: true };
   }
-  function leave(c, who) {  // 舊牌變成離場分身：me 往鏡頭（畫面下方）、opp 往對面（畫面上方）
+  // 舊牌變成離場分身：me 往鏡頭（畫面下方）放大淡出；桌機有持有區時改成落進持有區那張小卡的位置；opp 往對面縮小淡出
+  function leave(c, who, id, delay) {
     const mats = c.mesh.material.map((m) => { const x = m.clone(); x.transparent = true; return x; });
     const g = new THREE.Mesh(cardGeo, mats);
     g.position.copy(c.mesh.position); g.scale.copy(c.mesh.scale); g.castShadow = true; scene.add(g);
+    const m = who === "me" && mine.get(id);
+    if (m) {
+      m.wait = true;
+      ghosts.push({ mesh: g, t0: now() + delay, dur: 560, from: g.position.clone(), to: new THREE.Vector3(m.base.x, 3, m.base.z), s0: g.scale.clone(), s1: new THREE.Vector3(m.w, 2, m.d), land: m });
+      return;
+    }
     const up = who === "opp" ? new THREE.Vector3(0, 40, -H() * 0.55) : new THREE.Vector3(0, 150, H() * 0.42);
-    ghosts.push({ mesh: g, t0: now(), dur: 480, from: g.position.clone(), to: g.position.clone().add(up), s0: g.scale.clone(), grow: who === "opp" ? 0.6 : 1.35 });
+    ghosts.push({ mesh: g, t0: now() + delay, dur: 480, from: g.position.clone(), to: g.position.clone().add(up), s0: g.scale.clone(), grow: who === "opp" ? 0.6 : 1.35, fade: true });
+  }
+  // 付出去的籌碼：先彈起，沿弧線飛向買的那張牌（沒有目標就往上飛走），邊縮小邊淡出；到了冒一圈金色碎片
+  function payChip(k, from, rad, i, to) {
+    const mats = chipMat(k).map((m) => { const x = m.clone(); x.transparent = true; return x; });
+    const m = new THREE.Mesh(chipGeo, mats); m.scale.set(rad, CHIP_H, rad); m.position.copy(from); m.castShadow = true; scene.add(m);
+    flyers.push({ mesh: m, t0: now() + i * 60, dur: 460, from: from.clone(), to: to ? to.clone() : from.clone().add(new THREE.Vector3(0, 220, -H() * 0.35)), spark: !!to && i === 0, rad });
+  }
+  const partGeo = new THREE.PlaneGeometry(1, 1);
+  function sparkle(at) {
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2, s = 70 + Math.random() * 60;
+      const m = new THREE.Mesh(partGeo, new THREE.MeshBasicMaterial({ color: i % 3 ? 0xF2C14E : 0xFFF1B8, transparent: true, side: THREE.DoubleSide }));
+      m.position.copy(at); m.scale.setScalar(4 + Math.random() * 3); m.rotation.set(Math.random() * 3, Math.random() * 3, 0); scene.add(m);
+      parts.push({ mesh: m, t0: now(), v: new THREE.Vector3(Math.cos(a) * s, 90 + Math.random() * 70, Math.sin(a) * s * 0.7) });
+    }
   }
   function sync() {
     layoutCamera();
@@ -225,6 +279,34 @@ export function mount3d(o) {
       if (key !== matKey) { matKey = key; board.material[2].map?.dispose(); board.material[2].map = texOf(matFace(m.w, m.d)); board.material[2].needsUpdate = true; }
     } else board.visible = false;
 
+    // 牌堆（只有桌機有 DOM 位置）：一疊蓋著的卡，高度隨剩餘張數
+    (o.decks?.() || []).forEach(({ el, v }, i) => {
+      const r = el.getBoundingClientRect();
+      let pl = piles[i];
+      if (!pl) { pl = piles[i] = { mesh: new THREE.Mesh(cardGeo, slotMaterials(null)), key: "" }; pl.mesh.castShadow = pl.mesh.receiveShadow = true; scene.add(pl.mesh); }
+      const hgt = Math.max(2, Math.min(12, v.n) * 1.6), on = rectOn(r, hgt);
+      pl.mesh.visible = !!r.width && v.n > 0;
+      if (!pl.mesh.visible) { delete deckTop[v.t]; return; }
+      const key = `${v.n}|${Math.round(r.width)}x${Math.round(r.height)}`;
+      if (key !== pl.key) { pl.mesh.material[2]?.map?.dispose(); pl.mesh.material[2]?.dispose(); pl.mesh.material = slotMaterials(lam({ map: texOf(deckFace(v, r.width, r.height)) })); pl.key = key; }
+      pl.mesh.scale.set(on.w * 0.92, hgt, on.d * 0.92); pl.mesh.position.set(on.c.x, hgt / 2, on.c.z);
+      deckTop[v.t] = new THREE.Vector3(on.c.x, hgt + T, on.c.z);
+    });
+    // 持有公司（只有桌機）：薄小卡；剛買下的那張等離場分身落下才出現
+    const seen = new Set();
+    (o.mine?.() || []).forEach(({ el, v }) => {
+      const r = el.getBoundingClientRect(); if (!r.width) return;
+      seen.add(v.id);
+      let m = mine.get(v.id);
+      if (!m) { m = { mesh: new THREE.Mesh(cardGeo, slotMaterials(null)), key: "", wait: hints.get(v.id) === "me" && dealt }; m.mesh.castShadow = m.mesh.receiveShadow = true; scene.add(m.mesh); mine.set(v.id, m); }
+      const on = rectOn(r, 2), key = JSON.stringify(v) + `|${Math.round(r.width)}x${Math.round(r.height)}`;
+      if (key !== m.key) { m.mesh.material[2]?.map?.dispose(); m.mesh.material[2]?.dispose(); m.mesh.material = slotMaterials(lam({ map: texOf(mineFace(v, r.width, r.height)) })); m.key = key; }
+      m.base = on.c; m.w = on.w; m.d = on.d;
+      m.mesh.scale.set(on.w, 2, on.d); m.mesh.position.set(on.c.x, 1, on.c.z); m.mesh.visible = !m.wait;
+    });
+    for (const [id, m] of mine) if (!seen.has(id)) { scene.remove(m.mesh); m.mesh.material[2]?.map?.dispose(); mine.delete(id); }
+
+    const paying = payTo && now() - payTo.t < 1500, late = paying ? 300 : 0;  // 先付籌碼、牌再離場
     const list = o.cards();
     list.forEach(({ el, v }, i) => {
       const r = el.getBoundingClientRect(), on = rectOn(r, T);
@@ -237,10 +319,10 @@ export function mount3d(o) {
       const key = JSON.stringify(v) + `|${Math.round(r.width)}x${Math.round(r.height)}`;
       if (key !== c.key) {
         const id = v.id || null, changed = c.id !== undefined && id !== c.id;
-        if (changed && c.id && dealt && c.mesh.visible) { leave(c, hints.get(c.id) || "me"); hints.delete(c.id); c.mesh.material[2] = null; }  // 舊牌的貼圖交給分身
+        if (changed && c.id && dealt && c.mesh.visible) { leave(c, hints.get(c.id) || "me", c.id, late); hints.delete(c.id); c.mesh.material[2] = null; }  // 舊牌的貼圖交給分身
         else c.mesh.material[2]?.map?.dispose(), c.mesh.material[2]?.dispose();
         c.mesh.material = slotMaterials(lam({ map: texOf(cardFace(v, r.width, r.height)) }));
-        if (changed && id && dealt) arrive(c, 330);
+        if (changed && id && dealt) arrive(c, 330 + late, 3 - Math.floor(i / 3));
         c.key = key; c.id = id;
       }
       c.mesh.visible = !!r.width && dealt;
@@ -259,13 +341,18 @@ export function mount3d(o) {
       if (key !== t.key) { t.mesh.material[2]?.map?.dispose(); t.mesh.material[2]?.dispose(); t.mesh.material = slotMaterials(lam({ map: texOf(trayFace(v, r.width, r.height)) })); t.key = key; }
       t.mesh.scale.set(on.w, 3, on.d); t.mesh.position.set(on.c.x, 1.5, on.c.z);
       const st = (chips[i] ||= []), n = Math.min(CHIP_MAX, v.n), rad = Math.min(on.w * 0.3, on.d * 0.24);
+      const prev = st.n ?? n, rest = (j) => new THREE.Vector3(on.c.x + Math.sin(j * 7.3) * rad * 0.06, 3 + CHIP_H / 2 + j * CHIP_H, on.c.z - on.d * 0.18 + Math.cos(j * 5.1) * rad * 0.05);  // 一點點錯位，像手疊的
+      if (n < prev && dealt) for (let j = n; j < prev; j++) payChip(v.k, rest(j), rad, j - n, paying ? payTo.pos : null);
       while (st.length < n) { const m = new THREE.Mesh(chipGeo, chipMat(v.k)); m.castShadow = m.receiveShadow = true; scene.add(m); st.push(m); }
       st.forEach((m, j) => {
         m.visible = j < n; m.material = chipMat(v.k);
         m.scale.set(rad, CHIP_H, rad);
-        m.position.set(on.c.x + Math.sin(j * 7.3) * rad * 0.06, 3 + CHIP_H / 2 + j * CHIP_H, on.c.z - on.d * 0.2 + Math.cos(j * 5.1) * rad * 0.05);  // 一點點錯位，像手疊的
+        m.userData.rest = rest(j); if (!m.userData.drop) m.position.copy(m.userData.rest);
+        if (j >= prev && j < n && dealt) { m.userData.drop = { t0: now() + (j - prev) * 70, ding: true }; m.visible = false; }  // 新拿到的：從上面掉下來
         m.rotation.set(0, j === n - 1 ? -Math.PI / 2 : j * 1.7, 0);  // 最上面那顆圖示擺正（圓柱頂面貼圖的正方向在 -90°）
       });
+      if (n < prev && dealt) o.sfx?.("pay");
+      st.n = n;
     });
     kick();
   }
@@ -286,7 +373,7 @@ export function mount3d(o) {
         const x = (tn - c.anim.t0) / c.anim.dur;
         moving = true;
         if (x < 0) { c.mesh.position.copy(c.anim.from); c.mesh.rotation.set(0, 0, Math.PI); c.mesh.visible = false; continue; }
-        if (x >= 1) c.anim = null;
+        if (x >= 1) { if (c.anim.ding) o.sfx?.("deal"); c.anim = null; }
         else {
           const e = ease(x);
           c.mesh.visible = dealt;
@@ -300,13 +387,51 @@ export function mount3d(o) {
       c.mesh.rotation.set(0, 0, 0);
     }
     for (let i = ghosts.length - 1; i >= 0; i--) {
-      const gh = ghosts[i], x = Math.min(1, (tn - gh.t0) / gh.dur), e = ease(x);
+      const gh = ghosts[i], x = Math.max(0, Math.min(1, (tn - gh.t0) / gh.dur)), e = ease(x);
       gh.mesh.position.lerpVectors(gh.from, gh.to, e);
-      gh.mesh.scale.copy(gh.s0).multiplyScalar(1 + (gh.grow - 1) * e);
-      gh.mesh.rotation.x = (gh.to.z > gh.from.z ? -0.5 : 0.3) * e;  // 往自己這邊時卡面朝你翻起
-      for (const m of gh.mesh.material) m.opacity = 1 - Math.max(0, (x - 0.45) / 0.55);
-      if (x >= 1) { scene.remove(gh.mesh); for (const m of gh.mesh.material) { m.map?.dispose(); m.dispose(); } ghosts.splice(i, 1); }
-      else moving = true;
+      if (gh.s1) { gh.mesh.scale.lerpVectors(gh.s0, gh.s1, e); gh.mesh.position.y += Math.sin(x * Math.PI) * 60; }  // 落進持有區：拋過去縮成小卡
+      else {
+        gh.mesh.scale.copy(gh.s0).multiplyScalar(1 + (gh.grow - 1) * e);
+        gh.mesh.rotation.x = (gh.to.z > gh.from.z ? -0.5 : 0.3) * e;  // 往自己這邊時卡面朝你翻起
+      }
+      if (gh.fade) for (const m of gh.mesh.material) m.opacity = 1 - Math.max(0, (x - 0.45) / 0.55);
+      if (x >= 1) {
+        scene.remove(gh.mesh); for (const m of gh.mesh.material) { m.map?.dispose(); m.dispose(); } ghosts.splice(i, 1);
+        if (gh.land) { gh.land.wait = false; gh.land.mesh.visible = true; o.sfx?.("deal"); }
+      } else moving = true;
+    }
+    // 籌碼掉落：重力加速落下，落地輕彈一下
+    for (const st of chips) for (const m of st || []) {
+      const d = m.userData.drop; if (!d) continue;
+      const x = (tn - d.t0) / 380, r = m.userData.rest;
+      moving = true;
+      if (x < 0) { m.visible = false; continue; }
+      m.visible = true;
+      if (x < 0.78) { const f = x / 0.78; m.position.set(r.x, r.y + 140 * (1 - f * f), r.z); }
+      else {
+        if (d.ding) { d.ding = false; o.sfx?.("chip"); }
+        m.position.set(r.x, r.y + Math.sin(((x - 0.78) / 0.22) * Math.PI) * 4, r.z);
+        if (x >= 1) { m.position.copy(r); delete m.userData.drop; }
+      }
+    }
+    // 付出去的籌碼
+    for (let i = flyers.length - 1; i >= 0; i--) {
+      const f = flyers[i], x = (tn - f.t0) / f.dur;
+      moving = true;
+      if (x < 0) continue;
+      const e = ease(Math.min(1, x));
+      f.mesh.position.lerpVectors(f.from, f.to, e); f.mesh.position.y += Math.sin(Math.min(1, x) * Math.PI) * 70;
+      f.mesh.scale.set(f.rad * (1 - 0.6 * e), CHIP_H * (1 - 0.6 * e), f.rad * (1 - 0.6 * e));
+      f.mesh.rotation.z = e * 2.4;
+      for (const m of f.mesh.material) m.opacity = 1 - Math.max(0, (x - 0.6) / 0.4);
+      if (x >= 1) { scene.remove(f.mesh); for (const m of f.mesh.material) m.dispose(); flyers.splice(i, 1); if (f.spark) sparkle(f.to); }
+    }
+    // 金色碎片
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i], x = (tn - p.t0) / 650;
+      p.v.y -= 420 * dt; p.mesh.position.addScaledVector(p.v, dt); p.mesh.rotation.x += dt * 8;
+      p.mesh.material.opacity = 1 - x;
+      if (x >= 1) { scene.remove(p.mesh); p.mesh.material.dispose(); parts.splice(i, 1); } else moving = true;
     }
     renderer.render(scene, cam);
     if (moving) kick(); else last = 0;
@@ -328,9 +453,13 @@ export function mount3d(o) {
   return {
     sync,
     /** 這張牌接下來會被誰拿走（"me"／"opp"）：在動作執行前呼叫，換牌時決定離場方向。 */
-    hint(id, who) { hints.set(id, who); },
+    hint(id, who) {
+      hints.set(id, who);
+      const c = cards.find((x) => x.id === id);
+      if (who === "me" && c?.base) payTo = { pos: new THREE.Vector3(c.base.x, T + 6, c.base.z), t: now() };
+    },
     /** 新局：先把牌收起來，等 deal() 再發。 */
-    reset() { dealt = false; hints.clear(); for (const c of cards) { c.anim = null; c.mesh.visible = false; } kick(); },
+    reset() { dealt = false; hints.clear(); payTo = null; for (const c of cards) { c.anim = null; c.mesh.visible = false; } kick(); },
     /** 發牌：依 DOM 順序（三級、二級、一級，每排由左到右）一張一張從桌框外飛進來翻開。 */
     deal() {
       if (dealt) return;
