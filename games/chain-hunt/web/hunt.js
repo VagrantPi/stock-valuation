@@ -907,33 +907,36 @@ async function home() {
   if (!n && !o.tutDone && !o.askedTut) {
     store({ ...o, askedTut: true });
     const v = await ask(`<h2 id="ht-h">產業鏈尋寶</h2><p class="yan">嗨，我是阿研。要先花 3 分鐘看教學嗎？我一步一步帶你玩一局。</p><p class="note">${esc(CFG.disclaimerShort)}。</p>`,
-      [{ t: "看教學", v: "tut" }, { t: "直接開始", v: "solo", sub: true }]);
-    return v === "tut" ? startTutorial() : begin("solo");
+      [{ t: "看教學", v: "tut" }, { t: "直接開始", v: "solo", sub: true }, { t: "對戰機器人", v: "duel", sub: true }]);
+    if (v !== "duel") return v === "tut" ? startTutorial() : begin("solo");
+    return duelPick(o);
   }
   const d = dayKey(), db = o.daily?.[d], lock = n === 0;
   const v = await ask(`<h2 id="ht-h">產業鏈尋寶</h2><p class="note">已玩 ${n} 局${o.best ? `・單人最佳 ${o.best} 回合` : ""}・圖鑑 ${(o.dex || []).length}/${C.cards.length} 家</p>`, [
     { t: `開始挑戰・第 ${n + 1} 局`, v: "solo" },
     { t: lock ? "每日挑戰（玩完第一局開放）" : `每日挑戰 ${d.slice(5).replace("-", "/")}${db ? `・最佳 ${db} 回合` : ""}`, v: lock ? "lock" : "daily", sub: true },
-    { t: lock ? "對戰機器人（玩完第一局開放）" : "對戰機器人", v: lock ? "lock" : "duel", sub: true },
+    { t: "對戰機器人", v: "duel", sub: true },
     { t: `新手教學${o.tutDone ? "" : "（推薦）"}`, v: "tut", sub: true },
     { t: "圖鑑", v: "dex", sub: true },
   ]);
-  if (v === "lock") { toast("先玩完一局單人挑戰，熟悉規則再來"); return home(); }
+  if (v === "lock") { toast("先玩完一局單人挑戰，每日挑戰才會開放"); return home(); }
   if (v === "tut") return startTutorial();
   if (v === "dex") { await dexSheet(); return home(); }
-  if (v === "duel") {
-    const rec = o.duel || {}, beat = (rec.normal?.w || 0) > 0, tag = (k) => (rec[k] ? `（${rec[k].w} 勝 ${rec[k].l} 敗）` : "");
-    const m = await ask(`<h2 id="ht-h">對戰機器人</h2><p class="note">完整規則，市場和研究點兩人共用，比誰先到 ${CFG.winScore} 分。</p>`, [
-      { t: `實習生小安（簡易）${tag("easy")}`, v: "easy" },
-      { t: `研究員阿衡（普通）${tag("normal")}`, v: "normal", sub: true },
-      beat ? { t: `分析師老K（困難）${tag("hard")}`, v: "hard", sub: true } : { t: "分析師老K（困難）：先贏阿衡一次才開放", v: "locked", sub: true },
-      { t: "返回", v: "back", sub: true },
-    ]);
-    if (m === "locked") toast("先贏過研究員阿衡一次，老K 才會接受挑戰");
-    if (m === "locked" || m === "back") return home();
-    return begin(m);
-  }
+  if (v === "duel") return duelPick(o);
   return begin(v);
+}
+/** 選對戰對手（不用先玩過單人，第一次來就能選）。 */
+async function duelPick(o) {
+  const rec = o.duel || {}, beat = (rec.normal?.w || 0) > 0, tag = (k) => (rec[k] ? `（${rec[k].w} 勝 ${rec[k].l} 敗）` : "");
+  const m = await ask(`<h2 id="ht-h">對戰機器人</h2><p class="note">完整規則，市場和研究點兩人共用，比誰先到 ${CFG.winScore} 分。</p>`, [
+    { t: `實習生小安（簡易）${tag("easy")}`, v: "easy" },
+    { t: `研究員阿衡（普通）${tag("normal")}`, v: "normal", sub: true },
+    beat ? { t: `分析師老K（困難）${tag("hard")}`, v: "hard", sub: true } : { t: "分析師老K（困難）：先贏阿衡一次才開放", v: "locked", sub: true },
+    { t: "返回", v: "back", sub: true },
+  ]);
+  if (m === "locked") toast("先贏過研究員阿衡一次，老K 才會接受挑戰");
+  if (m === "locked" || m === "back") return home();
+  return begin(m);
 }
 async function begin(mode) {
   render.sc = null;
