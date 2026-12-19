@@ -25,20 +25,19 @@ const P = {
   leaf: 0x6e9a6a, leaf2: 0x8db07e, pine: 0x3f6f62, pine2: 0x4f8172, teal: 0x4f8f86, sky: 0x8fb3c4, stone: 0xa3a8a6, snow: 0xf4f6f8, straw: 0xd4b072, orange: 0xe08a3e, warm: 0xf3d98a,
 };
 
-/** 每種場景：ground 地面色紙；water 這一側是水面；tall 路外面的景物、low 路中間空地的矮景物（不能擋住格子）、float 水上的；數字是權重。
- *  海邊、夜市、雪地是專屬的紙模型；其餘場景先用通用的樹、房子、矮樹叢（下一批換成專屬的）。 */
+/** 每種場景：ground 地面色紙；water 這一側是水面；tall 路外面的景物、low 路中間空地的矮景物（不能擋住格子）、float 水上的；數字是權重。 */
 const SCENES = {
-  orchard: { ground: 0xb2c48f, tall: { tree: 5, house: 1 }, low: { bush: 3, crate: 2 } },
+  orchard: { ground: 0xb2c48f, tall: { fruit: 6, barn: 1, tree: 2 }, low: { hay: 3, fruitS: 3, crate: 2 } },
   seaside: { ground: 0xe6d4a8, water: 0x86adbd, tall: { palm: 5, hut: 2 }, low: { umbrella: 4, bush: 1, surf: 3 }, float: { buoy: 1, sail: 2 } },
-  campus: { ground: 0xb5c690, tall: { tree: 4, house: 2 }, low: { bush: 3, rock: 1 } },
-  suburb: { ground: 0xbccb98, tall: { house: 5, tree: 3 }, low: { bush: 4, rock: 1 } },
-  river: { ground: 0xa9c095, water: 0x8db3c6, tall: { tree: 4, house: 2 }, low: { bush: 3, rock: 2 }, float: { sail: 1 } },
+  campus: { ground: 0xb5c690, tall: { hall: 2, tree: 4, clock: 1 }, low: { bench: 2, lamp: 2, bush: 3 } },
+  suburb: { ground: 0xbccb98, tall: { house: 5, tree: 3 }, low: { car: 2, mailbox: 2, bush: 4 } },
+  river: { ground: 0xa9c095, water: 0x8db3c6, tall: { willow: 4, house: 2 }, low: { reed: 4, rock: 2, bush: 1 }, float: { boat: 2, reed: 1 } },
   market: { ground: 0xcdb090, tall: { shop: 5, lantern: 3 }, low: { stall: 4, lanternS: 3, crate: 1 } },
-  tower: { ground: 0xaeb7c0, tall: { house: 3, tree: 1 }, low: { bush: 2, rock: 1 } },
-  harbor: { ground: 0xadb2b4, water: 0x7c9fae, tall: { house: 3, tree: 1 }, low: { crate: 3, rock: 1 }, float: { buoy: 1, sail: 1 } },
-  tech: { ground: 0xbcd1c4, tall: { house: 3, tree: 2 }, low: { bush: 2, rock: 1 } },
-  spa: { ground: 0xa4b796, tall: { tree: 4, house: 2 }, low: { rock: 3, bush: 1 } },
-  maple: { ground: 0xd6b787, water: 0x85a8b2, tall: { tree: 5, house: 1 }, low: { bush: 3, rock: 1 }, float: { sail: 1 } },
+  tower: { ground: 0xaeb7c0, tall: { tower: 6, tree: 1 }, low: { bush: 2, taxi: 2, lamp: 3 } },
+  harbor: { ground: 0xadb2b4, water: 0x7c9fae, tall: { stack: 5, crane: 2 }, low: { box: 4, bollard: 2 }, float: { ship: 1, buoy: 1 } },
+  tech: { ground: 0xbcd1c4, tall: { lab: 4, dish: 1, tree: 2 }, low: { solar: 4, bush: 2, lamp: 1 } },
+  spa: { ground: 0xa4b796, tall: { peak: 2, ryokan: 3, pine: 4 }, low: { pool: 3, rock: 3, pineS: 1 } },
+  maple: { ground: 0xd6b787, water: 0x85a8b2, tall: { maple: 7, cabin: 1 }, low: { mapleS: 3, bench: 2, rock: 1 }, float: { boat: 1 } },
   snow: { ground: 0xedf0f2, tall: { snowpine: 6, snowcabin: 2 }, low: { snowman: 2, snowpineS: 3, snowrock: 2 } },
 };
 
@@ -172,6 +171,45 @@ export function paperKit(THREE, { tex, TH, STEP, GY, LOOK, ICON, TAG, FONT, scen
       // 通用
       tree: () => [trunk(0.3), [gem(0.26), P.leaf, 0, 0.5], [gem(0.18), P.leaf2, 0.14, 0.42, 0.1]], bush: () => [[gem(0.16), P.leaf, 0, 0.1], [gem(0.11), P.leaf2, 0.14, 0.07, 0.05]],
       house: () => house(0xe9dfca, P.red), rock: () => [[gem(0.13), P.stone, 0, 0.06]], crate: () => [[box(0.26, 0.16, 0.2), P.kraft], [box(0.27, 0.03, 0.21), P.wood, 0, 0.07]],
+      // 果園
+      fruit: () => [trunk(0.3), [gem(0.27), P.leaf, 0, 0.5], [gem(0.17), P.leaf2, 0.15, 0.42, 0.1], ...[[0.2, 0.52, 0.16], [-0.18, 0.46, 0.18], [0.03, 0.62, 0.24], [0.1, 0.38, 0.24]].map(([x, y, z]) => [gem(0.045), P.red, x, y, z])],
+      fruitS: () => [trunk(0.18), [gem(0.18), P.leaf2, 0, 0.32], ...[[0.12, 0.34, 0.1], [-0.1, 0.3, 0.12]].map(([x, y, z]) => [gem(0.035), P.mustard, x, y, z])],
+      barn: () => [[box(0.64, 0.36, 0.5), 0xb5574a], [roof(0.8, 0.3, 0.58), 0x7a4038, 0, 0.36], [box(0.22, 0.24, 0.02), P.paper, 0, 0, 0.255], [box(0.03, 0.24, 0.025), 0xb5574a, 0, 0, 0.26, [0, 0, 0.7]]],
+      hay: () => [[new THREE.CylinderGeometry(0.15, 0.15, 0.26, 7).rotateZ(Math.PI / 2), P.straw, 0, 0.15], [new THREE.CylinderGeometry(0.155, 0.155, 0.03, 7).rotateZ(Math.PI / 2), 0xb08c3a, 0, 0.15]],
+      // 大學城
+      hall: () => [[box(0.78, 0.42, 0.42), 0xc2775c], [box(0.84, 0.04, 0.48), P.paper, 0, 0.42], [roof(0.4, 0.16, 0.48), P.paper, 0, 0.46], ...[-0.27, -0.13, 0.13, 0.27].map((x) => [box(0.07, 0.18, 0.02), P.warm, x, 0.13, 0.215]), [box(0.13, 0.22, 0.025), P.dark, 0, 0, 0.215]],
+      clock: () => [[box(0.26, 0.9, 0.26), 0xc2775c], [box(0.3, 0.04, 0.3), P.paper, 0, 0.9], [cone(0.2, 0.3, 4), P.navy, 0, 0.94, 0, [0, Math.PI / 4, 0]], [cyl(0.08, 0.08, 0.02, 10), P.paper, 0, 0.7, 0.135, [Math.PI / 2, 0, 0]]],
+      bench: () => [[box(0.36, 0.03, 0.12), P.kraft, 0, 0.1], [box(0.36, 0.09, 0.02), P.kraft, 0, 0.16, -0.06], [box(0.03, 0.1, 0.1), P.ink, -0.13], [box(0.03, 0.1, 0.1), P.ink, 0.13]],
+      lamp: () => [[cyl(0.014, 0.022, 0.38, 4), P.ink], [cone(0.07, 0.06, 4), P.ink, 0, 0.38, 0, [0, Math.PI / 4, 0]], [box(0.06, 0.05, 0.06), P.warm, 0, 0.34]],
+      // 郊區
+      car: () => [[box(0.5, 0.12, 0.26), P.red, 0, 0.05], [box(0.26, 0.1, 0.22), 0xdbe4e6, -0.02, 0.17], ...[[-0.15, 0.13], [0.15, 0.13], [-0.15, -0.13], [0.15, -0.13]].map(([x, z]) => [new THREE.CylinderGeometry(0.055, 0.055, 0.04, 6).rotateX(Math.PI / 2), P.ink, x, 0.055, z])],
+      mailbox: () => [[cyl(0.016, 0.016, 0.2, 4), P.wood], [box(0.1, 0.1, 0.17), P.navy, 0, 0.2], [box(0.012, 0.06, 0.04), P.red, 0.056, 0.26, 0.04]],
+      // 河岸
+      willow: () => [trunk(0.4), [gem(0.24), 0x8aae6a, 0, 0.54], ...Array.from({ length: 8 }, (_, i) => [box(0.05, 0.32, 0.015), i % 2 ? 0x9cbd7c : 0x7ca05e, Math.cos(i * 0.785) * 0.22, 0.2, Math.sin(i * 0.785) * 0.22, [0, -i * 0.785 + Math.PI / 2, 0]])],
+      reed: () => Array.from({ length: 5 }, (_, i) => [cone(0.018, 0.24 + (i % 3) * 0.06, 3), i % 2 ? 0x8a9a5a : 0xa3a96a, (i - 2) * 0.045, 0, (i % 2) * 0.04]),
+      boat: () => [[roof(0.2, 0.08, 0.5), P.wood, 0, 0, 0, [0, Math.PI / 2, Math.PI]], [box(0.14, 0.012, 0.36), P.kraft, 0, -0.005, 0, [0, Math.PI / 2, 0]]],
+      // 摩天大樓：紙盒高樓，窗戶是一條條印上去的色帶
+      tower: () => [[box(0.48, 1, 0.48), 0xbfc8d6], ...[0.18, 0.36, 0.54, 0.72].flatMap((y) => [[box(0.49, 0.06, 0.4), 0x8b9bb4, 0, y], [box(0.4, 0.06, 0.49), 0x8b9bb4, 0, y]]), [box(0.2, 0.08, 0.2), P.ink, 0, 1]],
+      taxi: () => [[box(0.5, 0.12, 0.26), P.mustard, 0, 0.05], [box(0.26, 0.1, 0.22), 0xdbe4e6, -0.02, 0.17], [box(0.08, 0.04, 0.05), P.paper, 0, 0.27], ...[[-0.15, 0.13], [0.15, 0.13], [-0.15, -0.13], [0.15, -0.13]].map(([x, z]) => [new THREE.CylinderGeometry(0.055, 0.055, 0.04, 6).rotateX(Math.PI / 2), P.ink, x, 0.055, z])],
+      // 港口
+      stack: () => [[0, 0, 0, P.red], [0.2, 0.03, 0, P.navy], [0, 0, 0.3, P.mustard], [0.4, -0.02, 0, P.teal]].flatMap(([y, x, z, c]) => [[box(0.64, 0.2, 0.26), c, x, y, z], ...[-0.2, 0, 0.2].map((dx) => [box(0.02, 0.2, 0.265), new THREE.Color(c).multiplyScalar(0.8).getHex(), x + dx, y, z])]),
+      box: () => [[box(0.64, 0.2, 0.26), P.navy], ...[-0.2, 0, 0.2].map((dx) => [box(0.02, 0.2, 0.265), 0x24384f, dx])],
+      crane: () => [...[-0.2, 0.2].flatMap((x) => [[box(0.05, 0.9, 0.05), P.orange, x, 0, 0.16], [box(0.05, 0.9, 0.05), P.orange, x, 0, -0.16]]), [box(0.48, 0.06, 0.38), P.orange, 0, 0.6], [box(1.1, 0.06, 0.1), 0xeaa25e, 0.2, 0.9], [box(0.16, 0.13, 0.16), P.paper, 0, 0.74], [box(0.012, 0.3, 0.012), P.ink, 0.62, 0.6]],
+      bollard: () => [[cyl(0.05, 0.06, 0.12, 6), P.ink], [cyl(0.07, 0.07, 0.025, 6), P.ink, 0, 0.12]],
+      ship: () => [[box(1.1, 0.16, 0.34), P.red], [box(1.1, 0.03, 0.34), P.paper, 0, 0.16], [box(0.24, 0.22, 0.26), P.paper, -0.36, 0.19], [box(0.06, 0.1, 0.06), P.ink, -0.36, 0.41], ...[[-0.06, P.navy], [0.18, P.mustard], [0.4, P.teal]].map(([x, c]) => [box(0.2, 0.12, 0.26), c, x, 0.19])],
+      // 科技園區
+      lab: () => [[box(0.72, 0.4, 0.48), 0xb4d2d8], [box(0.78, 0.04, 0.54), P.paper, 0, 0.4], [box(0.78, 0.035, 0.54), P.paper, 0, 0.2], [box(0.3, 0.18, 0.3), 0xc9e0e4, 0.12, 0.44], [box(0.34, 0.03, 0.34), P.paper, 0.12, 0.62]],
+      dish: () => [[cyl(0.05, 0.08, 0.38, 5), P.paper], [new THREE.ConeGeometry(0.26, 0.12, 8, 1, true).rotateX(Math.PI).translate(0, 0.06, 0), 0xe6ecec, 0, 0.42, 0, [-0.6, 0, 0]], [cyl(0.012, 0.012, 0.16, 4), P.ink, 0, 0.42, 0.04, [-0.6, 0, 0]]],
+      solar: () => [[cyl(0.015, 0.015, 0.12, 4), P.ink], [box(0.36, 0.02, 0.22), P.navy, 0, 0.12, 0, [-0.5, 0, 0]], [box(0.37, 0.022, 0.012), P.paper, 0, 0.12, 0, [-0.5, 0, 0]]],
+      // 溫泉
+      peak: () => [[cone(0.62, 0.95, 5), 0x7f907c], [cone(0.27, 0.4, 5), P.snow, 0, 0.56]],
+      ryokan: () => [[box(0.64, 0.26, 0.44), 0xebe0c8], [cone(0.54, 0.18, 4), P.ink, 0, 0.26, 0, [0, Math.PI / 4, 0]], [box(0.38, 0.18, 0.28), 0xebe0c8, 0, 0.36], [cone(0.36, 0.16, 4), P.ink, 0, 0.53, 0, [0, Math.PI / 4, 0]], [box(0.16, 0.16, 0.02), P.wood, 0, 0, 0.225]],
+      pine: () => pine(P.pine, P.pine2), pineS: () => pine(P.pine, P.pine2),
+      pool: () => [[cyl(0.26, 0.26, 0.03, 8), 0x9fd0d4], ...Array.from({ length: 8 }, (_, i) => [gem(0.07), i % 2 ? P.stone : 0xb9bdb7, Math.cos(i * 0.785) * 0.28, 0.03, Math.sin(i * 0.785) * 0.28])],
+      // 楓林
+      maple: () => [trunk(0.32), [gem(0.27), 0xd2643a, 0, 0.5], [gem(0.18), 0xe39a3e, 0.15, 0.42, 0.1], [gem(0.16), 0xc0502e, -0.15, 0.45, -0.05]],
+      mapleS: () => [trunk(0.18), [gem(0.18), 0xe39a3e, 0, 0.32], [gem(0.12), 0xd2643a, 0.1, 0.28, 0.06]],
+      cabin: () => house(P.kraft, P.dark),
       // 海邊
       palm: () => [...[0, 1, 2, 3].map((i) => [cyl(0.045, 0.055, 0.19, 5), i % 2 ? P.kraft : P.wood, i * 0.025, i * 0.18]),
         ...Array.from({ length: 6 }, (_, i) => [new THREE.ConeGeometry(0.08, 0.48, 3).translate(0, 0.24, 0).scale(1, 1, 0.25).rotateZ(-1.9).rotateY((i * Math.PI * 2) / 6), i % 2 ? P.leaf : P.leaf2, 0.1, 0.74])],
@@ -191,9 +229,9 @@ export function paperKit(THREE, { tex, TH, STEP, GY, LOOK, ICON, TAG, FONT, scen
       snowcabin: () => [...house(P.wood, P.snow), [box(0.64, 0.03, 0.52), P.snow, 0, 0.3]], snowrock: () => [[gem(0.14), P.stone, 0, 0.05], [gem(0.11).scale(1, 0.45, 1), P.snow, 0, 0.12]],
       snowman: () => [[gem(0.14, 1), P.snow, 0, 0.12], [gem(0.095, 1), P.snow, 0, 0.32], [cone(0.02, 0.1, 4), P.orange, 0, 0.32, 0.08, [Math.PI / 2, 0, 0]], [cyl(0.09, 0.09, 0.02, 6), P.ink, 0, 0.4], [cyl(0.055, 0.055, 0.1, 6), P.ink, 0, 0.41], [box(0.2, 0.03, 0.03), P.red, 0, 0.22, 0.05]],
     };
-    const TALL = { lantern: [1.25, 1.5], shop: [1, 1.25] };
-    const FACE = new Set(["hut", "shop", "stall", "house", "snowcabin", "snowman", "lantern", "lanternS", "umbrella"]);  // 有正面的：朝向鏡頭，只小幅轉動
-    const geos = {}, geo = (k) => (geos[k] ||= merge(KIT[k]())), paint = paper({ vertexColors: true });
+    const TALL = { lantern: [1.25, 1.5], shop: [1, 1.25], tower: [0.8, 1.9], stack: [1, 1.15], crane: [1, 1.3], clock: [0.9, 1.1], peak: [0.8, 1.5] };
+    const FACE = new Set(["hut", "shop", "stall", "house", "snowcabin", "snowman", "lantern", "lanternS", "umbrella", "barn", "hall", "clock", "bench", "lab", "solar", "dish", "ryokan", "cabin", "stack", "box", "crane", "tower"]);  // 有正面的：朝向鏡頭，只小幅轉動
+    const geos = {}, geo = (k) => (geos[k] ||= merge(KIT[k]())), paint = paper({ vertexColors: true, side: THREE.DoubleSide });
     const pick = (w, r) => { let t = r * Object.values(w).reduce((a, b) => a + b, 0); for (const k in w) if ((t -= w[k]) < 0) return k; return Object.keys(w)[0]; };
     const worldUV = (g, s) => { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / s, p.getZ(i) / s); return g; };
 
