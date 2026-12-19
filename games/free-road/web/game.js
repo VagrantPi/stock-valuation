@@ -9,6 +9,65 @@ const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}");
 const store = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* 無痕模式：不存檔 */ } };
 const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ───────── 音效與配樂（素材都是 CC0，來源見 game/CREDITS.md）─────────
+// 瀏覽器不准沒點過畫面就出聲：第一次點畫面才建立音訊、抓音效檔（每個 5～8KB，不進預快取）。
+// 音樂用 <audio loop> 串流、真的要播才下載；音量走 GainNode，iOS 才調得動。音樂和音效分開開關（sv.game 的 music／sound）。
+const soundOn = () => load().sound !== false, musicOn = () => load().music !== false;
+const active = () => !navigator.userActivation || navigator.userActivation.hasBeenActive;
+let AC = null, sfxLoading = false;
+const SFX = {}, sfxAt = {};
+function sfxLoad() {
+  if (sfxLoading || !soundOn() || !active()) return;
+  sfxLoading = true;
+  try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+  for (const n of ["dice", "chip", "card", "click"]) fetch(`game/sfx/${n}.m4a` + SVQ).then((r) => r.arrayBuffer()).then((b) => AC.decodeAudioData(b)).then((a) => (SFX[n] = a)).catch(() => {});
+}
+function tone(fn) { if (!soundOn() || !active()) return; try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); AC.resume?.(); fn(AC, AC.currentTime); } catch {} }
+/** 播音檔；同一個 45ms 內只播一次，音高稍微變化才不會聽起來像機器。 */
+function sfx(name, vol = 0.5) {
+  if (!soundOn()) return;
+  sfxLoad();
+  const now = performance.now(); if (now - (sfxAt[name] || 0) < 45) return; sfxAt[name] = now;
+  const b = SFX[name]; if (!b) return;
+  tone((a, at) => { const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.playbackRate.value = 0.95 + Math.random() * 0.1; g.gain.value = vol; s.connect(g).connect(a.destination); s.start(at); });
+}
+/** 合成的短音：notes 是 [頻率, 幾秒後開始, 長度]。 */
+function beep(notes, v = 0.12, type = "triangle") {
+  tone((a, t) => { for (const [f, at, d] of notes) { const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t + at); g.gain.linearRampToValueAtTime(v, t + at + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + at + d); o.connect(g).connect(a.destination); o.start(t + at); o.stop(t + at + d + 0.02); } });
+}
+const CUE = {
+  step: () => beep([[1320, 0, 0.05]], 0.025, "sine"),                                   // 走一格入帳
+  good: () => beep([[660, 0, 0.12], [990, 0.1, 0.18]]),                                  // 答對
+  bad: () => beep([[220, 0, 0.28]], 0.1),                                                // 答錯、心情掉一顆
+  stage: () => beep([[784, 0, 1.2], [1568, 0, 0.8]], 0.07, "sine"),                      // 進入新的人生階段：鐘聲
+  win: () => beep([[523, 0, 0.2], [659, 0.12, 0.2], [784, 0.24, 0.2], [1047, 0.36, 0.5]]),  // 財務自由
+  bust: () => tone((a, t) => { const o = a.createOscillator(), g = a.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(440, t); o.frequency.exponentialRampToValueAtTime(110, t + 0.9); g.gain.setValueAtTime(0.12, t); g.gain.linearRampToValueAtTime(0, t + 1); o.connect(g).connect(a.destination); o.start(t); o.stop(t + 1.05); }),  // 破產
+};
+const BGM_VOL = 0.22;
+let MAC = null, bgmGain = null, bgmEl = null, bgmWant = "calm";
+/** 開始畫面與結算放 calm，棋盤上放 cider。 */
+function bgm(name = bgmWant) {
+  bgmWant = name;
+  if (!musicOn()) { bgmEl?.pause(); return; }
+  if (!active()) return;
+  try {
+    MAC ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (!bgmGain) { bgmGain = MAC.createGain(); bgmGain.gain.value = 0; bgmGain.connect(MAC.destination); }
+    if (!bgmEl || bgmEl.dataset.n !== name) {
+      bgmEl?.pause();
+      bgmEl = new Audio(`game/bgm/${name}.m4a` + SVQ);
+      bgmEl.loop = true; bgmEl.preload = "none"; bgmEl.dataset.n = name;
+      MAC.createMediaElementSource(bgmEl).connect(bgmGain);
+      bgmGain.gain.setValueAtTime(0, MAC.currentTime);
+    }
+    if (document.hidden) return;
+    MAC.resume?.();
+    bgmEl.play().then(() => bgmGain.gain.setTargetAtTime(BGM_VOL, MAC.currentTime, 0.8)).catch(() => {});
+  } catch {}
+}
+document.addEventListener("pointerdown", () => { sfxLoad(); if (musicOn() && (!bgmEl || bgmEl.paused)) bgm(); }, true);
+document.addEventListener("visibilitychange", () => { if (document.hidden) bgmEl?.pause(); else if (bgmEl && musicOn()) bgm(); });
 const gq = (k) => (typeof Q === "function" ? Q(k) : "");  // glossary.js 的「?」名詞說明
 
 // 格子種類的顏色、名稱與圖示。這些顏色只用在桌遊，和估值／漲跌的顏色語意無關。
@@ -24,7 +83,7 @@ const fmt = (n) => G.fmt(n), sign = (n) => (n >= 0 ? "+" : "−") + fmt(Math.abs
 const A = (id) => C.assets.find((x) => x.id === id);
 
 /** 切換畫面。live：進行中（含回顧），手機上會收起頁首與分頁列，整個螢幕給遊戲。 */
-function show(id, live = id === "gm-play") { if (id !== "gm-play") coachEnd(); document.body.classList.toggle("gm-live", live); for (const k of ["gm-intro", "gm-birth", "gm-play", "gm-result", "gm-death", "gm-ready"]) $(k).hidden = k !== id; }
+function show(id, live = id === "gm-play") { bgm(id === "gm-play" ? "cider" : "calm"); if (id !== "gm-play") coachEnd(); document.body.classList.toggle("gm-live", live); for (const k of ["gm-intro", "gm-birth", "gm-play", "gm-result", "gm-death", "gm-ready"]) $(k).hidden = k !== id; }
 const edition = (id) => { C = G.edition(C0, HIST, id); };
 /** 史實開局顯示「1987 年」，其他開局顯示「28 歲」。i 是第幾格。 */
 const when = (i) => (C.hist ? `${G.yearAt(C, i)} 年` : `${Math.floor(G.ageAt(C, i))} 歲`);
@@ -351,12 +410,13 @@ function hud(quiet) {
   const md = $("gm-mood");  // 心情：實心是有的、空心是沒有的；剩 1 顆變紅
   md.innerHTML = "♥".repeat(S.mood) + `<i>${"♥".repeat(5 - S.mood)}</i>`; md.setAttribute("aria-label", `心情 ${S.mood} 顆，滿分 5 顆`);
   md.classList.toggle("low", S.mood <= 1);
+  if (S.mood < shown.mood && !quiet) CUE.bad();
   if (S.mood !== shown.mood && !quiet && !CALM) { md.classList.remove("pop"); void md.offsetWidth; md.classList.add("pop"); }
   shown.mood = S.mood;
   const dc = S.cash - shown.cash, dp = Math.round(pas - shown.pas);
   if (quiet || CALM) $("gm-cash").textContent = fmt(S.cash);
   else {
-    if (Math.abs(dc) >= 1) { count($("gm-cash"), shown.cash, S.cash); fly($("gm-cash"), sign(dc), dc > 0, true); dc > 0 ? view.gain() : view.loss(); navigator.vibrate?.(dc > 0 ? 12 : [25, 40, 25]); }
+    if (Math.abs(dc) >= 1) { count($("gm-cash"), shown.cash, S.cash); fly($("gm-cash"), sign(dc), dc > 0, true); dc > 0 ? (view.gain(), sfx("chip")) : view.loss(); navigator.vibrate?.(dc > 0 ? 12 : [25, 40, 25]); }
     if (Math.abs(dp) >= 1) { fly($("gm-pct"), `${sign(dp)}／月`, dp > 0); const m = $("gm-meter"); m.classList.remove("pulse"); void m.offsetWidth; m.classList.add("pulse"); }
   }
   shown.cash = S.cash; shown.pas = pas;
@@ -389,7 +449,7 @@ function stepPay(p) {
   f.style.left = at.x + "px"; f.style.top = at.y + "px";
   document.body.append(f);
   f.addEventListener("animationend", () => f.remove());
-  if (p.c > 0) view.gain(3);
+  if (p.c > 0) { view.gain(3); CUE.step(); }
 }
 /** 負債與持股：一排可左右滑的小標籤（負債在前，提醒先還），點持股會打開持股面板。 */
 function own() {
@@ -538,6 +598,7 @@ async function onRoll() {
   if (busy || !S || S.over || S.pending) return;
   busy = true; $("gm-roll").disabled = true; $("gm-hold").disabled = true; view.idle(false);
   const cash = S.cash, stg0 = G.stage(S, C), sal0 = S.salary, r = G.roll(S, C, QZ), n = r.pays.length; G.logAct(S, "r");
+  sfx("dice", 0.6);
   $("gm-msg").innerHTML = `擲出 <b>${r.d}</b>。`; $("gm-die").textContent = r.d;
   await view.move(r, (i) => stepPay(r.pays[i]));
   cells(); hud();
@@ -547,6 +608,7 @@ async function onRoll() {
     + (S.salary > sal0 && !S.over ? `<br>加薪 <b class="ok">+${fmt(S.salary - sal0)}</b>／月` : "")
     + (stg > stg0 && !S.over ? `<br>進入「${C.stages[stg].name}」，生活費 <b class="bad">+${fmt(C.stages[stg].up)}</b>／月` : "")
     + (r.seized ? `<br><b>${esc(r.seized)}</b>` : "") + ((x) => (x ? `<br><b>${esc(x)}</b>` : ""))(lost());
+  if (stg > stg0 && !S.over) CUE.stage();
   if (stg > stg0 && !S.over && !CALM) { $("gm-title").innerHTML = `<span>${Math.floor(G.age(S, C))} 歲・${esc(C.stages[stg].name)}<small>${esc(places()[stg])}</small></span>`; view.survey(true); await wait(500); await banner(1300); view.survey(false); }
   if (big && !CALM) { $("gm-title").innerHTML = `<span>${esc(S.pending.card.name)}<small>${S.pending.card.when || `${Math.floor(G.age(S, C))} 歲這一年`}</small></span>`; await wait(300); await banner(1100); }
   if (!CALM) await wait(view === plain ? 450 : 900);  // 先讓人看到落點與加減錢，再滑出事件卡或回到俯視
@@ -664,6 +726,7 @@ function card() {
  *  答對不用等，螢光筆照畫，按鈕馬上能按，不打斷節奏。 */
 function quizRead(q, out, was) {
   const o = load(), seen = (o.qread || []).includes(q.id);
+  out.good ? CUE.good() : CUE.bad();
   if (!out.good) { S.miss = [...(S.miss || []).filter((id) => id !== q.id), q.id]; if (!seen) store({ ...o, qread: [...(o.qread || []), q.id].slice(-300) }); }
   const full = Math.round(Math.min(5000, Math.max(2500, q.why.length * 90))), ms = out.good ? 0 : seen ? Math.round(full / 2) : full, d = out.good ? delta(S.salary - was.sal, "月薪") : [];
   $("gm-ct").textContent = out.good ? "答對了，再看一下為什麼" : "答錯了，看一下為什麼";
@@ -719,7 +782,7 @@ function holdings() {
   $("gm-opts").innerHTML = `<button type="button" class="go" data-o="close">關閉</button>`;
   openCard();
 }
-function openCard() { const el = $("gm-card"); el.classList.add("on"); el.setAttribute("aria-hidden", "false"); el.scrollTop = 0; el.querySelector("#gm-opts button:not(:disabled)")?.focus({ preventScroll: true }); }
+function openCard() { sfx("card", 0.45); const el = $("gm-card"); el.classList.add("on"); el.setAttribute("aria-hidden", "false"); el.scrollTop = 0; el.querySelector("#gm-opts button:not(:disabled)")?.focus({ preventScroll: true }); }
 function closeCard() { const el = $("gm-card"); el.classList.remove("on"); el.setAttribute("aria-hidden", "true"); }
 
 /* ── 結算：先從 25 歲重走一遍，決定一條一條出現；走完才蓋章宣布結果 ───────── */
@@ -727,6 +790,7 @@ let hurry = null;  // 回顧進行中時，呼叫它就直接跳到結果
 async function result() {
   if (S.first) return death();
   closeCard(); view.idle(false);
+  if (S.over === "win") CUE.win(); else if (S.over === "bust") CUE.bust();
   if (S.over === "win" && !CALM) { $("gm-msg").innerHTML = "<b>被動收入超過支出，你自由了！</b>"; await view.win(); }
   const pas = G.passive(S), exp = G.expenses(S, C), pct = Math.floor((100 * pas) / exp), a = Math.floor(G.age(S, C));
   const o = record(), b0 = o.best[S.mode] || {}, b1 = { ...b0 }; o.best = { ...o.best, [S.mode]: b1 }; o.s = null;
@@ -785,7 +849,7 @@ async function death() {
   if (!o.lives) { o.lives = 1; o.past = { end: out ? "escape" : "first", a }; keep(o, { ...o.past, ...(out ? { w: S.first.worth } : { left: S.first.left }) }); }  // 玩過的人重看時，不改上一世與第幾世
   store(o);
   const me = S, sent = out && S.rec?.tok ? api("/v1/run", { tok: S.rec.tok, acts: S.rec.acts, feat: featNew(S) }) : null;
-  closeCard(); view.idle(false); document.body.classList.toggle("gm-bust", !out); view.recallEnd(S.pos, out, "hot");
+  closeCard(); view.idle(false); document.body.classList.toggle("gm-bust", !out); out ? CUE.win() : CUE.bust(); view.recallEnd(S.pos, out, "hot");
   if (!CALM) { $("gm-msg").textContent = ""; $("gm-title").innerHTML = `<span>2009 年 3 月<small>${a} 歲，${out ? "躲過了" : "破產"}</small></span>`; await wait(700); await banner(1900); }
   const past = ["first", "escape"].includes(load().past?.end);
   $("gm-death").innerHTML = `<p class="gd-when">2009 年 3 月・${a} 歲</p><h2 id="gd-t" tabindex="-1">${out ? esc(X.title) : "第一世，破產"}</h2>
@@ -1005,6 +1069,9 @@ function help() {
     ${LOOK_PICK ? `<h3>外觀</h3>
     <p>換的是畫面和 3D 世界的樣子，規則和進度都一樣。換了會重新整理頁面，進行中的這一世在開始畫面按「接著這一世」繼續。</p>
     <div class="gm-mode gm-look" role="group" aria-label="外觀">${[["book", "存摺", "紙色存摺、紙模型小鎮"], ["sticker", "貼紙", "奶油色、粗描邊、軟糖棋盤"]].map(([id, n, d]) => `<button type="button" data-look="${id}" aria-pressed="${document.documentElement.dataset.gmTheme === id}">${n}<small>${d}</small></button>`).join("")}</div>` : ""}
+    <h3>音樂與音效</h3>
+    <p>音樂和音效可以分開關，設定會記在這台裝置。</p>
+    <div class="gm-mode" role="group" aria-label="音樂與音效">${[["music", "音樂", musicOn()], ["sound", "音效", soundOn()]].map(([k, n, on]) => `<button type="button" data-snd="${k}" aria-pressed="${on}">${n}<small>${on ? "開著" : "關著"}</small></button>`).join("")}</div>
     <h3>新手引導</h3>
     <p>第一世會帶你走一小段，結束時有一頁介紹之後會遇到的格子與心情。</p><button type="button" class="gm-again1" id="gm-tour">重看新手引導</button>
     ${HIST ? `<h3>和朋友比選擇</h3>
@@ -1024,8 +1091,13 @@ function help() {
     <p>卡債年利率 ${Math.round(R.cardRate * 100)}%，利息會算進每月支出；手上有現金時會問你要不要還。分期的總價比現金價貴，付清前每月支出都會變高。</p>
     <h3>小提醒</h3>
     <p>點「被動收入／每月支出」那一條，可以看完整收支表。中途離開會自動存檔。公司與金額都是虛構的，不是投資建議。</p>
-    <p class="cr">圖示：<a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent Emoji</a>（Microsoft，<a href="game/icons-LICENSE.txt" target="_blank">MIT 授權</a>）。字體：<a href="https://github.com/justfont/open-huninn-font" target="_blank" rel="noopener">jf open 粉圓</a>的子集（justfont，<a href="game/round-OFL.txt" target="_blank">OFL 授權</a>）</p>`);
+    <p class="cr">圖示：<a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent Emoji</a>（Microsoft，<a href="game/icons-LICENSE.txt" target="_blank">MIT 授權</a>）。字體：<a href="https://github.com/justfont/open-huninn-font" target="_blank" rel="noopener">jf open 粉圓</a>的子集（justfont，<a href="game/round-OFL.txt" target="_blank">OFL 授權</a>）。音樂與音效：Kenney、pmiller、Zane Little Music（<a href="game/CREDITS.md" target="_blank">CC0</a>）</p>`);
   for (const b of document.querySelectorAll("[data-look]")) b.onclick = () => setTheme(b.dataset.look);
+  for (const b of document.querySelectorAll("[data-snd]")) b.onclick = () => {
+    const k = b.dataset.snd, on = !(k === "music" ? musicOn() : soundOn());
+    store({ ...load(), [k]: on }); b.setAttribute("aria-pressed", on); b.querySelector("small").textContent = on ? "開著" : "關著";
+    if (k === "music") bgm(); else if (on) sfx("click", 0.35);
+  };
   $("gm-tour").onclick = () => { store({ ...load(), tour: {} }); $("gm-help").close(); };
 }
 /** 可捲動的說明彈窗（玩法說明、結局圖鑑共用）。 */
@@ -1437,6 +1509,7 @@ async function init() {
   $("gm-roll").onclick = onRoll;
   $("gm-hold").onclick = () => { if (!busy) holdings(); };
   $("gm-card").onclick = (e) => { const b = e.target.closest("button"); if (!b || b.disabled) return;
+    if (b.dataset.side || b.dataset.o) sfx("click", 0.35);
     if (b.dataset.side) pickSide(+b.dataset.side); else if (b.dataset.o) onOption(b.dataset.o);
     else if (b.matches("[data-why]")) flipWhy(b); };
   $("gm-cb").onkeydown = (e) => { const b = e.target.closest("[data-side]"), k = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (!b || !k) return; e.preventDefault(); const all = $("gm-cb").querySelectorAll("[data-side]"), n = (+b.dataset.side + k + all.length) % all.length; pickSide(n); all[n].focus(); };

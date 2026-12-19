@@ -17,6 +17,7 @@ games/free-road/
     game-paper.js      存摺主題的 3D 世界：紙模型小鎮（只有存摺主題的 3D 版載入）
     game-share.js      分享圖卡
     game/              cards.json 卡片與數值、history.json 史實資料、icons.json 圖示、round.woff2 圓體字、封面圖、births.webp 身世頭像
+      bgm/、sfx/       配樂與音效（m4a，CC0，來源與授權記在 game/CREDITS.md）
     og-game-5.jpg      分享預覽圖（og-game-2～4.png 是舊版，留著給已被快取的連結）
   worker/              Cloudflare Worker＋D1：發票、重玩驗證、選擇比例、排行榜
   scripts/
@@ -167,6 +168,12 @@ scripts/publish_pages.sh                                       # 發布整個網
     - 形狀都從 `game-scenes.js` 的 `box()`（圓角方塊 `softBox`）、`ball()`、`cone()`、`cyl()` 拿，不要直接用直角方塊。景物與地面的顏色會經過 `pop()` 調鮮。
     - 格子側面的顏色是 `TILE`。`TC` 的順序綁著舊的分享網址，不可改。
     - 格子與路牌的文字用圓體，所以 `make3d()` 會先等字體載好。
+  - **音樂與音效**：`game.js` 開頭的「音效與配樂」一段。
+    - 音效：擲骰、入帳、事件卡、按選項用 `game/sfx/` 的音檔（Kenney 的 CC0 素材，轉成 m4a）；答對、答錯、心情掉、進入新階段、自由、破產是 Web Audio 當場合成的短音（`CUE`）。
+    - 配樂：開始畫面與結算放 `calm`，棋盤上放 `cider`（和產業鏈尋寶同兩首 CC0 曲子，各自一份）。用 `<audio loop>` 串流，分頁到背景就暫停。
+    - 瀏覽器規定沒點過畫面不能出聲，所以第一次點畫面才建立音訊、抓音效檔；音樂真的要播才下載。都不進 `sw.js` 預快取。
+    - 玩法說明裡可以分開關音樂與音效，記在 `sv.game` 的 `music`／`sound`（預設開）。
+    - 換素材只用 CC0 或 CC BY（要署名就寫進說明最下面一行），不用 NC（禁止商用）的，不用有人聲的曲子；新檔記進 `game/CREDITS.md`。
   - **身世頭像**：選身世畫面的頭像在 `game/births.webp`（每格 192px，順序是 `game.js` 的 `AVATAR`），是用 3D 棋子的造型拍的，所以沒有 WebGL 也看得到。**新增身世或改造型時要重拍這張圖**，不在清單裡的身世不顯示頭像。
   - **棋子造型**：每個身世一種髮型＋配件，在 `game-scenes.js` 的 `makeLook(THREE, lam, id)`（id 是 `cards.json` births 的 id，第一世是 `first`），開局與讀存檔時 `view.dress()` 換上。
     正面朝鏡頭（+z），只用基本形狀拼。身體是 `BODY` 的曲線，頭與高於 0.42 的零件會一起照 `HEAD` 放大。**新增身世時要在 `makeLook` 加一筆**，沒有的話就是素面棋子。顏色避開格子種類色與好壞色。
