@@ -6,7 +6,7 @@
 // - Google 的登入程式只在打開設定時才載入，平常不載入；入口在設定面板（settings.js 建立的 dialog），這支只往裡面加一段。
 // - CLIENT_ID 是公開值（本來就會出現在網頁原始碼，不是密鑰）；空字串時整個功能不顯示。
 (() => {
-  const CLIENT_ID = "";
+  const CLIENT_ID = "648357085355-tcgfur0auv1uvjk2eds6likgl04hna5g.apps.googleusercontent.com";
   const SCOPE = "https://www.googleapis.com/auth/drive.appdata";
   const FILE = "sv-fav.json", META = "sv.sync", API = "https://www.googleapis.com";
   if (!CLIENT_ID || !window.FAV) return;

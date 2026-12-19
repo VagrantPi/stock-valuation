@@ -8,3 +8,8 @@ _site/
 # 資料由排程產生（網站上的資料在 gh-pages 分支）；只追蹤手動維護的 CPI 日程
 data/*
 !data/macro_dates.json
+
+# Google OAuth 用戶端檔（含 client_secret，網站用不到）：放在 ~/.config/stock-valuation/，絕不進版控
+google.json
+client_secret*.json
+*oauth-client*.json
