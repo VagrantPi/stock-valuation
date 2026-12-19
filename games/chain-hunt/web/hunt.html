@@ -58,8 +58,13 @@ body.pg-hunt { margin: 0; padding: env(safe-area-inset-top) 0 0;  /* 共用 styl
 .ht-achs button.got { background: var(--ok); color: #fff; border-color: var(--ok); }
 .ht-achs button.lost { opacity: .45; }
 
+/* 3D 桌面（hunt-3d.js）：canvas 墊在最底，DOM 的卡片與研究點照常排版、接點擊，只是變透明 */
+canvas.ht-3d { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: none; }
+body.ht-3d canvas.ht-3d { display: block; }
+body.ht-3d .hunt { position: relative; z-index: 1; }  /* 只在 3D 時才包層級：教學局（平面）要把高亮元件抬到遮罩上 */
+body.ht-3d #ht-market > *, body.ht-3d #ht-hand > * { opacity: 0; }
 /* 市場 3×3 */
-.ht-market { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.ht-market { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }  /* minmax(0,…)：成本多的卡不會把欄撐寬（360 寬會橫向捲動） */
 .ht-card { position: relative; min-height: 0; border: 1.5px solid var(--ink); border-radius: 8px; box-shadow: var(--paper); background: linear-gradient(color-mix(in srgb, var(--band) 16%, #fff) 0 19px, #fff 19px); padding: 2px 5px 3px; text-align: left; display: flex; flex-direction: column; gap: 1px; }
 .ht-card.empty { border-style: dashed; background: none; color: var(--ink-mut); align-items: center; justify-content: center; font-size: 12px; }
 .ht-card.can { border-color: var(--ok); box-shadow: 0 2px 0 var(--ok), inset 0 0 0 1px var(--ok); }
@@ -224,6 +229,7 @@ body:has(#tut-say:not([hidden])) .ht-sheet.on { padding-top: calc(var(--tut-h, 0
 </style>
 </head>
 <body class="pg-hunt">
+<canvas class="ht-3d" id="ht-3d" aria-hidden="true"></canvas>
 <main class="hunt">
   <header class="ht-top">
     <button type="button" class="menu" id="ht-menu" aria-label="選單">≡</button>
@@ -252,6 +258,7 @@ body:has(#tut-say:not([hidden])) .ht-sheet.on { padding-top: calc(var(--tut-h, 0
 <div class="tut-block" id="tut-block" hidden></div>
 <div class="tut-say" id="tut-say" hidden aria-live="polite"><span class="pg"></span><button type="button" class="skip">跳過教學</button><p></p><small></small><button type="button" class="go" hidden></button></div>
 <section class="ht-wave" id="ht-wave" role="dialog" aria-modal="true" aria-labelledby="ht-wh" hidden></section>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 <script type="module" src="hunt.js"></script>
 </body>
 </html>

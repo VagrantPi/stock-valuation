@@ -4,6 +4,7 @@ import { decide, BOTS } from "./hunt-ai.js";
 
 const SVQ = window.SV_Q || "";
 const $ = (id) => document.getElementById(id);
+let view3d = null;  // 3D 桌面（hunt-3d.js）；null＝平面版
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const KEY = "sv.hunt";
@@ -104,6 +105,8 @@ function render() {
   $("ht-take").disabled = S.over || S.turn !== 0;
   if (sc !== render.sc) { if (render.sc != null) pop($("ht-score")); render.sc = sc; }
   hints(); tutPaint();
+  document.body.classList.toggle("ht-3d", !!view3d && !U.tut);
+  if (view3d && !U.tut) view3d.sync();
 }
 /** 成就進度（小字）：例「2/3」。 */
 function achProg(a, p) {
@@ -515,10 +518,11 @@ function opening() {
 function menu() {
   pause(true);
   const cur = load().timer || "standard";
-  ask(`<h2 id="ht-h">選單</h2><p class="note">回合倒數：${{ standard: "標準（20 秒）", relaxed: "寬鬆（40 秒）", off: "不限時" }[cur]}${U.untimed ? "（第一局不計時，下一局起生效）" : ""}・音樂：${musicOn() ? "開" : "關"}・音效：${soundOn() ? "開" : "關"}・對手台詞：${talkOn() ? "開" : "關"}</p>`, [
+  ask(`<h2 id="ht-h">選單</h2><p class="note">回合倒數：${{ standard: "標準（20 秒）", relaxed: "寬鬆（40 秒）", off: "不限時" }[cur]}${U.untimed ? "（第一局不計時，下一局起生效）" : ""}・音樂：${musicOn() ? "開" : "關"}・音效：${soundOn() ? "開" : "關"}・對手台詞：${talkOn() ? "開" : "關"}・畫面：${viewMode() === "3d" ? "3D 桌面" : "平面"}</p>`, [
     { t: "繼續玩", v: "go" }, { t: "倒數：標準", v: "standard", sub: true }, { t: "倒數：寬鬆", v: "relaxed", sub: true }, { t: "不限時", v: "off", sub: true },
-    { t: musicOn() ? "關掉音樂" : "打開音樂", v: "music", sub: true }, { t: soundOn() ? "關掉音效" : "打開音效", v: "sound", sub: true }, { t: talkOn() ? "關掉對手台詞" : "打開對手台詞", v: "talk", sub: true }, { t: "放棄這局，回首頁", v: "new", sub: true },
+    { t: musicOn() ? "關掉音樂" : "打開音樂", v: "music", sub: true }, { t: soundOn() ? "關掉音效" : "打開音效", v: "sound", sub: true }, { t: talkOn() ? "關掉對手台詞" : "打開對手台詞", v: "talk", sub: true }, { t: viewMode() === "3d" ? "改用平面畫面" : "改用 3D 桌面", v: "view", sub: true }, { t: "放棄這局，回首頁", v: "new", sub: true },
   ]).then(async (v) => {
+    if (v === "view") { const to = viewMode() === "3d" ? "flat" : "3d"; store({ ...load(), view: to }); if (to === "3d") { start3d(); if (still) toast("系統開了「減少動態」，維持平面畫面"); } else stop3d(); }
     if (v === "music") { store({ ...load(), music: !musicOn() }); bgm(); toast(musicOn() ? "音樂開了" : "音樂關了"); }
     if (v === "talk") { store({ ...load(), talk: !talkOn() }); toast(talkOn() ? "對手台詞開了" : "對手台詞關了"); }
     if (v === "sound") { store({ ...load(), sound: !soundOn() }); toast(soundOn() ? "音效開了" : "音效關了"); }
@@ -558,6 +562,7 @@ let MAC = null, bgmGain = null, bgmEl = null, bgmWant = "calm";
 function bgm(name = bgmWant) {
   bgmWant = name;
   if (!musicOn()) { bgmEl?.pause(); return; }
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;  // 還沒點過畫面：先不建音訊環境（瀏覽器會擋），等第一次點擊
   try {
     MAC ||= new (window.AudioContext || window.webkitAudioContext)();
     if (!bgmGain) { bgmGain = MAC.createGain(); bgmGain.gain.value = 0; bgmGain.connect(MAC.destination); }
@@ -798,6 +803,33 @@ $("ht-scrim").onclick = () => { if (!$("ht-sheet").dataset.modal) closeSheet(); 
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen() && !$("ht-sheet").dataset.modal) closeSheet(); });
 document.addEventListener("visibilitychange", () => { if (timed()) pause(document.hidden); if (document.hidden) bgmEl?.pause(); else if (bgmEl) bgm(); });
 
+// ───────── 3D 桌面 ─────────
+/** 給 3D 卡面用的資料（和 cardHtml 同一套判斷）。 */
+function cardView(id) {
+  const c = C.byId[id], p = me(), pts = R.cardPts(S, C, id), at = R.where(S, id, p), cost = R.cost(S, C, id, at?.from === "watch" && at.locked);
+  return { id, name: c.name, ind: c.ind, band: CFG.colors[c.ind][0], head: `${IND[c.ind].name.slice(0, 2)}・${TIER[c.tier]}`, quiz: c.tier >= 2,
+    can: R.canBuy(S, C, id, p), pts, up: pts - c.pts,
+    cost: Object.entries(cost).map(([k, v]) => { const d = R.discount(C, p, k); return [k, Math.max(0, v - d), d ? v : null]; }) };
+}
+const viewMode = () => load().view || "3d";
+/** 有 WebGL、沒開「減少動態」、設定不是平面版才載入 three（頁面載完才抓，不跟首屏搶頻寬）。 */
+async function start3d() {
+  if (view3d || viewMode() !== "3d" || still) return;
+  const gl = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } })();
+  if (!gl) return;
+  try {
+    const { mount3d } = await import("./hunt-3d.js" + SVQ);
+    view3d = mount3d({
+      canvas: $("ht-3d"), shape: SHAPE, colors: CFG.colors, tok: TOK,
+      area: () => [$("ht-market"), $("ht-hand")],
+      cards: () => [...$("ht-market").children].map((el) => ({ el, v: el.dataset.card ? cardView(el.dataset.card) : { empty: true } })),
+      hand: () => [...$("ht-hand").children].map((el) => ({ el, v: { k: el.dataset.ind, n: me().hand[el.dataset.ind], d: el.dataset.ind === "cash" ? "萬用" : `折+${R.discount(C, me(), el.dataset.ind)}` } })),
+    });
+    render();
+  } catch (e) { console.warn("3D 桌面載入失敗，用平面版", e); view3d = null; document.body.classList.remove("ht-3d"); }
+}
+function stop3d() { view3d?.destroy(); view3d = null; document.body.classList.remove("ht-3d"); const c = $("ht-3d"); c.replaceWith(c.cloneNode()); render(); }  // 換一張新 canvas，下次切回 3D 才拿得到乾淨的 WebGL context
+
 // ───────── 開始 ─────────
 /**
  * 首頁：開始挑戰（單人）、每日挑戰、對戰機器人、新手教學、圖鑑。每日挑戰和對戰是完整規則，玩完第一局才開放。
@@ -858,3 +890,4 @@ else if (saved?.v === R.VERSION && saved.S && !saved.S.over) {
   else if (S.pending) discardSheet(S.pending.discard);  // 退完會自己進下一回合
   else startTurn();
 } else home();
+if (document.readyState === "complete") start3d(); else addEventListener("load", () => start3d(), { once: true });

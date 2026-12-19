@@ -19,6 +19,7 @@ web/og-hunt.png         分享預覽圖（1200×630），由 scripts/og.html 截
 web/hunt.html           頁面（版面與樣式）
 web/hunt.js             畫面流程：計時、答題、彈窗、存檔（localStorage 的 sv.hunt）
 web/hunt-rules.js       規則（純計算；瀏覽器、模擬、機器人共用）
+web/hunt-3d.js          3D 桌面（three.js）：只負責畫，DOM 卡片照常排版接點擊（透明），沒有 WebGL／減少動態／選單選平面時不載入
 web/hunt-ai.js          電腦玩家：一般貪心、用心玩家（模擬與對戰機器人用）
 scripts/rules.test.mjs  規則單元測試
 scripts/sim.mjs         單人模擬，和 SPEC §9 基準比
