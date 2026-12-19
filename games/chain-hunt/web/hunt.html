@@ -35,6 +35,13 @@ body.pg-hunt { margin: 0; padding: env(safe-area-inset-top) 0 0;  /* 共用 styl
   background-color: var(--page); color: var(--ink); font-family: var(--sans); -webkit-tap-highlight-color: transparent; }
 .hunt { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; padding: 0 8px; box-sizing: border-box; }
 .hunt button { font: inherit; color: inherit; cursor: pointer; }
+/* 網站頁首（比照自由之路）：手機不放，把高度讓給遊戲，離開用選單裡的連結；平板與電腦放在最上面 */
+.ht-site { display: none; }
+@media (min-width: 721px) {
+  body.pg-hunt { --hd: 68px; }
+  .ht-site { display: flex; position: relative; z-index: 2; height: var(--hd); flex-wrap: nowrap; padding: 0 28px; box-sizing: border-box; }
+  .hunt { min-height: calc(100dvh - var(--hd)); }
+}
 
 /* 頂欄 */
 .ht-top { display: flex; align-items: center; gap: 8px; height: 40px; font-size: 15px; }
@@ -115,6 +122,7 @@ body.ht-3d #ht-market > *, body.ht-3d #ht-hand > * { opacity: 0; }
 .ht-sheet .yan { background: var(--raised); border-radius: var(--r-md); padding: 8px 12px; }
 .ht-sheet .yan::before { content: "阿研　"; font-weight: 700; }
 .ht-sheet .note { font-size: 12px; color: var(--ink-mut); }
+.ht-sheet .ht-leave { font-size: 14px; } .ht-leave a { display: inline-block; padding: 8px 2px; color: var(--brass); font-weight: 700; }
 .ht-sheet .event { font-size: 12px; color: var(--alert); }
 .ht-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
 .ht-pick button { min-height: 76px; border-radius: 8px; border: 1.5px solid var(--ink); box-shadow: var(--paper); background: var(--surface); color: var(--ink); font-weight: 700; font-size: 15px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
@@ -180,7 +188,7 @@ body.ht-3d #ht-market > *, body.ht-3d #ht-hand > * { opacity: 0; }
 @media (min-width: 1000px) {
   .hunt { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: repeat(6, auto) 1fr auto; align-content: start; column-gap: 28px; padding: 0 28px 0 0; }
   .hunt > * { grid-column: 2; }
-  .hunt > .ht-table { grid-column: 1; grid-row: 1 / -1; position: sticky; top: 0; height: 100dvh; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .hunt > .ht-table { grid-column: 1; grid-row: 1 / -1; position: sticky; top: 0; height: calc(100dvh - var(--hd)); display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .ht-zoom { width: 540px; zoom: var(--k, 1); }
   .ht-market { grid-template-columns: .62fr repeat(3, minmax(0, 1fr)); }
   .ht-deck { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1.5px dashed var(--ink-mut); border-radius: 8px; font-size: 12px; color: var(--ink-2); }
@@ -260,6 +268,11 @@ body:has(#tut-say:not([hidden])) .ht-sheet.on { padding-top: calc(var(--tut-h, 0
 </style>
 </head>
 <body class="pg-hunt">
+<header class="ht-site">
+  <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
+  <span class="statusline">產業鏈尋寶</span>
+  <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html" class="on">學習</a></nav>
+</header>
 <canvas class="ht-3d" id="ht-3d" aria-hidden="true"></canvas>
 <main class="hunt">
   <header class="ht-top">

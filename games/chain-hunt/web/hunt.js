@@ -536,7 +536,7 @@ function opening() {
 function menu() {
   pause(true);
   const cur = load().timer || "standard";
-  ask(`<h2 id="ht-h">選單</h2><p class="note">回合倒數：${{ standard: "標準（20 秒）", relaxed: "寬鬆（40 秒）", off: "不限時" }[cur]}${U.untimed ? "（第一局不計時，下一局起生效）" : ""}・音樂：${musicOn() ? "開" : "關"}・音效：${soundOn() ? "開" : "關"}・對手台詞：${talkOn() ? "開" : "關"}・畫面：${viewMode() === "3d" ? "3D 桌面" : "平面"}</p>`, [
+  ask(`<h2 id="ht-h">選單</h2><p class="note">回合倒數：${{ standard: "標準（20 秒）", relaxed: "寬鬆（40 秒）", off: "不限時" }[cur]}${U.untimed ? "（第一局不計時，下一局起生效）" : ""}・音樂：${musicOn() ? "開" : "關"}・音效：${soundOn() ? "開" : "關"}・對手台詞：${talkOn() ? "開" : "關"}・畫面：${viewMode() === "3d" ? "3D 桌面" : "平面"}</p><p class="note ht-leave"><a href="learn.html">← 回學習頁</a>・<a href="./">網站首頁</a></p>`, [
     { t: "繼續玩", v: "go" }, { t: "倒數：標準", v: "standard", sub: true }, { t: "倒數：寬鬆", v: "relaxed", sub: true }, { t: "不限時", v: "off", sub: true },
     { t: musicOn() ? "關掉音樂" : "打開音樂", v: "music", sub: true }, { t: soundOn() ? "關掉音效" : "打開音效", v: "sound", sub: true }, { t: talkOn() ? "關掉對手台詞" : "打開對手台詞", v: "talk", sub: true }, { t: viewMode() === "3d" ? "改用平面畫面" : "改用 3D 桌面", v: "view", sub: true }, { t: "放棄這局，回首頁", v: "new", sub: true },
   ]).then(async (v) => {
