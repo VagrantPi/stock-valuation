@@ -1,0 +1,72 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>方向 B：存摺</title>
+<style>
+@font-face { font-family: R; src: url(round.woff2); }
+:root { --cover:#1E3A5F; --cover-2:#28507F; --paper:#EEF2EA; --line:#C9D6CC; --ink:#1D2A33; --muted:#5E6B66; --stamp:#C2372B; --ok:#2E7A55; --gold:#E3B341 }
+* { box-sizing:border-box; margin:0 }
+body { font-family: R, "PingFang TC", sans-serif; background:#DCE3DC; color:var(--ink); min-height:100vh }
+.book { max-width: 1240px; margin: 0 auto; display:grid; grid-template-columns:1fr; min-height:100vh; background:var(--paper) }
+.cover { background:var(--cover); color:#EAF0F5; padding:16px 18px 14px; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 2px, transparent 2px 6px) }
+.cover .top { display:flex; justify-content:space-between; font-size:12px; opacity:.75 }
+.cover .bal { font-size:34px; font-variant-numeric: tabular-nums; margin:4px 0 2px; letter-spacing:.5px }
+.cover .bal small { font-size:13px; opacity:.7; margin-right:6px }
+.cover .row { display:flex; gap:16px; font-size:13px; opacity:.9 } .cover .row b { font-weight:700 }
+.ruler { padding:14px 18px 6px; border-bottom:1px solid var(--line) }
+.ruler .lab { display:flex; justify-content:space-between; font-size:11px; color:var(--muted) }
+.ruler .track { height:22px; position:relative; margin:4px 0;
+  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 2.5%) bottom/100% 8px no-repeat; }
+.ruler .track::before { content:""; position:absolute; left:0; right:0; bottom:0; height:1px; background:var(--muted) }
+.ruler .me { position:absolute; left:5%; bottom:0; width:2px; height:22px; background:var(--stamp) }
+.ruler .me::after { content:"27 歲"; position:absolute; left:6px; top:-2px; font-size:12px; color:var(--stamp); white-space:nowrap }
+.ruler .goal { position:absolute; right:0; bottom:10px; font-size:11px; color:var(--ok) }
+.ledger { padding:8px 18px; font-size:13px }
+.ledger h3 { font-size:12px; color:var(--muted); font-weight:400; margin:8px 0 4px }
+.ln { display:grid; grid-template-columns: 52px 1fr auto; gap:8px; padding:7px 0; border-bottom:1px dashed var(--line); font-variant-numeric: tabular-nums }
+.ln .d { color:var(--muted) } .ln .v { text-align:right } .ln .v.in { color:var(--ok) } .ln .v.out { color:var(--stamp) }
+.slip { margin:14px 14px 18px; background:#FFFDF6; border:1px solid var(--line); border-radius:6px; padding:18px; position:relative; box-shadow: 0 8px 20px rgba(29,42,51,.12) }
+.slip .stamp { position:absolute; right:14px; top:12px; border:2px solid var(--stamp); color:var(--stamp); border-radius:50%; width:56px; height:56px; display:grid; place-items:center; font-size:14px; transform:rotate(-14deg); opacity:.85 }
+.slip .kind { font-size:12px; color:var(--muted) }
+.slip h2 { font-size:21px; margin:4px 0 8px; padding-right:60px }
+.slip p { font-size:14px; line-height:1.75; color:#3D4A50 }
+.slip .gain { margin:10px 0 14px; padding:8px 10px; border-left:3px solid var(--ok); font-size:13px; color:var(--ok); background:rgba(46,122,85,.06) }
+.opt { display:grid; grid-template-columns:1fr auto; width:100%; font:inherit; color:inherit; text-align:left; padding:12px 0; background:none; border:0; border-top:1px solid var(--line) }
+.opt b { font-size:16px } .opt span { font-size:12px; color:var(--muted); display:block } .opt em { font-style:normal; font-variant-numeric: tabular-nums; font-size:16px; align-self:center }
+.opt.main { background:var(--cover); color:#fff; border-radius:6px; padding:13px 14px; border:0; margin-bottom:4px } .opt.main span { color:#B8C8D8 }
+.foot { font-size:11px; color:var(--stamp); padding:6px 18px 16px }
+@media (min-width: 1000px) {
+  body { padding:28px } .book { grid-template-columns: 1fr 1fr; grid-template-rows:auto auto 1fr auto; min-height:auto; border-radius:10px; overflow:hidden; box-shadow: 0 30px 60px rgba(29,42,51,.25) }
+  .cover { grid-column:1/-1; display:grid; grid-template-columns: 1fr auto; align-items:end; padding:22px 32px } .cover .bal { font-size:44px }
+  .ruler { grid-column:1/-1; padding:18px 32px 10px } .ledger { padding:12px 32px; border-right:1px solid var(--line) }
+  .slip { margin:22px 32px; grid-column:2; grid-row:3 } .foot { grid-column:1/-1; padding:10px 32px 18px } }
+</style>
+<div class="book">
+  <div class="cover">
+    <div><div class="top"><span>自由之路・第 2 世</span></div>
+    <div class="bal"><small>現金</small>712,615</div>
+    <div class="row"><span>27 歲・起步</span><span>心情 <b>3</b>／5</span><span>薪水 <b>43,000</b></span></div></div>
+    <div class="row" style="justify-content:flex-end"><span>被動收入 <b>0</b>／每月支出 <b>23,468</b></span></div>
+  </div>
+  <div class="ruler">
+    <div class="lab"><span>25 起步</span><span>35 成家</span><span>45 衝刺</span><span>55 準備退休</span><span>65</span></div>
+    <div class="track"><div class="me"></div><div class="goal">被動收入 ≥ 支出就自由</div></div>
+  </div>
+  <div class="ledger">
+    <h3>這一格（半年）的帳</h3>
+    <div class="ln"><span class="d">27.0</span><span>薪水 6 個月</span><span class="v in">+258,000</span></div>
+    <div class="ln"><span class="d">27.0</span><span>生活支出 6 個月</span><span class="v out">−140,808</span></div>
+    <div class="ln"><span class="d">26.5</span><span>買 1 份日日好超商</span><span class="v out">−120,047</span></div>
+    <div class="ln"><span class="d">26.0</span><span>進修答對，月薪 +1,000</span><span class="v in">＋</span></div>
+    <div class="ln"><span class="d">25.5</span><span>忍住沒買遊戲機</span><span class="v">心情 −1</span></div>
+  </div>
+  <div class="slip">
+    <div class="stamp">誘惑</div>
+    <div class="kind">第 5 格・誘惑</div>
+    <h2>專業課程與證照</h2>
+    <p>公司說考到這張證照的人，明年調薪會優先考慮。課程加考試費 48,000 元。</p>
+    <div class="gain">買了之後，月薪增加 3,000 元</div>
+    <button class="opt main"><span><b>現金買</b><span>心情 +1</span></span><em>48,000</em></button>
+    <button class="opt"><span><b>分期買</b><span>12 期，一共 52,800，心情 +1</span></span><em>4,400／月</em></button>
+    <button class="opt"><span><b>不買</b><span>心情 −1，剩 2 顆</span></span><em></em></button>
+  </div>
+  <div class="foot">研究與學習用途，不構成投資建議。</div>
+</div></html>

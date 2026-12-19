@@ -1,0 +1,74 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>方向 A：桌遊盒</title>
+<style>
+@font-face { font-family: R; src: url(round.woff2); }
+:root { --felt:#2F5148; --kraft:#E7D9BA; --kraft-2:#D9C7A0; --ink:#22302C; --muted:#6B6A5A;
+  --opp:#C08A1E; --want:#9A4E73; --quiz:#3F6E94; --shock:#B4513A; --calm:#7E8C6A; --gold:#F2C14E; }
+* { box-sizing:border-box; margin:0 }
+body { font-family: R, "PingFang TC", sans-serif; background: var(--felt); color: var(--ink);
+  background-image: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px); background-size: 6px 6px; min-height:100vh }
+.app { display:grid; grid-template-columns: 1fr; gap:0; min-height:100vh }
+.hud { color:#F3EBD8; padding:14px 18px 10px; display:grid; grid-template-columns:1fr auto; align-items:end; gap:6px 12px }
+.age { font-size:15px; opacity:.85 } .age b { font-size:26px; opacity:1; margin-right:4px }
+.cash { text-align:right } .cash small { display:block; font-size:12px; opacity:.7 } .cash b { font-size:28px; letter-spacing:.5px }
+.free { grid-column:1/-1; display:flex; align-items:center; gap:10px; font-size:13px }
+.free .bar { flex:1; height:8px; border-radius:4px; background:rgba(255,255,255,.15); position:relative }
+.free .bar i { position:absolute; inset:0 auto 0 0; width:4%; background:var(--gold); border-radius:4px }
+.hearts { color:#E8836B; letter-spacing:2px } .hearts span { opacity:.3 }
+.board { background: var(--kraft); margin: 4px 12px; border-radius: 14px; padding: 14px 12px 18px; position:relative;
+  box-shadow: 0 1px 0 rgba(255,255,255,.4) inset, 0 10px 24px rgba(0,0,0,.35) }
+.region { font-size:12px; color:var(--muted); display:flex; justify-content:space-between; margin-bottom:8px }
+.region b { color:var(--ink); font-size:14px }
+.path { display:grid; grid-template-columns: repeat(6, 1fr); gap:6px; }
+.t { aspect-ratio:1; border-radius:8px; background:var(--kraft-2); display:grid; place-items:center; font-size:12px; color:#fff; position:relative }
+.t.opp{background:var(--opp)} .t.want{background:var(--want)} .t.quiz{background:var(--quiz)} .t.shock{background:var(--shock)} .t.calm{background:var(--calm)}
+.t.past { opacity:.35 } .t { font-weight:700 } .t.blank { background:transparent }
+.t.here::after { content:""; position:absolute; width:46%; aspect-ratio:1; border-radius:50%; background:var(--gold); border:3px solid var(--ink); top:-30%; }
+.legend { display:flex; gap:12px; margin-top:12px; font-size:11px; color:var(--muted); flex-wrap:wrap }
+.legend i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:4px; vertical-align:-1px }
+.card { background:#FBF6EA; margin: 14px 12px 16px; border-radius:16px; padding:18px 18px 16px; transform: rotate(-.6deg);
+  box-shadow: 0 18px 40px rgba(0,0,0,.4); border-top: 10px solid var(--want); }
+.kind { font-size:12px; color:var(--want); font-weight:700 }
+.card h2 { font-size:22px; margin:4px 0 8px }
+.card p { font-size:14px; line-height:1.7; color:#4A4A40 }
+.gain { margin:10px 0 14px; font-size:14px; color:#2F6B4F } .gain::before { content:"＋ "; }
+.opts { display:grid; gap:8px }
+.opt { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:10px; border:0; font:inherit; text-align:left; background:#EFE6D2; color:var(--ink) }
+.opt b { font-size:16px } .opt span { font-size:12px; color:var(--muted) } .opt em { font-style:normal; font-size:15px; font-weight:700 }
+.opt.main { background:var(--ink); color:#FBF6EA } .opt.main span { color:#C9C3B0 }
+.foot { color:#E0866E; font-size:11px; padding:0 18px 14px; opacity:.9 }
+@media (min-width: 1000px) {
+  .app { grid-template-columns: 280px 1fr 400px; grid-template-rows: 1fr auto; align-items:start; padding:24px; gap:24px }
+  .hud { grid-template-columns:1fr; padding:8px 0; gap:18px } .cash { text-align:left } .free { grid-column:auto; flex-wrap:wrap }
+  .board { margin:0; padding:26px; min-height:calc(100vh - 110px) } .t { font-size:15px } .path { grid-template-columns: repeat(5, 1fr); gap:14px } .region b { font-size:18px }
+  .card { margin:0; transform: rotate(-1deg) } .foot { grid-column:1/-1; padding:0 } }
+</style>
+<div class="app">
+  <div class="hud">
+    <div class="age"><b>27</b>歲・起步　<span class="hearts">♥♥♥<span>♥♥</span></span></div>
+    <div class="cash"><small>現金</small><b>712,615</b></div>
+    <div class="free">離自由 <div class="bar"><i></i></div> 0／23,468</div>
+  </div>
+  <div class="board">
+    <div class="region"><b>海邊小鎮</b><span>25～35 歲・第 1 區／共 4 區</span></div>
+    <div class="path">
+      <div class="t calm past">平安</div><div class="t quiz past">進修</div><div class="t want past">誘惑</div><div class="t opp past">機會</div><div class="t opp past">機會</div><div class="t want here">誘惑</div>
+      <div class="t opp">機會</div><div class="t calm">平安</div><div class="t shock">意外</div><div class="t quiz">進修</div><div class="t opp">機會</div><div class="t want">誘惑</div>
+      <div class="t calm">平安</div><div class="t opp">機會</div><div class="t shock">意外</div><div class="t opp">機會</div><div class="t want">誘惑</div><div class="t quiz">進修</div>
+      <div class="t opp">機會</div><div class="t calm">平安</div>
+    </div>
+    <div class="legend"><span><i style="background:var(--opp)"></i>機會</span><span><i style="background:var(--want)"></i>誘惑</span><span><i style="background:var(--quiz)"></i>進修</span><span><i style="background:var(--shock)"></i>意外</span><span><i style="background:var(--calm)"></i>平安</span></div>
+  </div>
+  <div class="card">
+    <div class="kind">誘惑</div>
+    <h2>專業課程與證照</h2>
+    <p>公司說考到這張證照的人，明年調薪會優先考慮。課程加考試費 48,000 元。</p>
+    <div class="gain">買了之後，月薪增加 3,000 元</div>
+    <div class="opts">
+      <button class="opt main"><span><b>現金買</b><br><span>心情 +1</span></span><em>48,000</em></button>
+      <button class="opt"><span><b>分期買</b><br><span>12 期，共 52,800，心情 +1</span></span><em>4,400／月</em></button>
+      <button class="opt"><span><b>不買</b><br><span>心情 −1，剩 2 顆</span></span><em></em></button>
+    </div>
+  </div>
+  <div class="foot">研究與學習用途，不構成投資建議。</div>
+</div></html>

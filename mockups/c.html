@@ -1,0 +1,56 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>方向 C：小鎮</title>
+<style>
+@font-face { font-family: R; src: url(round.woff2); }
+:root { --sky:#B9B4D8; --pine:#2E5446; --sun:#FFC83D; --ink:#262433; --muted:#6C6880; --sheet:#FFFFFF; --rose:#E0607E }
+* { box-sizing:border-box; margin:0 }
+body { font-family: R, "PingFang TC", sans-serif; color:var(--ink); min-height:100vh; background:#3B3A52 }
+.scene { position:fixed; inset:0; background: url(cover.webp) center 30%/cover; }
+.scene::after { content:""; position:absolute; inset:0; background: linear-gradient(180deg, rgba(38,36,51,.55) 0%, rgba(38,36,51,0) 22%, rgba(38,36,51,0) 45%, rgba(38,36,51,.6) 100%) }
+.ui { position:relative; min-height:100vh; display:flex; flex-direction:column }
+.hud { display:flex; justify-content:space-between; align-items:flex-start; padding:14px 14px 0; color:#fff }
+.chip { background:rgba(38,36,51,.55); backdrop-filter: blur(10px); border-radius:14px; padding:8px 12px; font-size:13px }
+.chip b { font-size:22px } .chip small { display:block; font-size:11px; opacity:.75 }
+.hearts { color:var(--rose) } .hearts span { opacity:.35 }
+.free { margin:8px 14px 0; display:flex; align-items:center; gap:8px; color:#fff; font-size:12px }
+.free .bar { flex:1; height:6px; background:rgba(255,255,255,.25); border-radius:3px; position:relative }
+.free .bar i { position:absolute; inset:0 auto 0 0; width:4%; background:var(--sun); border-radius:3px }
+.road { display:flex; gap:6px; padding:0 14px; margin-top:auto; margin-bottom:-26px; position:relative; z-index:1 }
+.road span { flex:1; height:30px; border-radius:8px; background:rgba(255,255,255,.85); font-size:11px; display:grid; place-items:center; color:var(--muted) }
+.road span.here { background:var(--sun); color:var(--ink); font-weight:700; transform: translateY(-6px); box-shadow: 0 6px 14px rgba(0,0,0,.25) }
+.road span.past { opacity:.45 }
+.sheet { background:var(--sheet); border-radius:24px 24px 0 0; padding:40px 20px 18px; box-shadow: 0 -10px 30px rgba(0,0,0,.25) }
+.kind { display:inline-block; font-size:12px; color:#fff; background:#8E5BA8; padding:3px 10px; border-radius:20px }
+.sheet h2 { font-size:22px; margin:8px 0 6px }
+.sheet p { font-size:14px; line-height:1.7; color:#4A475A }
+.gain { margin:10px 0 14px; font-size:14px; color:#2F7A57; font-weight:700 }
+.opt { display:flex; justify-content:space-between; align-items:center; width:100%; font:inherit; color:inherit; text-align:left; padding:13px 16px; border-radius:14px; border:0; background:#F2F0F7; margin-bottom:8px }
+.opt b { font-size:16px } .opt span span { display:block; font-size:12px; color:var(--muted) } .opt em { font-style:normal; font-weight:700 }
+.opt.main { background:var(--sun) } .opt.main span span { color:#6B5420 }
+.foot { font-size:11px; color:#C0392B; margin-top:6px }
+@media (min-width: 1000px) {
+  .ui { flex-direction:row; flex-wrap:wrap; align-content:space-between }
+  .hud { width:100%; padding:22px 28px 0 } .chip b { font-size:28px }
+  .free { position:absolute; top:24px; left:50%; width:360px; transform:translateX(-50%) }
+  .road { position:absolute; left:28px; right:470px; bottom:40px; margin:0; gap:10px } .road span { height:44px; font-size:13px }
+  .sheet { position:absolute; right:28px; top:110px; bottom:28px; width:420px; border-radius:24px; padding:26px 24px; overflow:auto } }
+</style>
+<div class="scene"></div>
+<div class="ui">
+  <div class="hud">
+    <div class="chip"><b>27</b> 歲・起步<br><span class="hearts">♥♥♥<span>♥♥</span></span></div>
+    <div class="chip" style="text-align:right"><small>現金</small><b>712,615</b></div>
+  </div>
+  <div class="free">離自由 <div class="bar"><i></i></div> 被動收入 0／23,468</div>
+  <div class="road"><span class="past">平安</span><span class="past">機會</span><span class="here">誘惑</span><span>機會</span><span>平安</span><span>意外</span><span>進修</span></div>
+  <div class="sheet">
+    <span class="kind">誘惑</span>
+    <h2>專業課程與證照</h2>
+    <p>公司說考到這張證照的人，明年調薪會優先考慮。課程加考試費 48,000 元。</p>
+    <div class="gain">買了之後，月薪增加 3,000 元</div>
+    <button class="opt main"><span><b>現金買</b><span>心情 +1</span></span><em>48,000</em></button>
+    <button class="opt"><span><b>分期買</b><span>12 期，一共 52,800，心情 +1</span></span><em>4,400／月</em></button>
+    <button class="opt"><span><b>不買</b><span>心情 −1，剩 2 顆</span></span><em></em></button>
+    <div class="foot">研究與學習用途，不構成投資建議。</div>
+  </div>
+</div></html>
