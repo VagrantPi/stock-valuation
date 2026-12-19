@@ -227,3 +227,20 @@ test('新手分局：off 關掉觀察清單與 AI 浪潮；成就照常；牌序
   const t = R.newGame(C, { seed: 5, off: ['achs'] });
   assert.deepEqual(t.achs, []);
 });
+
+test('新手教學劇本：照固定牌序 7 回合走完，第 5 回合晶圓免付，第 7 回合達成晶片信仰者 4 分', () => {
+  const T = load('tutorial.json');
+  const s = R.newGame(C, { seed: 1, tutorial: true, decks: T.decks, achs: T.achs, off: T.off });
+  let last;
+  for (const [i, a] of T.script.entries()) {
+    assert.equal(s.round, i + 1);
+    if (a.type === 'buy') assert.ok(R.canBuy(s, C, a.id), `第 ${i + 1} 回合買不起 ${a.id}`);
+    if (a.id === 'elec11') assert.equal(R.price(s, C, a.id).pay.semi || 0, 0, '華說的晶圓應該被折扣抵掉');
+    last = ok(s, a);
+    assert.ok(!s.pending, `第 ${i + 1} 回合手上超過上限`);
+  }
+  assert.equal(last.ach, 'chip');
+  assert.equal(R.score(s, C, R.me(s)), 4);
+  assert.equal(s.market[1][0], 'semi13', '買走華邦店後同一格補上瑞育');
+  assert.ok(QS.find((q) => q.id === T.question && q.card === 'semi22' && q.diff === 1));
+});

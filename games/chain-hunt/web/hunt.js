@@ -50,14 +50,26 @@ const me = () => S.players[0];
 // ───────── 開局、存檔 ─────────
 /** 新手分局解鎖（SPEC §12）：第 1 局關觀察清單與 AI 浪潮、不計時；第 2 局關 AI 浪潮；第 3 局起完整規則。 */
 const OFF = [["watch", "wave"], ["wave"]];
-/** bot：對戰難度（easy／normal／hard），不給就是單人。對戰一律完整規則、先後手輪流（SPEC §8）。 */
-function newGame(bot) {
-  const o = load(), n = o.played || 0, seed = (Math.random() * 2 ** 31) | 0;
+/** 今天的日期（台灣時間），每日挑戰用：例「2026-12-19」。 */
+const dayKey = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+/**
+ * mode：solo 單人（新手分局解鎖）／daily 每日挑戰（完整規則、同一天大家同牌序）／tut 新手教學／easy・normal・hard 對戰。
+ * 對戰一律完整規則、先後手輪流（SPEC §8）。
+ */
+function newGame(mode = "solo") {
+  const o = load(), n = o.played || 0, seed = (Math.random() * 2 ** 31) | 0, bot = BOTS[mode] ? mode : null;
   if (bot) {
     const k = o.duelN || 0;
     store({ ...o, duelN: k + 1 });
     S = R.newGame(C, { seed, players: 2, first: k % 2 });
     U = { asked: [], learned: [], hint: CFG.hintsPerGame, seen: [], bot, game: 0 };
+  } else if (mode === "daily") {
+    const d = dayKey();
+    S = R.newGame(C, { seed: Number(d.replace(/-/g, "")) * 7919 % 2147483647 });
+    U = { asked: [], learned: [], hint: CFG.hintsPerGame, seen: [], daily: d, game: 0 };
+  } else if (mode === "tut") {
+    S = R.newGame(C, { seed: 1, tutorial: true, decks: TUTD.decks, achs: TUTD.achs, off: TUTD.off });
+    U = { asked: [], learned: [], hint: CFG.hintsPerGame, seen: [], untimed: true, tut: true, game: 0 };
   } else {
     S = R.newGame(C, { seed, off: OFF[n] || [] });
     U = { asked: [], learned: [], hint: CFG.hintsPerGame, seen: [], untimed: n === 0, game: n + 1 };
@@ -91,7 +103,7 @@ function render() {
   $("ht-watch").innerHTML = `觀察<small>${p.watch.length}/${CFG.watchLimit}</small>`;
   $("ht-take").disabled = S.over || S.turn !== 0;
   if (sc !== render.sc) { if (render.sc != null) pop($("ht-score")); render.sc = sc; }
-  hints();
+  hints(); tutPaint();
 }
 /** 成就進度（小字）：例「2/3」。 */
 function achProg(a, p) {
@@ -148,7 +160,7 @@ function turnSec() { const m = CFG.timer.modes[load().timer || "standard"]; retu
 function startTurn() {
   clearInterval(timer); paused = false;
   if (U.bot && S.turn !== 0) return;
-  if (!timed()) { $("ht-sec").textContent = U.untimed ? "第一局不計時" : S.round <= CFG.timer.untimedRounds && turnSec() ? "前 3 回合不計時" : ""; $("ht-bar").firstChild.style.width = "100%"; return; }
+  if (!timed()) { $("ht-sec").textContent = U.tut ? "教學中・不計時" : U.untimed ? "第一局不計時" : S.round <= CFG.timer.untimedRounds && turnSec() ? "前 3 回合不計時" : ""; $("ht-bar").firstChild.style.width = "100%"; return; }
   tip("timer", `從這回合開始，每回合 ${turnSec()} 秒。來不及的話，左上角選單可以改寬鬆或不限時。`);
   deadline = Date.now() + turnSec() * 1000;
   timer = setInterval(tick, 250); tick();
@@ -173,9 +185,12 @@ const pause = (on) => { paused = on; };
 // ───────── 行動 ─────────
 async function act(a, fx) {
   $("ht-tip").hidden = true;  // 玩家動了，上一則提示就收起來（render 會換下一則）
+  if (!tutAllow(a)) return { ok: false };
   const r = R.apply(S, C, a);
   if (!r.ok) { toast(r.err); return r; }
   save(); render(); fx?.();
+  if (a.type === "buy" && me().owned.includes(a.id)) addDex(a.id);
+  tutEvent("act", a);
   if (r.discard) { pause(true); await discardSheet(r.discard); pause(false); return r; }
   await afterTurn(r);
   return r;
@@ -184,6 +199,7 @@ async function act(a, fx) {
 async function afterTurn(r, bot = false) {
   clearInterval(timer);
   const list = [];
+  if (r.ach && U.tut) { list.push(() => achPopup(r.ach).then(() => tutEvent("ach-close"))); await chain(list); return; }  // 教學局：成就就是終點
   if (r.ach) list.push(() => (bot ? ask(`<h2 id="ht-h">${esc(botName())} 拿走成就「${esc(CFG.achievements.list.find((x) => x.id === r.ach).name)}」</h2><p class="note">成就先達成的人拿走，這張你拿不到了。</p>`, [{ t: "知道了" }]) : achPopup(r.ach)));
   if (r.over) { list.push(endScreen); await chain(list); return; }
   if (r.wave) list.push(waveShow);
@@ -245,6 +261,8 @@ async function botTurn() {
 
 // 拿研究點
 function takeSheet() {
+  if (U.tut && !tutAllow({ type: "open-take" })) return;
+  tutEvent("take-open");
   let sel = [];
   const n3 = R.take3Count(S, C);
   const draw = () => {
@@ -301,6 +319,8 @@ function cardInfo(c) {
   return `<dl><dt>一句話</dt><dd>${esc(c.intro)}</dd><dt>主要業務</dt><dd>${esc(c.biz)}</dd><dt>產業鏈位置</dt><dd>${esc(c.chain)}</dd><dt>生活連結</dt><dd>${esc(c.life)}</dd></dl>`;
 }
 function cardSheet(id) {
+  if (U.tut && !tutAllow({ type: "card", id })) return;
+  tutEvent("card", id);
   const c = C.byId[id], at = R.where(S, id), can = R.canBuy(S, C, id), p = me();
   const pr = R.price(S, C, id), pay = Object.entries(pr.pay).map(([k, v]) => token(k, v)).join("") + (pr.cash ? token("cash", pr.cash) : "");
   const canWatch = at?.from === "market" && p.watch.length < CFG.watchLimit;
@@ -328,24 +348,30 @@ async function quizFlow(id) {
   pause(true);
   const c = C.byId[id], o = load();
   await ask(`<h2 id="ht-h">${esc(c.name)}・考前閱讀</h2><p class="sub2">答題時看不到小卡喔，讀完再開始。</p>${cardInfo(c)}`, [{ t: "我讀完了，開始答題", v: 1 }], { full: true });
-  const q = R.pickQuestion(S, QS, id, U.asked, o.wrong || []);
+  const q = U.tut ? QS.find((x) => x.id === TUTD.question) : R.pickQuestion(S, QS, id, U.asked, o.wrong || []);
   U.asked.push(q.id);
   const order = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
-  const ans = await quizSheet(q, order);
-  const correct = ans === q.ans, fx = correct ? buyFx(id) : null;
+  const tries = U.tut ? (U.tries = (U.tries || 0) + 1) : 0;
+  const ans = await quizSheet(q, order, tries);
+  const pass = U.tut && tries >= 2 && ans !== q.ans;  // 教學局第二次還答錯：特別放行（設計文件第 8 項 §3.1 B2）
+  const correct = ans === q.ans || pass, fx = correct ? buyFx(id) : null;
   const r = R.apply(S, C, { type: "buy", id, correct });
   U.learned = [...new Set([...U.learned, ...q.terms])];
+  store({ ...load(), terms: [...new Set([...(load().terms || []), ...q.terms])] });
   const wrong = new Set(o.wrong || []); correct ? wrong.delete(q.id) : wrong.add(q.id);
   store({ ...load(), wrong: [...wrong].slice(-200) });
+  if (correct) addDex(id);
   save(); render();
-  await feedback(q, ans, order);
+  await feedback(q, ans, order, pass);
+  tutEvent("fb-close", ans === q.ans);
   fx?.();
   pause(false);
   if (r.discard) await discardSheet(r.discard); else await afterTurn(r);
 }
-function quizSheet(q, order) {
+function quizSheet(q, order, tries = 0) {
   return new Promise((res) => {
-    let sel = null, cut = [], left = CFG.timer.quizSec * (CFG.timer.modes[load().timer || "standard"] || 0), done = false;
+    let sel = null, cut = tries >= 2 ? [0, 1, 2, 3].filter((i) => i !== q.ans).slice(0, 2) : [], done = false, t = null;
+    let left = U.tut ? CFG.timer.quizSec : CFG.timer.quizSec * (CFG.timer.modes[load().timer || "standard"] || 0);
     const end = (v) => { if (done) return; done = true; clearInterval(t); closeSheet(); res(v); };
     const draw = () => {
       sheet(`<h2 id="ht-h">${esc(q.q)}</h2><p class="sub2" id="qz-sec">${left ? `剩 ${left} 秒` : "不限時"}</p>
@@ -358,11 +384,12 @@ function quizSheet(q, order) {
       $("qz-ok").onclick = () => end(sel);
     };
     draw();
-    const t = left ? setInterval(() => { left--; const el = $("qz-sec"); if (el) el.textContent = `剩 ${left} 秒`; if (left <= 0) end(-1); }, 1000) : null;
+    const go = () => { if (!done && left) t = setInterval(() => { left--; const el = $("qz-sec"); if (el) el.textContent = `剩 ${left} 秒`; if (left <= 0) end(-1); }, 1000); };
+    if (U.tut) { const el = $("qz-sec"); if (el && left) el.textContent = `${left} 秒（阿研說完才開始）`; tutEvent("quiz", tries); TUT.quizGo = go; } else go();
   });
 }
 /** 回饋（和自由之路一致）：答錯停下來讀解說、螢光筆畫完才能按；同一題以前答錯看過就只等一半。答對馬上可以繼續。 */
-function feedback(q, ans, order) {
+function feedback(q, ans, order, pass = false) {
   const right = ans === q.ans, o = load(), seen = (o.qread || []).includes(q.id);
   if (!right && !seen) store({ ...o, qread: [...(o.qread || []), q.id].slice(-300) });
   const full = Math.round(Math.min(5000, Math.max(2500, q.explain.length * 90))), ms = right ? 0 : seen ? Math.round(full / 2) : full;
@@ -374,9 +401,10 @@ function feedback(q, ans, order) {
       <div class="ht-opts">${order.map((i, j) => `<button type="button" disabled class="${i === q.ans ? "right" : i === ans ? "wrong" : ""}">${"ABCD"[j]}　${esc(q.opts[i])}</button>`).join("")}</div>
       <section class="ht-read" style="--rd:${ms || full}ms"><p><mark class="hl">${esc(q.explain)}</mark></p></section>
       ${terms ? `<ul class="ht-terms">${terms}</ul>` : ""}
-      ${right ? "" : `<p class="note">研究點都還在你手上，下回合可以再試。</p>`}
+      ${right ? "" : pass ? `<p class="note">教學局特別放行，正式局答錯不能買喔。</p>` : `<p class="note">研究點都還在你手上，下回合可以再試。</p>`}
       <div class="btns">${ms ? `<button type="button" class="hold" id="fb-ok" disabled style="--rd:${ms}ms">看懂了</button>` : `<button type="button" id="fb-ok">繼續</button>`}</div>`, { full: true, modal: true });
     const b = $("fb-ok");
+    tutEvent("fb", { right, pass });
     b.onclick = () => { closeSheet(); res(); };
     if (ms) setTimeout(() => { b.disabled = false; b.classList.remove("hold"); b.focus({ preventScroll: true }); }, ms);
   });
@@ -387,6 +415,7 @@ function achPopup(id) {
   const a = CFG.achievements.list.find((x) => x.id === id), need = (S.tutorial && a.tutorialNeed) || a.need;
   const line = a.line.replace("{n}", a.n ?? Object.values(need)[0]).replace("{k}", a.anyK ?? "");
   setTimeout(() => beep(220, 0.09, 0.25), 120);
+  setTimeout(() => tutEvent("ach"), 0);
   return ask(`<div class="ht-stamp" aria-hidden="true">達成<b>+${CFG.achievements.points}</b></div><h2 id="ht-h">達成成就：${esc(a.name)}　+${CFG.achievements.points} 分</h2><p class="yan">${esc(line.replace(/^「|」$/g, ""))}</p><p class="note">對應觀念：${esc(a.concept)}</p>`, [{ t: "繼續" }]);
 }
 function newsPopup(n) {
@@ -432,24 +461,26 @@ async function duelEnd() {
     ${unlock ? `<p class="yan">贏過阿衡了！困難的「分析師老K」開放挑戰。</p>` : ""}
     <p class="note">${esc(CFG.disclaimer.end)}</p>`, [{ t: "再來一局", v: "again" }, { t: "換模式", v: "mode", sub: true }], { full: true });
   if (v === "again") { newGame(k); render(); startTurn(); if (S.turn === 1) botTurn(); }
-  else start();
+  else home();
 }
 async function endScreen() {
   clearInterval(timer);
   if (U.bot) return duelEnd();
   const p = me(), res = S.result, o = load(), acc = p.right + p.wrong ? Math.round((100 * p.right) / (p.right + p.wrong)) : null;
-  const best = o.best && o.best <= res.rounds ? o.best : res.rounds;
-  const played = (o.played || 0) + 1, next = ["", "下一局開放「觀察清單」：先把想買的公司收起來，還能拿 1 個現金。", "下一局開放「AI 浪潮」和產業新聞，就是完整規則了。"][played] || "";
-  store({ ...o, best, played, game: null });
+  const daily = U.daily, dbest = daily && Math.min(o.daily?.[daily] || Infinity, res.rounds);
+  const best = daily ? dbest : o.best && o.best <= res.rounds ? o.best : res.rounds;
+  const played = (o.played || 0) + (daily ? 0 : 1), next = daily ? "" : ["", "下一局開放「觀察清單」：先把想買的公司收起來，還能拿 1 個現金。", "下一局開放「AI 浪潮」和產業新聞，就是完整規則了。"][played] || "";
+  store({ ...o, best: daily ? o.best : best, played, game: null, ...(daily ? { daily: { ...(o.daily || {}), [daily]: dbest } } : {}) });
   const per = C.inds.map((k) => `${IND[k].name} ${R.discount(C, p, k)}`).join("・");
   const terms = U.learned.map((t) => TERM[t]).filter(Boolean).map((t) => `<li><b>${esc(t.term)}</b>${esc(t.plain)}<br><span class="note">${esc(t.analogy)}</span></li>`).join("");
-  const v = await ask(`<h2 id="ht-h">15 分到手！</h2><div class="ht-stars" aria-label="${res.stars} 顆星">${"★".repeat(res.stars)}${"☆".repeat(3 - res.stars)}</div>
+  const v = await ask(`<h2 id="ht-h">${daily ? `每日挑戰 ${daily.slice(5).replace("-", "/")}・` : ""}15 分到手！</h2><div class="ht-stars" aria-label="${res.stars} 顆星">${"★".repeat(res.stars)}${"☆".repeat(3 - res.stars)}</div>
     <p style="text-align:center">用了 <b>${res.rounds}</b> 回合（三星要 ${CFG.stars[0]} 回合內）${best < res.rounds ? `・最佳 ${best} 回合` : "・最佳紀錄！"}</p>
     <p class="yan">${esc(CFG.endLines[res.stars].replace("{r}", res.rounds))}</p>
     <p>答對率 ${acc == null ? "—" : acc + "%"}・持有 ${p.owned.length} 家<br><span class="note">${per}</span></p>
     ${terms ? `<h2 style="font-size:16px;margin-top:14px">這局你學到</h2><ul class="ht-terms">${terms}</ul>` : ""}
-    ${next ? `<p class="yan">${esc(next)}</p>` : ""}<p class="note">${esc(CFG.disclaimer.end)}</p>`, [{ t: "再玩一局", v: "again" }], { full: true });
-  if (v === "again") start();
+    ${next ? `<p class="yan">${esc(next)}</p>` : ""}${daily ? `<p class="note">每日挑戰同一天大家的牌序都一樣，明天會換一副。</p>` : ""}<p class="note">${esc(CFG.disclaimer.end)}</p>`,
+    daily ? [{ t: "回首頁", v: "home" }] : [{ t: "再玩一局", v: "again" }, { t: "回首頁", v: "home", sub: true }], { full: true });
+  if (v === "again") begin("solo"); else home();
 }
 const INTRO = [
   "目標：收集公司，拿到 15 分。拿研究點、買下公司，同產業越買越便宜。這局不計時，慢慢來。",
@@ -465,11 +496,11 @@ function menu() {
   const cur = load().timer || "standard";
   ask(`<h2 id="ht-h">選單</h2><p class="note">回合倒數：${{ standard: "標準（20 秒）", relaxed: "寬鬆（40 秒）", off: "不限時" }[cur]}${U.untimed ? "（第一局不計時，下一局起生效）" : ""}・音效：${soundOn() ? "開" : "關"}</p>`, [
     { t: "繼續玩", v: "go" }, { t: "倒數：標準", v: "standard", sub: true }, { t: "倒數：寬鬆", v: "relaxed", sub: true }, { t: "不限時", v: "off", sub: true },
-    { t: soundOn() ? "關掉音效" : "打開音效", v: "sound", sub: true }, { t: "放棄這局，重新開始", v: "new", sub: true },
+    { t: soundOn() ? "關掉音效" : "打開音效", v: "sound", sub: true }, { t: "放棄這局，回首頁", v: "new", sub: true },
   ]).then(async (v) => {
     if (v === "sound") { store({ ...load(), sound: !soundOn() }); toast(soundOn() ? "音效開了" : "音效關了"); }
     if (["standard", "relaxed", "off"].includes(v)) { store({ ...load(), timer: v }); toast("下一回合開始生效"); }
-    if (v === "new") { clearInterval(timer); store({ ...load(), game: null }); start(); return; }
+    if (v === "new") { clearInterval(timer); store({ ...load(), game: null }); home(); return; }
     pause(false);
   });
 }
@@ -512,7 +543,7 @@ function tip(k, text) {
   el.querySelector("span").textContent = text; el.hidden = false;
 }
 function hints() {
-  if (S.over) return;
+  if (S.over || U.tut) return;
   const p = me();
   if (!p.owned.length && R.handCount(p) === 0) tip("start", "先按下面「拿研究點」：選 3 種不同的各拿 1 個。");
   if (!p.owned.length && document.querySelector("#ht-market .can")) tip("can", "有公司亮「✓可買」了！點它看看。大一點的公司要先答一題，答案都在公司小卡上。");
@@ -555,6 +586,132 @@ function buyFx(id) {
   };
 }
 
+// ───────── 圖鑑：買過的公司（真實公司名只放這裡）、學過的名詞 ─────────
+function addDex(id) { const o = load(); if (!(o.dex || []).includes(id)) store({ ...o, dex: [...(o.dex || []), id] }); }
+function dexSheet(tab = "co") {
+  return new Promise((res) => {
+    const o = load(), dex = o.dex || [], learned = o.terms || [];
+    const co = C.inds.map((k) => `<h3 class="dx-h">${icon(k, 18)} ${IND[k].name}</h3><div class="dx-grid">${C.cards.filter((c) => c.ind === k).sort((a, b) => a.tier - b.tier)
+      .map((c) => dex.includes(c.id) ? `<button type="button" data-dx="${c.id}"><b>${esc(c.name)}</b><small>${TIER[c.tier]}</small></button>` : `<span class="lk">？？？<small>${TIER[c.tier]}</small></span>`).join("")}</div>`).join("");
+    const tm = TERMS.map((x) => learned.includes(x.term) ? `<li><b>${esc(x.term)}</b>${esc(x.plain)}<br><span class="note">${esc(x.analogy)}</span></li>` : `<li class="lk"><b>${esc(x.term)}</b>玩到就會解鎖</li>`).join("");
+    sheet(`<h2 id="ht-h">圖鑑</h2><div class="dx-tabs"><button type="button" data-tab="co" class="${tab === "co" ? "on" : ""}">公司 ${dex.length}/${C.cards.length}</button><button type="button" data-tab="tm" class="${tab === "tm" ? "on" : ""}">名詞 ${learned.length}/${TERMS.length}</button></div>
+      ${tab === "co" ? `<p class="sub2">買下過的公司會收進來。這裡才看得到真實公司名。</p>${co}` : `<ul class="ht-terms">${tm}</ul>`}
+      <div class="btns"><button type="button" class="sub" id="dx-x">關閉</button></div>`, { full: true, close: res });
+    $("dx-x").onclick = closeSheet;
+    $("ht-sheet").querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { onClose = null; dexSheet(b.dataset.tab).then(res); }));
+    $("ht-sheet").querySelectorAll("[data-dx]").forEach((b) => (b.onclick = () => {
+      const c = C.byId[b.dataset.dx];
+      onClose = null;
+      sheet(`<h2 id="ht-h">${esc(c.name)}</h2><p class="sub2">真實公司：<b>${esc(c.real)}</b>（${esc(c.code)}）・${IND[c.ind].name}・${TIER[c.tier]}</p>${cardInfo(c)}
+        <p class="note">遊戲裡的名稱是諧音改編，與這家公司沒有合作、授權或背書關係。介紹只寫公開資訊（2026-12 整理），可能不是最新，請以公司公告與公開資訊觀測站為準。</p>
+        <div class="btns"><button type="button" class="sub" id="dx-b">回圖鑑</button></div>`, { full: true, close: () => dexSheet("co").then(res) });
+      $("dx-b").onclick = closeSheet;
+    }));
+  });
+}
+
+// ───────── 新手教學（設計文件第 8 項：19 步，一步一句、一個動作、一個高亮）─────────
+let TUTD = null, TUT = null;
+const take = (a, b) => a.type === b.type && (a.type === "take2" ? a.ind === b.ind : [...(a.inds || [])].sort().join() === [...b.inds].sort().join());
+function tutSteps() {
+  const s = TUTD.script, card = (id) => `#ht-market [data-card="${id}"]`, hand = (k) => `#ht-hand [data-ind="${k}"]`;
+  return [
+    { say: "我是阿研，帶你用研究點買進看得懂的公司。", btn: "開始" },
+    { say: "上面是市場九家公司，下面是你手上的研究點。", tap: true, hl: ["#ht-market", "#ht-hand"] },
+    { say: "每回合只能做一件事。先點「拿研究點」吧！", on: "take-open", hl: [".ht-act"], allow: (a) => a.type === "open-take" },
+    { say: "選三種不同的：晶圓、原料、專利各一個。", on: "act", allow: (a) => a.type === "open-take" || take(a, s[0]) },
+    { say: "拿到了！手上的數字就是你的研究點。", tap: true, hl: [hand("semi"), hand("mat"), hand("bio")] },
+    { say: "同一產業剩 4 個以上，可以一次拿 2 個。點晶圓兩下。", on: "act", allow: (a) => a.type === "open-take" || take(a, s[1]), enter: () => takeSheet() },
+    { say: "華邦店要 3 個晶圓，我們剛好買得起！點它看看。", on: "card", hl: [card("semi12"), hand("semi")], allow: (a) => a.id === "semi12" },
+    { say: "一級公司不用考試，看完小卡就能買下。", on: "act", hl: [card("semi12")], allow: (a) => a.id === "semi12" },
+    { say: "買下的公司會永久給你 1 個晶圓折扣。", tap: true, hl: [hand("semi")] },
+    { say: "再拿晶圓、原料、資金，準備下一筆。", on: "act", allow: (a) => a.type === "open-take" || take(a, s[3]), enter: () => takeSheet() },
+    { say: "看華說：晶圓原本要 1 個，有折扣就免付了！點它買下。", on: "act", hl: [card("elec11")], allow: (a) => a.id === "elec11" },
+    { say: "折扣會越積越多，懂得越多買得越省力。", tap: true, hl: [hand("semi"), hand("elec")] },
+    { say: "下一個目標：二級的連電。先補晶圓，一次拿 2 個。", on: "act", hl: [card("semi22"), ".ht-act"], allow: (a) => a.type === "open-take" || take(a, s[5]) },
+    { say: "二級公司要考一題。點連電→買下，先仔細讀小卡。", on: "quiz", hl: [card("semi22")], allow: (a) => a.id === "semi22", retry: "第二次了，點連電再試一次，我會先幫你刪掉兩個錯的。" },
+    { say: "答案就在剛剛的小卡上，15 秒內選一個。", tap: true, top: true, btn: "繼續", retry: "第二次了，我先幫你刪掉兩個錯的。" },
+    { say: "卡住可以按提示，刪掉兩個錯的，一局一次。準備好就開始。", tap: true, top: true, btn: "開始作答", leave: () => TUT.quizGo?.() },
+    { say: "", on: "fb", quiet: true },
+    { say: "答對了！順便記住這個名詞：晶圓代工。", on: "fb-close", top: true, wrong: "沒關係，研究點還在，下回合再試一次。", pass: "這次我示範一下，正解在這裡，記住喔！" },
+    { say: "兩家半導體到手，達成晶片信仰者，加 3 分！", on: "ach-close", top: true },
+  ];
+}
+async function startTutorial() {
+  TUTD ||= await get("tutorial");
+  closeSheet();
+  newGame("tut"); render(); startTurn();
+  TUT = { i: 0, steps: tutSteps() };
+  tutShow();
+}
+function tutStep() { return TUT?.steps[TUT.i]; }
+function tutAllow(a) {
+  if (!U?.tut || !TUT) return true;
+  const st = tutStep();
+  if (st.allow?.(a)) return true;
+  if (a.type === "discard") return true;
+  toast(`先照阿研說的做：${st.say.replace(/。$/, "")}`);
+  return false;
+}
+/** 教學事件：符合目前這一步要等的事件就前進。fb：答題回饋（答錯走分支）。 */
+function tutEvent(ev, data) {
+  if (!U?.tut || !TUT) return;
+  const st = tutStep();
+  if (!st || st.on !== ev) return;
+  if (ev === "fb") { TUT.fb = data; return tutNext(); }
+  if (ev === "fb-close" && !data && !TUT.fb?.pass) { TUT.retry = true; TUT.i = 13; return tutShow(); }  // 答錯：回到第 14 步，第 8 回合重答
+  tutNext();
+}
+function tutNext() {
+  const st = tutStep();
+  st?.leave?.();
+  TUT.i++;
+  if (TUT.i >= TUT.steps.length) return tutDone();
+  tutShow();
+}
+function tutShow() {
+  const st = tutStep(), el = $("tut-say");
+  let say = st.say;
+  if (TUT.retry && st.retry) say = st.retry;
+  if (st.on === "fb-close" && TUT.fb) say = TUT.fb.pass ? st.pass : TUT.fb.right ? st.say : st.wrong;
+  if (TUT.i === 16) TUT.retry = TUT.retry && !TUT.fb;  // 進入作答後不再用分支台詞
+  el.hidden = !!st.quiet;
+  el.classList.toggle("top", !!st.top);
+  const n = TUT.i + 1, shown = Math.min(19, n > 16 ? n - 1 : n);
+  el.querySelector(".pg").textContent = `${shown}／18`;
+  el.querySelector("p").textContent = say;
+  el.querySelector(".go").hidden = !st.btn; el.querySelector(".go").textContent = st.btn || "";
+  el.querySelector("small").textContent = st.tap ? "點畫面任一處繼續" : "";
+  document.body.style.setProperty("--tut-h", el.hidden ? "0px" : `${el.offsetHeight + 8}px`);  // 抽屜開著時把內容往下推，不被泡泡蓋住
+  $("tut-block").hidden = !(st.tap || st.btn || st.hl);
+  $("tut-block").classList.toggle("dim", !!(st.hl || st.btn));
+  tutPaint();
+  if (st.enter) setTimeout(() => { if (!isOpen()) st.enter(); }, 350);
+}
+/** 把高亮元件抬到遮罩上面（render 重畫後要重套）。 */
+function tutPaint() {
+  document.querySelectorAll(".tut-hl").forEach((e) => e.classList.remove("tut-hl", "tut-look"));
+  const st = U?.tut && tutStep();
+  if (!st || !st.hl) return;
+  for (const s of st.hl) document.querySelectorAll(s).forEach((e) => e.classList.add("tut-hl", ...(st.tap ? ["tut-look"] : [])));
+}
+async function tutDone() {
+  const st = { ...load(), tutDone: true, game: null }; store(st);
+  TUT = null; $("tut-say").hidden = true; $("tut-block").hidden = true; tutPaint();
+  const v = await ask(`<h2 id="ht-h">教學完成！</h2><p class="yan">正式局每回合 20 秒（第一局不計時），觀察清單也等你試試。先看懂，再出手。</p>
+    <ul class="ht-terms"><li>拿研究點：三種不同各 1，或同一種 2 個</li><li>買下公司：同產業永久折扣，越買越便宜</li><li>二、三級公司買前答一題，答案都在小卡上</li><li>成就：持有組合達標自動加 3 分</li></ul>`,
+    [{ t: "開始第一局", v: "solo" }, { t: "回首頁", v: "home", sub: true }], { full: true });
+  U.tut = false;
+  if (v === "solo") begin("solo"); else home();
+}
+async function tutSkip() {
+  const v = await ask(`<h2 id="ht-h">跳過教學？</h2><p class="note">之後可以在首頁重看。</p>`, [{ t: "繼續教學", v: "go" }, { t: "跳過", v: "skip", sub: true }]);
+  if (v !== "skip") return tutShow();
+  store({ ...load(), tutDone: true, game: null });
+  TUT = null; $("tut-say").hidden = true; $("tut-block").hidden = true; tutPaint();
+  home();
+}
+
 // ───────── 事件 ─────────
 document.addEventListener("click", (e) => {
   const c = e.target.closest("[data-card]");
@@ -562,6 +719,10 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-ach]") && !isOpen()) return achSheet();
 });
 $("ht-tip").onclick = () => { $("ht-tip").hidden = true; hints(); };
+$("tut-block").onclick = () => { const st = tutStep(); if (st?.tap || st?.btn) tutNext(); };
+$("tut-say").querySelector(".go").onclick = () => tutNext();
+$("tut-say").querySelector(".skip").onclick = () => tutSkip();
+$("tut-say").onclick = (e) => { if (e.target.closest("button")) return; const st = tutStep(); if (st?.tap) tutNext(); };
 $("ht-take").onclick = () => !S.over && takeSheet();
 $("ht-owned").onclick = ownedSheet;
 $("ht-watch").onclick = watchSheet;
@@ -575,33 +736,59 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen()
 document.addEventListener("visibilitychange", () => { if (timed()) pause(document.hidden); });
 
 // ───────── 開始 ─────────
-/** 選模式：還沒玩完第一局就直接開單人；之後選單人或對戰（困難要先贏過普通一次）。 */
-async function start() {
+/**
+ * 首頁：開始挑戰（單人）、每日挑戰、對戰機器人、新手教學、圖鑑。每日挑戰和對戰是完整規則，玩完第一局才開放。
+ * 第一次來（沒玩過、沒看過教學）先問要不要看教學（設計文件第 7 項 §4.1）。
+ */
+async function home() {
+  clearInterval(timer);
   const o = load(), n = o.played || 0;
-  let mode = "solo";
-  if (n > 0) {
-    if (!S) { S = R.newGame(C, { seed: 1 }); U = { asked: [], learned: [], hint: 0, seen: [] }; render(); }  // 底圖
-    const rec = o.duel || {}, beat = (rec.normal?.w || 0) > 0;
-    const tag = (k) => (rec[k] ? `（${rec[k].w} 勝 ${rec[k].l} 敗）` : "");
-    mode = await ask(`<h2 id="ht-h">產業鏈尋寶</h2><p class="note">單人挑戰比回合數；對戰機器人是完整規則，比誰先到 15 分。</p>`, [
-      { t: `單人挑戰・第 ${n + 1} 局`, v: "solo" },
-      { t: `對戰 實習生小安（簡易）${tag("easy")}`, v: "easy", sub: true },
-      { t: `對戰 研究員阿衡（普通）${tag("normal")}`, v: "normal", sub: true },
-      beat ? { t: `對戰 分析師老K（困難）${tag("hard")}`, v: "hard", sub: true } : { t: "分析師老K（困難）：先贏阿衡一次才開放", v: "locked", sub: true },
-    ]);
-    if (mode === "locked") { toast("先贏過研究員阿衡一次，老K 才會接受挑戰"); return start(); }
+  if (!S || U.tut) { S = R.newGame(C, { seed: 1, off: ["watch", "wave"] }); U = { asked: [], learned: [], hint: 0, seen: [], untimed: true }; render(); $("ht-sec").textContent = ""; }  // 底圖
+  if (!n && !o.tutDone && !o.askedTut) {
+    store({ ...o, askedTut: true });
+    const v = await ask(`<h2 id="ht-h">產業鏈尋寶</h2><p class="yan">嗨，我是阿研。要先花 3 分鐘看教學嗎？我一步一步帶你玩一局。</p><p class="note">${esc(CFG.disclaimerShort)}。</p>`,
+      [{ t: "看教學", v: "tut" }, { t: "直接開始", v: "solo", sub: true }]);
+    return v === "tut" ? startTutorial() : begin("solo");
   }
+  const d = dayKey(), db = o.daily?.[d], lock = n === 0;
+  const v = await ask(`<h2 id="ht-h">產業鏈尋寶</h2><p class="note">已玩 ${n} 局${o.best ? `・單人最佳 ${o.best} 回合` : ""}・圖鑑 ${(o.dex || []).length}/${C.cards.length} 家</p>`, [
+    { t: `開始挑戰・第 ${n + 1} 局`, v: "solo" },
+    { t: lock ? "每日挑戰（玩完第一局開放）" : `每日挑戰 ${d.slice(5).replace("-", "/")}${db ? `・最佳 ${db} 回合` : ""}`, v: lock ? "lock" : "daily", sub: true },
+    { t: lock ? "對戰機器人（玩完第一局開放）" : "對戰機器人", v: lock ? "lock" : "duel", sub: true },
+    { t: `新手教學${o.tutDone ? "" : "（推薦）"}`, v: "tut", sub: true },
+    { t: "圖鑑", v: "dex", sub: true },
+  ]);
+  if (v === "lock") { toast("先玩完一局單人挑戰，熟悉規則再來"); return home(); }
+  if (v === "tut") return startTutorial();
+  if (v === "dex") { await dexSheet(); return home(); }
+  if (v === "duel") {
+    const rec = o.duel || {}, beat = (rec.normal?.w || 0) > 0, tag = (k) => (rec[k] ? `（${rec[k].w} 勝 ${rec[k].l} 敗）` : "");
+    const m = await ask(`<h2 id="ht-h">對戰機器人</h2><p class="note">完整規則，市場和研究點兩人共用，比誰先到 ${CFG.winScore} 分。</p>`, [
+      { t: `實習生小安（簡易）${tag("easy")}`, v: "easy" },
+      { t: `研究員阿衡（普通）${tag("normal")}`, v: "normal", sub: true },
+      beat ? { t: `分析師老K（困難）${tag("hard")}`, v: "hard", sub: true } : { t: "分析師老K（困難）：先贏阿衡一次才開放", v: "locked", sub: true },
+      { t: "返回", v: "back", sub: true },
+    ]);
+    if (m === "locked") toast("先贏過研究員阿衡一次，老K 才會接受挑戰");
+    if (m === "locked" || m === "back") return home();
+    return begin(m);
+  }
+  return begin(v);
+}
+async function begin(mode) {
   render.sc = null;
-  newGame(mode === "solo" ? null : mode); render();
+  newGame(mode); render();
   if (mode === "solo") await opening();
+  else if (mode === "daily") await ask(`<h2 id="ht-h">每日挑戰 ${U.daily.slice(5).replace("-", "/")}</h2><p class="yan">今天大家拿到的牌序都一樣，完整規則，看你幾回合拿到 ${CFG.winScore} 分。</p><p class="note">${esc(CFG.disclaimerShort)}。</p>`, [{ t: "開始" }]);
   else await ask(`<h2 id="ht-h">對戰 ${esc(botName())}</h2><p class="yan">${esc(S.first === 0 ? "你先手。" : `${botName()} 先手。`)}市場和研究點兩人共用，成就先達成的人拿走。有人到 ${CFG.winScore} 分就把這一輪走完，分數高的贏。</p><p class="note">${esc(CFG.disclaimerShort)}。</p>`, [{ t: "開始" }]);
   if (U.bot && S.turn === 1) return botTurn();
   startTurn();
 }
 const saved = load().game;
-if (saved?.v === R.VERSION && saved.S && !saved.S.over) {
+if (saved?.U?.tut) { store({ ...load(), game: null }); startTutorial(); }  // 教學中斷：從頭再帶一次
+else if (saved?.v === R.VERSION && saved.S && !saved.S.over) {
   S = saved.S; U = saved.U; render(); toast("接著上一局玩");
   if (U.bot && S.turn === 1) botTurn();
   else if (S.pending) discardSheet(S.pending.discard);  // 退完會自己進下一回合
   else startTurn();
-} else start();
+} else home();

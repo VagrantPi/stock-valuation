@@ -171,6 +171,32 @@ body.pg-hunt { margin: 0; padding: env(safe-area-inset-top) 0 0;  /* 共用 styl
 @keyframes wv-rise { from { transform: translateY(100%); } }
 @keyframes wv-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes wv-lit { to { fill: #FFE58A; } }
+/* 新手教學：暗色遮罩＋高亮元件抬到遮罩上面＋阿研對話框（在抽屜之上） */
+.tut-block { position: fixed; inset: 0; z-index: 8; }
+.tut-block.dim { background: rgba(20,26,40,.6); }
+.tut-block[hidden] { display: none; }
+.tut-hl { position: relative; z-index: 9 !important; box-shadow: 0 0 0 3px #FFE58A, 0 0 0 6px rgba(255,229,138,.35) !important; border-radius: 8px; }
+.tut-look { pointer-events: none; }
+.tut-say { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 13; width: min(464px, calc(100% - 16px)); box-sizing: border-box; background: #fff; color: var(--ink); border: 2px solid var(--ink); box-shadow: 0 3px 0 var(--ink); border-radius: 12px; padding: 10px 12px; font-size: 15px; line-height: 1.55; }
+.tut-say.top, body:has(.ht-sheet.on) .tut-say { top: calc(8px + env(safe-area-inset-top)); bottom: auto; }
+.tut-say[hidden] { display: none; }
+body:has(#tut-say:not([hidden])) .ht-sheet.on { padding-top: calc(var(--tut-h, 0px) + 16px); }
+.tut-say p { margin: 4px 0 0; } .tut-say p::before { content: "阿研　"; font-weight: 700; color: var(--brass); }
+.tut-say .pg { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tut-say .skip { float: right; min-height: 32px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.tut-say small { display: block; font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+.tut-say .go { display: block; width: 100%; height: 46px; margin-top: 8px; border: 0; border-radius: 10px; background: var(--brass); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.tut-say .go[hidden] { display: none; }
+/* 圖鑑 */
+.dx-tabs { display: flex; gap: 6px; margin: 4px 0 8px; }
+.dx-tabs button { flex: 1; height: 40px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--surface); font: inherit; font-weight: 600; cursor: pointer; }
+.dx-tabs button.on { background: var(--brass); color: #fff; border-color: var(--brass); }
+.ht-sheet h3.dx-h { display: flex; align-items: center; gap: 6px; font-size: 15px; margin: 12px 0 6px; }
+.dx-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.dx-grid button, .dx-grid .lk { display: flex; flex-direction: column; align-items: flex-start; min-height: 44px; padding: 4px 6px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--surface); font: inherit; font-size: 13px; text-align: left; cursor: pointer; box-sizing: border-box; }
+.dx-grid .lk { border-style: dashed; border-color: var(--axis); color: var(--ink-2); cursor: default; }
+.dx-grid small { font-size: 10.5px; color: var(--ink-2); }
+.ht-terms li.lk { color: var(--ink-2); }
 @media (prefers-reduced-motion: reduce) { .ht-wave *, .ht-stamp { animation: none !important; } .ht-wave .street .semi .win { fill: #FFE58A; } }
 </style>
 </head>
@@ -199,6 +225,8 @@ body.pg-hunt { margin: 0; padding: env(safe-area-inset-top) 0 0;  /* 共用 styl
 <div class="ht-scrim" id="ht-scrim"></div>
 <section class="ht-sheet" id="ht-sheet" role="dialog" aria-modal="true" aria-labelledby="ht-h"></section>
 <div class="ht-toast" id="ht-toast" role="status"></div>
+<div class="tut-block" id="tut-block" hidden></div>
+<div class="tut-say" id="tut-say" hidden aria-live="polite"><span class="pg"></span><button type="button" class="skip">跳過教學</button><p></p><small></small><button type="button" class="go" hidden></button></div>
 <section class="ht-wave" id="ht-wave" role="dialog" aria-modal="true" aria-labelledby="ht-wh" hidden></section>
 <script type="module" src="hunt.js"></script>
 </body>
