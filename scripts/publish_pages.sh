@@ -23,6 +23,8 @@ for g in games/*/web; do
   if [ -n "$dup" ]; then echo "publish: $g 的檔名和網站已有的重複，中止：$dup" >&2; exit 1; fi
   rsync -a --exclude='.*' "$g/" _site/
 done
+# 標題襯線字依當天文字重新子集化（每天有新的事件名稱）；缺 fontTools 或來源字檔時沿用已提交的字型
+if [ -x .venv/bin/python ]; then .venv/bin/python scripts/build_fonts.py _site/vendor/fonts || echo "publish: 字型子集化失敗，沿用已提交的字型"; fi
 cp data/summary.json data/events.json _site/data/
 cp data/history/*.json _site/data/history/
 if [ -d data/logos ]; then mkdir -p _site/data/logos && cp data/logos/* _site/data/logos/; fi

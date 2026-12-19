@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-theme="dark">
+<html class="site" lang="zh-Hant" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -40,94 +40,136 @@
 <script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
 <script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
 <link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vendor/fonts/noto-serif-tc-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <style>
-/* 首頁（入口頁）：版面只用在這一頁，所以寫在頁內，不動共用的 style.css */
-.hm { max-width: 980px; }
-.hm h2.hm-t { margin: 34px 0 10px; font-size: 17px; font-weight: 600; color: var(--ink); }
-.hm-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; counter-reset: st; }
-.hm-steps a { position: relative; display: block; height: 100%; box-sizing: border-box; padding: 14px 16px 14px 52px; background: var(--surface); border-radius: var(--r-lg);
-  box-shadow: inset 0 0 0 1px var(--ring); color: var(--ink-2); text-decoration: none; font-size: 13px; line-height: 1.5; }
-.hm-steps a:hover { box-shadow: inset 0 0 0 1px var(--brass); color: var(--ink); }
-.hm-steps a::before { counter-increment: st; content: counter(st); position: absolute; left: 14px; top: 14px; width: 26px; height: 26px; border-radius: 50%;
-  display: grid; place-items: center; background: var(--raised); color: var(--brass-2); font-family: var(--num); font-weight: 700; font-size: 14px; }
-.hm-steps b { display: block; color: var(--ink); font-size: 15px; font-weight: 600; margin-bottom: 2px; }
-.hm-steps .done::before { content: "✓"; background: transparent; box-shadow: inset 0 0 0 1px var(--brass); }
-.hm-steps .done b::after { content: "　做過了"; font-size: 12px; font-weight: 400; color: var(--ink-mut); }
-.hm-news { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: var(--r-lg); }
-.hm-news li { padding: 13px 18px; font-size: 14.5px; line-height: 1.75; color: var(--ink-2); }
-.hm-news li + li { border-top: 1px solid var(--grid); }
+/* 首頁（報紙頭版）：版面只用在這一頁，寫在頁內；共用的只有 style.css 的 --serif 與 .tickrule */
+.pg-hm header { padding-bottom: 4px; }
+.pg-hm h1 { font-size: 34px; gap: 12px; }
+.pg-hm h1 .mark { width: 32px; height: 32px; }
+.pg-hm .statusline { flex-basis: 100%; order: 3; font-size: 13px; margin-top: -4px; padding-left: 44px; }
+body.pg-hm { max-width: 1320px; }
+.hm h2::after { content: none; }
+.hm-date { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 14px 0 10px; }
+.hm-date .hero-asof { margin: 0; }
+.hm-date .muted { font-size: 12.5px; }
+.hm-fr { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 44px; margin-top: 28px; }
+.hm-cv { display: block; color: inherit; text-decoration: none; }
+.hm-cv svg { display: block; width: 100%; height: auto; border-radius: 6px; }
+.hm-cv:hover h2, .hm-cv:hover h3, .hm-cv:focus-visible h2, .hm-cv:focus-visible h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.hm-tag { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 12.5px; font-weight: 700; letter-spacing: .12em; color: var(--brass-2); }
+.hm-tag .dn { display: none; letter-spacing: 0; font-weight: 600; color: var(--ink-mut); border: 1px solid var(--grid); border-radius: 999px; padding: 1px 9px; }
+.hm-cv.done .dn { display: inline-block; }
+.hm-lead h2 { font-family: var(--serif); font-weight: 700; font-size: clamp(27px, 3.1vw, 40px); line-height: 1.3; color: var(--ink); margin: 10px 0 12px; letter-spacing: .01em; }
+.hm-lead p { font-size: 17px; line-height: 1.75; color: var(--ink-2); max-width: 36em; }
+.hm-meta { margin-top: 10px; font-size: 13px; color: var(--ink-mut); }
+.hm-sec { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 34px; padding-top: 28px; border-top: 1px solid var(--grid); }
+.hm-sec h3 { font-family: var(--serif); font-weight: 700; font-size: 21px; line-height: 1.45; color: var(--ink); margin: 8px 0 6px; }
+.hm-sec p { font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
+.hm-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-family: var(--serif); font-weight: 700; font-size: 22px; color: var(--ink); margin: 0 0 4px; }
+.hm-h small { font-family: var(--sans); font-weight: 500; font-size: 12.5px; color: var(--ink-mut); }
+.hm-h a { font-family: var(--sans); font-weight: 600; font-size: 13px; color: var(--brass-2); text-decoration: none; }
+.hm-h a:hover { text-decoration: underline; }
+.hm-wire { list-style: none; margin: 0; padding: 0; }
+.hm-wire li { display: grid; grid-template-columns: 46px 1fr; gap: 2px 10px; padding: 13px 0; border-bottom: 1px solid var(--grid); }
+.hm-wire time { grid-row: span 2; font-family: var(--num); font-size: 13px; font-weight: 600; color: var(--ink-mut); line-height: 1.6; }
+.hm-wire .t { font-size: 12px; font-weight: 700; letter-spacing: .12em; color: var(--brass-2); }
+.hm-wire .h { font-family: var(--serif); font-weight: 700; font-size: 15.5px; line-height: 1.6; color: var(--ink); }
+.hm-wire .h .up, .hm-wire .h .down { font-family: var(--num); font-weight: 700; }
+.hm-wire .r { grid-column: 2; font-size: 13px; color: var(--ink-mut); }
+.hm-wire li.muted { display: block; }
 .hm-stk { display: inline-flex; align-items: center; gap: 5px; vertical-align: -3px; color: var(--ink); text-decoration: none; }
 .hm-stk .lg { width: 18px; height: 18px; font-size: 10px; border-radius: 4px; }
+.hm-stk b { font-family: var(--num); }
 .hm-stk:hover b { text-decoration: underline; }
-.hm-qk { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 16px 18px; background: var(--surface); border-radius: var(--r-lg); }
-.hm-qk-n { display: flex; gap: 18px; font-size: 13px; color: var(--ink-mut); }
-.hm-qk-n b { font-family: var(--num); font-size: 24px; font-weight: 700; margin-right: 3px; }
-.hm-band { flex: 1 1 180px; display: flex; gap: 3px; height: 10px; min-width: 140px; }
-.hm-band i { border-radius: 3px; }
-.hm-band i.pos { background: var(--cheap); } .hm-band i.mid { background: var(--fairc); } .hm-band i.neg { background: var(--exp); }
-.hm-qk a { color: var(--brass-2); font-size: 13.5px; text-decoration: none; white-space: nowrap; }
-.hm-qk a:hover { text-decoration: underline; }
-.hm-ev { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.hm-ev section { background: var(--surface); border-radius: var(--r-lg); padding: 6px 0; }
-.hm-ev h3 { margin: 8px 18px 4px; font-size: 13px; font-weight: 600; color: var(--ink-mut); }
-.hm-ev ul { list-style: none; margin: 0; padding: 0; }
-.hm-ev li.muted { padding: 10px 18px; }
-.hm-ev a { display: flex; gap: 12px; padding: 9px 18px; color: var(--ink-2); text-decoration: none; font-size: 13px; line-height: 1.55; }
-.hm-ev a:hover { background: var(--raised); }
-.hm-ev time { flex: none; width: 70px; font-family: var(--num); color: var(--ink-mut); }
-.hm-ev a b { color: var(--ink); font-weight: 600; }
-.hm-more { margin-top: 8px; font-size: 13px; } .hm-more a { color: var(--brass-2); text-decoration: none; }
+.hm-next { margin-top: 26px; background: var(--surface); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--grid); padding: 16px 18px 6px; }
+.hm-next ul { list-style: none; margin: 0; padding: 0; }
+.hm-next a { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 9px 0; border-top: 1px dashed var(--grid); color: var(--ink-2); text-decoration: none; font-size: 13.5px; line-height: 1.5; }
+.hm-next li:first-child a { border-top: 0; }
+.hm-next a:hover b { text-decoration: underline; }
+.hm-next b { color: var(--ink); font-weight: 600; }
+.hm-next time { font-family: var(--num); font-weight: 700; color: var(--ink); }
+.hm-next .r { grid-column: 1 / -1; font-size: 12.5px; color: var(--ink-mut); }
+.hm-qk { margin-top: 52px; padding: 24px 28px 16px; background: var(--surface); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--grid); }
+.hm-qk-n { display: flex; gap: 26px; margin: 6px 0 4px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.hm-qk-n b { font-family: var(--num); font-size: 34px; font-weight: 800; line-height: 1; margin-right: 6px; }
+.qr { position: relative; height: 70px; }
+.qr-band { position: absolute; left: 0; right: 0; top: 30px; height: 10px; display: flex; gap: 2px; }
+.qr-band i { display: block; height: 100%; }
+.qr-band i:first-child { border-radius: 5px 0 0 5px; } .qr-band i:last-child { border-radius: 0 5px 5px 0; }
+.qr-band .pos { background: var(--cheap); } .qr-band .mid { background: color-mix(in srgb, var(--fairc) 55%, transparent); } .qr-band .neg { background: var(--exp); }
+.qr-pin { position: absolute; bottom: 40px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; text-decoration: none; }
+.qr-pin .lg { width: 26px; height: 26px; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface), 0 1px 4px var(--shadow-md); }
+.qr-pin::after { content: ""; width: 2px; height: calc(10px + var(--l, 0) * 28px); background: var(--ink); }
+.qr-pin:hover .lg, .qr-pin:focus-visible .lg { box-shadow: 0 0 0 2px var(--brass); }
+.qr-ax { position: absolute; left: 0; right: 0; top: 48px; font-family: var(--num); font-size: 12px; font-weight: 600; color: var(--ink-mut); }
+.qr-ax span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.qr-ax span:last-child { transform: translateX(-100%); }
+@media (max-width: 1000px) { .hm-fr { grid-template-columns: 1fr; } }
 @media (max-width: 720px) {
-  .hm h2.hm-t { margin-top: 26px; }
-  .hm-steps, .hm-ev { grid-template-columns: 1fr; }
-  .hm-news li { padding: 12px 14px; font-size: 14px; }
-  .hm-qk { padding: 14px; }
-  .hm-ev a { padding: 9px 14px; } .hm-ev h3 { margin-left: 14px; }
+  .pg-hm h1 { font-size: 26px; } .pg-hm h1 .mark { width: 26px; height: 26px; }
+  .pg-hm .statusline { padding-left: 38px; font-size: 12.5px; }
+  .hm-fr { margin-top: 20px; gap: 36px; }
+  .hm-lead p { font-size: 15.5px; }
+  .hm-sec { grid-template-columns: 1fr; gap: 28px; margin-top: 28px; padding-top: 24px; }
+  .hm-qk { margin-top: 40px; padding: 18px 16px 10px; }
+  .hm-qk-n { gap: 16px; } .hm-qk-n b { font-size: 28px; }
 }
 </style>
 </head>
 <body class="pg-hm">
 <header>
   <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
-  <span class="statusline">美股合理價、市場大事、理財入門</span>
+  <span class="statusline">看懂美股新聞、合理價和理財觀念</span>
   <nav class="pages"><a href="./" class="on">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html">學習</a></nav>
 </header>
+<div class="hm">
+<div class="hm-date"><p class="hero-asof" id="asof">股價是前一個交易日的收盤價，不是即時報價</p><span class="muted">每個交易日隔天早上更新</span></div>
+<div class="tickrule" aria-hidden="true"></div>
 
-<main class="hm">
-<section class="hero" aria-labelledby="headline">
-  <h2 class="hero-h" id="headline">看懂美股貴不貴，從白話開始</h2>
-  <p class="hero-s">每天早上整理美股的合理價和市場大事，用沒學過投資也看得懂的話講；懂估值的人可以直接看<a href="fair.html">合理價</a>。</p>
-  <p class="hero-asof" id="asof"></p>
-</section>
-
-<h2 class="hm-t">第一次來？照這三步走</h2>
-<ol class="hm-steps" id="steps">
-  <li><a href="learn.html" data-k="sv.learn"><b>5 題是非題暖身</b>30 秒學一個名詞，像 EPS、本益比、殖利率</a></li>
-  <li><a href="game.html" data-k="sv.game"><b>玩一局理財桌遊</b>重生 25 歲，5 分鐘體驗現金流和被動收入</a></li>
-  <li><a href="fair.html"><b>看股票貴不貴</b>每檔股價落在便宜、合理還是偏貴</a></li>
-</ol>
-<script>/* 寫在 HTML 裡、同步標出做過的步驟：不會造成版面跳動 */
-document.querySelectorAll("#steps [data-k]").forEach(function (a) { try { if (localStorage.getItem(a.dataset.k)) a.classList.add("done"); } catch (e) {} });
-</script>
-
-<h2 class="hm-t">這週美股重點</h2>
-<ul class="hm-news" id="news" aria-live="polite"><li class="muted">載入中…</li></ul>
-
-<h2 class="hm-t">合理價速覽</h2>
-<div class="hm-qk">
-  <div class="hm-qk-n" id="qk-n"></div>
-  <div class="hm-band" id="qk-band" aria-hidden="true"></div>
-  <a href="fair.html" id="qk-more">看全部合理價 →</a>
+<main class="hm-fr">
+<div>
+  <a class="hm-cv hm-lead" href="learn.html" data-k="sv.learn" id="cv-learn">
+    <div class="cv"></div>
+    <div class="hm-tag">第 1 步・新手起點<span class="dn">做過了</span></div>
+    <h2>第一次來？先用 5 題是非題暖身</h2>
+    <p>30 秒學一個理財名詞，像 EPS、本益比、殖利率，每題都用真實的美股舉例。不用註冊，答錯也會告訴你為什麼。</p>
+    <div class="hm-meta">理財入門練習・一次 5 題・約 3 分鐘</div>
+  </a>
+  <div class="hm-sec">
+    <a class="hm-cv" href="game.html" data-k="sv.game" id="cv-game">
+      <div class="cv"></div>
+      <div class="hm-tag">第 2 步・理財桌遊<span class="dn">做過了</span></div>
+      <h3>重生 25 歲，玩一局「自由之路」</h3>
+      <p>5 分鐘體驗薪水、開銷、投資和被動收入怎麼互相影響。</p>
+    </a>
+    <a class="hm-cv" href="fair.html" id="cv-fair">
+      <div class="cv"></div>
+      <div class="hm-tag">第 3 步・合理價</div>
+      <h3>這些美股現在貴不貴？</h3>
+      <p id="fair-dek">每檔股價落在便宜、合理還是偏貴，量尺一眼看懂。</p>
+    </a>
+  </div>
 </div>
-
-<h2 class="hm-t">市場大事</h2>
-<div class="hm-ev">
-  <section><h3>最近公布</h3><ul id="ev-past"></ul></section>
-  <section><h3>接下來</h3><ul id="ev-next"></ul></section>
-</div>
-<p class="hm-more"><a href="calendar.html">看完整行事曆與每件事的白話說明 →</a></p>
+<aside aria-label="市場快訊與接下來的大事">
+  <h2 class="hm-h">市場快訊<small>依每天的資料自動整理</small></h2>
+  <ul class="hm-wire" id="wire" aria-live="polite"><li class="muted">載入中…</li></ul>
+  <div class="hm-next">
+    <h2 class="hm-h">接下來<a href="calendar.html">行事曆 →</a></h2>
+    <ul id="ev-next"></ul>
+  </div>
+</aside>
 </main>
+
+<section class="hm-qk" aria-labelledby="qk-h">
+  <h2 class="hm-h" id="qk-h">合理價速覽<a href="fair.html" id="qk-more">看全部合理價 →</a></h2>
+  <div class="hm-qk-n" id="qk-n"></div>
+  <div class="qr" id="qr"></div>
+</section>
+</div>
+<script>/* 寫在 HTML 裡、同步標出做過的步驟：不會造成版面跳動 */
+document.querySelectorAll(".hm-cv[data-k]").forEach(function (a) { try { if (localStorage.getItem(a.dataset.k)) a.classList.add("done"); } catch (e) {} });
+</script>
 
 <nav class="tabbar" aria-label="頁面">
   <a href="./" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 3.8l8.5 6.7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg>首頁</a>
@@ -138,6 +180,7 @@ document.querySelectorAll("#steps [data-k]").forEach(function (a) { try { if (lo
 
 <script src="glossary.js"></script>
 <script src="engine.js"></script>
+<script src="cover.js"></script>
 <script src="fav.js"></script>
 <script src="home.js"></script>
 <script src="settings.js"></script>

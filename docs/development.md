@@ -99,7 +99,17 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
   - 估值 `.pos/.mid/.neg`＝便宜藍 `--cheap`／合理沙 `--fairc`／偏貴橙 `--exp`（類別名沿用 engine.js `verdict()` 的回傳值）
   - 股價漲跌 `.up/.down`＝`--up/--down`，依 `<html data-updown="tw|us">` 切換（設定存 localStorage `sv.updown`，head 內聯腳本先套用不閃爍）
   - 品質 `.ok/.so/.bad`（F 分數、持有檢查；`app.js` 的 `qClass()` 把 engine 的 `fClass()` 轉過來），一律搭配 ✓✗ 或分數
-- 字體：數字與拉丁字用自架 Archivo 可變字體（`vendor/fonts/`，OFL），中文用系統字；不用等寬字。
+- 字體：數字與拉丁字用自架 Archivo 可變字體（`vendor/fonts/`，OFL），中文內文用系統字；不用等寬字。
+  - 標題用襯線字「思源宋體」Noto Serif TC（`--serif`，OFL），只用在網站頁（`<html class="site">`）的站名、首頁標題與快訊；遊戲頁沒有 `site`，不受影響。
+  - 字檔是子集化的：`scripts/build_fonts.py` 掃 `web/static` 的 html／js／json、`content/articles/*.md`、`data/summary.json`、`data/events.json` 用到的字，
+    產生 `vendor/fonts/noto-serif-tc-700.woff2`（約 360KB）；900 只有「理財白話文」五個字（站名用）。
+  - 來源字檔放 `fonts-src/`（不進版控，下載網址寫在腳本開頭）。`publish_pages.sh` 每次發布會依當天文字重新子集化到 `_site/`（不改工作目錄）；
+    缺字檔或 fontTools 時沿用已提交的 woff2。新增大量文字（例如新文章）後手動跑一次並提交，避免本機與離線時缺字退回系統字。
+- 品牌圖樣「量尺刻度」：`.tickrule`（長短刻度交錯的分隔線，`style.css`），用在首頁刊頭下緣；之後各頁區塊大標底線也用它。
+- 封面：`cover.js` 的 `SVCover.cover({ term, en, big, sub, at, tone, h })` 產生 SVG 字串（深色底＋襯線大字＋量尺與黃銅指針）。
+  前後端共用（不碰 DOM），首頁三張入口封面用它；之後文章頁也用它。色調 `ink/blue/rust` 只是分類，不帶估值或漲跌語意。
+- 首頁（`index.html`＋`home.js`，報紙頭版）：頭條＋兩張次要入口（學習→桌遊→合理價三步，做過的標「做過了」）、右欄「市場快訊」（每天由資料自動寫成，
+  分類：漲跌／估值／總經／財報）與「接下來」、下方「合理價速覽」量尺（每檔一個公司標誌，太近就往上疊）。版面樣式寫在頁內。
 - 動態：只有總覽量尺第一次載入時指針從合理價滑入；`prefers-reduced-motion` 全關。
 - 總覽量尺兩種模式（`overview.js` `drawRuler()`，門檻 `SWARM = 10`，以篩選後的檔數判斷）：
   - ≤10 檔：每檔一根帶標籤指針，`lanes()` 把標籤分層避免重疊。

@@ -13,3 +13,6 @@ data/*
 google.json
 client_secret*.json
 *oauth-client*.json
+
+# 字型子集化的來源字檔（約 8MB，scripts/build_fonts.py 會說明下載網址）；產出的 woff2 在 web/static/vendor/fonts/ 有進版控
+/fonts-src
