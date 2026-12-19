@@ -87,7 +87,7 @@ body.ht-3d #ht-market > *, body.ht-3d #ht-hand > * { opacity: 0; }
 .ht-hand > div { position: relative; display: flex; flex-direction: column; align-items: center; background: var(--surface); border: 1.5px solid var(--ink); box-shadow: var(--paper); border-radius: 8px; padding: 3px 0 2px; }
 .ht-hand .n { font-size: 17px; font-weight: 800; display: block; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .ht-hand .dc { position: absolute; top: -6px; right: -5px; min-width: 18px; height: 18px; padding: 0 3px; box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 9px; background: var(--brass); color: var(--on-brass); font-size: 11px; font-weight: 800; line-height: 15px; text-align: center; }  /* 折扣徽章：持有這產業幾家，買這產業就少付幾個 */
-.ht-deck, .ht-mine { display: none; }  /* 牌堆與持有區只在桌機顯示 */
+.ht-deck, .ht-mine, .ht-foe { display: none; }  /* 牌堆與持有區只在桌機顯示 */
 .ht-act { display: flex; gap: 6px; margin: auto 0 0; position: sticky; bottom: 0; padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); background: var(--page); z-index: 2; }  /* 小螢幕放不下時，行動列固定在底部 */
 .ht-act button { flex: 1; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; border-radius: var(--r-md); border: 0; background: var(--brass); color: var(--on-brass); font-weight: 700; font-size: 16px; }
 .ht-act button.sub { flex: 0 0 22%; background: var(--raised); color: var(--ink); font-weight: 600; font-size: 15px; }
@@ -191,6 +191,17 @@ body.ht-3d #ht-market > *, body.ht-3d #ht-hand > * { opacity: 0; }
   .ht-mine .mc b { overflow: hidden; text-overflow: ellipsis; } .ht-mine .mc i { font-style: normal; font-weight: 800; }
   .ht-mine em { font-size: 10px; font-style: normal; color: var(--ink-2); text-align: center; }
   body.ht-3d #ht-mine .mc { opacity: 0; }
+  /* 對面座位：3D 時站紙模型小人；對戰時對手面前有他的研究點和持有公司 */
+  .ht-zoom:has(.ht-foe .seat) { padding-top: 130px; }  /* 對面的人坐在桌框後面，上方留空間給他 */
+  .ht-foe { display: block; margin-bottom: 10px; }
+  .ht-foe .seat { height: 56px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; box-sizing: border-box; font-size: 13px; font-weight: 700; color: var(--ink-2); border: 1px dashed var(--ink-mut); border-radius: 8px; }
+  .ht-foe .fh { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 6px; }
+  .ht-foe .fh > div { position: relative; display: flex; flex-direction: column; align-items: center; background: var(--surface); border: 1.5px solid var(--ink); border-radius: 8px; padding: 2px 0; font-size: 13px; font-weight: 800; }
+  .ht-foe .fm { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-top: 6px; min-height: 22px; }
+  .ht-foe .fm > div { display: flex; flex-direction: column; gap: 2px; }
+  .ht-foe .mc { display: flex; justify-content: space-between; gap: 2px; height: 14px; padding: 0 3px 0 6px; border: 1px solid var(--ink); border-left: 4px solid var(--c); border-radius: 3px; background: #fff; font-size: 10px; line-height: 13px; overflow: hidden; white-space: nowrap; }
+  .ht-foe .mc b { overflow: hidden; text-overflow: ellipsis; } .ht-foe .mc i { font-style: normal; font-weight: 800; } .ht-foe em { font-size: 10px; font-style: normal; color: var(--ink-2); text-align: center; }
+  body.ht-3d #ht-foe .seat, body.ht-3d #ht-foe .fh > div, body.ht-3d #ht-foe .mc { opacity: 0; }
   .hunt > .ht-act { grid-row: 7; align-self: end; margin-top: 16px; }
   .hunt .ht-botbar, .hunt .ht-tip { left: auto; right: 28px; transform: none; width: 400px; }
   .ht-sheet { left: auto; right: 28px; transform: translateY(100%); width: 400px; } .ht-sheet.on { transform: none; }
@@ -263,6 +274,7 @@ body:has(#tut-say:not([hidden])) .ht-sheet.on { padding-top: calc(var(--tut-h, 0
   <div class="ht-say" id="ht-say" hidden aria-live="polite"></div>
   <div class="ht-achs" id="ht-achs"></div>
   <div class="ht-table" id="ht-table"><div class="ht-zoom" id="ht-zoom">
+    <div class="ht-foe" id="ht-foe" aria-hidden="true"></div>
     <section class="ht-market" id="ht-market" aria-label="市場"></section>
     <div class="ht-hand" id="ht-hand" aria-label="手上的研究點"></div>
     <div class="ht-mine" id="ht-mine" role="button" tabindex="0" aria-label="持有公司（點開看全部）"></div>
