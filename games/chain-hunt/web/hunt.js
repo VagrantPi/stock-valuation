@@ -106,7 +106,7 @@ function render() {
     const dn = k === "cash" ? 0 : R.discount(C, q, k);
     return `<div data-ind="${k}">${icon(k, 18)}<span class="n">${q.hand[k]}</span>${dn ? `<b class="dc">−${dn}</b>` : ""}</div>`;
   }).join("")}</div><div class="fm">${C.inds.map((k) => { const l = q.owned.filter((id) => C.byId[id].ind === k); return `<div>${l.slice(-3).map(mc).join("")}${l.length > 3 ? `<em>+${l.length - 3}</em>` : ""}</div>`; }).join("")}</div>` : "");
-  $("ht-mine").innerHTML = C.inds.map((k) => {  // 持有公司（只有桌機顯示）：依產業疊放，最多露出 5 張
+  $("ht-mine").innerHTML = C.inds.map((k) => {  // 持有公司（桌機與夠高的手機顯示）：依產業疊放，最多露出 5 張
     const l = p.owned.filter((id) => C.byId[id].ind === k);
     return `<div data-ind="${k}"><small>${IND[k].name.slice(0, 2)}</small>${l.slice(-5).map((id) => `<span class="mc" data-id="${id}" style="--c:${CFG.colors[k][0]}"><b>${esc(C.byId[id].name)}</b><i>${R.cardPts(S, C, id)}</i></span>`).join("")}${l.length > 5 ? `<em>+${l.length - 5}</em>` : ""}</div>`;
   }).join("");
@@ -878,7 +878,7 @@ async function start3d() {
     const { mount3d } = await import("./hunt-3d.js" + SVQ);
     view3d = mount3d({
       canvas: $("ht-3d"), shape: SHAPE, colors: CFG.colors, tok: TOK,
-      area: () => (desk() ? [$("ht-foe"), $("ht-market"), $("ht-hand"), $("ht-mine")] : [$("ht-market"), $("ht-hand")]), pad: () => (desk() ? 22 * zoomK : 14), scale: () => (desk() ? zoomK : 1),
+      area: () => (desk() ? [$("ht-foe"), $("ht-market"), $("ht-hand"), $("ht-mine")] : [$("ht-market"), $("ht-hand"), $("ht-mine")]).filter((e) => e.getClientRects().length), pad: () => (desk() ? 22 * zoomK : 14), scale: () => (desk() ? zoomK : 1),
       sfx,
       decks: () => [...$("ht-market").querySelectorAll(".ht-deck")].map((el) => ({ el, v: { t: +el.dataset.tier, tier: TIER[el.dataset.tier], n: S.decks[el.dataset.tier].length } })),
       mine: () => [...$("ht-mine").querySelectorAll(".mc")].map(mcView),
