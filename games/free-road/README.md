@@ -13,10 +13,11 @@ games/free-road/
     game.html          版面與 .gm-* 樣式
     game.js            流程、介面、特效、three.js 棋盤
     game-rules.js      規則（純計算，瀏覽器、Node 模擬、Worker 共用）
-    game-scenes.js     沿路景物、天色、天氣（只有 3D 版載入）
+    game-scenes.js     貼紙主題的沿路景物、天色、天氣，以及兩個主題共用的人物棋子（只有 3D 版載入）
+    game-paper.js      存摺主題的 3D 世界：紙模型小鎮（只有存摺主題的 3D 版載入）
     game-share.js      分享圖卡
     game/              cards.json 卡片與數值、history.json 史實資料、icons.json 圖示、round.woff2 圓體字、封面圖、births.webp 身世頭像
-    og-game-4.png      分享預覽圖（og-game-2.png、og-game-3.png 是舊版，留著給已被快取的連結）
+    og-game-5.jpg      分享預覽圖（og-game-2～4.png 是舊版，留著給已被快取的連結）
   worker/              Cloudflare Worker＋D1：發票、重玩驗證、選擇比例、排行榜
   scripts/
     sim_game.mjs       平衡模擬＋各種檢查
@@ -37,7 +38,7 @@ scripts/publish_pages.sh                                       # 發布整個網
 
 ## 分享預覽
 
-  **桌遊頁用自己的 `og-game-4.png`**（和封面同一張 3D 海報＋「重生 25 歲」）。社群平台會快取預覽圖，換圖時用新檔名比較快生效。
+  **桌遊頁用自己的 `og-game-5.jpg`**（存摺主題的紙模型封面＋一張寫著「重生 25 歲」的單據；沒有產生腳本，換圖時照同樣版面重做）。社群平台會快取預覽圖，換圖時用新檔名比較快生效。
 - 桌遊分享圖卡上的 QR Code 是 `game-share.js` 裡的 `QR_N`／`QR` 常數（內容固定是桌遊網址）；史實開局的圖卡改用 `vendor/qrcode/qrcode.js`（qrcode-generator 2.0.4，MIT，檔頭有授權）當場產生帶 `?f=` 的 QR，失敗時才退回固定的。網址變了要重新產生，並用解碼工具確認：
   `uv run --with segno python -c 'import segno; segno.make("<網址>", error="m").save("qr.svg", border=0)'`，把 svg 的 `d` 貼進 `QR`、格數填進 `QR_N`；`game.js` 的 `URL1` 也要改。
 
@@ -148,8 +149,18 @@ scripts/publish_pages.sh                                       # 發布整個網
   - 第一世是固定劇本，出租套房在 `history.json` 的 `first.assets` 維持原本的配息，劇情才會一樣。
 - **平衡**：`node games/free-road/scripts/sim_game.mjs [局數]`，三種開局、各玩法跑一萬局，並檢查史實資料（跌幅、年份、來源、存檔續玩）、同種子可重現、1,000 張地圖（兩條岔路都算）都符合限制、逐格入帳總和等於現金變化。
   目標寫在該檔開頭。**改數值後必跑**，確認十種結局都能自然出現，而且留預備金的人破產率低於全押的人（否則遊戲會教錯觀念）；大跌時「賣一半」的自由率要低於「不動」，「加碼」不可輸給「不動」。
+- **外觀主題**：`book` 存摺（預設）與 `sticker` 貼紙（舊版的樣子），玩法說明的「外觀」切換，記在 `localStorage` 的 `sv.gameTheme`（不放進存檔）。
+  - `game.html` 開頭的小腳本在畫面出來前設好 `<html data-gm-theme>`；存摺的樣式都寫成 `html[data-gm-theme=book] .pg-gm …`，放在貼紙樣式後面，貼紙的樣式不動。
+  - 色表在 `game.js` 的 `THEMES`（存摺的印章色是 `STAMP`），`LOOK()` 取目前主題。換主題會存好設定後重新整理（`setTheme()`），進度照樣在開始畫面「接著這一世」。
+  - 存摺主題多了帳本列（`#gm-ledger`，最近三筆 `s.log`，手機只顯示一筆）、年齡尺刻度、單據右上角的日期章（`data-stamp`）；這些在貼紙主題不顯示。
+  - 封面：存摺是 `game/cover-book.webp`／`cover-book-w.webp`，貼紙是原本的 `cover.webp`／`cover-w.webp`（`<picture>` 後面的小腳本換）。
+  - 改貼紙主題以外的東西時，用同一個存檔、同一組亂數截貼紙主題的圖，和改之前逐像素比對，確認沒有變。
 - **畫面**（`game.js`）：
   - 3D 畫路、棋子、骰子、金幣與沿路景物（three 等頁面載完才抓）。
+  - **部件組**：天空、格子、路、路牌、評價圓點、骰子、金幣、地面景物與天氣都由部件組建立，鏡頭、動畫、流程與棋子兩個主題共用（介面寫在 `make3d()` 裡「部件組」的註解）。
+    貼紙主題用 `candyKit()`（下面的軟糖玩具風），存摺主題用 `game-paper.js` 的 `paperKit()`（下面的紙模型小鎮）。
+  - **紙模型小鎮**（`game-paper.js`）：霧面紙材質（`flatShading`，看得到摺面）、沒有環境反射、影子淡；格子是四角內凹的紙票、路是紙帶、路牌是牙籤插燕尾紙旗、骰子是摺紙骰子、天氣是紙屑。
+    天色表是自己的 `SKY`／`END_SKY`（壓在紙色調裡）；12 個場景的景物在 `KIT`，擺放的亂數用法和軟糖版一樣。**加新場景時兩個檔案都要加**。
     所有文字與按鈕是一般網頁元素。有動畫或鏡頭還在移動才重繪；等待擲骰時棋子會輕輕浮動（約 30 fps，分頁不在前景就停）。
   - **軟糖玩具風**：
     - 材質都從 `lam()`（`MeshStandardMaterial`）拿；光源是半球光、一盞會投影的太陽，加上開場時算好的漸層環境反射 `studio`，輸出用 `NeutralToneMapping`。

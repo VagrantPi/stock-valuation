@@ -346,6 +346,8 @@ function hud(quiet) {
   $("gm-net").textContent = sign(n); $("gm-net").className = n < 0 ? "bad" : "";
   $("gm-hold").hidden = !G.held(S).length;
   own();
+  // 帳本列：最近的紀錄，新的在上面，右邊是那個決定讓自由進度變了多少（CSS 只在存摺主題顯示）
+  $("gm-ledger").innerHTML = S.log.slice(-3).reverse().map((l) => `<li><time>${Math.floor(l.age)} 歲</time><span>${esc(l.text)}</span>${Math.abs(l.d || 0) >= 0.005 ? `<b class="${l.d > 0 ? "ok" : "bad"}">${l.d > 0 ? "+" : "−"}${Math.round(Math.abs(l.d) * 100)}%</b>` : "<b></b>"}</li>`).join("");
   const md = $("gm-mood");  // 心情：實心是有的、空心是沒有的；剩 1 顆變紅
   md.innerHTML = "♥".repeat(S.mood) + `<i>${"♥".repeat(5 - S.mood)}</i>`; md.setAttribute("aria-label", `心情 ${S.mood} 顆，滿分 5 顆`);
   md.classList.toggle("low", S.mood <= 1);
@@ -567,7 +569,7 @@ const THEMES = {
     sign: { bg: "#FFFDF6", gold: "#1E3A5F", text: "#1D2A33", goldText: "#FFFFFF", stroke: "#1D2A33", lw: 4 }, link: 0xd9d2bd, linkOff: 0x9aa39c, pole: 0x6b5d4c, pin: { ok: 0x2e7a55, bad: 0xc2372b, mid: 0xe3b341 }, hit: 0xc2372b, mid: 0xe3b341, good: 0x2e7a55 },
 };
 const LOOK = () => THEMES[document.documentElement.dataset.gmTheme] || THEMES.sticker;
-const LOOK_PICK = false;  // 存摺主題做完前，玩法說明不顯示「外觀」切換（只能用 localStorage 的 sv.gameTheme=book 測試）
+const LOOK_PICK = true;  // 玩法說明裡的「外觀」切換
 /** 換主題：存設定後重新整理。兩個主題的 3D 世界是不同的部件組，重新整理最乾淨；進度每一步都存在 sv.game，回到開始畫面按「接著這一世」就能繼續。 */
 function setTheme(id) {
   if (!THEMES[id] || id === document.documentElement.dataset.gmTheme) return;
@@ -577,6 +579,7 @@ function setTheme(id) {
 let cardKind = null;  // 目前這張卡的種類：換主題時重設 --tc
 function cardHead(t, title) {
   cardKind = t; $("gm-card").style.setProperty("--tc", LOOK().card[t] || TC[t]);
+  $("gm-card").dataset.stamp = `${Math.floor(G.age(S, C))} 歲`;  // 存摺主題：單據右上角的日期章（CSS 只在存摺主題顯示）
   $("gm-tag").innerHTML = `${ic(t)} ${TAG[t]}`;
   $("gm-ct").textContent = title;
 }
@@ -1001,7 +1004,7 @@ function help() {
     <p>新玩家會先活過注定破產的第一世（2005 年底到 2009 年 3 月），骰子和事件都是固定的，輸了才重生。它不算成績，也不佔結局圖鑑。${esc(HIST.first.fact)}${FEAT ? `至今全站有 ${fmt(FEAT["first:escape"] || 0)} 人躲過第一世。` : ""}</p>` : ""}
     ${LOOK_PICK ? `<h3>外觀</h3>
     <p>換的是畫面和 3D 世界的樣子，規則和進度都一樣。換了會重新整理頁面，進行中的這一世在開始畫面按「接著這一世」繼續。</p>
-    <div class="gm-mode gm-look" role="group" aria-label="外觀">${[["book", "存摺", "紙色、藍色封面、紙模型小鎮"], ["sticker", "貼紙", "奶油色、粗描邊、軟糖棋盤"]].map(([id, n, d]) => `<button type="button" data-look="${id}" aria-pressed="${document.documentElement.dataset.gmTheme === id}">${n}<small>${d}</small></button>`).join("")}</div>` : ""}
+    <div class="gm-mode gm-look" role="group" aria-label="外觀">${[["book", "存摺", "紙色存摺、紙模型小鎮"], ["sticker", "貼紙", "奶油色、粗描邊、軟糖棋盤"]].map(([id, n, d]) => `<button type="button" data-look="${id}" aria-pressed="${document.documentElement.dataset.gmTheme === id}">${n}<small>${d}</small></button>`).join("")}</div>` : ""}
     <h3>新手引導</h3>
     <p>第一世會帶你走一小段，結束時有一頁介紹之後會遇到的格子與心情。</p><button type="button" class="gm-again1" id="gm-tour">重看新手引導</button>
     ${HIST ? `<h3>和朋友比選擇</h3>

@@ -11,7 +11,7 @@
 <meta property="og:title" content="重生 25 歲：這一世，我要財務自由｜理財桌遊「自由之路」">
 <meta property="og:description" content="65 歲那天嘆了口氣，再睜開眼你 25 歲。選一個身世，擲骰子、買資產、躲開卡債，看這一世走到哪個結局。打開網頁就能玩。">
 <meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/game.html">
-<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-game-4.png">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-game-5.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="重生 25 歲：這一世，我要財務自由。理財桌遊「自由之路」">
@@ -32,8 +32,8 @@
   window.SV_PRE = { cards: fetch("game/cards.json" + SV_Q, SV_OPT).catch(() => null), questions: fetch("learn/questions.json" + SV_Q, SV_OPT).catch(() => null) };
 </script>
 <script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
-<script>/* 外觀主題：book（存摺）或 sticker（貼紙，預設；存摺做完前先維持貼紙）。記在 sv.gameTheme，不放進存檔 sv.game；畫面出來前先設好，才不會閃一下另一個主題 */
-try{document.documentElement.dataset.gmTheme=localStorage.getItem("sv.gameTheme")==="book"?"book":"sticker"}catch(e){document.documentElement.dataset.gmTheme="sticker"}</script>
+<script>/* 外觀主題：book（存摺，預設）或 sticker（貼紙，舊版的樣子）。記在 sv.gameTheme，不放進存檔 sv.game；畫面出來前先設好，才不會閃一下另一個主題 */
+try{document.documentElement.dataset.gmTheme=localStorage.getItem("sv.gameTheme")==="sticker"?"sticker":"book"}catch(e){document.documentElement.dataset.gmTheme="book"}</script>
 <link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="game/round.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -578,6 +578,19 @@ html[data-gm-theme=book] .gm-hero { border: 2px solid var(--tc, #C9D6CC); box-sh
   html[data-gm-theme=book] .pg-gm .gm-front { background: linear-gradient(90deg, #EEF2EA 48%, rgba(238,242,234,.75) 74%, transparent); }
 }
 @media (min-width: 1000px) { html[data-gm-theme=book] .pg-gm .gm-card:not(.full) { box-shadow: 0 10px 30px rgba(29,42,51,.14); background: var(--slip); } }
+/* 存摺主題的結構：年齡尺的刻度（一年一格）、帳本列（最近的紀錄）、單據右上角的日期章。貼紙主題不顯示帳本列和日期章 */
+.gm-ledger { display: none; }
+html[data-gm-theme=book] .pg-gm .gm-road::before { content: ""; position: absolute; left: 0; right: 0; top: -7px; height: 4px; background: repeating-linear-gradient(90deg, #B9C7BD 0 1px, transparent 1px calc(100% / 40)); }
+html[data-gm-theme=book] .pg-gm .gm-ledger { grid-column: 1 / -1; display: block; margin: 8px 0 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--ink-2); border-top: 1px solid #C9D6CC; }
+html[data-gm-theme=book] .pg-gm .gm-ledger:empty { display: none; }
+html[data-gm-theme=book] .pg-gm .gm-ledger li { display: grid; grid-template-columns: 4.2em 1fr auto; gap: 8px; align-items: baseline; padding: 4px 2px; border-bottom: 1px dashed #D5DED6; font-variant-numeric: tabular-nums; }
+html[data-gm-theme=book] .pg-gm .gm-ledger li > span:nth-child(2) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+html[data-gm-theme=book] .pg-gm .gm-ledger time { color: var(--ink-mut); }
+html[data-gm-theme=book] .pg-gm .gm-ledger .ok { color: #2E7A55; font-weight: 700; } html[data-gm-theme=book] .pg-gm .gm-ledger .bad { color: #C2372B; font-weight: 700; }
+@media (max-width: 999px) { html[data-gm-theme=book] .pg-gm .gm-ledger li:nth-child(n+2) { display: none; } }
+html[data-gm-theme=book] .pg-gm .gm-card[data-stamp]::after { content: attr(data-stamp); position: absolute; top: 14px; right: 16px; display: grid; place-items: center; width: 58px; height: 58px; border: 3px double var(--tc, #1E3A5F); border-radius: 50%;
+  color: var(--tc, #1E3A5F); font-size: 13px; font-weight: 700; line-height: 1.1; text-align: center; transform: rotate(-12deg); opacity: .72; pointer-events: none; }
+html[data-gm-theme=book] .pg-gm .gm-card[data-stamp] h3 { padding-right: 64px; }
 </style>
 </head>
 <body class="pg-gm">
@@ -590,7 +603,8 @@ html[data-gm-theme=book] .gm-hero { border: 2px solid var(--tc, #C9D6CC); box-sh
 
 <main class="gm" id="gm">
   <section id="gm-intro">
-    <picture class="gm-poster"><source media="(min-width: 721px)" srcset="game/cover-w.webp"><img src="game/cover.webp" alt="" width="900" height="1250" fetchpriority="high"></picture>
+    <picture class="gm-poster"><source media="(min-width: 721px)" srcset="game/cover-book-w.webp"><img src="game/cover-book.webp" alt="" width="900" height="1250" fetchpriority="high"></picture>
+    <script>/* 貼紙主題換回軟糖棋盤的封面 */ if (document.documentElement.dataset.gmTheme === "sticker") { const p = document.currentScript.previousElementSibling; p.querySelector("source").srcset = "game/cover-w.webp"; p.querySelector("img").src = "game/cover.webp"; }</script>
     <div class="gm-front">
       <p class="gm-life" id="gm-life"></p>
       <h2 class="gm-name"><span>重生 25 歲</span><small>自由之路</small></h2>
@@ -622,6 +636,7 @@ html[data-gm-theme=book] .gm-hero { border: 2px solid var(--tc, #C9D6CC); box-sh
         <span class="gm-bar"><i id="gm-fill"></i></span>
         <span class="row sub"><span>薪水 <b id="gm-sal">0</b></span><span>每月結餘 <b id="gm-net">0</b></span><em id="gm-stt">看收支表</em></span>
       </button>
+      <ol class="gm-ledger" id="gm-ledger" aria-label="最近的紀錄"></ol>
     </div>
     <div class="gm-sheet-st" id="gm-st" hidden></div>
     <div class="gm-stage" id="gm-stage">
