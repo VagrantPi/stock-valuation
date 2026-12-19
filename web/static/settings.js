@@ -43,6 +43,29 @@
     dispatchEvent(new Event("sv:theme"));
   }
   if (root.dataset.themePref) dark.addEventListener("change", () => themePref() === "auto" && applyTheme());
+  // 右上角快速切換（太陽／月亮）：新外觀從按鈕的位置以圓形向外擴散蓋過舊畫面（View Transitions）。
+  // 不支援的瀏覽器或「減少動態效果」時直接切換。點了就記成明確的淺色／深色（不再跟著手機）。
+  if (root.dataset.themePref) {
+    const hdr = document.querySelector("header");
+    if (hdr) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "thbtn";
+      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g><path class="moon" d="M20.2 14.6A8.3 8.3 0 0 1 9.4 3.8a8.3 8.3 0 1 0 10.8 10.8z"/></svg>`;
+      const lab = () => { const d = root.dataset.theme === "dark"; b.setAttribute("aria-label", d ? "切換成淺色" : "切換成深色"); b.title = b.getAttribute("aria-label"); };
+      lab(); addEventListener("sv:theme", lab);
+      b.onclick = () => {
+        const next = root.dataset.theme === "dark" ? "light" : "dark";
+        const go = () => { try { localStorage.setItem(TKEY, next); } catch {} root.dataset.themePref = next; applyTheme(); };
+        if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
+        const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+        document.startViewTransition(go).ready.then(() => root.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+          { duration: 560, easing: "cubic-bezier(.4,0,.2,1)", pseudoElement: "::view-transition-new(root)" })).catch(() => {});
+      };
+      hdr.append(b);
+    }
+  }
   dlg.addEventListener("change", (e) => {
     if (e.target.name === "th") { try { localStorage.setItem(TKEY, e.target.value); } catch {} root.dataset.themePref = e.target.value; applyTheme(); return; }
     if (e.target.name !== "ud") return;

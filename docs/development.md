@@ -91,6 +91,8 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
   - 深色值寫在 `:root`，淺色值寫在 `html[data-theme="light"]`（只覆寫變數）。遊戲頁固定 `data-theme="dark"`、沒有 `data-theme-pref`，所以永遠深色。
   - 新增顏色一律用變數：半透明黏頂列 `--glass`、遮罩 `--scrim`、陰影 `--shadow-*`、刻度 `--tick*`、實心色塊上的字 `--on-cheap/--on-exp/--chip-ink`；
     語意色的淡底用 `color-mix(in srgb, var(--cheap) 16%, transparent)`，不要再寫死 `rgba()`。echarts 不認 `color-mix`，在 JS 裡用 `alpha(hex, a)`。
+  - 右上角太陽／月亮按鈕（`settings.js` 插入到 `<header>`，`.thbtn`）可直接切淺色↔深色：新外觀從按鈕位置以圓形向外擴散（View Transitions API ＋ `clip-path`），
+    不支援或「減少動態效果」時直接切換；點了會存成明確的 light／dark。手機個股頁沒有頁首，改從底部「設定」切換。
   - 切換時發 `sv:theme` 事件：個股圖表、行事曆、學習頁 3D 卡片會用新顏色重畫。
   - 淺色版所有文字需達 WCAG AA（內文 4.5:1），改色後在 390／768／1440 各頁跑對比掃描。
 - 色票（深色）：底 `#0F1A17`、面 `#15231F`、凸起 `#1C2C27`；文字 `#E7EEE8`／`#A9B8B0`／`#7D8F86`；黃銅 `#C9A35B`。
