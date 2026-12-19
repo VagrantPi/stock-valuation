@@ -1,0 +1,22 @@
+{
+  "name": "理財白話文",
+  "short_name": "理財白話文",
+  "description": "美股合理價、市場大事、理財入門：用白話講給沒學過投資的人，每天更新。",
+  "lang": "zh-Hant",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0F1A17",
+  "theme_color": "#0F1A17",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "合理價", "url": "fair.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "行事曆", "url": "calendar.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}
