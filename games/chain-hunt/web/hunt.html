@@ -16,8 +16,12 @@
 <link rel="stylesheet" href="style.css">
 <style>
 /* 產業鏈尋寶（陽春版）。代幣配色來自設計文件第 7 項；正式美術在第 4 階段。 */
+body.pg-hunt { --page: #FAF7F0; --surface: #FFFFFF; --raised: #F1ECE0; --ink: #1F2A44; --ink-2: #5A6378; --ink-mut: #5A6378; --brass: #0E6B67; --brass-2: #0E6B67; --on-brass: #FFFFFF;
+  --ok: #2E7D32; --bad: #B3261E; --alert: #B3261E; --amber: #9A5000; --grid: #E4DED0; --axis: #CFC6B4; --paper: 0 2px 0 var(--ink);  /* 設計文件第 7 項 §1.2「田野筆記本」配色；陰影只用一層紙張疊放的實色陰影 */
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 16px 16px; background-attachment: fixed;
+}
 body.pg-hunt { margin: 0; padding: env(safe-area-inset-top) 0 0;  /* 共用 style.css 替底部導覽列留的 84px，遊戲頁沒有導覽列 */
-  background: var(--page); color: var(--ink); font-family: var(--sans); -webkit-tap-highlight-color: transparent; }
+  background-color: var(--page); color: var(--ink); font-family: var(--sans); -webkit-tap-highlight-color: transparent; }
 .hunt { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; padding: 0 8px; box-sizing: border-box; }
 .hunt button { font: inherit; color: inherit; cursor: pointer; }
 
@@ -27,12 +31,16 @@ body.pg-hunt { margin: 0; padding: env(safe-area-inset-top) 0 0;  /* 共用 styl
 .ht-top .round, .ht-top .score { font-variant-numeric: tabular-nums; }
 .ht-top .score b { font-size: 18px; }
 .ht-top .sec { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--ink-2); min-width: 4.5em; text-align: right; }
-.ht-top .sec.warn { color: var(--alert); font-weight: 700; }
+.ht-top .sec.w10 { color: var(--amber); font-weight: 700; }
+.ht-top .sec.warn { color: var(--bad); font-weight: 800; animation: ht-beat 1s ease-in-out infinite; }
+@keyframes ht-beat { 50% { transform: scale(1.2); } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .ht-bar { height: 5px; background: var(--grid); border-radius: 3px; overflow: hidden; }
 .ht-bar i { display: block; height: 100%; background: var(--brass); width: 100%; transition: width .25s linear; }
-.ht-bar.warn i { background: var(--alert); }
+.ht-bar.w10 i { background: var(--amber); }
+.ht-bar.warn i { background: var(--bad); }
 .ht-achs { display: flex; gap: 4px; margin: 6px 0; }
-.ht-achs button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 30px; border: 1px solid var(--axis); background: var(--surface); border-radius: var(--r-sm); padding: 0 6px; font-size: 12px; text-align: left; }
+.ht-achs button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 30px; border: 1.5px solid var(--ink); box-shadow: var(--paper); background: var(--surface); border-radius: var(--r-sm); padding: 0 6px; font-size: 12px; text-align: left; }
 .ht-achs button b { flex: 1; min-width: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ht-achs button small { font-size: 11px; color: var(--ink-mut); font-variant-numeric: tabular-nums; }
 .ht-achs button.got small { color: inherit; }
@@ -41,26 +49,28 @@ body.pg-hunt { margin: 0; padding: env(safe-area-inset-top) 0 0;  /* 共用 styl
 
 /* 市場 3×3 */
 .ht-market { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-.ht-card { position: relative; min-height: 80px; border: 1.5px solid var(--axis); border-radius: var(--r-md); background: var(--surface); padding: 5px 6px; text-align: left; display: flex; flex-direction: column; gap: 2px; }
+.ht-card { position: relative; min-height: 0; border: 1.5px solid var(--ink); border-radius: 8px; box-shadow: var(--paper); background: linear-gradient(color-mix(in srgb, var(--band) 16%, #fff) 0 19px, #fff 19px); padding: 2px 5px 3px; text-align: left; display: flex; flex-direction: column; gap: 1px; }
 .ht-card.empty { border-style: dashed; background: none; color: var(--ink-mut); align-items: center; justify-content: center; font-size: 12px; }
-.ht-card.can { border-color: var(--ok); box-shadow: 0 0 0 1.5px var(--ok) inset; }
-.ht-card .nm { font-weight: 700; font-size: 14px; line-height: 1.2; padding-right: 18px; }
-.ht-card .ind { font-size: 11px; color: var(--ink-2); }
-.ht-card .pt { position: absolute; top: 4px; right: 6px; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.ht-card .pt.up { color: var(--alert); }
-.ht-card .tags { margin-top: auto; display: flex; flex-wrap: wrap; gap: 2px; }
-.ht-card.quiz .tags { padding-right: 20px; }  /* 右下角留給「題」 */
-.ht-card .q { position: absolute; bottom: 5px; right: 5px; font-size: 11px; border: 1px solid var(--ink-mut); border-radius: 4px; padding: 0 3px; color: var(--ink-2); }
-.ht-card .ok { position: absolute; top: 24px; right: 6px; font-size: 11px; color: var(--ok); font-weight: 700; }
+.ht-card.can { border-color: var(--ok); box-shadow: 0 2px 0 var(--ok), inset 0 0 0 1px var(--ok); }
+.ht-card .hd { display: flex; align-items: center; gap: 3px; height: 17px; font-size: 10.5px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+.ht-card .nm { font-weight: 700; font-size: 14px; line-height: 1.2; margin-top: 3px; white-space: nowrap; }
+.ht-card .ft { display: flex; align-items: center; justify-content: space-between; margin-top: 1px; }
+.ht-card .ft small { font-size: 9px; color: var(--ink-2); }
+.ht-card .pt { font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; border: 1.5px solid var(--ink); border-radius: 6px; padding: 0 4px; line-height: 1.35; transform: rotate(-4deg); background: #fff; }
+.ht-card .pt i { font-style: normal; font-size: 9px; margin-left: 2px; }
+.ht-card .pt.up { color: var(--bad); border-color: var(--bad); }
+.ht-card .tags { margin-top: auto; display: grid; grid-template-columns: repeat(3, max-content); gap: 0 5px; min-height: 18px; }
+.ht-card .qz { font-size: 10px; border: 1px solid var(--ink-2); border-radius: 3px; padding: 0 2px; line-height: 1.2; }
+.ht-card .ok { margin-left: auto; font-size: 10.5px; color: var(--ok); }
 
 /* 代幣 */
-.tk { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 3px; border-radius: 10px; font-size: 12px; font-weight: 700; box-sizing: border-box; font-variant-numeric: tabular-nums; }
-.tk s { opacity: .6; font-weight: 400; margin-right: 2px; }
+.tk { display: inline-flex; align-items: center; gap: 1px; height: 18px; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tk b { font-weight: 800; } .ic { flex: none; display: inline-block; vertical-align: middle; }
+.tk s { opacity: .6; font-weight: 400; font-size: 10px; margin-left: 1px; }
 .ht-hand { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin: 8px 0 2px; }
-.ht-hand > div { text-align: center; border-radius: var(--r-sm); padding: 3px 0; }
-.ht-hand .n { font-size: 18px; font-weight: 800; display: block; line-height: 1.1; }
-.ht-hand .d { font-size: 11px; display: block; }
-.ht-hand .lb { font-size: 10px; display: block; }
+.ht-hand > div { display: flex; flex-direction: column; align-items: center; background: var(--surface); border: 1.5px solid var(--ink); box-shadow: var(--paper); border-radius: 8px; padding: 3px 0 2px; }
+.ht-hand .n { font-size: 17px; font-weight: 800; display: block; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ht-hand .d { font-size: 10px; display: block; color: var(--ink-2); }
 .ht-act { display: flex; gap: 6px; margin: auto 0 0; position: sticky; bottom: 0; padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); background: var(--page); z-index: 2; }  /* 小螢幕放不下時，行動列固定在底部 */
 .ht-act button { flex: 1; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; border-radius: var(--r-md); border: 0; background: var(--brass); color: var(--on-brass); font-weight: 700; font-size: 16px; }
 .ht-act button.sub { flex: 0 0 22%; background: var(--raised); color: var(--ink); font-weight: 600; font-size: 15px; }
@@ -90,9 +100,9 @@ body.pg-hunt { margin: 0; padding: env(safe-area-inset-top) 0 0;  /* 共用 styl
 .ht-sheet .note { font-size: 12px; color: var(--ink-mut); }
 .ht-sheet .event { font-size: 12px; color: var(--alert); }
 .ht-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
-.ht-pick button { min-height: 64px; border-radius: var(--r-md); border: 2px solid transparent; font-weight: 700; font-size: 16px; position: relative; }
-.ht-pick button small { display: block; font-size: 11px; font-weight: 400; }
-.ht-pick button.sel { border-color: var(--ink); box-shadow: 0 0 0 2px var(--surface) inset; }
+.ht-pick button { min-height: 76px; border-radius: 8px; border: 1.5px solid var(--ink); box-shadow: var(--paper); background: var(--surface); color: var(--ink); font-weight: 700; font-size: 15px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.ht-pick button small { display: block; font-size: 11px; font-weight: 400; color: var(--ink-2); }
+.ht-pick button.sel { border: 2.5px solid var(--brass); background: color-mix(in srgb, var(--brass) 10%, #fff); }
 .ht-pick button.sel2::after { content: "×2"; position: absolute; top: 2px; right: 6px; font-size: 13px; }
 .ht-pick button:disabled { opacity: .3; }
 .ht-opts { display: grid; gap: 8px; margin: 12px 0; }
@@ -121,11 +131,11 @@ body.pg-hunt { margin: 0; padding: env(safe-area-inset-top) 0 0;  /* 共用 styl
 
 .ht-toast { position: fixed; left: 50%; top: 56px; transform: translateX(-50%); background: var(--ink); color: var(--surface); padding: 8px 14px; border-radius: 20px; font-size: 14px; z-index: 20; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
 .ht-toast.on { opacity: 1; }
-.ht-opp { display: flex; align-items: center; gap: 8px; height: 32px; margin: 6px 0 0; padding: 0 10px; white-space: nowrap; overflow: hidden; border-radius: var(--r-md); background: var(--surface); font-size: 13px; color: var(--ink-2); box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .2s; }
+.ht-opp { border: 1.5px solid var(--ink); box-shadow: var(--paper); display: flex; align-items: center; gap: 8px; height: 32px; margin: 6px 0 0; padding: 0 10px; white-space: nowrap; overflow: hidden; border-radius: var(--r-md); background: var(--surface); font-size: 13px; color: var(--ink-2); box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .2s; }
 .ht-opp[hidden] { display: none; }
 .ht-opp.on { box-shadow: inset 0 0 0 2px var(--brass); }
 .ht-opp b { color: var(--ink); font-size: 13px; } .ht-opp .o-sc { font-weight: 800; font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; } .ht-opp .o-sc small { font-size: 11px; font-weight: 500; }
-.ht-opp .o-mt { color: var(--ink-mut); font-size: 12px; } .ht-opp .o-dc { margin-left: auto; display: flex; gap: 2px; } .ht-opp .o-dc .tk { min-width: 18px; height: 18px; font-size: 11px; }
+.ht-opp .o-mt { color: var(--ink-mut); font-size: 12px; } .ht-opp .o-dc { margin-left: auto; display: flex; gap: 2px; } .ht-opp .o-dc .tk { font-size: 12px; }
 .hunt .ht-botbar { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); z-index: 6; display: block; width: min(464px, calc(100% - 16px)); box-shadow: 0 6px 18px rgba(0,0,0,.2); margin: 0; padding: 10px 12px; border: 0; border-radius: var(--r-md); background: var(--brass); color: var(--on-brass); font: inherit; font-weight: 700; text-align: left; animation: ht-tipin .25s ease-out; }
 .ht-botbar[hidden] { display: none; }
 .ht-achs button.lost { opacity: .5; text-decoration: line-through; }
@@ -134,10 +144,34 @@ body.pg-hunt { margin: 0; padding: env(safe-area-inset-top) 0 0;  /* 共用 styl
 .ht-tip span::before { content: "阿研　"; font-weight: 700; color: var(--brass); }
 .ht-tip span { flex: 1; } .ht-tip i { font-style: normal; opacity: .7; }
 @keyframes ht-tipin { from { opacity: 0; } }
-.ht-fly { position: fixed; z-index: 30; pointer-events: none; display: grid; place-items: center; border-radius: 10px; background: var(--surface); color: var(--ink); box-shadow: 0 8px 20px rgba(0,0,0,.22); font-size: 14px; }
+.ht-fly { position: fixed; z-index: 9; pointer-events: none; display: grid; place-items: center; border-radius: 10px; background: var(--surface); color: var(--ink); box-shadow: 0 8px 20px rgba(0,0,0,.22); font-size: 14px; }
 .ht-fly.tok { background: none; box-shadow: none; } .ht-fly.tok .tk { transform: scale(1.6); }
 .ht-hand > div.flash .d { background: var(--brass); color: var(--on-brass); border-radius: 6px; padding: 0 4px; }
-@media (prefers-reduced-motion: reduce) { .ht-tip { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ht-tip { animation: none; } .ht-top .sec.warn { animation: none; } }
+.ht-stamp { width: 78px; height: 78px; margin: 2px auto 8px; border: 3px solid var(--bad); color: var(--bad); border-radius: 50%; display: grid; place-content: center; text-align: center; font-weight: 800; font-size: 15px; line-height: 1.1; transform: rotate(-12deg); animation: ht-stamp .28s cubic-bezier(.3,1.6,.5,1) both; }
+.ht-stamp b { display: block; font-size: 22px; }
+@keyframes ht-stamp { from { transform: rotate(-12deg) scale(2.2); opacity: 0; } }
+.ht-wave { position: fixed; inset: 0; z-index: 40; background: #1F2A44; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; overflow: hidden; font-family: var(--sans); }
+.ht-wave[hidden] { display: none; }
+.ht-wave .tag { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); margin: 0; background: #FFE58A; color: #1F2A44; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 4px; white-space: nowrap; animation: wv-drop .5s ease-out both; }
+.ht-wave .street { width: min(320px, 92%); position: relative; z-index: 1; }
+.ht-wave .street .hs { fill: #2B3754; stroke: #8C96AE; stroke-width: 1.5; }
+.ht-wave .street .win { fill: #3A4663; }
+.ht-wave .street .semi .win { animation: wv-lit .3s ease-out forwards; }
+.ht-wave .street .semi .hs { stroke: #FFE58A; }
+.ht-wave .wv { position: absolute; left: 0; bottom: 0; width: 100%; height: 34%; fill: #1D4E9E; animation: wv-rise 1.2s .8s cubic-bezier(.2,.7,.3,1) both; }
+.ht-wave h2 { display: block; color: #fff; font-size: 30px; margin: 16px 0 4px; position: relative; z-index: 1; animation: wv-in .4s 1.2s both; }
+.ht-wave .sub { margin: 0 0 14px; position: relative; z-index: 1; color: #DCE3F0; animation: wv-in .4s 1.4s both; }
+.ht-wave .yan { position: relative; z-index: 1; margin: 0; background: #fff; color: #1F2A44; border-radius: 10px; padding: 10px 14px; max-width: 420px; text-align: left; line-height: 1.6; animation: wv-in .3s 2s both; }
+.ht-wave .yan::before { content: "阿研　"; font-weight: 700; }
+.ht-wave button { position: relative; z-index: 1; margin-top: 14px; min-width: 180px; height: 48px; border: 0; border-radius: 10px; background: #FFE58A; color: #1F2A44; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; animation: wv-in .3s 2.2s both; }
+
+.ht-wave h2::after { content: none; }
+@keyframes wv-drop { from { transform: translate(-50%, -40px); opacity: 0; } }
+@keyframes wv-rise { from { transform: translateY(100%); } }
+@keyframes wv-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes wv-lit { to { fill: #FFE58A; } }
+@media (prefers-reduced-motion: reduce) { .ht-wave *, .ht-stamp { animation: none !important; } .ht-wave .street .semi .win { fill: #FFE58A; } }
 </style>
 </head>
 <body class="pg-hunt">
@@ -146,7 +180,7 @@ body.pg-hunt { margin: 0; padding: env(safe-area-inset-top) 0 0;  /* 共用 styl
     <button type="button" class="menu" id="ht-menu" aria-label="選單">≡</button>
     <span class="round" id="ht-round"></span>
     <span class="score" id="ht-score"></span>
-    <span class="sec" id="ht-sec" aria-live="polite"></span>
+    <span class="sec" id="ht-sec"></span><span class="sr" id="ht-live" aria-live="polite"></span>
   </header>
   <div class="ht-bar" id="ht-bar"><i></i></div>
   <div class="ht-opp" id="ht-opp" hidden aria-live="polite"></div>
@@ -165,6 +199,7 @@ body.pg-hunt { margin: 0; padding: env(safe-area-inset-top) 0 0;  /* 共用 styl
 <div class="ht-scrim" id="ht-scrim"></div>
 <section class="ht-sheet" id="ht-sheet" role="dialog" aria-modal="true" aria-labelledby="ht-h"></section>
 <div class="ht-toast" id="ht-toast" role="status"></div>
+<section class="ht-wave" id="ht-wave" role="dialog" aria-modal="true" aria-labelledby="ht-wh" hidden></section>
 <script type="module" src="hunt.js"></script>
 </body>
 </html>

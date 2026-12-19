@@ -24,9 +24,26 @@ const TERM = Object.fromEntries(TERMS.map((t) => [t.term, t]));
 let S, U;
 let timer = null, deadline = 0, paused = false;
 
-function token(k, n, strike) {
+// 代幣外形（設計文件第 7 項 §2）：外形＋產業色＋中間一個字，三重辨識（色盲也分得出來）；描邊墨藍 1.5px
+const SHAPE = {
+  semi: '<path d="M12 2a10 10 0 0 1 8.66 15H3.34A10 10 0 0 1 12 2z"/>',                       // 晶圓：圓形、底部平邊
+  elec: '<path fill="none" d="M8 1.5v3.5M12 1.5v3.5M16 1.5v3.5M8 19v3.5M12 19v3.5M16 19v3.5M1.5 8h3.5M1.5 12h3.5M1.5 16h3.5M19 8h3.5M19 12h3.5M19 16h3.5"/><rect x="5" y="5" width="14" height="14" rx="1.5"/>',  // 零件：方形四邊接腳
+  fin: '<path d="M2 9.5 12 3l10 6.5zM4 11h16v8H4zM2 20h20v2H2z"/>',                          // 資金：銀行建築
+  mat: '<path d="M12 2.5 22.5 21h-21z"/>',                                                    // 原料：料堆三角形
+  cons: '<path d="M1.5 6.5h15l6 5.5-6 5.5h-15z"/>',                                          // 通路：價格吊牌
+  bio: '<path d="M9 2.5h6V9h6.5v6H15v6.5H9V15H2.5V9H9z"/>',                                  // 專利：圓角十字（粉紫，不用紅十字）
+  cash: '<rect x="1.5" y="5.5" width="21" height="13" rx="2"/><rect x="3.8" y="7.8" width="16.4" height="8.4" rx="1" fill="none"/>',  // 現金：鈔票
+};
+const TY = { semi: 10.5, fin: 15.5, mat: 15.5, cons: 12, elec: 12, bio: 12, cash: 12 }, TX = { cons: 10 };
+/** 代幣圖示。size ≥ 20 才放中間字（小尺寸靠外形＋色）。 */
+function icon(k, size = 22) {
   const [bg, fg] = CFG.colors[k];
-  return `<span class="tk" style="background:${bg};color:${fg}" title="${TOK[k]}">${strike != null ? `<s>${strike}</s>` : ""}${TOK[k][0]}${n != null ? n : ""}</span>`;
+  return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><g fill="${bg}" stroke="#1F2A44" stroke-width="1.5" stroke-linejoin="round">${SHAPE[k]}</g>${size >= 20 ? `<text x="${TX[k] || 12}" y="${TY[k]}" fill="${fg}" font-size="9.5" font-weight="700" text-anchor="middle" dominant-baseline="central">${TOK[k][0]}</text>` : ""}</svg>`;
+}
+/** 成本／付款標籤：圖示＋實付數字（有折扣時原價小字劃掉；折到 0 寫「免」）。 */
+function token(k, n, strike) {
+  if (n == null) return icon(k, 26);
+  return `<span class="tk" title="${TOK[k]} ${n}">${icon(k, 16)}<b>${n === 0 && strike != null ? "免" : n}</b>${strike != null ? `<s>${strike}</s>` : ""}</span>`;
 }
 const me = () => S.players[0];
 
@@ -65,8 +82,8 @@ function render() {
   }
   $("ht-market").innerHTML = m;
   $("ht-hand").innerHTML = [...C.inds, "cash"].map((k) => {
-    const [bg, fg] = CFG.colors[k], d = k === "cash" ? "萬用" : `折 +${R.discount(C, p, k)}`;
-    return `<div style="background:${bg};color:${fg}" data-ind="${k}"><span class="lb">${TOK[k]}</span><span class="n">${p.hand[k]}</span><span class="d">${d}</span></div>`;
+    const d = k === "cash" ? "萬用" : `折+${R.discount(C, p, k)}`;
+    return `<div data-ind="${k}" title="${TOK[k]}">${icon(k, 22)}<span class="n">${p.hand[k]}</span><span class="d">${d}</span></div>`;
   }).join("");
   $("ht-take").innerHTML = `拿研究點<small>手上 ${R.handCount(p)}/${CFG.handLimit}</small>`;
   $("ht-owned").innerHTML = `持有<small>${p.owned.length} 家</small>`;
@@ -91,12 +108,14 @@ function costHtml(id, p = me()) {
   const at = R.where(S, id, p), c = R.cost(S, C, id, at?.from === "watch" && at.locked);
   return Object.entries(c).map(([k, v]) => { const d = R.discount(C, p, k), n = Math.max(0, v - d); return token(k, n, d ? v : null); }).join("");
 }
+const TIER = ["", "一級", "二級", "三級"];
 function cardHtml(id) {
-  const c = C.byId[id], pts = R.cardPts(S, C, id), can = R.canBuy(S, C, id, me());
-  return `<button type="button" class="ht-card${can ? " can" : ""}${c.tier >= 2 ? " quiz" : ""}" data-card="${id}">
-    <span class="nm">${esc(c.name)}</span><span class="ind">${IND[c.ind].name}</span>
-    <span class="pt${pts > c.pts ? " up" : ""}">${pts}</span>${can ? `<span class="ok">✓可買</span>` : ""}
-    <span class="tags">${costHtml(id)}</span>${c.tier >= 2 ? `<span class="q">題</span>` : ""}</button>`;
+  const c = C.byId[id], pts = R.cardPts(S, C, id), can = R.canBuy(S, C, id, me()), up = pts - c.pts;
+  return `<button type="button" class="ht-card${can ? " can" : ""}" data-card="${id}" style="--band:${CFG.colors[c.ind][0]}" aria-label="${esc(c.name)}，${IND[c.ind].name}${TIER[c.tier]}，${pts} 分${c.tier >= 2 ? "，買前答一題" : ""}${can ? "，可買" : ""}">
+    <span class="hd">${icon(c.ind, 14)}<span>${IND[c.ind].name.slice(0, 2)}・${TIER[c.tier]}</span>${c.tier >= 2 ? `<span class="qz">題</span>` : ""}${can ? `<span class="ok">✓可買</span>` : ""}</span>
+    <span class="nm">${esc(c.name)}</span>
+    <span class="tags">${costHtml(id)}</span>
+    <span class="ft"><small>諧音改編</small><span class="pt${up ? " up" : ""}">${pts}分${up ? `<i>+${up}</i>` : ""}</span></span></button>`;
 }
 
 // ───────── 抽屜 ─────────
@@ -138,7 +157,8 @@ function tick() {
   if (paused) { deadline += 250; return; }
   const left = Math.max(0, deadline - Date.now()), sec = Math.ceil(left / 1000), tot = turnSec() * 1000;
   $("ht-sec").textContent = `剩 ${sec} 秒`;
-  $("ht-sec").classList.toggle("warn", sec <= 5); $("ht-bar").classList.toggle("warn", sec <= 5);
+  for (const el of [$("ht-sec"), $("ht-bar")]) { el.classList.toggle("w10", sec <= 10 && sec > 5); el.classList.toggle("warn", sec <= 5); }
+  if ((sec === 10 || sec === 5) && tick.said !== deadline + sec) { tick.said = deadline + sec; $("ht-live").textContent = `剩 ${sec} 秒`; if (sec === 5) beep(988, 0.12); }
   $("ht-bar").firstChild.style.width = (100 * left) / tot + "%";
   if (left <= 0) { clearInterval(timer); timeout(); }
 }
@@ -166,7 +186,7 @@ async function afterTurn(r, bot = false) {
   const list = [];
   if (r.ach) list.push(() => (bot ? ask(`<h2 id="ht-h">${esc(botName())} 拿走成就「${esc(CFG.achievements.list.find((x) => x.id === r.ach).name)}」</h2><p class="note">成就先達成的人拿走，這張你拿不到了。</p>`, [{ t: "知道了" }]) : achPopup(r.ach)));
   if (r.over) { list.push(endScreen); await chain(list); return; }
-  if (r.wave) list.push(wavePopup);
+  if (r.wave) list.push(waveShow);
   const news = R.has(S, "wave") && CFG.news[S.round];
   if (news && !U.seen.includes(S.round)) { U.seen.push(S.round); save(); list.push(() => newsPopup(news)); }
   await chain(list);
@@ -211,7 +231,10 @@ async function botTurn() {
   do {
     const a = decide(S, C, BOTS[U.bot]);
     await botSays(describe(a));
-    const fx = a.type === "buy" && a.correct !== false ? moveFx(a.id, () => $("ht-opp")) : a.type === "watch" ? moveFx(a.id, () => $("ht-opp")) : null;
+    const m = $("ht-market").getBoundingClientRect(), r0 = new DOMRect(m.left + m.width / 2 - 13, m.top, 26, 26);
+    const toks = a.type === "take3" ? a.inds : a.type === "take2" ? [a.ind, a.ind] : [];
+    const fx = (a.type === "buy" && a.correct !== false) || a.type === "watch" ? moveFx(a.id, () => $("ht-opp"))
+      : toks.length ? () => toks.forEach((k, i) => fly(r0, $("ht-opp"), icon(k, 26), "tok", i * 90)) : null;
     r = R.apply(S, C, a);
     if (!r.ok) { console.error("機器人行動不合法", a, r.err); r = R.apply(S, C, R.autoAction(S, C)); }
     save(); render(); fx?.();
@@ -228,8 +251,8 @@ function takeSheet() {
     const two = sel.length === 2 && sel[0] === sel[1];
     const okSel = two || (sel.length === n3 && new Set(sel).size === n3);
     sheet(`<h2 id="ht-h">拿研究點</h2><p class="sub2">選 ${n3} 個不同產業各 1 個；或同一產業點兩下拿 2 個（那個產業要剩 ${CFG.take2MinLeft} 個以上）。</p>
-      <div class="ht-pick">${C.inds.map((k) => { const [bg, fg] = CFG.colors[k], on = sel.includes(k);
-        return `<button type="button" data-k="${k}" style="background:${bg};color:${fg}" class="${on ? "sel" : ""}${two && on ? " sel2" : ""}" ${S.supply[k] ? "" : "disabled"}>${TOK[k]}<small>${IND[k].name}・剩 ${S.supply[k]}</small></button>`; }).join("")}</div>
+      <div class="ht-pick">${C.inds.map((k) => { const on = sel.includes(k);
+        return `<button type="button" data-k="${k}" class="${on ? "sel" : ""}${two && on ? " sel2" : ""}" ${S.supply[k] ? "" : "disabled"}>${icon(k, 30)}<span>${TOK[k]}</span><small>${IND[k].name}・剩 ${S.supply[k]}</small></button>`; }).join("")}</div>
       <p class="note">手上 ${R.handCount(me())} / ${CFG.handLimit}，拿完超過要退回。</p>
       <div class="btns"><button type="button" class="sub" id="tk-x">取消</button><button type="button" id="tk-ok" ${okSel ? "" : "disabled"}>確定拿取</button></div>`);
     $("ht-sheet").querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => {
@@ -363,11 +386,29 @@ function feedback(q, ans, order) {
 function achPopup(id) {
   const a = CFG.achievements.list.find((x) => x.id === id), need = (S.tutorial && a.tutorialNeed) || a.need;
   const line = a.line.replace("{n}", a.n ?? Object.values(need)[0]).replace("{k}", a.anyK ?? "");
-  return ask(`<h2 id="ht-h">達成成就：${esc(a.name)}　+${CFG.achievements.points} 分</h2><p class="yan">${esc(line.replace(/^「|」$/g, ""))}</p><p class="note">對應觀念：${esc(a.concept)}</p>`, [{ t: "繼續" }]);
+  setTimeout(() => beep(220, 0.09, 0.25), 120);
+  return ask(`<div class="ht-stamp" aria-hidden="true">達成<b>+${CFG.achievements.points}</b></div><h2 id="ht-h">達成成就：${esc(a.name)}　+${CFG.achievements.points} 分</h2><p class="yan">${esc(line.replace(/^「|」$/g, ""))}</p><p class="note">對應觀念：${esc(a.concept)}</p>`, [{ t: "繼續" }]);
 }
 function newsPopup(n) {
   pause(true);
   return ask(`<p class="event">${esc(CFG.disclaimer.event)}</p><h2 id="ht-h">${esc(n.title)}</h2><p>${esc(n.body)}</p><p class="yan">${esc(n.yan.replace(/^「|」$/g, ""))}</p>`, [{ t: "知道了" }]).then(() => pause(false));
+}
+/** AI 浪潮演出（設計文件第 7 項 §5）：研究街半導體研究室亮燈、深藍浪花湧起、阿研驚訝，點一下看效果說明。不用折線圖，避免被讀成真實股價。 */
+function waveShow() {
+  const T = CFG.wave.text, el = $("ht-wave");
+  const house = (k, i) => { const x = 6 + i * 49, lit = k === "semi";
+    return `<g class="${lit ? "semi" : ""}" transform="translate(${x} 14)"><path class="hs" d="M0 22 22 4l22 18v50H0z"/><rect class="sign" x="8" y="26" width="28" height="10" rx="2" fill="${CFG.colors[k][0]}"/>${[0, 1, 2].map((j) => `<rect class="win" x="${6 + j * 12}" y="44" width="8" height="10" style="animation-delay:${0.8 + j * 0.3}s"/>`).join("")}</g>`; };
+  el.innerHTML = `<p class="tag">【遊戲事件】AI 浪潮（虛構情境）</p>
+    <svg class="street" viewBox="0 0 300 90" aria-hidden="true">${C.inds.map(house).join("")}</svg>
+    <svg class="wv" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22C25 6 50 6 75 22s50 16 75 0 50-16 75 0 50 16 75 0V60H0z"/></svg>
+    <h2 id="ht-wh">${esc(T.title)}</h2><p class="sub">${esc(T.sub)}</p><p class="yan">${esc(T.yan)}</p><button type="button">看看發生什麼事</button>`;
+  el.hidden = false;
+  riser();
+  return new Promise((res) => { const b = el.querySelector("button"); b.onclick = () => { el.hidden = true; res(); }; setTimeout(() => b.focus({ preventScroll: true }), 2300); })
+    .then(wavePopup).then(() => {
+      // 效果：市場上的半導體卡依序跳一下（分數印章已顯示 +n）
+      [...document.querySelectorAll("#ht-market [data-card]")].filter((b) => C.byId[b.dataset.card].ind === "semi").forEach((b, i) => setTimeout(() => { pop(b); beep(330, 0.05, 0.12); }, i * 160));
+    });
 }
 function wavePopup() {
   const w = CFG.wave, T = w.text, have = me().owned.some((id) => C.byId[id].ind === "semi");
@@ -422,9 +463,11 @@ function opening() {
 function menu() {
   pause(true);
   const cur = load().timer || "standard";
-  ask(`<h2 id="ht-h">選單</h2><p class="note">回合倒數：${{ standard: "標準（20 秒）", relaxed: "寬鬆（40 秒）", off: "不限時" }[cur]}${U.untimed ? "（第一局不計時，下一局起生效）" : ""}</p>`, [
-    { t: "繼續玩", v: "go" }, { t: "倒數：標準", v: "standard", sub: true }, { t: "倒數：寬鬆", v: "relaxed", sub: true }, { t: "不限時", v: "off", sub: true }, { t: "放棄這局，重新開始", v: "new", sub: true },
+  ask(`<h2 id="ht-h">選單</h2><p class="note">回合倒數：${{ standard: "標準（20 秒）", relaxed: "寬鬆（40 秒）", off: "不限時" }[cur]}${U.untimed ? "（第一局不計時，下一局起生效）" : ""}・音效：${soundOn() ? "開" : "關"}</p>`, [
+    { t: "繼續玩", v: "go" }, { t: "倒數：標準", v: "standard", sub: true }, { t: "倒數：寬鬆", v: "relaxed", sub: true }, { t: "不限時", v: "off", sub: true },
+    { t: soundOn() ? "關掉音效" : "打開音效", v: "sound", sub: true }, { t: "放棄這局，重新開始", v: "new", sub: true },
   ]).then(async (v) => {
+    if (v === "sound") { store({ ...load(), sound: !soundOn() }); toast(soundOn() ? "音效開了" : "音效關了"); }
     if (["standard", "relaxed", "off"].includes(v)) { store({ ...load(), timer: v }); toast("下一回合開始生效"); }
     if (v === "new") { clearInterval(timer); store({ ...load(), game: null }); start(); return; }
     pause(false);
@@ -446,6 +489,18 @@ function achSheet() {
     return `<p><b>${esc(a.name)}</b>：${esc(achLabel(a))}<br><span class="note">${p.achs.includes(id) ? "已達成" : "進度：" + prog}・${esc(a.concept)}</span></p>`;
   }).join("")}<p class="note">一回合最多拿一張。</p><div class="btns"><button type="button" class="sub" id="ac-x">關閉</button></div>`);
   $("ac-x").onclick = closeSheet;
+}
+
+// ───────── 音效（Web Audio 合成，不下載音檔；選單可關）─────────
+let AC;
+const soundOn = () => load().sound !== false;
+function tone(fn) { if (!soundOn()) return; try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); fn(AC, AC.currentTime); } catch {} }
+function beep(f = 880, d = 0.12, v = 0.15) {
+  tone((a, t) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g).connect(a.destination); o.start(t); o.stop(t + d); });
+}
+/** 浪潮的上升音：1.2 秒往上滑。 */
+function riser() {
+  tone((a, t) => { const o = a.createOscillator(), g = a.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(180, t + 0.8); o.frequency.exponentialRampToValueAtTime(720, t + 2.0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.12, t + 0.9); g.gain.linearRampToValueAtTime(0, t + 2.1); o.connect(g).connect(a.destination); o.start(t); o.stop(t + 2.2); });
 }
 
 // ───────── 一句話提示（每則只出現一次）─────────
