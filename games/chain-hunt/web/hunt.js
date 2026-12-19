@@ -5,6 +5,7 @@ import { decide, BOTS } from "./hunt-ai.js";
 const SVQ = window.SV_Q || "";
 const $ = (id) => document.getElementById(id);
 let view3d = null;  // 3D 桌面（hunt-3d.js）；null＝平面版
+let undealt = false;  // 新局的牌還沒發（開場說明關掉後才發，3D 才看得到一張一張翻出來）
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const KEY = "sv.hunt";
@@ -58,6 +59,7 @@ const dayKey = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10
  * 對戰一律完整規則、先後手輪流（SPEC §8）。
  */
 function newGame(mode = "solo") {
+  undealt = true; view3d?.reset();
   const o = load(), n = o.played || 0, seed = (Math.random() * 2 ** 31) | 0, bot = BOTS[mode] ? mode : null;
   if (bot) {
     const k = o.duelN || 0;
@@ -107,6 +109,7 @@ function render() {
   hints(); tutPaint();
   document.body.classList.toggle("ht-3d", !!view3d && !U.tut);
   if (view3d && !U.tut) view3d.sync();
+  fitTable();
 }
 /** 成就進度（小字）：例「2/3」。 */
 function achProg(a, p) {
@@ -484,7 +487,7 @@ async function duelEnd() {
     <p>對 ${esc(botName())} 戰績：${rec[k].w} 勝 ${rec[k].l} 敗${rec[k].d ? ` ${rec[k].d} 和` : ""}</p>
     ${unlock ? `<p class="yan">贏過阿衡了！困難的「分析師老K」開放挑戰。</p>` : ""}
     <p class="note">${esc(CFG.disclaimer.end)}</p>`, [{ t: "再來一局", v: "again" }, { t: "換模式", v: "mode", sub: true }], { full: true });
-  if (v === "again") { newGame(k); render(); startTurn(); if (S.turn === 1) botTurn(); }
+  if (v === "again") { newGame(k); render(); dealNow(); startTurn(); if (S.turn === 1) botTurn(); }
   else home();
 }
 async function endScreen() {
@@ -623,8 +626,10 @@ function fly(from, to, html, cls = "", delay = 0) {
 /** 卡片從市場飛到 target()，原位置補上的新牌翻出來。要在 apply 之前呼叫（記下位置），回傳 render 後要跑的函式。 */
 function moveFx(id, target) {
   const at = R.where(S, id, R.me(S)), r = document.querySelector(`#ht-market [data-card="${id}"]`)?.getBoundingClientRect();
-  const html = `<b>${esc(C.byId[id].name)}</b>`;
+  const html = `<b>${esc(C.byId[id].name)}</b>`, d3 = view3d && !U.tut;
+  if (d3) view3d.hint(id, target() === $("ht-opp") ? "opp" : "me");
   return () => {
+    if (d3) return pop(target());  // 3D：舊牌往拿走的人那邊離場、新牌從框外飛進來（hunt-3d.js）
     fly(r, target(), html, "card");
     const nid = at?.from === "market" && S.market[at.tier][at.slot], nu = nid && document.querySelector(`#ht-market [data-card="${nid}"]`);
     if (nu && !still) nu.animate([{ opacity: 0, transform: "rotateY(90deg)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 300, easing: "ease-out", fill: "backwards" });
@@ -695,7 +700,7 @@ async function startTutorial() {
   bgm("calm");
   TUTD ||= await get("tutorial");
   closeSheet();
-  newGame("tut"); render(); startTurn();
+  newGame("tut"); render(); dealNow(); startTurn();
   TUT = { i: 0, steps: tutSteps() };
   tutShow();
 }
@@ -812,6 +817,20 @@ function cardView(id) {
     cost: Object.entries(cost).map(([k, v]) => { const d = R.discount(C, p, k); return [k, Math.max(0, v - d), d ? v : null]; }) };
 }
 const viewMode = () => load().view || "3d";
+/** 發牌（3D 才有動畫；平面版什麼都不做）。 */
+function dealNow() { undealt = false; view3d?.deal(); }
+/** 桌機：市場＋研究點依左欄大小放大（CSS zoom，點擊位置跟著放大）。手機不放大。 */
+const desk = () => innerWidth >= 1000;
+let zoomK = 1;
+function fitTable() {
+  const z = $("ht-zoom"), box = $("ht-table");
+  if (!desk()) { if (zoomK !== 1) { zoomK = 1; z.style.removeProperty("--k"); } return; }
+  z.style.setProperty("--k", 1);
+  const r = z.getBoundingClientRect(), k = Math.max(1, Math.min(2.2, (box.clientWidth - 64) / r.width, (box.clientHeight - 64) / r.height));
+  z.style.setProperty("--k", k.toFixed(3));
+  if (Math.abs(k - zoomK) > 0.001) { zoomK = k; view3d?.sync(); }
+}
+addEventListener("resize", () => fitTable());
 /** 有 WebGL、沒開「減少動態」、設定不是平面版才載入 three（頁面載完才抓，不跟首屏搶頻寬）。 */
 async function start3d() {
   if (view3d || viewMode() !== "3d" || still) return;
@@ -821,10 +840,11 @@ async function start3d() {
     const { mount3d } = await import("./hunt-3d.js" + SVQ);
     view3d = mount3d({
       canvas: $("ht-3d"), shape: SHAPE, colors: CFG.colors, tok: TOK,
-      area: () => [$("ht-market"), $("ht-hand")],
+      area: () => (desk() ? [$("ht-table")] : [$("ht-market"), $("ht-hand")]), pad: () => (desk() ? 0 : 14), scale: () => (desk() ? zoomK : 1),
       cards: () => [...$("ht-market").children].map((el) => ({ el, v: el.dataset.card ? cardView(el.dataset.card) : { empty: true } })),
       hand: () => [...$("ht-hand").children].map((el) => ({ el, v: { k: el.dataset.ind, n: me().hand[el.dataset.ind], d: el.dataset.ind === "cash" ? "萬用" : `折+${R.discount(C, me(), el.dataset.ind)}` } })),
     });
+    if (!undealt) view3d.deal();
     render();
   } catch (e) { console.warn("3D 桌面載入失敗，用平面版", e); view3d = null; document.body.classList.remove("ht-3d"); }
 }
@@ -839,7 +859,7 @@ async function home() {
   clearInterval(timer);
   bgm("calm");
   const o = load(), n = o.played || 0;
-  if (!S || U.tut) { S = R.newGame(C, { seed: 1, off: ["watch", "wave"] }); U = { asked: [], learned: [], hint: 0, seen: [], untimed: true }; render(); $("ht-sec").textContent = ""; }  // 底圖
+  if (!S || U.tut) { S = R.newGame(C, { seed: 1, off: ["watch", "wave"] }); U = { asked: [], learned: [], hint: 0, seen: [], untimed: true }; render(); $("ht-sec").textContent = ""; dealNow(); }  // 底圖
   if (!n && !o.tutDone && !o.askedTut) {
     store({ ...o, askedTut: true });
     const v = await ask(`<h2 id="ht-h">產業鏈尋寶</h2><p class="yan">嗨，我是阿研。要先花 3 分鐘看教學嗎？我一步一步帶你玩一局。</p><p class="note">${esc(CFG.disclaimerShort)}。</p>`,
@@ -878,6 +898,7 @@ async function begin(mode) {
   if (mode === "solo") await opening();
   else if (mode === "daily") await ask(`<h2 id="ht-h">每日挑戰 ${U.daily.slice(5).replace("-", "/")}</h2><p class="yan">今天大家拿到的牌序都一樣，完整規則，看你幾回合拿到 ${CFG.winScore} 分。</p><p class="note">${esc(CFG.disclaimerShort)}。</p>`, [{ t: "開始" }]);
   else await ask(`<h2 id="ht-h">對戰 ${esc(botName())}</h2><p class="yan">${esc(S.first === 0 ? "你先手。" : `${botName()} 先手。`)}市場和研究點兩人共用，成就先達成的人拿走。有人到 ${CFG.winScore} 分就把這一輪走完，分數高的贏。</p><p class="note">${esc(CFG.disclaimerShort)}。</p>`, [{ t: "開始" }]);
+  dealNow();
   if (U.bot) say("start");
   if (U.bot && S.turn === 1) return botTurn();
   startTurn();

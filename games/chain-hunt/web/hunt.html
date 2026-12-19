@@ -175,6 +175,16 @@ body.ht-3d #ht-market > *, body.ht-3d #ht-hand > * { opacity: 0; }
 .ht-fly { position: fixed; z-index: 9; pointer-events: none; display: grid; place-items: center; border-radius: 10px; background: var(--surface); color: var(--ink); box-shadow: 0 8px 20px rgba(0,0,0,.22); font-size: 14px; }
 .ht-fly.tok { background: none; box-shadow: none; } .ht-fly.tok .tk { transform: scale(1.6); }
 .ht-hand > div.flash .d { background: var(--brass); color: var(--on-brass); border-radius: 6px; padding: 0 4px; }
+/* 桌機（≥1000px）滿版：左邊整欄是桌面（市場＋研究點依視窗放大，hunt.js fitTable 設 --k），右邊 400px 資訊欄。照自由之路的排法 */
+@media (min-width: 1000px) {
+  .hunt { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: repeat(6, auto) 1fr auto; align-content: start; column-gap: 28px; padding: 0 28px 0 0; }
+  .hunt > * { grid-column: 2; }
+  .hunt > .ht-table { grid-column: 1; grid-row: 1 / -1; position: sticky; top: 0; height: 100dvh; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .ht-zoom { width: 440px; zoom: var(--k, 1); }
+  .hunt > .ht-act { grid-row: 7; align-self: end; margin-top: 16px; }
+  .hunt .ht-botbar, .hunt .ht-tip { left: auto; right: 28px; transform: none; width: 400px; }
+  .ht-sheet { left: auto; right: 28px; transform: translateY(100%); width: 400px; } .ht-sheet.on { transform: none; }
+}
 @media (prefers-reduced-motion: reduce) { .ht-tip { animation: none; } .ht-top .sec.warn { animation: none; } }
 .ht-stamp { width: 78px; height: 78px; margin: 2px auto 8px; border: 3px solid var(--bad); color: var(--bad); border-radius: 50%; display: grid; place-content: center; text-align: center; font-weight: 800; font-size: 15px; line-height: 1.1; transform: rotate(-12deg); animation: ht-stamp .28s cubic-bezier(.3,1.6,.5,1) both; }
 .ht-stamp b { display: block; font-size: 22px; }
@@ -242,8 +252,10 @@ body:has(#tut-say:not([hidden])) .ht-sheet.on { padding-top: calc(var(--tut-h, 0
   <button type="button" class="ht-botbar" id="ht-botbar" hidden></button>
   <div class="ht-say" id="ht-say" hidden aria-live="polite"></div>
   <div class="ht-achs" id="ht-achs"></div>
-  <section class="ht-market" id="ht-market" aria-label="市場"></section>
-  <div class="ht-hand" id="ht-hand" aria-label="手上的研究點"></div>
+  <div class="ht-table" id="ht-table"><div class="ht-zoom" id="ht-zoom">
+    <section class="ht-market" id="ht-market" aria-label="市場"></section>
+    <div class="ht-hand" id="ht-hand" aria-label="手上的研究點"></div>
+  </div></div>
   <button type="button" class="ht-tip" id="ht-tip" hidden><span></span><i aria-label="關閉提示">✕</i></button>
   <div class="ht-act">
     <button type="button" id="ht-take">拿研究點</button>
