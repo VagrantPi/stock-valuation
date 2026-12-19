@@ -57,11 +57,10 @@ function render() {
   $("ht-score").innerHTML = `<b>${sc}</b> / ${CFG.winScore} 分`;
   $("ht-achs").innerHTML = S.achs.map((id) => {
     const a = CFG.achievements.list.find((x) => x.id === id), got = p.achs.includes(id), lost = !got && id in S.achTaken;
-    return `<button type="button" class="${got ? "got" : lost ? "lost" : ""}" data-ach="${id}"><b>${esc(a.name)}</b>${got ? "已達成 +3" : lost ? `${esc(botName())} 拿走了` : esc(achLabel(a))}</button>`;
+    return `<button type="button" class="${got ? "got" : lost ? "lost" : ""}" data-ach="${id}" aria-label="成就：${esc(a.name)}，${got ? "已達成" : lost ? "被拿走" : esc(achLabel(a))}"><b>${esc(a.name)}</b><small>${got ? "✓+3" : lost ? "✗" : achProg(a, p)}</small></button>`;
   }).join("");
   let m = "";
   for (const t of [3, 2, 1]) {
-    m += `<div class="ht-tier">${["", "一級・小型公司（不用答題）", "二級・中型公司（買前答一題）", "三級・產業龍頭（買前答一題）"][t]}</div>`;
     m += S.market[t].map((id) => (id ? cardHtml(id) : `<div class="ht-card empty">已經沒牌</div>`)).join("");
   }
   $("ht-market").innerHTML = m;
@@ -69,12 +68,19 @@ function render() {
     const [bg, fg] = CFG.colors[k], d = k === "cash" ? "萬用" : `折 +${R.discount(C, p, k)}`;
     return `<div style="background:${bg};color:${fg}" data-ind="${k}"><span class="lb">${TOK[k]}</span><span class="n">${p.hand[k]}</span><span class="d">${d}</span></div>`;
   }).join("");
-  $("ht-meta").innerHTML = `<span>手上 ${R.handCount(p)} / ${CFG.handLimit}</span><span>持有 ${p.owned.length} 家・答對 ${p.right}/${p.right + p.wrong}</span>`;
+  $("ht-take").innerHTML = `拿研究點<small>手上 ${R.handCount(p)}/${CFG.handLimit}</small>`;
+  $("ht-owned").innerHTML = `持有<small>${p.owned.length} 家</small>`;
   $("ht-watch").hidden = !R.has(S, "watch");
-  $("ht-watch").innerHTML = `觀察清單 ${p.watch.length}/${CFG.watchLimit}` + p.watch.map((w) => `<button type="button" data-card="${w.id}">${esc(C.byId[w.id].name)}${w.locked && S.wave && C.byId[w.id].ind === "semi" ? "（原價）" : ""}</button>`).join("");
+  $("ht-watch").innerHTML = `觀察<small>${p.watch.length}/${CFG.watchLimit}</small>`;
   $("ht-take").disabled = S.over || S.turn !== 0;
   if (sc !== render.sc) { if (render.sc != null) pop($("ht-score")); render.sc = sc; }
   hints();
+}
+/** 成就進度（小字）：例「2/3」。 */
+function achProg(a, p) {
+  if (a.anyK) return `${C.inds.filter((k) => R.discount(C, p, k) >= a.n).length}/${a.anyK}`;
+  const need = (S.tutorial && a.tutorialNeed) || a.need, all = Object.entries(need);
+  return `${all.reduce((n, [k, v]) => n + Math.min(v, R.discount(C, p, k)), 0)}/${all.reduce((n, [, v]) => n + v, 0)}`;
 }
 function achLabel(a) {
   const need = (S.tutorial && a.tutorialNeed) || a.need;
@@ -177,7 +183,7 @@ function oppBar() {
   el.hidden = !U.bot;
   if (!U.bot) return;
   const q = opp(), disc = C.inds.map((k) => [k, R.discount(C, q, k)]).filter(([, n]) => n).map(([k, n]) => token(k, n)).join("");
-  el.innerHTML = `<b>${esc(botName())}</b><span class="sc">${R.score(S, C, q)} 分</span><span>持有 ${q.owned.length}・研究點 ${R.handCount(q)}${q.watch.length ? `・觀察 ${q.watch.length}` : ""}</span><span class="dc">${disc || "還沒有折扣"}</span>`;
+  el.innerHTML = `<b>${esc(botName())}</b><span class="o-sc">${R.score(S, C, q)}<small> 分</small></span><span class="o-mt">${q.owned.length} 家・研究點 ${R.handCount(q)}</span><span class="o-dc">${disc}</span>`;
   el.classList.toggle("on", S.turn === 1 && !S.over);
 }
 function botSays(text) {
@@ -284,6 +290,14 @@ function cardSheet(id) {
   $("cd-x").onclick = closeSheet;
   if (canWatch) $("cd-w").onclick = () => { const fx = moveFx(id, () => $("ht-watch")); closeSheet(); act({ type: "watch", id }, fx); };
   $("cd-b").onclick = () => { closeSheet(); c.tier >= 2 ? quizFlow(id) : act({ type: "buy", id }, buyFx(id)); };
+}
+function watchSheet() {
+  const p = me();
+  sheet(`<h2 id="ht-h">觀察清單 ${p.watch.length}/${CFG.watchLimit}</h2><p class="sub2">點市場上的公司卡，選「加入觀察清單」放進來；之後從這裡買。${R.has(S, "wave") ? "AI 浪潮前放進來的半導體公司維持原價。" : ""}</p>
+    ${p.watch.length ? `<div class="ht-market">${p.watch.map((w) => cardHtml(w.id)).join("")}</div>` : `<p class="note">還沒有觀察中的公司。</p>`}
+    <div class="btns"><button type="button" class="sub" id="wl-x">關閉</button></div>`);
+  $("wl-x").onclick = closeSheet;
+  $("ht-sheet").querySelectorAll("[data-card]").forEach((b) => (b.onclick = () => { closeSheet(); if (S.turn === 0) cardSheet(b.dataset.card); }));
 }
 
 // 答題：考前閱讀 → 15 秒四選一（先選再確定、一局一次提示）→ 回饋
@@ -418,7 +432,7 @@ function menu() {
 }
 function ownedSheet() {
   const p = me();
-  sheet(`<h2 id="ht-h">持有公司（${p.owned.length} 家）</h2>${C.inds.map((k) => {
+  sheet(`<h2 id="ht-h">持有公司（${p.owned.length} 家）</h2><p class="sub2">答對 ${p.right}/${p.right + p.wrong} 題</p>${C.inds.map((k) => {
     const list = p.owned.filter((id) => C.byId[id].ind === k);
     return `<p><b>${IND[k].name}</b>（折扣 ${list.length}）：${list.map((id) => `${esc(C.byId[id].name)} ${R.cardPts(S, C, id)}分`).join("、") || "—"}</p>`;
   }).join("")}<div class="btns"><button type="button" class="sub" id="ow-x">關閉</button></div>`);
@@ -489,12 +503,13 @@ function buyFx(id) {
 // ───────── 事件 ─────────
 document.addEventListener("click", (e) => {
   const c = e.target.closest("[data-card]");
-  if (c && !S.over && !isOpen() && c.closest("#ht-market, #ht-watch")) { if (S.turn !== 0) return toast(`現在是 ${botName()} 的回合`); return cardSheet(c.dataset.card); }
+  if (c && !S.over && !isOpen() && c.closest("main #ht-market")) { if (S.turn !== 0) return toast(`現在是 ${botName()} 的回合`); return cardSheet(c.dataset.card); }
   if (e.target.closest("[data-ach]") && !isOpen()) return achSheet();
 });
 $("ht-tip").onclick = () => { $("ht-tip").hidden = true; hints(); };
 $("ht-take").onclick = () => !S.over && takeSheet();
 $("ht-owned").onclick = ownedSheet;
+$("ht-watch").onclick = watchSheet;
 $("ht-menu").onclick = menu;
 $("ht-info").onclick = () => {
   sheet(`<h2 id="ht-h">聲明</h2><ul class="ht-terms">${CFG.disclaimer.start.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><div class="btns"><button type="button" class="sub" id="in-x">關閉</button></div>`);
