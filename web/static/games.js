@@ -1,6 +1,7 @@
 // 學習頁的遊戲入口。清單在 games.json（主網站維護；各遊戲 session 交素材後由主網站更新）。
-// - 桌機（≥721px）：上方一排 tag 按鈕＋類型、時間兩個下拉篩選；下面是接近正方形（6:5）的遊戲卡，錯位排列（偶數欄往下錯開）。
-//   卡片滿版圖，遊戲名、副標、tag、類型・時間、開始玩疊在左下。滑鼠移上去整張輪播截圖（交叉淡入＋慢慢放大、底部進度條）；
+// - 桌機（≥721px）：上方一排 tag 按鈕＋類型、時間兩個下拉篩選；下面是 2:3 直式海報牆，依頁面寬度填滿。
+//   精選遊戲（featured，沒指定就第一個）是 2 欄 × 2 列的大卡，其他小卡自動填滿空位。
+//   卡片滿版圖，遊戲名、副標、tag、類型・時間、開始玩疊在左下。滑鼠移上去輪播截圖（橫的截圖完整放在上半部、背後模糊鋪滿；上方進度條）；
 //   「減少動態」時不輪播也不放大。
 // - 手機（≤720px）：紅果式。第一個遊戲整張直式海報，其餘排成兩欄海報格。
 // 素材缺了都有替代：沒有 poster → 文字版直式封面；沒有 wide → 海報模糊當底、清楚的海報置中；沒有 shots → 不輪播。
@@ -44,7 +45,7 @@
     const n = g.shots?.length || 0;  // 進度條一段一張截圖（封面不進輪播）
     const sub = [g.hook, g.tag].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("");  // 副標：hook、tag 各一行
     const lb = g.labels || [];
-    return `<a class="gx-cap" href="${esc(g.href)}" data-i="${i}" data-labels="${esc(lb.join("|"))}" data-kind="${esc(g.kind)}" data-span="${span(g.minutes)}" style="--tone:${esc(g.tone || "#17302A")}">`
+    return `<a class="gx-cap${g._big ? " gx-big" : ""}" href="${esc(g.href)}" data-i="${i}" data-labels="${esc(lb.join("|"))}" data-kind="${esc(g.kind)}" data-span="${span(g.minutes)}" style="--tone:${esc(g.tone || "#17302A")}">`
       + `<span class="gx-cv"><span class="gx-s on">${capArt(g, i > 3)}</span>` + (n ? `<span class="gx-pg">${"<i></i>".repeat(n)}</span>` : "") + `</span>`
       + `<span class="gx-tx"><b class="gx-cn">${esc(g.name)}</b>${sub ? `<span class="gx-sub">${sub}</span>` : ""}`
       + (lb.length ? `<span class="gx-lb">${lb.map((t) => `<i>${esc(t)}</i>`).join("")}</span>` : "")
@@ -69,6 +70,8 @@
       + `<span class="gx-ov"><b>${esc(g.hook || g.name)}</b>${g.hook && g.tag ? `<span>${esc(g.tag)}</span>` : ""}<small>${esc(small)}</small><i>開始玩</i></span></a></div>`;
   }
   function html(list) {
+    const fi = Math.max(0, list.findIndex((g) => g.featured));
+    list = list.map((g, i) => ({ ...g, _big: i === fi && list.length > 1 }));
     return bar(list) + `<div class="gx-caps">${list.map(cap).join("")}</div><p class="gx-empty" hidden>沒有符合條件的遊戲。</p>` + feat(list[0])
       + (list.length > 1 ? `<div class="gx-grid">${list.slice(1).map((g) =>
         `<a href="${esc(g.href)}">${art(g, "gx-gp", true)}<b>${esc(g.name)}</b><small>${esc(tags(g).slice(0, 2).join("・"))}</small></a>`).join("")}</div>` : "");
@@ -96,7 +99,7 @@
       const pg = a.querySelector(".gx-pg");
       for (const src of g.shots) {
         const s = document.createElement("span");
-        s.className = "gx-s"; s.innerHTML = `<img class="gx-wide" src="${esc(src)}" alt="">`;
+        s.className = "gx-s gx-shot"; s.innerHTML = `<img class="gx-sb" src="${esc(src)}" alt=""><img class="gx-sf" src="${esc(src)}" alt="">`;  // 橫的截圖：模糊鋪滿當底，清楚的完整放上半部
         pg.before(s);
       }
       a._c = a.querySelector(".gx-s"); a._s = [...a.querySelectorAll(".gx-s")].slice(1); a._b = [...a.querySelectorAll(".gx-pg i")];
@@ -110,13 +113,14 @@
     if (a._s) { go(a, -1); a._b.forEach((b) => { b.className = ""; }); }
   }
 
-  /** 錯位排列：偶數欄的卡片往下錯開（依實際欄數算，篩選或改視窗寬度後重排） */
-  function stagger() {
+  /** 小卡不多、塞得進大卡旁邊兩列時，改成由上往下填（大卡右邊先排滿一欄兩張），不會留下半排空洞 */
+  function layout() {
     const grid = root.querySelector(".gx-caps");
     if (!grid) return;
+    grid.classList.remove("gx-col");
     const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
-    [...grid.children].filter((a) => !a.hidden).forEach((a, i) => a.classList.toggle("gx-dn", cols > 1 && (i % cols) % 2 === 1));
-    grid.classList.toggle("gx-st", cols > 1);
+    const vis = [...grid.children].filter((a) => !a.hidden), big = vis.some((a) => a.classList.contains("gx-big"));
+    grid.classList.toggle("gx-col", big && cols > 2 && vis.length - 1 <= 2 * (cols - 2));
   }
   function filter() {
     const on = root.querySelector(".gx-chips [aria-pressed=true]")?.dataset.label || "";
@@ -128,7 +132,7 @@
       a.hidden = !ok; n += ok;
     }
     root.querySelector(".gx-empty").hidden = n > 0;
-    stagger();
+    layout();
   }
   function bind() {
     root.classList.add("js");
@@ -141,8 +145,8 @@
       filter();
     }));
     root.querySelectorAll(".gx-sel select").forEach((s) => s.addEventListener("change", filter));
-    stagger();
-    addEventListener("resize", stagger);
+    layout();
+    addEventListener("resize", layout);
   }
 
   fetch("games.json" + (window.SV_Q || ""), window.SV_OPT)
