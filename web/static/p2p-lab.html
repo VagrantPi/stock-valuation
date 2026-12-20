@@ -214,11 +214,24 @@ function watchdog() {
   clearTimeout(timer);
   timer = setTimeout(() => { if (pc && pc.connectionState !== "connected") fail(); }, 15000);
 }
-function fail() {
+let failed = false;
+async function fail() {
   clearTimeout(timer);
+  if (failed) return;  // 逾時和 failed 事件只報一次
+  failed = true;
   D.result = "連不上";
-  status("連不上", "bad");
+  status("連不上，請按「重新開始」", "bad");
   log(D.stun ? "連不上：兩邊網路可能互擋，請連同一個 Wi-Fi，或其中一人開熱點讓另一人連" : "連不上：請連同一個 Wi-Fi，或其中一人開熱點讓另一人連；不同網路要勾「允許跨網路連線」");
+  // 每一組候選配對的嘗試紀錄：送出檢查有沒有收到回應，可分辨「Wi-Fi 擋住裝置互連」還是「只有一個方向被擋」
+  try {
+    const st = await pc.getStats(), byId = {};
+    st.forEach((r) => { byId[r.id] = r; });
+    const addr = (c) => (c ? `${c.candidateType} ${c.address || c.ip || "?"}:${c.port}` : "?");
+    st.forEach((r) => {
+      if (r.type !== "candidate-pair") return;
+      log(`配對 ${addr(byId[r.localCandidateId])} → ${addr(byId[r.remoteCandidateId])}：${r.state}，送出檢查 ${r.requestsSent ?? "?"}、收到回應 ${r.responsesReceived ?? "?"}、收到對方檢查 ${r.requestsReceived ?? "?"}`);
+    });
+  } catch (e) { log("讀 getStats 失敗：" + e.message); }
 }
 function say(s, who) {
   const d = document.createElement("div");
@@ -296,8 +309,10 @@ async function host() {
   drawQr(code); $("bNext").hidden = false;
   status("等對方掃");
   $("bNext").onclick = () => scan(async (ans) => {
+    if (pc.signalingState !== "have-local-offer") { status("這一輪已經用過，請按「重新開始」", "bad"); show("show"); $("bNext").hidden = true; return; }
     try {
       await pc.setRemoteDescription(decode(ans, "answer"));
+      stopCam(); show("show"); $("bNext").hidden = $("qr").hidden = $("qr").nextElementSibling.hidden = true; $("showT").textContent = "掃好了，連線中"; $("showP").textContent = "15 秒內會連上，或顯示連不上。";
       status("連線中"); log("已套用對方的回應"); watchdog();
     } catch (e) { status("代碼有誤", "bad"); log("套用回應失敗：" + e.message); }
   });
