@@ -535,21 +535,66 @@ function opening() {
   return ask(`<h2 id="ht-h">產業鏈尋寶${U.game > 1 ? `・第 ${U.game} 局` : ""}</h2><p class="yan">${esc(INTRO[U.game - 1] || "先看懂，再出手。目標 15 分。")}</p>
     <p class="note">${esc(CFG.disclaimerShort)}。完整聲明在畫面下方 ⓘ。</p>`, [{ t: "開始" }]);
 }
-function menu() {
+/** 設定（比照自由之路）：分段、每項是按下會亮的選項卡。開著時暫停倒數。 */
+function settings() {
+  const game = !inHome() && S && !S.over && !U.tut, was = paused, cur = load().timer || "standard";
   pause(true);
-  const cur = load().timer || "standard";
-  ask(`<h2 id="ht-h">選單</h2><p class="note">回合倒數：${{ standard: "標準（20 秒）", relaxed: "寬鬆（40 秒）", off: "不限時" }[cur]}${U.untimed ? "（第一局不計時，下一局起生效）" : ""}・音樂：${musicOn() ? "開" : "關"}・音效：${soundOn() ? "開" : "關"}・對手台詞：${talkOn() ? "開" : "關"}・畫面：${viewMode() === "3d" ? "3D 桌面" : "平面"}</p><p class="note ht-leave"><a href="learn.html">← 回學習頁</a>・<a href="./">網站首頁</a></p>`, [
-    { t: "繼續玩", v: "go" }, { t: "倒數：標準", v: "standard", sub: true }, { t: "倒數：寬鬆", v: "relaxed", sub: true }, { t: "不限時", v: "off", sub: true },
-    { t: musicOn() ? "關掉音樂" : "打開音樂", v: "music", sub: true }, { t: soundOn() ? "關掉音效" : "打開音效", v: "sound", sub: true }, { t: talkOn() ? "關掉對手台詞" : "打開對手台詞", v: "talk", sub: true }, { t: viewMode() === "3d" ? "改用平面畫面" : "改用 3D 桌面", v: "view", sub: true }, { t: "放棄這局，回首頁", v: "new", sub: true },
-  ]).then(async (v) => {
-    if (v === "view") { const to = viewMode() === "3d" ? "flat" : "3d"; store({ ...load(), view: to }); if (to === "3d") { start3d(); if (still) toast("系統開了「減少動態」，維持平面畫面"); } else stop3d(); }
-    if (v === "music") { store({ ...load(), music: !musicOn() }); bgm(); toast(musicOn() ? "音樂開了" : "音樂關了"); }
-    if (v === "talk") { store({ ...load(), talk: !talkOn() }); toast(talkOn() ? "對手台詞開了" : "對手台詞關了"); }
-    if (v === "sound") { store({ ...load(), sound: !soundOn() }); toast(soundOn() ? "音效開了" : "音效關了"); }
-    if (["standard", "relaxed", "off"].includes(v)) { store({ ...load(), timer: v }); toast("下一回合開始生效"); }
-    if (v === "new") { clearInterval(timer); store({ ...load(), game: null }); home(); return; }
-    pause(false);
-  });
+  const card = (attr, v, on, t, s, dis = false) => `<button type="button" data-${attr}="${v}" aria-pressed="${on}"${dis ? " disabled" : ""}>${t}<small>${s}</small></button>`;
+  const onOff = (on) => (on ? "開著" : "關著");
+  sheet(`<h2 id="ht-h">設定</h2>
+    <h3>回合倒數</h3><p class="note">每回合的思考時間，前 ${CFG.timer.untimedRounds} 回合不計時。${game && U.untimed ? "這一局不計時，下一局起生效。" : ""}</p>
+    <div class="ht-opts c3">${[["standard", "標準", "20 秒"], ["relaxed", "寬鬆", "40 秒"], ["off", "不限時", "慢慢想"]].map(([k, t, s]) => card("timer", k, cur === k, t, s)).join("")}</div>
+    <h3>音樂與音效</h3><p class="note">可以分開關，設定記在這台裝置。</p>
+    <div class="ht-opts">${card("snd", "music", musicOn(), "音樂", onOff(musicOn()))}${card("snd", "sound", soundOn(), "音效", onOff(soundOn()))}</div>
+    <h3>對手台詞</h3><p class="note">對戰時，對手偶爾會說一句話。</p>
+    <div class="ht-opts">${card("talk", "on", talkOn(), "說話", "偶爾講一句")}${card("talk", "off", !talkOn(), "安靜", "只做動作")}</div>
+    <h3>畫面</h3><p class="note">${still ? "系統開了「減少動態」，只能用平面畫面。" : "手機卡頓或耗電時，可以換成平面。"}</p>
+    <div class="ht-opts">${card("view", "3d", viewMode() === "3d" && !still, "3D 桌面", "紙模型、籌碼會動", still)}${card("view", "flat", viewMode() !== "3d" || still, "平面", "最省電")}</div>
+    ${game ? `<h3>這一局</h3><button type="button" class="ht-quit" id="st-quit">放棄這局，回首頁</button>` : `<h3>新手教學</h3><p class="note">阿研帶你一步一步玩一局，約 3 分鐘。</p><button type="button" class="ht-quit" id="st-tut">重看新手教學</button>`}
+    <div class="btns"><button type="button" id="st-ok">知道了</button></div>`, { close: () => pause(was) });
+  const box = $("ht-sheet"), mark = (b) => b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  box.querySelectorAll("[data-timer]").forEach((b) => (b.onclick = () => { store({ ...load(), timer: b.dataset.timer }); mark(b); if (game) toast("下一回合開始生效"); }));
+  box.querySelectorAll("[data-snd]").forEach((b) => (b.onclick = () => {
+    const k = b.dataset.snd, on = !(k === "music" ? musicOn() : soundOn());
+    store({ ...load(), [k]: on }); b.setAttribute("aria-pressed", on); b.querySelector("small").textContent = onOff(on);
+    if (k === "music") bgm(); else if (on) sfx("chip", 0.4);
+  }));
+  box.querySelectorAll("[data-talk]").forEach((b) => (b.onclick = () => { store({ ...load(), talk: b.dataset.talk === "on" }); mark(b); }));
+  box.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => {
+    const to = b.dataset.view; store({ ...load(), view: to }); mark(b);
+    if (to === "3d") start3d(); else stop3d();
+  }));
+  if ($("st-quit")) $("st-quit").onclick = () => {
+    const q = $("st-quit");
+    if (!q.classList.contains("warn")) { q.classList.add("warn"); q.textContent = "再按一次確定放棄（這局不會保留）"; return; }
+    clearInterval(timer); store({ ...load(), game: null }); onClose = null; closeSheet(); home();
+  };
+  if ($("st-tut")) $("st-tut").onclick = () => { closeSheet(); leaveIntro(); startTutorial(); };
+  $("st-ok").onclick = closeSheet;
+}
+/** 玩法說明：一頁短的規則重點（完整的一步一步在新手教學）。 */
+function rulesSheet() {
+  const was = paused, w = CFG.winScore;
+  pause(true);
+  sheet(`<h2 id="ht-h">玩法說明</h2><ul class="ht-rules">
+    <li><b>目標</b>：買下公司拿分數，先到 ${w} 分。對戰時有人到 ${w} 分，就把這一輪走完，分數高的贏。</li>
+    <li><b>每回合做一件事</b>：拿研究點、買下一家公司，或把一家公司放進觀察清單。</li>
+    <li><b>拿研究點</b>：3 個不同產業各 1 個，或同一個產業 2 個（那個產業要還剩 4 個以上）。手上最多 ${CFG.handLimit} 個。</li>
+    <li><b>買公司</b>：付卡上寫的研究點。二、三級公司要先答對一題；答錯這回合就結束，研究點不扣。</li>
+    <li><b>折扣</b>：每買下一家某產業的公司，之後買同產業就永久少付 1 個，越買越便宜。</li>
+    <li><b>觀察清單</b>：先把想買的公司收起來（最多 ${CFG.watchLimit} 家），只有你能買；還有現金的話，再拿 1 個萬用的現金。</li>
+    <li><b>成就</b>：持有公司的產業組合符合成就卡，自動多 3 分。</li>
+    <li><b>AI 浪潮</b>：第 ${CFG.wave.round} 回合半導體公司會大漲，之前會有產業新聞提醒。</li>
+  </ul><p class="note">單人挑戰前兩局規則比較少：觀察清單第 2 局、AI 浪潮第 3 局才出現。對戰和每日挑戰一律是完整規則。</p>
+  <div class="btns">${inHome() ? `<button type="button" class="sub" id="ru-tut">看新手教學</button>` : ""}<button type="button" id="ru-ok">知道了</button></div>`, { close: () => pause(was) });
+  $("ru-ok").onclick = closeSheet;
+  if ($("ru-tut")) $("ru-tut").onclick = () => { closeSheet(); leaveIntro(); startTutorial(); };
+}
+/** 遊戲中的 ←：回遊戲首頁，這局存著，首頁可以「接著上一局」。 */
+function goHome() {
+  if (U.tut) return tutSkip();
+  if (U.bot && S.turn === 1 && !S.over) return toast("等對手走完這一步");
+  clearInterval(timer); save(); home();
 }
 function ownedSheet() {
   const p = me();
@@ -839,7 +884,9 @@ $("ht-owned").onclick = ownedSheet;
 $("ht-mine").onclick = ownedSheet;
 $("ht-mine").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ownedSheet(); } };
 $("ht-watch").onclick = watchSheet;
-$("ht-menu").onclick = menu;
+$("ht-back").onclick = goHome;
+for (const id of ["ht-set", "ht-set2"]) $(id).onclick = settings;
+for (const id of ["ht-rules", "ht-rules2"]) $(id).onclick = rulesSheet;
 $("ht-info").onclick = () => {
   sheet(`<h2 id="ht-h">聲明</h2><ul class="ht-terms">${CFG.disclaimer.start.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><p class="note">音樂：〈Calm Track〉pmiller、〈Apple Cider〉Zane Little Music，皆取自 OpenGameArt.org，CC0 授權。籌碼與發牌音效：Kenney〈Casino Audio〉，CC0 授權。</p><div class="btns"><button type="button" class="sub" id="in-x">關閉</button></div>`);
   $("in-x").onclick = closeSheet;
@@ -900,48 +947,66 @@ function stop3d() { view3d?.destroy(); view3d = null; document.body.classList.re
 
 // ───────── 開始 ─────────
 /**
- * 首頁：開始挑戰（單人）、每日挑戰、對戰機器人、新手教學、圖鑑。每日挑戰和對戰是完整規則，玩完第一局才開放。
+ * 遊戲首頁（比照自由之路的開始畫面）：背景是發好牌的桌面，文字區選玩法、對手，按主按鈕開始。
  * 第一次來（沒玩過、沒看過教學）先問要不要看教學（設計文件第 7 項 §4.1）。
  */
-async function home() {
-  clearInterval(timer);
+let choice = null;  // 首頁選的玩法與對手
+function home() {
+  clearInterval(timer); pause(false);
   bgm("calm");
-  const o = load(), n = o.played || 0;
-  if (!S || U.tut) { S = R.newGame(C, { seed: 1, off: ["watch", "wave"] }); U = { asked: [], learned: [], hint: 0, seen: [], untimed: true }; render(); $("ht-sec").textContent = ""; dealNow(); }  // 底圖
-  if (!n && !o.tutDone && !o.askedTut) {
-    store({ ...o, askedTut: true });
-    const v = await ask(`<h2 id="ht-h">產業鏈尋寶</h2><p class="yan">嗨，我是阿研。要先花 3 分鐘看教學嗎？我一步一步帶你玩一局。</p><p class="note">${esc(CFG.disclaimerShort)}。</p>`,
-      [{ t: "看教學", v: "tut" }, { t: "直接開始", v: "solo", sub: true }, { t: "對戰機器人", v: "duel", sub: true }]);
-    if (v !== "duel") return v === "tut" ? startTutorial() : begin("solo");
-    return duelPick(o);
+  const o = load();
+  if (!S || U.tut || S.over || !o.game) { S = R.newGame(C, { seed: 1, off: ["watch", "wave"] }); U = { asked: [], learned: [], hint: 0, seen: [], untimed: true }; render(); $("ht-sec").textContent = ""; dealNow(); }  // 底圖（有存檔時就用存檔的桌面）
+  intro();
+  if (!(o.played || 0) && !o.tutDone && !o.askedTut) {
+    store({ ...load(), askedTut: true });
+    ask(`<h2 id="ht-h">產業鏈尋寶</h2><p class="yan">嗨，我是阿研。要先花 3 分鐘看教學嗎？我一步一步帶你玩一局。</p><p class="note">${esc(CFG.disclaimerShort)}。</p>`,
+      [{ t: "看教學", v: "tut" }, { t: "先不用", v: "no", sub: true }]).then((v) => { if (v === "tut") { leaveIntro(); startTutorial(); } });
   }
-  const d = dayKey(), db = o.daily?.[d], lock = n === 0;
-  const v = await ask(`<h2 id="ht-h">產業鏈尋寶</h2><p class="note">已玩 ${n} 局${o.best ? `・單人最佳 ${o.best} 回合` : ""}・圖鑑 ${(o.dex || []).length}/${C.cards.length} 家</p>`, [
-    { t: `開始挑戰・第 ${n + 1} 局`, v: "solo" },
-    { t: lock ? "每日挑戰（玩完第一局開放）" : `每日挑戰 ${d.slice(5).replace("-", "/")}${db ? `・最佳 ${db} 回合` : ""}`, v: lock ? "lock" : "daily", sub: true },
-    { t: "對戰機器人", v: "duel", sub: true },
-    { t: `新手教學${o.tutDone ? "" : "（推薦）"}`, v: "tut", sub: true },
-    { t: "圖鑑", v: "dex", sub: true },
-  ]);
-  if (v === "lock") { toast("先玩完一局單人挑戰，每日挑戰才會開放"); return home(); }
-  if (v === "tut") return startTutorial();
-  if (v === "dex") { await dexSheet(); return home(); }
-  if (v === "duel") return duelPick(o);
-  return begin(v);
 }
-/** 選對戰對手（不用先玩過單人，第一次來就能選）。 */
-async function duelPick(o) {
-  const rec = o.duel || {}, beat = (rec.normal?.w || 0) > 0, tag = (k) => (rec[k] ? `（${rec[k].w} 勝 ${rec[k].l} 敗）` : "");
-  const m = await ask(`<h2 id="ht-h">對戰機器人</h2><p class="note">完整規則，市場和研究點兩人共用，比誰先到 ${CFG.winScore} 分。</p>`, [
-    { t: `實習生小安（簡易）${tag("easy")}`, v: "easy" },
-    { t: `研究員阿衡（普通）${tag("normal")}`, v: "normal", sub: true },
-    beat ? { t: `分析師老K（困難）${tag("hard")}`, v: "hard", sub: true } : { t: "分析師老K（困難）：先贏阿衡一次才開放", v: "locked", sub: true },
-    { t: "返回", v: "back", sub: true },
-  ]);
-  if (m === "locked") toast("先贏過研究員阿衡一次，老K 才會接受挑戰");
-  if (m === "locked" || m === "back") return home();
-  return begin(m);
+const inHome = () => document.body.classList.contains("ht-home");
+function intro() {
+  const o = load(), n = o.played || 0, d = dayKey(), db = o.daily?.[d], rec = o.duel || {}, beat = (rec.normal?.w || 0) > 0;
+  const saved = !!o.game && S && !S.over && !U.tut;
+  choice ||= { mode: o.pick?.mode || "solo", bot: o.pick?.bot || "easy" };
+  if (choice.mode === "daily" && !n) choice.mode = "solo";
+  if (choice.bot === "hard" && !beat) choice.bot = "normal";
+  const tag = (k) => (rec[k] ? `・${rec[k].w} 勝 ${rec[k].l} 敗` : "");
+  const modes = [["solo", "單人挑戰", `第 ${n + 1} 局`], ["duel", "對戰機器人", "挑一位對手"], ["daily", "每日挑戰", n ? `${d.slice(5).replace("-", "/")}${db ? `・最佳 ${db} 回合` : ""}` : "玩完第一局開放"]];
+  const bots = [["easy", "小安", "簡易"], ["normal", "阿衡", "普通"], ["hard", "老K", beat ? "困難" : "先贏阿衡一次"]];
+  const go = choice.mode === "solo" ? `開始第 ${n + 1} 局` : choice.mode === "daily" ? "開始每日挑戰" : `對戰${BOTS[choice.bot].name}`;
+  $("ht-intro").innerHTML = `<div class="hi-front">
+    <span class="hi-badge">${n ? `已玩 ${n} 局・圖鑑 ${(o.dex || []).length}/${C.cards.length} 家` : "第一次來"}</span>
+    <h2 class="hi-title" id="hi-t">產業鏈尋寶<small>用卡牌認識台股六大產業</small></h2>
+    <p class="hi-yan"><b>阿研</b>先看懂，再出手。收集研究點、買下公司，先到 ${CFG.winScore} 分。</p>
+    <div class="hi-mode" role="group" aria-label="玩法">${modes.map(([k, t, s]) => `<button type="button" data-m="${k}" aria-pressed="${choice.mode === k}"${k === "daily" && !n ? " disabled" : ""}>${t}<small>${esc(s)}</small></button>`).join("")}</div>
+    ${choice.mode === "duel" ? `<div class="hi-bots" role="group" aria-label="對手">${bots.map(([k, t, s]) => `<button type="button" data-b="${k}" aria-pressed="${choice.bot === k}"${k === "hard" && !beat ? " disabled" : ""}>${t}<small>${s}${tag(k)}</small></button>`).join("")}</div>` : ""}
+    ${saved ? `<button type="button" class="hi-go" id="hi-resume">接著上一局${U.bot ? `（對戰${esc(botName())}）` : ""}</button>` : ""}
+    <button type="button" class="hi-go${saved ? " alt" : ""}" id="hi-go">${esc(go)}${saved ? "（重新開始）" : ""}</button>
+    <div class="hi-links"><button type="button" id="hi-tut">新手教學${o.tutDone ? "" : "（推薦）"}</button><button type="button" id="hi-dex">圖鑑</button></div>
+    <p class="hi-disc">${esc(CFG.disclaimerShort)}<button type="button" id="hi-info" aria-label="完整聲明">ⓘ</button></p>
+  </div>`;
+  if (!inHome()) { document.body.classList.add("ht-home"); $("ht-intro").hidden = false; relayout(); }
 }
+function leaveIntro() { document.body.classList.remove("ht-home"); $("ht-intro").hidden = true; relayout(); }
+/** 首頁進出會改變版面（手機頁首出現／收起），3D 桌面要重新對位。 */
+function relayout() { requestAnimationFrame(() => { fitTable(); view3d?.sync(); }); }
+/** 接著上一局：從存檔的狀態繼續。 */
+function resume() {
+  bgm(U.bot ? "cider" : "calm"); render();
+  if (U.bot && S.turn === 1) botTurn();
+  else if (S.pending) discardSheet(S.pending.discard);  // 退完會自己進下一回合
+  else startTurn();
+}
+$("ht-intro").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.m || b.dataset.b) { if (b.dataset.m) choice.mode = b.dataset.m; else choice.bot = b.dataset.b; store({ ...load(), pick: choice }); intro(); return; }
+  if (b.id === "hi-go") { leaveIntro(); begin(choice.mode === "duel" ? choice.bot : choice.mode); }
+  if (b.id === "hi-resume") { leaveIntro(); resume(); }
+  if (b.id === "hi-tut") { leaveIntro(); startTutorial(); }
+  if (b.id === "hi-dex") dexSheet();
+  if (b.id === "hi-info") $("ht-info").onclick();
+};
 async function begin(mode) {
   render.sc = null;
   bgm(BOTS[mode] ? "cider" : "calm");
@@ -957,9 +1022,6 @@ async function begin(mode) {
 const saved = load().game;
 if (saved?.U?.tut) { store({ ...load(), game: null }); startTutorial(); }  // 教學中斷：從頭再帶一次
 else if (saved?.v === R.VERSION && saved.S && !saved.S.over) {
-  S = saved.S; U = saved.U; render(); toast("接著上一局玩"); bgmWant = U.bot ? "cider" : "calm";
-  if (U.bot && S.turn === 1) botTurn();
-  else if (S.pending) discardSheet(S.pending.discard);  // 退完會自己進下一回合
-  else startTurn();
+  S = saved.S; U = saved.U; render(); home();  // 先停在首頁，按「接著上一局」才繼續
 } else home();
 if (document.readyState === "complete") start3d(); else addEventListener("load", () => start3d(), { once: true });
