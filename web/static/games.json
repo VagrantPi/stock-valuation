@@ -1,7 +1,8 @@
 [
   { "id": "free-road", "href": "game.html", "name": "自由之路", "hook": "重生 25 歲", "tag": "這一世，我要財務自由",
     "kind": "理財桌遊", "minutes": 5, "players": "單人", "tone": "#3a200f",
-    "poster": "poster/free-road.webp", "wide": null, "shots": [], "show": true },
+    "poster": "poster/free-road.webp", "wide": null,
+    "shots": ["promo/free-road/hero.webp", "promo/free-road/shot-1.webp", "promo/free-road/shot-2.webp", "promo/free-road/shot-3.webp"], "show": true },
   { "id": "chain-hunt", "href": "hunt.html", "name": "產業鏈尋寶", "hook": null, "tag": "收集台股公司，認識六大產業",
     "kind": "台股卡牌遊戲", "minutes": null, "players": null, "tone": "#17302A",
     "poster": null, "wide": null, "shots": [], "show": true },

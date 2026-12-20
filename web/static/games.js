@@ -40,7 +40,7 @@
   function feat(g) {
     const small = (g.hook ? `${g.kind}「${g.name}」` : g.kind) + (g.minutes ? `，一局約 ${g.minutes} 分鐘` : "");
     const keyArt = g.wide || g.poster;
-    const shots = g.shots?.length ? `<div class="gx-shots" role="group" aria-label="遊戲畫面">${[keyArt, ...g.shots].filter(Boolean).slice(0, 4)
+    const shots = g.shots?.length ? `<div class="gx-shots" role="group" aria-label="遊戲畫面">${[keyArt, ...g.shots].filter(Boolean).slice(0, 5)
       .map((s, i) => `<button type="button" data-src="${i ? esc(s) : ""}" aria-label="${i ? `遊戲畫面 ${i}` : "主視覺"}"${i ? "" : ' aria-pressed="true"'}><img src="${esc(s)}" alt="" loading="lazy"></button>`).join("")}</div>` : "";
     return `<a class="gx-media" href="${esc(g.href)}" aria-label="開始玩${esc(g.name)}"><span class="gx-m">${media(g)}</span>`
       + `<span class="gx-ov"><b>${esc(g.hook || g.name)}</b>${g.hook && g.tag ? `<span>${esc(g.tag)}</span>` : ""}<small>${esc(small)}</small><i>開始玩</i></span></a>`
