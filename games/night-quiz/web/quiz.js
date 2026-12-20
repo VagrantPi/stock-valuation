@@ -182,10 +182,11 @@ async function level(lv) {
   await talk(lv.intro, { bg: lv.bg });
   const P = $("nq-panel");
   ctx.panel = P; P.hidden = false;
-  portrait(lv.type === "boss" ? lv.who : "miao");  // 答題時上半部站著主持人（Boss 戰換頭目）
+  portrait(lv.who || "miao");  // 答題時上半部站著主持人；Boss 戰與最終章換成出題的頭目
   if (lv.grant?.cut2) await toast(`獲得道具「${C.items.cut2.name}」：${C.items.cut2.desc}；這一章只有一次喵。`);
 
   if (lv.type === "boss") return boss(lv);
+  if (lv.type === "final") return finalBoss(lv);
   if (lv.type === "match") {
     const r = await UI.match(ctx, lv, (left) => R.matchMiss(C, left));
     lv.pairs.forEach((p, i) => { s.res[`${lv.id}-${i}`] = r.firstTry[i]; });
@@ -200,7 +201,7 @@ async function level(lv) {
       $("nq-prog").textContent = `${i + 1} / ${lv.qs.length}`;
       const { r, res, extra } = await ask(lv, q, i);
       store();
-      await reveal({ ...r, delta: res.delta }, q.why, extra + (q.hist || lv.type === "kline" ? `<small class="nq-histline">${esc(C.disclaimer.history)}</small>` : ""));
+      await reveal({ ...r, delta: res.delta }, q.why, extra + (q.hist || (q.t || lv.type) === "kline" ? `<small class="nq-histline">${esc(C.disclaimer.history)}</small>` : ""));
       if (res.bust) return "bust";
     }
   }
@@ -213,6 +214,7 @@ async function level(lv) {
 /** 出一題、計分；回傳 { r 元件結果, res 規則結果, extra 解說框多加的內容 }。 */
 async function ask(lv, q, i) {
   const s = S(), id = `${lv.id}-${i}`;
+  if (q.t) lv = { ...lv, type: q.t, sec: q.sec ?? lv.sec, note: q.note ?? (q.t === "kline" ? lv.note : undefined) };  // 混合關卡（最終章）：每題自己的題型與秒數
   const t = lv.type;
   if (t === "sort") {
     const r = await UI.sort(ctx, q, lv);
@@ -269,6 +271,38 @@ async function ask(lv, q, i) {
   }
   const r = await UI[t](ctx, q, lv);
   return { r, res: R.answer(s, C, { id, ok: r.ok }), extra: "" };
+}
+
+/** 喵董連發：10 題對錯二選一，順序打亂、倒數逐題縮短、不能用道具；每題只閃一行解說。錯 3 次回傳 "lose"。 */
+async function finalBoss(lv) {
+  const s = S(), who = C.cast[lv.who].name;
+  $("nq-panel").hidden = true;
+  await bossIntro(lv.who);
+  const order = R.shuffle(lv.qs.map((_, i) => i));
+  let lives = C.bossLives;
+  $("nq-boss").hidden = false; $("nq-panel").hidden = false; portrait(lv.who);
+  for (let k = 0; k < order.length; k++) {
+    const i = order[k], q = lv.qs[i];
+    $("nq-boss").innerHTML = `<span>${esc(who)}</span><b>${k + 1} / ${order.length}</b><em>${"♥".repeat(lives)}${"♡".repeat(C.bossLives - lives)}</em>`;
+    const r = await UI.tf(ctx, q, { ...lv, sec: R.rapidSec(C, k) });
+    R.answer(s, C, { id: `${lv.id}-${i}`, ok: r.ok, kind: "boss" });
+    if (!r.ok) lives--;
+    store();
+    await blink(r, q.why);
+    if (lives <= 0) { $("nq-boss").hidden = true; $("nq-panel").hidden = true; return "lose"; }
+  }
+  $("nq-boss").hidden = true; $("nq-panel").hidden = true;
+  return "win";
+}
+/** 連發用：特效＋一行解說，不等點擊（保持節奏）。 */
+async function blink(r, why) {
+  if (r.ok) { flash("nq-right"); sfx("right"); } else { flash("nq-wrong"); sfx("wrong"); }
+  hud(); streak();
+  const w = $("nq-why");
+  w.innerHTML = `<b>${r.timeout ? "時間到" : r.ok ? "答對" : "答錯"}</b><p>${esc(why)}</p>`;
+  w.hidden = false; w.className = "nq-why quick " + (r.ok ? "ok" : "no");
+  await sleep(r.ok ? 900 : 1500);
+  w.hidden = true;
 }
 
 /** 反駁戰：答對扣頭目一格血；錯 3 次重打這場（不扣本金）。題目用完就從答錯的再來。 */
@@ -329,13 +363,35 @@ async function play() {
     if (!meta) return ending();
     const d = await chapterData(meta.n);
     if (s.lv === 0) await chapterCard(meta, d);
+    let won = false, jump = false;
     while (s.lv < d.levels.length) {
-      const r = await level(d.levels[s.lv]);
+      if (s.back?.ch === meta.n && s.lv >= s.back.lv) break;  // 重玩的是同一章：玩到原本那一關就回去
+      const lv = d.levels[s.lv];
+      const r = await level(lv);
       if (r === "bust") {
         hud(); await bust(); continue;
       }
+      if (r === "lose") {  // 最終 Boss 輸了：尾聲（輸）→ 錯題回顧；可以再挑戰或回某一章複習
+        await talk(lv.lose, { bg: lv.bg });
+        await talk(STORY.epilogueLose.lines, { bg: STORY.epilogueLose.bg });
+        const go = await review({ lose: lv.who });
+        if (go === "title") return title();
+        if (go > 0) { R.startReplay(s, C, go); store(); jump = true; break; }
+        continue;  // 再來一次：同一關重打
+      }
+      if (r === "win") { await talk(lv.win, { bg: lv.bg }); won = true; }
       R.nextLevel(s, d.levels.length);
       store();
+    }
+    if (jump) continue;  // 去重玩某一章（從那章第 1 關開始）
+    if (s.back) {  // 錯題回顧的重玩結束：回到原本的進度
+      if (s.back.ch !== meta.n) await chapterResult(meta);
+      R.endReplay(s); shownCash = s.cash; store();
+      continue;
+    }
+    if (meta.final) {
+      if (won) { s.ch = meta.n + 1; store(); await finale(); }
+      return ending();
     }
     await chapterResult(meta);
     if (meta.after) await talk(STORY[meta.after].lines, { bg: STORY[meta.after].bg });
@@ -360,20 +416,135 @@ async function chapterResult(meta) {
   const s = S(), pct = Math.round(R.accuracy(s) * 100);
   const el = screen(`<div class="nq-box"><small>第 ${meta.n} 章 通關</small><h2>打倒 ${esc(C.cast[meta.boss].name)}！</h2>
     <dl><dt>本金</dt><dd>${money(s.cash)}</dd><dt>目前答對率</dt><dd>${pct}%</dd><dt>最高連擊</dt><dd>${s.best}</dd></dl>
-    <button type="button" class="nq-btn">繼續</button><p class="nq-disc">※ ${esc(C.disclaimer.short)}</p></div>`, "dark");
+    <button type="button" class="nq-btn">繼續</button><button type="button" class="nq-btn ghost" data-share>分享通關徽章「${esc(C.badges[meta.n])}」</button>
+    <p class="nq-disc">※ ${esc(C.disclaimer.short)}</p></div>`, "dark");
   sfx("coin");
-  await tap(el.querySelector("button")); el.hidden = true;
+  el.querySelector("[data-share]").addEventListener("click", () => shareCard({ who: meta.boss, title: `打贏${C.cast[meta.boss].name}`, line: `通關徽章「${C.badges[meta.n]}」`,
+    text: fill(C.share.chapter, { boss: C.cast[meta.boss].name, badge: C.badges[meta.n] }) }));
+  await tap(el.querySelector(".nq-btn")); el.hidden = true;
 }
 
-/** 做到哪就停在哪：之後的章節還沒上線時顯示「製作中」。 */
+/** 全部通關後：稱號、答對率、分享、錯題回顧。還有章節沒上線時（不應發生）顯示「製作中」。 */
 async function ending() {
   hud(false);
-  const s = S(), pct = Math.round(R.accuracy(s) * 100);
-  const el = screen(`<div class="nq-box"><small>今晚先播到這裡</small><h2>第 ${s.ch} 章製作中</h2>
-    <p>目前答對率 ${pct}%，暫定稱號「${esc(R.title(s, C))}」。</p><p class="nq-dim">下一章上線後，從這裡接著玩喵。</p>
-    <button type="button" class="nq-btn">回標題</button><p class="nq-disc">※ ${esc(C.disclaimer.short)}</p></div>`, "dark");
-  await tap(el.querySelector("button"));
+  const s = S(), pct = Math.round(R.accuracy(s) * 100), last = C.chapters.at(-1).n;
+  if (s.ch <= last) {
+    const el = screen(`<div class="nq-box"><small>今晚先播到這裡</small><h2>第 ${s.ch} 章製作中</h2>
+      <p>目前答對率 ${pct}%，暫定稱號「${esc(R.title(s, C))}」。</p><button type="button" class="nq-btn">回標題</button>
+      <p class="nq-disc">※ ${esc(C.disclaimer.short)}</p></div>`, "dark");
+    await tap(el.querySelector("button"));
+    return title();
+  }
+  const go = await review({ done: true });
+  if (go > 0) { R.startReplay(s, C, go); store(); return play(); }
   title();
+}
+
+/** 通關：稱號卡（可分享）→ 尾聲（贏）→ 製作名單 → 片尾彩蛋。 */
+async function finale() {
+  const s = S(), t = R.title(s, C);
+  await resultCard();
+  const lines = STORY.epilogueWin.lines.map(([w, x]) => [w, x.replace("{title}", t)]);
+  await talk(lines, { bg: STORY.epilogueWin.bg });
+  await credits();
+  await talk(STORY.egg.lines, { bg: STORY.egg.bg });
+}
+
+/** 稱號與全系列答對率，加上「分享到 LINE」。 */
+async function resultCard() {
+  hud(false);
+  const s = S(), t = R.title(s, C), pct = Math.round(R.accuracy(s) * 100);
+  const el = screen(`<div class="nq-box nq-final"><small>全系列答對率 ${pct}%</small><h2 class="nq-crown">${esc(t)}</h2>
+    <p>六章全破！最高連擊 ${s.best}。</p>
+    <button type="button" class="nq-btn" data-share>分享到 LINE</button><button type="button" class="nq-btn ghost" data-go>繼續</button>
+    <p class="nq-disc">※ ${esc(C.disclaimer.short)}</p></div>`, "dark");
+  sfx("coin");
+  el.querySelector("[data-share]").addEventListener("click", () => shareFinal());
+  await tap(el.querySelector("[data-go]")); el.hidden = true;
+}
+function shareFinal() {
+  const s = S(), t = R.title(s, C), pct = Math.round(R.accuracy(s) * 100);
+  const who = t === C.titles[0].name ? "miao-boss" : t === C.titles[1].name ? "miao" : "me";
+  return shareCard({ who, title: t, line: `正確率 ${pct}%｜${s.cleared.length} 章全破`, text: fill(t === C.titles[0].name ? C.share.king : C.share.done, { title: t, pct }) });
+}
+
+async function credits() {
+  const el = screen(`<div class="nq-credits"><div class="roll"><h2>深夜股海猜謎王</h2>${STORY.credits.lines.map(([k, v]) => `<p><small>${esc(k)}</small>${esc(v)}</p>`).join("")}
+    <p class="nq-disc">※ ${esc(C.disclaimer.short)}</p></div><p class="nq-dim">點一下跳過</p></div>`, "dark");
+  await Promise.race([tap(el), sleep(calm ? 4000 : 12000)]);
+  el.hidden = true;
+}
+
+/** 錯題回顧：依章列出答錯的題目，每章一個「回到第 N 章」。回傳章號（去重玩）、"again"（再挑戰）或 "title"。 */
+async function review({ lose = null, done = false } = {}) {
+  hud(false);
+  const s = S(), byCh = new Map();
+  for (const meta of C.chapters) {
+    const d = await chapterData(meta.n);
+    for (const lv of d.levels) {
+      const items = lv.type === "match" ? lv.pairs.map((p, i) => [`${lv.id}-${i}`, `${p.l} → ${p.r}`])
+        : (lv.qs || []).flatMap((q, i) => lv.type === "classify" ? q.items.map((it, j) => [`${lv.id}-${i}-${j}`, `${it.t} → ${lv.bins[it.a]}`])
+          : [[`${lv.id}-${i}`, q.q || (q.parts && q.parts.join("")) || (q.says && `說錯的是：「${q.says[q.a]}」`) || q.label || ""]]);
+      for (const [id, text] of items) if (s.res[id] === false) (byCh.get(meta.n) || byCh.set(meta.n, []).get(meta.n)).push(text);
+    }
+  }
+  const pct = Math.round(R.accuracy(s) * 100), t = R.title(s, C);
+  const list = [...byCh].map(([n, xs]) => `<section><h3>第 ${n} 章　${esc(C.chapters.find((c) => c.n === n).name)}</h3>
+    <ul class="nq-list">${xs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><button type="button" class="nq-btn ghost" data-ch="${n}">回到第 ${n} 章</button></section>`).join("");
+  const el = screen(`<div class="nq-box nq-review"><small>${done ? "全系列" : "目前"}答對率 ${pct}%｜稱號「${esc(t)}」</small>
+    <h2>錯題回顧</h2>${list || "<p>一題都沒錯！</p>"}
+    ${lose ? `<button type="button" class="nq-btn" data-a="again">再來一次</button>` : ""}
+    ${done ? `<button type="button" class="nq-btn" data-a="share">分享到 LINE</button>` : ""}
+    ${lose ? `<button type="button" class="nq-btn ghost" data-a="revenge">找人幫我報仇</button>` : ""}
+    <button type="button" class="nq-btn ghost" data-a="title">回標題</button>
+    <p class="nq-disc">※ ${esc(C.disclaimer.short)}</p></div>`, "dark");
+  return new Promise((res) => {
+    el.querySelectorAll("[data-ch]").forEach((b) => b.addEventListener("click", () => { sfx("click"); el.hidden = true; res(Number(b.dataset.ch)); }));
+    el.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", () => {
+      const a = b.dataset.a; sfx("click");
+      if (a === "share") return shareFinal();
+      if (a === "revenge") return shareCard({ who: lose, title: `被${C.cast[lose].name}打敗了`, line: "幫我報仇？", text: fill(C.share.lose, { boss: C.cast[lose].name }) });
+      el.hidden = true; res(a);
+    }));
+  });
+}
+
+/* ── 分享 ─────────────────────────────────────────────────── */
+const fill = (tpl, v) => tpl.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? (k === "url" ? C.share.url : ""));
+/** 產生 1080×1080 分享圖，能用系統分享就連圖帶文字分享，不行就下載圖片並複製文字。 */
+async function shareCard({ who, title: t, line, text }) {
+  const box = $("nq-share");
+  box.hidden = false;
+  box.innerHTML = `<div class="nq-box"><h2>分享</h2><p class="nq-dim">產生圖片中…</p></div>`;
+  let file = null;
+  try {
+    const { drawCard } = await import("./quiz-share.js" + SVQ);
+    const blob = await drawCard({ who, title: t, line, dare: C.share.dare, url: C.share.url, disc: C.disclaimer.short });
+    file = new File([blob], "night-quiz.png", { type: "image/png" });
+  } catch (e) { console.warn("分享圖產生失敗", e); }
+  const src = file && URL.createObjectURL(file), canFile = !!(file && navigator.canShare?.({ files: [file] }));
+  box.innerHTML = `<div class="nq-box"><h2>分享</h2>${src ? `<img class="nq-shareimg" src="${src}" alt="分享圖：${esc(t)}，${esc(line)}">` : ""}
+    <p class="nq-sharetext">${esc(text)}</p><p class="nq-dim" id="nq-sharemsg"></p>
+    ${canFile ? `<button type="button" class="nq-btn" data-s="share">分享圖片與文字</button>` : ""}
+    ${src ? `<button type="button" class="nq-btn ${canFile ? "ghost" : ""}" data-s="both">下載圖片並複製文字</button>` : ""}
+    <button type="button" class="nq-btn ghost" data-s="copy">只複製文字</button>
+    <button type="button" class="nq-btn ghost" data-s="close">關閉</button></div>`;
+  const say = (m) => ($("nq-sharemsg").textContent = m);
+  const copy = () => navigator.clipboard.writeText(text);
+  box.querySelectorAll("[data-s]").forEach((b) => b.addEventListener("click", async () => {
+    const k = b.dataset.s;
+    if (k === "close") { box.hidden = true; box.innerHTML = ""; if (src) URL.revokeObjectURL(src); return; }
+    if (k === "share") {  // LINE 這類 App 一次只收圖片：先複製文字，對方只收到圖時可以接著貼上
+      const c = copy().then(() => true, () => false);
+      try { await navigator.share({ files: [file], text }); if (await c) say("文字也複製好了；如果只送出圖片，在聊天室貼上就能補上。"); }
+      catch (e) { if (e.name !== "AbortError") say("這個瀏覽器無法直接分享，請改用「下載圖片並複製文字」。"); }
+    } else if (k === "both") {
+      Object.assign(document.createElement("a"), { href: src, download: file.name }).click();
+      try { await copy(); say("圖片已下載，文字已複製。"); } catch { say("圖片已下載；文字請手動複製上面那段。"); }
+    } else {
+      try { await copy(); say("已複製，可以貼到聊天室。"); } catch { say("無法自動複製，請手動複製上面那段。"); }
+    }
+  }));
 }
 
 /* ── 標題、聲明、設定 ─────────────────────────────────────── */
@@ -384,7 +555,7 @@ function title() {
   const el = screen(`<div class="nq-title"><h1><span>深夜</span><span>股海</span><span>猜謎王</span></h1>
     <img src="quiz/img/miao.svg" alt="">
     <div class="nq-menu">
-      <button type="button" class="nq-btn" data-a="go">${going ? `繼續（第 ${s.ch} 章第 ${s.lv + 1} 關）` : "開始遊戲"}</button>
+      <button type="button" class="nq-btn" data-a="go">${!going ? "開始遊戲" : s.ch > C.chapters.at(-1).n ? "結算與錯題回顧" : `繼續（第 ${s.ch} 章第 ${s.lv + 1} 關）`}</button>
       ${going ? `<button type="button" class="nq-btn ghost" data-a="new">從頭開始</button>` : ""}
       <button type="button" class="nq-btn ghost" data-a="set">設定</button>
       <a class="nq-back" href="learn.html">← 回學習頁</a>

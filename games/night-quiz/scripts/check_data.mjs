@@ -12,7 +12,7 @@ const lines = (ls, where) => (ls || []).forEach(([w, t], i) => { who(w, `${where
 const img = (b, where) => { if (b && !existsSync(new URL(`img/${b}.svg`, dir))) err.push(`${where}：缺圖 img/${b}.svg`); };
 
 for (const [k, seg] of Object.entries(story)) {
-  if (k.startsWith('_')) continue;
+  if (k.startsWith('_') || k === 'credits') continue;  // 製作名單是 [職稱, 名字]，不是台詞
   lines(seg.lines, k); img(seg.bg, k);
   seg.lines.forEach((l, i) => l[2] && img(l[2], `${k}#${i}`));
 }
@@ -22,7 +22,8 @@ for (const ch of C.chapters) {
   if (ch.before && !story[ch.before]) err.push(`第 ${ch.n} 章：劇情 ${ch.before} 不存在`);
   if (ch.after && !story[ch.after]) err.push(`第 ${ch.n} 章：劇情 ${ch.after} 不存在`);
   if (d.levels.length !== 5) err.push(`第 ${ch.n} 章：應有 5 關，實際 ${d.levels.length}`);
-  for (const lv of d.levels) {
+  for (const lv0 of d.levels) {
+    let lv = lv0;
     const at = `${lv.id}`;
     lines(lv.intro, `${at} 開場`); lines(lv.outro, `${at} 結尾`); lines(lv.win, `${at} 獲勝`); lines(lv.lose, `${at} 落敗`);
     img(lv.bg, at);
@@ -32,6 +33,7 @@ for (const ch of C.chapters) {
     n += lv.type === 'classify' ? qs.reduce((t, r) => t + r.items.length, 0) : qs.length;  // 拖曳分類每一筆算一題
     qs.forEach((q, i) => {
       const w = `${at} 第 ${i + 1} 題`;
+      lv = q.t ? { ...lv0, type: q.t } : lv0;  // 混合關卡：每題自己的題型
       if (!q.why && lv.type !== 'classify') err.push(`${w}：沒有解說`);
       if (lv.type === 'tf' && ![0, 1].includes(q.a)) err.push(`${w}：是非答案要是 0 或 1`);
       if (lv.type === 'mc' && !(q.opts?.length === 4 && q.a >= 0 && q.a < 4)) err.push(`${w}：四選一要 4 個選項且答案在範圍內`);
@@ -50,6 +52,9 @@ for (const ch of C.chapters) {
       if (lv.type === 'slider' && q.bars && !q.bars.every((r) => r.length === 2 && r[1] >= 0)) err.push(`${w}：長條圖資料要是 [年, 金額]`);
       if (lv.type === 'slider' && q.start != null && !(q.min <= q.start && q.start <= q.max)) err.push(`${w}：滑桿起始值要在範圍內`);
       if (lv.type === 'boss' && q.turn != null && i !== qs.length - 1) err.push(`${w}：反轉回合要放最後一回合`);
+      if (lv0.type === 'mix' && !['kline', 'slider', 'spot', 'swipe'].includes(q.t)) err.push(`${w}：混合關卡的題型 ${q.t} 還沒支援`);
+      if (lv.type === 'final' && !([0, 1].includes(q.a) && q.q.length <= 20)) err.push(`${w}：喵董連發答案要是 0 或 1，題目不超過 20 字`);
+      if (q.by && !(q.by.length === 3 && q.by.every((k) => C.cast[k]))) err.push(`${w}：by 要是 3 個角色表裡的人`);
       if (lv.type === 'liar' && !(q.says?.length === 3 && q.a >= 0 && q.a < 3)) err.push(`${w}：誰在說謊要 3 句且答案在範圍內`);
     });
     if (lv.type === 'boss' && qs.length !== C.bossHp) err.push(`${at}：反駁戰要 ${C.bossHp} 回合`);

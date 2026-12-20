@@ -11,7 +11,8 @@ from pathlib import Path
 import yfinance as yf
 
 OUT = Path(__file__).resolve().parent.parent / "web" / "quiz" / "kline.json"
-DATES = ["2008-09-15", "2009-03-09", "2020-03-23", "2022-01-03", "2016-06-24"]  # 題庫 ch2.json 第 3 關的順序
+DATES = ["2008-09-15", "2009-03-09", "2020-03-23", "2022-01-03", "2016-06-24",  # ch2.json 第 3 關
+         "2018-12-24", "2000-03-24", "2011-08-08"]  # ch6.json 第 2 關
 BEFORE = 40
 
 

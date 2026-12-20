@@ -86,6 +86,21 @@ export function bossHit(b, ok) {
   return b.hp <= 0 ? "win" : b.lives <= 0 ? "lose" : null;
 }
 
+/** 喵董連發第 i 題（從 0 起算）的秒數：start 秒起，每 every 題少 1 秒，最短 min 秒。 */
+export const rapidSec = (C, i) => Math.max(C.rapid.min, C.rapid.start - Math.floor(i / C.rapid.every));
+
+/* ── 錯題回顧：回到第 n 章重玩 ───────────────────────────── */
+/** 先記下目前的進度，再從第 n 章第 1 關開始（本金照進章規則補底）。重玩的答題結果會改寫答對率。 */
+export function startReplay(s, C, n) {
+  if (!s.back) s.back = { ch: s.ch, lv: s.lv, cash: s.cash, chCash: s.chCash, items: { ...s.items }, chItems: { ...s.chItems } };
+  enterChapter(s, C, n);
+}
+/** 重玩完一章：回到重玩前的進度（本金、道具不受重玩影響）。 */
+export function endReplay(s) {
+  Object.assign(s, s.back);
+  delete s.back;
+}
+
 /* ── 配對 ─────────────────────────────────────────────────── */
 /** 配錯扣秒數後剩下的秒數。 */
 export const matchMiss = (C, left) => Math.max(0, left - C.matchPenaltySec);

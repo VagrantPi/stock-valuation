@@ -1,4 +1,5 @@
-// 冒煙測試：用 Playwright 從標題自動打到「製作中」畫面，途中故意本金歸零一次、輸一次 Boss 戰，console 不能有錯誤。
+// 冒煙測試：用 Playwright 從標題自動打到全破，途中故意本金歸零一次、輸一次 Boss 戰、輸一次喵董連發（再從錯題回顧回去重玩），
+// 也走過結局、製作名單與分享圖；console 不能有錯誤。
 // 用法（repo 根目錄）：node games/night-quiz/scripts/smoke.mjs [網址] [截圖資料夾] [寬x高]
 //   網址預設 http://127.0.0.1:8788/quiz.html；給截圖資料夾就在幾個畫面存截圖（預設 390x844，等動畫跑完才拍）。
 import { chromium } from 'playwright';
@@ -15,7 +16,7 @@ for (const ch of C.chapters) {
   const d = JSON.parse(readFileSync(new URL(ch.file, dir), 'utf8'));
   for (const lv of d.levels) {
     for (const q of lv.qs || []) {
-      const t = lv.type;
+      const t = q.t || lv.type;  // 混合關卡每題自己的題型
       if (t === 'sort') SORT.set(q.q, q.items);
       else if (t === 'slider') SLIDE.set(q.q, q.a);
       else if (t === 'spot') SPOT.set(q.parts.join('').replace(/\s/g, ''), q.parts[q.a]);
@@ -24,7 +25,7 @@ for (const ch of C.chapters) {
       else if (t === 'balance') BAL.set(q.q.replace(/\s/g, ''), Math.round((q.lo + q.hi) / 10) * 5);
       else if (t === 'liar') for (const x of q.says) LIAR.set(x, q.says[q.a]);
       else if (t === 'kline') continue;  // 猜漲跌不影響本金，一律猜「漲」
-      else ANS.set(q.q, t === 'tf' ? ['對', '錯'][q.a] : t === 'tri' ? lv.opts[q.a] : t === 'boss' ? q.ok : q.opts[q.a]);
+      else ANS.set(q.q, t === 'tf' || t === 'final' ? ['對', '錯'][q.a] : t === 'tri' ? lv.opts[q.a] : t === 'boss' ? q.ok : q.opts[q.a]);
     }
     for (const p of lv.pairs || []) PAIR.set(p.l, p.r);
   }
@@ -41,11 +42,12 @@ await page.reload();
 
 let wrongLeft = 10;   // 先連錯 10 題 → 本金歸零
 let bossWrong = 3;    // 第一次 Boss 戰錯 3 次 → 重打
-const seen = { bust: 0, bossLose: 0, card: 0 };
+let finalWrong = 3;   // 第一次喵董連發錯 3 次 → 輸 → 錯題回顧 → 回最終章重玩
+const seen = { bust: 0, bossLose: 0, card: 0, finalLose: 0, replay: 0, credits: 0, share: 0, done: false };
 const shots = new Set();
 const shot = async (name) => { if (SHOT && !shots.has(name)) { shots.add(name); await page.waitForTimeout(450); await page.screenshot({ path: `${SHOT}/${name}.png` }); } };
 
-for (let step = 0; step < 2000; step++) {
+for (let step = 0; step < 6000; step++) {
   const st = await page.evaluate(() => {
     const vis = (id) => { const e = document.getElementById(id); return e && !e.hidden; };
     const scr = document.getElementById('nq-screen');
@@ -62,10 +64,26 @@ for (let step = 0; step < 2000; step++) {
       slide: !!document.querySelector('.nq-slide input:not(:disabled)'),
       toks: document.querySelectorAll('.nq-tok:not(:disabled)').length,
       chart: !!document.querySelector('.nq-chart') && !!document.querySelector('.nq-opt:not(:disabled)'),
+      boss: vis('nq-boss') ? document.getElementById('nq-boss').innerText : '',
       msg: document.querySelector('.nq-msg p')?.innerText.replace(/\s/g, '') || '',
     };
   });
-  if (st.screen.includes('製作中')) { await shot('end'); break; }
+  if (st.screen.includes('製作名單') || st.screen.includes('主持')) { seen.credits++; await shot('credits'); await page.click('#nq-screen'); await page.waitForTimeout(150); continue; }
+  if (st.screen.includes('章製作中')) { await shot('end'); break; }
+  if (st.screen.includes('錯題回顧')) {
+    if (st.screen.includes('全系列')) {  // 全破後的結算：試一次分享圖，再回標題結束
+      await shot('final-review');
+      await page.click('#nq-screen [data-a="share"]');
+      await page.waitForSelector('#nq-share .nq-shareimg', { timeout: 10000 }); seen.share++;
+      await shot('share'); await page.click('#nq-share [data-s="close"]');
+      await page.click('#nq-screen [data-a="title"]'); seen.done = true; break;
+    }
+    seen.finalLose++; await shot('lose-review');
+    const back = await page.$('#nq-screen [data-ch]');
+    if (back) { seen.replay++; await back.click(); } else await page.click('#nq-screen [data-a="again"]');
+    await page.waitForTimeout(150); continue;
+  }
+  if (st.screen.includes('全系列答對率')) { await shot('result'); await page.click('#nq-screen [data-go]'); await page.waitForTimeout(150); continue; }
   if (st.screen) {
     if (st.screen.includes('本金歸零')) seen.bust++;
     if (st.screen.includes('card')) { seen.card++; await shot('chapter-card'); }
@@ -76,7 +94,11 @@ for (let step = 0; step < 2000; step++) {
     await (b ? b.click({ timeout: 2000 }) : page.click('#nq-screen', { timeout: 2000 })).catch(() => {});  // 畫面可能剛好切走
     await page.waitForTimeout(150); continue;
   }
-  if (st.why) { await shot('why'); await page.click('#nq-why'); await page.waitForTimeout(80); continue; }
+  if (st.why) {  // 喵董連發的一行解說會自己消失，不用點
+    await shot('why');
+    if (!(await page.$('#nq-why.quick'))) await page.click('#nq-why', { timeout: 3000 }).catch(() => {});
+    await page.waitForTimeout(80); continue;
+  }
   if (st.dlg) {
     const txt = await page.innerText('#nq-dlg');
     if (txt.includes('再來一次')) seen.bossLose++;
@@ -163,6 +185,7 @@ for (let step = 0; step < 2000; step++) {
     if (st.items.includes('cut2')) { await shot('item'); await page.click('#nq-items [data-k="cut2"]'); continue; }
     let pick = right;
     if (st.says && bossWrong > 0) { pick = st.opts.find((o) => o !== right); bossWrong--; await shot('boss'); }
+    else if (st.boss.includes('/ 10') && finalWrong > 0) { pick = st.opts.find((o) => o !== right); finalWrong--; await shot('final-boss'); }
     else if (!st.says && wrongLeft > 0) { pick = st.opts.find((o) => o !== right); wrongLeft--; }
     else await shot(st.says ? 'boss' : 'question');
     const exact = new RegExp('^' + pick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$');
@@ -177,6 +200,11 @@ const save = await page.evaluate(() => JSON.parse(localStorage.getItem('sv.quiz'
 await browser.close();
 const fail = [];
 for (const ch of C.chapters) if (!save?.run?.cleared?.includes(ch.n)) fail.push(`第 ${ch.n} 章沒有通關`);
+if (!seen.done) fail.push('沒有走到全破後的結算');
+if (seen.finalLose < 1 || seen.replay < 1) fail.push('沒有走過喵董連發落敗與錯題回顧重玩');
+if (seen.credits < 1) fail.push('沒有播製作名單');
+if (seen.share < 1) fail.push('分享圖沒有產生');
+if (save?.run?.back) fail.push('重玩結束後沒有回到原本的進度');
 if (seen.bust < 1) fail.push('沒有觸發本金歸零');
 if (seen.bossLose < 1) fail.push('沒有觸發 Boss 落敗');
 if (errors.length) fail.push('console 錯誤：\n' + errors.join('\n'));

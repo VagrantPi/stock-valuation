@@ -110,3 +110,17 @@ test('天平配置：區間內不扣、差 10 點內扣 5 千、再遠扣 1 萬'
 test('拖曳分類：每錯一筆扣 3 千，每回合最多扣 1 萬', () => {
   assert.equal(R.classifyLoss(C, 0), 0); assert.equal(R.classifyLoss(C, 3), 9000); assert.equal(R.classifyLoss(C, 6), 10000);
 });
+
+test('喵董連發：第 1、2 題 8 秒，每兩題少 1 秒，第 7 題起 5 秒', () => {
+  assert.deepEqual([...Array(10).keys()].map((i) => R.rapidSec(C, i)), [8, 8, 7, 7, 6, 6, 5, 5, 5, 5]);
+});
+
+test('錯題回顧：重玩第 2 章後回到重玩前的進度，答對率留下重玩結果', () => {
+  const s = R.newRun(C); R.enterChapter(s, C, 6); s.lv = 4; s.cash = 30000; s.res['2-1-0'] = false;
+  R.startReplay(s, C, 2);
+  assert.equal(s.ch, 2); assert.equal(s.lv, 0); assert.equal(s.cash, 50000);  // 重玩照進章規則補底
+  s.res['2-1-0'] = true; s.cash = 0;
+  R.endReplay(s);
+  assert.equal(s.ch, 6); assert.equal(s.lv, 4); assert.equal(s.cash, 30000); assert.equal(s.back, undefined);
+  assert.equal(s.res['2-1-0'], true);
+});

@@ -70,9 +70,9 @@ export function rebut(ctx, q, lv, who) {
   return choice(ctx, { q: "選出最有根據的反駁", opts, a: opts.indexOf(q.ok), sec: lv.sec, head, cls: "boss", lv });
 }
 
-/** 誰在說謊：三人各說一句，說話的人每題隨機排（說錯的人不固定是誰）。 */
+/** 誰在說謊：三人各說一句；說話的人每題隨機排（說錯的人不固定是誰），題目有 by 就照 by。 */
 export function liar(ctx, q, lv, names) {
-  const who = ctx.shuffle(lv.speakers).map((k) => names[k]);
+  const who = (q.by || ctx.shuffle(lv.speakers)).map((k) => names[k]);  // 最終章固定說話者（by），其他章隨機
   return choice(ctx, { q: "三句話裡只有一句錯，是誰說錯？", opts: q.says, a: q.a, sec: lv.sec, cls: "liar", lv, who });
 }
 
