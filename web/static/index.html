@@ -217,7 +217,8 @@ document.querySelectorAll(".hm-cv[data-k]").forEach(function (a) { try { if (loc
 /* 「今天學一個」：入門文章裡第一篇還沒讀過的（讀過紀錄在 sv.read）；全部讀過就停在最新一篇。新增文章時加在這裡和 read.html */
 (function () {
   var A = [["compound", "複利：雪球為什麼越滾越快", "存 10 萬，30 年後變 57 萬。2 分鐘，往下捲圖就會動。"],
-           ["inflation", "通膨：你的錢在偷偷變小", "30 年後一個便當要 243 元。2 分鐘，看物價怎麼吃掉你的錢。"]];
+           ["inflation", "通膨：你的錢在偷偷變小", "30 年後一個便當要 243 元。2 分鐘，看物價怎麼吃掉你的錢。"],
+           ["diversify", "分散：別把雞蛋放同一個籃子", "全押一家可能歸零，8 家都買變 14.1 萬。2 分鐘，抽抽看就懂。"]];
   var r = {}; try { r = JSON.parse(localStorage.getItem("sv.read") || "{}"); } catch (e) {}
   var i = 0; while (i < A.length - 1 && r[A[i][0]]) i++;
   var a = document.getElementById("hm-art");

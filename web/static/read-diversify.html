@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html class="site" lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分散：別把雞蛋放同一個籃子｜理財白話文入門</title>
+<meta name="description" content="8 萬全押一家，可能變 40 萬，也可能歸零；8 家都買，變 14.1 萬。往下捲，看分散為什麼讓你不會一次輸光。理財白話文入門系列「錢怎麼會長大」第 3 篇。">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F0EBE1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="理財白話文">
+<meta property="og:title" content="分散：別把雞蛋放同一個籃子｜理財白話文入門">
+<meta property="og:description" content="8 萬全押一家，可能變 40 萬，也可能歸零；8 家都買，變 14.1 萬。往下捲，看分散為什麼讓你不會一次輸光。理財白話文入門系列「錢怎麼會長大」第 3 篇。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/read-diversify.html">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-read-diversify.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="分散：別把雞蛋放同一個籃子。理財白話文入門">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="理財白話文">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="read.css">
+<script>/* "__V__" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "__V__"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
+
+<style>
+/* 這篇的圖：8 家虛構公司 10 年的股價（起點都是 1），捲到不同段落時依序畫出、強調最好與最差、再疊上「8 家都買」的平均線 */
+.dv-clip rect { transition: width 1.2s cubic-bezier(.4,0,.2,1); }
+.dv-l { fill: none; stroke: var(--ink-mut); stroke-width: 1.6; opacity: .7; transition: opacity .45s, stroke .45s, stroke-width .45s; }
+#dv-svg[data-hl="ends"] .dv-l, #dv-svg[data-hl="avg"] .dv-l { opacity: .18; }
+#dv-svg[data-hl="ends"] .dv-l.best, #dv-svg[data-hl="ends"] .dv-l.worst { opacity: 1; stroke-width: 2.6; stroke: var(--ink); }
+#dv-svg[data-hl="ends"] .dv-l.best { stroke: var(--brass-2); }
+.dv-avg { fill: none; stroke: var(--brass-2); stroke-width: 4; opacity: 0; transition: opacity .5s; }
+#dv-svg[data-hl="avg"] .dv-avg { opacity: 1; }
+.dv-ax { stroke: var(--axis); stroke-width: 1; } .dv-one { stroke: var(--axis); stroke-dasharray: 3 4; }
+.dv-lb { font: 600 12px var(--num); fill: var(--ink-mut); }
+.dv-tag { font: 700 15px var(--num); opacity: 0; transition: opacity .4s .6s; }
+.dv-tag.b { fill: var(--brass-2); } .dv-tag.w { fill: var(--ink); } .dv-tag.a { fill: var(--brass-2); }
+#dv-svg[data-hl="ends"] .dv-tag.b, #dv-svg[data-hl="ends"] .dv-tag.w, #dv-svg[data-hl="avg"] .dv-tag.a { opacity: 1; }
+@media (max-width: 720px) { .dv-lb { font-size: 18px; } .dv-tag { font-size: 24px; } }
+.still .dv-clip rect, .still .dv-l, .still .dv-avg, .still .dv-tag { transition: none; }
+/* 動手與真實例子 */
+.dv-pick { margin-top: 12px; padding: 10px 18px; border: 0; border-radius: 999px; background: var(--brass-2); color: var(--page); font: 700 15px var(--sans); cursor: pointer; }
+.dv-pick:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+.dv-rows { list-style: none; margin: 12px 0 4px; padding: 0; }
+.dv-rows li { display: grid; grid-template-columns: 74px 1fr 58px; align-items: center; gap: 10px; padding: 5px 0; font-family: var(--num); font-size: 14px; }
+.dv-rows a { color: var(--ink); font-weight: 700; text-decoration: none; } .dv-rows a:hover { text-decoration: underline; }
+.dv-rows i { display: block; height: 10px; border-radius: 99px; background: var(--brass); opacity: .55; transform-origin: left; }
+.dv-rows b { text-align: right; color: var(--ink); }
+.dv-rows li.all { margin-top: 4px; padding-top: 9px; border-top: 1px solid var(--grid); font-family: var(--sans); font-weight: 700; color: var(--ink); }
+.dv-rows li.all i { background: var(--brass-2); opacity: 1; }
+</style>
+</head>
+<body class="pg-rd">
+<header>
+  <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
+  <span class="statusline">入門・錢怎麼會長大</span>
+  <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html">學習</a></nav>
+</header>
+<main class="rd" data-id="diversify">
+<section class="rd-hero">
+  <div class="rd-kick">入門・錢怎麼會長大・3／6</div>
+  <h2>分散：別把雞蛋放同一個籃子</h2>
+  <p>8 萬全押一家，可能變 40 萬，也可能歸零。8 家都買，變 <span class="rd-big">14.1</span> 萬。</p>
+  <div class="rd-meta">約 2 分鐘・往下捲，圖會跟著變</div>
+  <div class="rd-scroll-hint">往下捲</div>
+</section>
+
+<section class="rd-sc" aria-label="全押一家和 8 家都買，結果差多少">
+  <figure class="rd-fig" aria-hidden="true">
+    <div class="rd-num" id="dv-num"></div>
+    <svg id="dv-svg" viewBox="0 0 600 340" role="img"></svg>
+    <div class="rd-note" id="dv-note"></div>
+    <div class="rd-legend"><span><i style="background:var(--ink-mut)"></i>每一家公司</span><span><i style="background:var(--brass-2)"></i>8 家都買（平均）</span><span><i style="background:none;border-top:1px dashed var(--ink-mut);height:0;width:14px"></i>起點 1 萬</span></div>
+  </figure>
+  <div class="rd-steps">
+    <div class="rd-step" data-show="0" data-hl="" data-note="先假設每家各買 &lt;em&gt;1 萬&lt;/em&gt;"><div>假設你有 <b>8 萬</b>，可以買 8 家公司的股票。</div></div>
+    <div class="rd-step" data-show="1" data-hl="" data-note="8 條線，都從同一個起點出發"><div>10 年後，結果差很多：有的漲 <b>5 倍</b>，有的腰斬，有一家倒閉、<b>歸零</b>。</div></div>
+    <div class="rd-step" data-show="1" data-hl="ends" data-note="但你事先 &lt;em&gt;不知道&lt;/em&gt; 哪一家會贏"><div>如果 8 萬全押一家：押對了變 <b>40 萬</b>，押錯了變 <b>0</b>。</div></div>
+    <div class="rd-step" data-show="1" data-hl="avg" data-note="倒掉的那家，只賠掉 8 萬裡的 &lt;em&gt;1 萬&lt;/em&gt;"><div>8 家都買：變成 <b>14.1 萬</b>。不是最多，但一家倒閉也不會輸光。</div></div>
+    <div class="rd-step" data-show="1" data-hl="avg" data-note="別把雞蛋放同一個籃子"><div>這就是<b style="font-family:inherit">分散</b>：不是讓你賺最多，是讓你不會一次輸光。</div></div>
+  </div>
+</section>
+
+<section class="rd-after">
+  <div class="rd-card rd-try">
+    <h3>動手試試</h3>
+    <p class="rd-q">閉著眼睛，從 8 家裡抽一家，8 萬全押下去：</p>
+    <button type="button" class="dv-pick" id="dv-pick">抽一家</button>
+    <div class="rd-out" id="dv-out" aria-live="polite">—<small>8 家都買是 14.1 萬</small></div>
+    <p class="muted" id="dv-tally">多抽幾次看看。</p>
+  </div>
+
+  <div class="rd-card rd-real" id="dv-real">
+    <h3>真實例子</h3>
+    <p>網站追蹤的股票，如果 <span id="dv-from">5 年前</span>每檔各買 1 萬美元，到 <span id="dv-to">最近</span>大約變成幾倍：</p>
+    <ul class="dv-rows" id="dv-rows"><li class="muted">載入中…</li></ul>
+    <p id="dv-sum"></p>
+    <p class="muted"><span id="dv-skip"></span>這些都是現在還很有名的公司，當年沒撐過來的公司不在名單上，真實世界的差距更大。只算股價（每週收盤），不含股利。過去的漲跌不代表未來，也不構成投資建議。</p>
+  </div>
+
+  <div class="rd-card rd-quiz">
+    <h3>小測驗</h3>
+    <p class="rd-q">8 家公司各買 1 萬，其中一家倒閉了，最多會賠多少？</p>
+    <div class="rd-opts">
+      <button type="button">8 萬全賠</button>
+      <button type="button" data-ok="1">1 萬</button>
+      <button type="button">4 萬</button>
+    </div>
+    <p class="rd-why" hidden><b></b>每家只放 1 萬，倒掉一家最多賠 1 萬，其他 7 家還在。只有 8 萬全押那一家，才會一次全賠。</p>
+  </div>
+
+  <div class="rd-next">
+    <p>可是一次拿出 8 萬很難。每個月存一點，可以嗎？</p>
+    <span class="muted">下一篇〈定期定額：跌的時候反而買得多〉即將推出・<a href="read.html">全部入門文章</a></span>
+  </div>
+</section>
+</main>
+
+<nav class="tabbar" aria-label="頁面">
+  <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 3.8l8.5 6.7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg>首頁</a>
+  <a href="fair.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>合理價</a>
+  <a href="calendar.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</a>
+  <a href="learn.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
+</nav>
+
+<script src="read.js"></script>
+<script>
+/* 第 3 篇：分散。圖是 8 家虛構公司（10 年後分別變 5、2.8、2、1.6、1.3、0.9、0.5、0 倍，平均 1.76 倍），路徑用固定公式畫，每次都一樣；
+   真實例子讀 data/summary.json 的追蹤清單和 data/history/<代號>.json，取最近 5 年（資料不滿 5 年的不算） */
+(() => {
+  const END = [5, 2.8, 2, 1.6, 1.3, 0.9, 0.5, 0], M = 120, AVG = END.reduce((a, b) => a + b) / END.length;
+  // 每家的路：從 1 走到終點，中間加上起伏（兩端不加，所以起點、終點都準）；歸零的那家先漲一點，第 7 年倒閉
+  const path = (k) => Array.from({ length: M + 1 }, (_, t) => {
+    const f = t / M, m = END[k];
+    if (m === 0) return t >= 84 ? 0 : Math.max(0, (1 + 0.4 * Math.sin(Math.PI * t / 50)) * (1 - (t / 84) ** 3));
+    const base = Math.exp(Math.log(m) * f);
+    return base * (1 + 0.16 * Math.sin(Math.PI * f) * Math.sin(t / (4 + k) + k * 1.7));
+  });
+  const P = END.map((_, k) => path(k)), A = P[0].map((_, t) => P.reduce((s, p) => s + p[t], 0) / P.length);
+  const svg = document.getElementById("dv-svg"), NS = "http://www.w3.org/2000/svg";
+  const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const [x, y] of Object.entries(a)) e.setAttribute(x, y); (p || svg).append(e); return e; };
+  const X0 = 20, W = 500, Y0 = 300, H = 270, YMAX = 5.6, X = (t) => X0 + (t / M) * W, Y = (v) => Y0 - (v / YMAX) * H;
+  const d = (s) => s.map((v, t) => `${t ? "L" : "M"}${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join("");
+  const cp = el("clipPath", { id: "dv-cp", class: "dv-clip" }, el("defs", {})), cr = el("rect", { x: 0, y: 0, width: X0 + 2, height: 340 }, cp);
+  el("line", { class: "dv-ax", x1: X0, x2: X0 + W, y1: Y0 + .5, y2: Y0 + .5 });
+  el("line", { class: "dv-one", x1: X0, x2: X0 + W, y1: Y(1), y2: Y(1) });
+  const g = el("g", { "clip-path": "url(#dv-cp)" });
+  P.forEach((p, k) => el("path", { class: "dv-l" + (k === 0 ? " best" : k === END.length - 1 ? " worst" : ""), d: d(p) }, g));
+  el("path", { class: "dv-avg", d: d(A) }, g);
+  const tag = (c, v, txt) => { const e = el("text", { class: "dv-tag " + c, x: X0 + W + 8, y: Y(v) + 5 }); e.textContent = txt; };
+  tag("b", END[0], "5 倍"); tag("w", 0, "歸零"); tag("a", AVG, `${AVG.toFixed(2)} 倍`);
+  const l1 = el("text", { class: "dv-lb", x: X0, y: Y0 + 22 }); l1.textContent = "今天";
+  const l2 = el("text", { class: "dv-lb", x: X0 + W, y: Y0 + 22, "text-anchor": "end" }); l2.textContent = "10 年後";
+  const num = document.getElementById("dv-num"), note = document.getElementById("dv-note");
+  if (window.SVRead?.still()) svg.classList.add("still");
+
+  const NUM = { "": ["今天・8 家各買 1 萬", "8 萬"], ends: ["全押一家・10 年後", "40 萬 或 0"], avg: ["8 家都買・10 年後", `${(AVG * 8).toFixed(1)} 萬`] };
+  function show(st) {
+    const on = st.dataset.show === "1", hl = st.dataset.hl || "";
+    cr.style.width = (on ? 600 : X0 + 2) + "px";  // 用 CSS 寬度才跑得出由左往右畫線的過場
+    svg.dataset.hl = hl;
+    const [a, b] = !on ? NUM[""] : hl ? NUM[hl] : ["10 年後・最好和最差", "5 倍 和 0"];
+    num.innerHTML = `${a}<b>${b}</b>`;
+    note.innerHTML = st.dataset.note || "";
+  }
+  addEventListener("rd:step", (e) => show(e.detail.el));
+
+  // 動手：隨機抽一家全押，累計「比 8 家都買差」的次數
+  const $ = (id) => document.getElementById(id), NAMES = "ABCDEFGH";
+  let n = 0, worse = 0;
+  $("dv-pick").addEventListener("click", () => {
+    const k = Math.floor(Math.random() * END.length), v = END[k] * 8;
+    n++; if (END[k] < AVG) worse++;
+    $("dv-out").innerHTML = `${v ? v.toFixed(1) + " 萬" : "0 元"}<small>抽到 ${NAMES[k]} 公司（${END[k] ? END[k] + " 倍" : "倒閉"}）・8 家都買是 ${(AVG * 8).toFixed(1)} 萬</small>`;
+    $("dv-tally").textContent = `抽了 ${n} 次，有 ${worse} 次比 8 家都買還差。8 家裡有 5 家輸給平均：隨便押一家，多半贏不過全部都買。`;
+    $("dv-pick").textContent = "再抽一次";
+  });
+
+  // 真實例子：最近 5 年，每檔各 1 萬（買了就放著），加上「全部都買」那一列
+  const ym = (s) => `${s.slice(0, 4)} 年 ${+s.slice(5, 7)} 月`, Q = window.SV_Q || "";
+  const get = (u) => fetch(u + Q, window.SV_OPT).then((r) => r.ok ? r.json() : Promise.reject());
+  get("data/summary.json").then(async (S) => {
+    const T = S.stocks.map((s) => s.ticker);
+    const H = await Promise.all(T.map((t) => get(`data/history/${t}.json`).then((h) => new Map(h.prices.filter((x) => x[1] > 0).map((x) => [x[0], x[1]]))).catch(() => null)));
+    const last = H.filter(Boolean).map((h) => [...h.keys()].at(-1)).sort()[0];
+    const from = `${+last.slice(0, 4) - 5}${last.slice(4)}`;
+    const use = T.map((t, i) => [t, H[i]]).filter(([, h]) => h && [...h.keys()][0] <= from);
+    const skip = T.filter((t) => !use.some(([u]) => u === t));
+    const dates = [...use[0][1].keys()].filter((x) => x >= from && x <= last && use.every(([, h]) => h.has(x)));
+    const d0 = dates[0], d1 = dates.at(-1);
+    const dd = (s) => { let pk = 0, m = 0; for (const v of s) { pk = Math.max(pk, v); m = Math.min(m, v / pk - 1); } return m; };
+    const R = use.map(([t, h]) => { const s = dates.map((x) => h.get(x) / h.get(d0)); return { t, x: s.at(-1), dd: dd(s) }; }).sort((a, b) => b.x - a.x);
+    const port = dates.map((x) => use.reduce((s, [, h]) => s + h.get(x) / h.get(d0), 0) / use.length);
+    const all = { x: port.at(-1), dd: dd(port) }, top = Math.max(...R.map((r) => r.x), all.x);
+    const row = (a, x, c = "") => `<li class="${c}">${a}<i style="transform:scaleX(${x / top})"></i><b>${x.toFixed(1)} 倍</b></li>`;
+    $("dv-from").textContent = ym(d0); $("dv-to").textContent = ym(d1);
+    $("dv-rows").innerHTML = R.map((r) => row(`<a href="stock.html#/${r.t}">${r.t}</a>`, r.x)).join("") + row(`${use.length} 檔都買`, all.x, "all");
+    const deep = R.reduce((a, b) => (b.dd < a.dd ? b : a));
+    $("dv-sum").innerHTML = `最好的 ${R[0].t} 和最差的 ${R.at(-1).t}，差了 <b>${(R[0].x / R.at(-1).x).toFixed(1)} 倍</b>。${use.length} 檔都買，中間最慘的時候跌掉 <b>${Math.round(-all.dd * 100)}%</b>；只買 ${deep.t}，曾經跌掉 <b>${Math.round(-deep.dd * 100)}%</b>。`;
+    if (skip.length) $("dv-skip").textContent = `${skip.join("、")} 的資料不滿 5 年，沒有算進去。`;
+  }).catch(() => { $("dv-rows").innerHTML = `<li class="muted">資料暫時讀不到，請稍後再試。</li>`; });
+})();
+</script>
+<script src="settings.js"></script>
+</body>
+</html>
