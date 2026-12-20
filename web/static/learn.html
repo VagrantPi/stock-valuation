@@ -49,24 +49,66 @@
 .lv-th span { grid-column: 1; font-size: 12.5px; color: var(--ink-mut); }
 .lv-th em { grid-row: 1 / 3; grid-column: 2; font-style: normal; font-family: var(--num); font-size: 13px; font-weight: 600; color: var(--ink-mut); white-space: nowrap; }
 .lv-th em.done { color: var(--brass-2); }
-.lv-hunt { margin: -12px 0 28px; text-decoration: none; }  /* 第二個遊戲（測試中）：先用主題卡樣式，第 4 階段有封面再換 */
-/* 桌遊海報：整張可點，標題用網頁文字疊上去 */
-.lv-game { position: relative; display: flex; flex-direction: column; aspect-ratio: 2 / 3; width: 100%; margin-bottom: 28px; padding: 18px 20px; border-radius: 22px; overflow: hidden; isolation: isolate; text-decoration: none; color: #fff; background: #2a170d; }
-.lv-game img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transition: transform .6s cubic-bezier(.2,.8,.3,1); }
-.lv-game::before { content: ""; position: absolute; inset: 50% 0 0; z-index: -1; background: linear-gradient(180deg, transparent, rgba(34,16,7,.72) 45%, rgba(26,12,5,.92) 90%); }  /* 海報上半是兩個自己，標題壓在下方襯衫上 */
-.lv-game picture { flex: 1 1 auto; }
-.lv-game:hover img { transform: scale(1.03); } .lv-game:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
-.lv-game b { font-size: clamp(50px, 15vw, 72px); line-height: 1.05; font-weight: 900; letter-spacing: -.01em; color: #ffd98a; background: linear-gradient(180deg, #fff6dc 12%, #ffcf6b 52%, #f0913c 92%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 3px 0 rgba(60,18,8,.75)) drop-shadow(0 8px 22px rgba(0,0,0,.6)); }
-.lv-game span { margin-top: 4px; font-size: 17px; font-weight: 700; text-shadow: 0 1px 8px rgba(0,0,0,.8); } .lv-game small { margin-top: 2px; font-size: 13px; color: #f0ebdd; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
-.lv-game span, .lv-game small { -webkit-text-stroke: 4px rgba(43,24,20,.85); paint-order: stroke fill; }
-.lv-game i { margin-top: 14px; min-height: 50px; display: grid; place-items: center; border-radius: 16px; background: var(--brass); color: #16211e; font-style: normal; font-size: 16px; font-weight: 700; }
-@media (max-width: 720px) { .lv-game { max-width: 440px; margin-inline: auto; padding-bottom: 12px; } .lv-game small { order: 1; margin-top: 8px; text-align: center; } }
-/* 桌機：海報直式放右邊、左緣淡出到同色底，左側放標題（紅果式直式海報，不硬裁成橫幅） */
-@media (min-width: 721px) { .lv-game { aspect-ratio: 16 / 9; padding: 28px 44% 28px 40px; background: radial-gradient(120% 90% at 85% 30%, #8a5424 0%, #4a2a14 45%, #24130a 100%); }
-  .lv-game img { left: auto; width: 37.5%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%); mask-image: linear-gradient(90deg, transparent, #000 24%); }
-  .lv-game::before { content: none; }
-  .lv-game picture { flex: 1 1 auto; } .lv-game b { font-size: 60px; white-space: nowrap; } .lv-game i { width: 180px; margin-top: 22px; } .lv-game small { margin-top: 6px; } }
-@media (prefers-reduced-motion: reduce) { .lv-game img { transition: none; } }
+/* 遊戲入口（games.js 依 games.json 重畫）：桌機 Steam 式精選大圖、手機紅果式海報牆。
+   精選區用各遊戲的深色主色（--tone），和封面一樣不隨淺色／深色主題切換。 */
+.gx { --W: min(1100px, 92vw); width: var(--W); margin: 0 0 34px calc(50% - var(--W) / 2); }
+.gx-feat { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(250px, 1fr);
+           border-radius: 18px; overflow: hidden; color: #f3ecdc;
+           background: linear-gradient(135deg, color-mix(in srgb, var(--tone, #17302A) 92%, #000), color-mix(in srgb, var(--tone, #17302A) 50%, #000)); box-shadow: 0 18px 40px var(--shadow-md); }
+.gx-media { position: relative; display: block;  overflow: hidden; isolation: isolate; color: #fff; text-decoration: none; }
+.gx-media::after { content: ""; display: block; padding-top: 56.25%; }  /* 大圖至少 16:9；資訊欄比較高時整列一起長高，大圖跟著填滿 */
+.gx-m, .gx-m > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gx-m { z-index: -2; }
+.gx-wide { object-fit: cover; }
+.gx-bg { object-fit: cover; filter: blur(22px) brightness(.5) saturate(1.15); transform: scale(1.25); }
+.gx-main { object-fit: contain; transition: transform .6s cubic-bezier(.2,.8,.3,1); }
+.gx-media:hover .gx-main { transform: scale(1.03); } .gx-media:focus-visible { outline: 3px solid var(--brass); outline-offset: -3px; }
+.gx-m:has(.gx-wide) .gx-main, .gx-m:has(.gx-wide) .gx-bg { display: none; }
+.gx-svg { display: grid !important; place-items: center; } .gx-svg svg { display: block; height: 100%; width: auto; max-width: 100%; }
+.gx-ov { display: none; }
+.gx-info { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 26px 28px; }
+.gx-kind { font-size: 12.5px; font-weight: 700; letter-spacing: .12em; color: #e2c384; }
+.lv .gx-info h2 { display: block; margin: 0; font-family: var(--serif); font-size: clamp(28px, 2.6vw, 40px); line-height: 1.15; color: #fbf6ea; }
+.gx-info h2::after { content: none; }
+.gx-info p { margin: 0; font-size: 15px; line-height: 1.65; color: #e9e1cf; }
+.gx-shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 2px; }
+.gx-shots button { aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: #000; opacity: .6; cursor: pointer; }
+.gx-shots button:hover, .gx-shots button[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 2px #e2c384; }
+.gx-shots img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gx-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: auto 0 0; padding: 0; list-style: none; }
+.gx-tags li { padding: 4px 10px; border-radius: 999px; font-size: 12.5px; background: rgba(255,255,255,.1); color: #efe7d4; }
+.gx-play { display: grid; place-items: center; min-height: 48px; margin-top: 4px; border-radius: 12px; background: var(--brass); color: #16211e; font-weight: 700; text-decoration: none; }
+.gx-play:hover { filter: brightness(1.08); } .gx-play:focus-visible { outline: 3px solid #fbf6ea; outline-offset: 2px; }
+.gx-tabs { display: flex; gap: 12px; margin-top: 14px; padding: 2px 2px 6px; overflow-x: auto; }
+.gx-tabs button { flex: 0 0 auto; display: grid; grid-template-columns: 52px auto; grid-template-rows: 1fr 1fr; column-gap: 12px; align-items: center; padding: 8px 18px 8px 8px; border: 0; border-radius: 12px;
+                  text-align: left; font: inherit; color: var(--ink-2); background: var(--surface); box-shadow: inset 0 0 0 1px var(--ring); cursor: pointer; }
+.gx-tabs button:hover { background: var(--raised); }
+.gx-tabs button[aria-selected="true"] { background: var(--raised); box-shadow: inset 0 0 0 2px var(--brass); }
+.gx-ti { grid-row: 1 / 3; display: block; width: 52px; height: 78px; border-radius: 6px; overflow: hidden; object-fit: cover; }
+.gx-ti.gx-svg svg, .gx-gp.gx-svg svg { width: 100%; height: 100%; }
+.gx-tabs b { align-self: end; font-size: 15px; color: var(--ink); } .gx-tabs small { align-self: start; font-size: 12px; color: var(--ink-mut); }
+.gx-grid { display: none; }
+@media (max-width: 720px) {
+  .gx { width: auto; margin: 0 0 28px; }
+  .gx-feat { display: block; max-width: 440px; margin-inline: auto; border-radius: 22px; box-shadow: none; background: var(--tone, #2a170d); }
+  .gx-info, .gx-tabs, .gx-wide { display: none !important; }
+  .gx-m:has(.gx-wide) .gx-main { display: block; }
+  .gx-media::after { content: none; }
+  .gx-media { aspect-ratio: 2 / 3; display: flex; flex-direction: column; justify-content: flex-end; padding: 18px 20px 12px; }
+  .gx-bg { display: none; } .gx-main { object-fit: cover; object-position: 50% 0; }
+  .gx-media::before { content: ""; position: absolute; inset: 50% 0 0; z-index: -1; background: linear-gradient(180deg, transparent, rgba(20,10,4,.72) 45%, rgba(16,8,3,.92) 90%); }  /* 海報上半是主角，標題壓在下方 */
+  .gx-ov { display: flex; flex-direction: column; }
+  .gx-ov b { font-size: clamp(44px, 14vw, 72px); line-height: 1.05; font-weight: 900; letter-spacing: -.01em; color: #ffd98a; background: linear-gradient(180deg, #fff6dc 12%, #ffcf6b 52%, #f0913c 92%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 3px 0 rgba(60,18,8,.75)) drop-shadow(0 8px 22px rgba(0,0,0,.6)); }
+  .gx-ov span { margin-top: 4px; font-size: 17px; font-weight: 700; text-shadow: 0 1px 8px rgba(0,0,0,.8); }
+  .gx-ov small { order: 1; margin-top: 8px; font-size: 13px; text-align: center; color: #f0ebdd; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+  .gx-ov span, .gx-ov small { -webkit-text-stroke: 4px rgba(43,24,20,.85); paint-order: stroke fill; }
+  .gx-ov i { margin-top: 14px; min-height: 50px; display: grid; place-items: center; border-radius: 16px; background: var(--brass); color: #16211e; font-style: normal; font-size: 16px; font-weight: 700; }
+  .gx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 440px; margin: 16px auto 0; }
+  .gx-grid a { display: flex; flex-direction: column; gap: 2px; text-decoration: none; }
+  .gx-gp { display: block; width: 100%; aspect-ratio: 2 / 3; margin-bottom: 6px; border-radius: 12px; overflow: hidden; object-fit: cover; }
+  .gx-grid b { font-size: 15px; color: var(--ink); } .gx-grid small { font-size: 12px; color: var(--ink-mut); }
+}
+@media (prefers-reduced-motion: reduce) { .gx-main { transition: none; } }
 .lv-hud { display: flex; align-items: center; gap: 12px; }
 .lv-hud button { width: 44px; height: 44px; margin-left: -10px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); font-size: 20px; cursor: pointer; }
 .lv-hud button:hover { background: var(--surface); color: var(--ink); }
@@ -121,9 +163,10 @@
 
 <main class="lv" id="lv">
   <section id="lv-menu">
-    <a class="lv-game" href="game.html"><picture><img src="poster/free-road.webp" alt="" width="900" height="1350" fetchpriority="high"></picture>
-      <b>重生 25 歲</b><span>這一世，我要財務自由</span><small>理財桌遊「自由之路」，一局約 5 分鐘</small><i>開始玩</i></a>
-    <a class="lv-th lv-hunt" href="hunt.html"><b>產業鏈尋寶</b><span>台股卡牌遊戲：收集公司、認識六大產業</span><em>開始玩 →</em></a>
+    <section class="gx" id="gx" aria-label="理財遊戲">
+      <div class="gx-feat" id="gx-feat" style="--tone:#3a200f"><a class="gx-media" href="game.html" aria-label="開始玩自由之路"><span class="gx-m"><img class="gx-bg" src="poster/free-road.webp" alt=""><img class="gx-main" src="poster/free-road.webp" alt="" width="900" height="1350" fetchpriority="high"></span><span class="gx-ov"><b>重生 25 歲</b><span>這一世，我要財務自由</span><small>理財桌遊「自由之路」，一局約 5 分鐘</small><i>開始玩</i></span></a><div class="gx-info"><small class="gx-kind">理財桌遊</small><h2>自由之路</h2><p>重生 25 歲：這一世，我要財務自由</p><ul class="gx-tags"><li>理財桌遊</li><li>約 5 分鐘</li><li>單人</li></ul><a class="gx-play" href="game.html">開始玩</a></div></div>
+      <div class="gx-grid"><a href="hunt.html"><b>產業鏈尋寶</b><small>台股卡牌遊戲</small></a></div>
+    </section>
     <h2>一次 5 題，30 秒學一個觀念</h2>
     <p class="lv-lede">每題是一句話，判斷它對不對。答完翻面看白話解釋，用網站上的真實股票舉例。</p>
     <div class="lv-themes" id="lv-themes"></div>
@@ -167,6 +210,7 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 <script src="glossary.js"></script>
 <script type="module" src="learn.js"></script>
+<script src="games.js"></script>
 <script src="settings.js"></script>
 </body>
 </html>
