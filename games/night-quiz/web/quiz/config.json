@@ -136,6 +136,22 @@
       "theme": "明牌、轉傳訊息、交易成本",
       "file": "ch3.json",
       "after": "inter3"
+    },
+    {
+      "n": 4,
+      "name": "月光少爺",
+      "boss": "moon",
+      "theme": "卡債與複利",
+      "file": "ch4.json",
+      "after": "inter4"
+    },
+    {
+      "n": 5,
+      "name": "定存阿姨",
+      "boss": "auntie",
+      "theme": "通膨與資產配置",
+      "file": "ch5.json",
+      "after": "inter5"
     }
   ],
   "disclaimer": {

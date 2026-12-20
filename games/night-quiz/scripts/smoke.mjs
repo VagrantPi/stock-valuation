@@ -10,7 +10,7 @@ const [VW, VH] = (process.argv[4] || '390x844').split('x').map(Number);
 const dir = new URL('../web/quiz/', import.meta.url);
 const C = JSON.parse(readFileSync(new URL('config.json', dir), 'utf8'));
 // 題目文字 → 正解文字（各題型各一張表）
-const ANS = new Map(), PAIR = new Map(), SORT = new Map(), SLIDE = new Map(), SPOT = new Map(), LIAR = new Map();
+const ANS = new Map(), PAIR = new Map(), SORT = new Map(), SLIDE = new Map(), SPOT = new Map(), LIAR = new Map(), SWIPE = new Map(), CLS = new Map(), BAL = new Map();
 for (const ch of C.chapters) {
   const d = JSON.parse(readFileSync(new URL(ch.file, dir), 'utf8'));
   for (const lv of d.levels) {
@@ -19,7 +19,9 @@ for (const ch of C.chapters) {
       if (t === 'sort') SORT.set(q.q, q.items);
       else if (t === 'slider') SLIDE.set(q.q, q.a);
       else if (t === 'spot') SPOT.set(q.parts.join('').replace(/\s/g, ''), q.parts[q.a]);
-      else if (t === 'swipe') ANS.set(q.q.replace(/\s/g, ''), lv.opts[q.a]);
+      else if (t === 'swipe') SWIPE.set(q.q.replace(/\s/g, ''), q.a);
+      else if (t === 'classify') for (const it of q.items) CLS.set(it.t, lv.bins[it.a]);
+      else if (t === 'balance') BAL.set(q.q.replace(/\s/g, ''), Math.round((q.lo + q.hi) / 10) * 5);
       else if (t === 'liar') for (const x of q.says) LIAR.set(x, q.says[q.a]);
       else if (t === 'kline') continue;  // 猜漲跌不影響本金，一律猜「漲」
       else ANS.set(q.q, t === 'tf' ? ['對', '錯'][q.a] : t === 'tri' ? lv.opts[q.a] : t === 'boss' ? q.ok : q.opts[q.a]);
@@ -52,7 +54,9 @@ for (let step = 0; step < 2000; step++) {
       dlg: vis('nq-dlg'), why: vis('nq-why'),
       opts: [...document.querySelectorAll('.nq-opt:not(:disabled)')].map((b) => b.innerText.replace(/^\d\s*/, '').trim()),
       q: document.querySelector('.nq-q')?.innerText || '', says: document.querySelector('.nq-says')?.innerText.split('\n').pop() || '',
-      chips: document.querySelectorAll('.nq-chip:not(:disabled)').length,
+      chips: document.querySelectorAll('.nq-match .nq-chip:not(:disabled)').length,
+      bins: !!document.querySelector('.nq-bin') && !document.querySelector('.nq-panel .nq-ok').disabled,
+      bal: !!document.querySelector('.nq-bal input:not(:disabled)'),
       items: [...document.querySelectorAll('#nq-items button')].map((b) => b.dataset.k),
       sort: !!document.querySelector('.nq-sort li') && !document.querySelector('.nq-panel .nq-ok').disabled,
       slide: !!document.querySelector('.nq-slide input:not(:disabled)'),
@@ -84,9 +88,31 @@ for (let step = 0; step < 2000; step++) {
       const lb = page.locator('.nq-chip[data-l]:not(:disabled)', { hasText: l });
       if (!(await lb.count())) continue;
       await lb.first().click();
-      await page.locator('.nq-chip[data-r]:not(:disabled)', { hasText: r }).first().click();
+      await page.locator('.nq-chip[data-r]:not(:disabled)', { hasText: new RegExp('^' + r.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }).first().click();  // 完全相同（「活存」也是「…（活存或短期定存）」的一部分）
     }
     continue;
+  }
+  if (st.bins) {  // 拖曳分類：第一筆用滑鼠拖（測手勢），其餘用「點一筆、再點框」
+    await shot('classify');
+    const names = await page.$$eval('.nq-pool .nq-chip', (xs) => xs.map((x) => x.innerText.trim()));
+    for (const [k, t] of names.entries()) {
+      const bin = page.locator('.nq-bin', { has: page.locator('b', { hasText: CLS.get(t) }) });
+      const chip = page.locator('.nq-pool .nq-chip', { hasText: t }).first();
+      if (k === 0) {
+        const a = await chip.boundingBox(), b = await bin.boundingBox();
+        await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down();
+        await page.mouse.move(a.x + 30, a.y + 30, { steps: 3 }); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 }); await page.mouse.up();
+      } else { await chip.click(); await bin.click({ position: { x: 20, y: 10 } }); }
+    }
+    await shot('classify-done');
+    await page.click('.nq-panel .nq-ok'); await page.waitForTimeout(80); continue;
+  }
+  if (st.bal) {
+    await shot('balance');
+    const v = BAL.get(st.msg);
+    if (v == null) throw new Error('找不到天平題：' + st.msg);
+    await page.$eval('.nq-bal input', (el, x) => { el.value = x; el.dispatchEvent(new Event('input')); }, v);
+    await page.click('.nq-panel .nq-ok'); await page.waitForTimeout(80); continue;
   }
   if (st.sort) {  // 排序：點兩張交換，直到順序正確；第一輪故意不排直接送出（練習輪不扣本金）
     await shot('sort');
@@ -100,7 +126,7 @@ for (let step = 0; step < 2000; step++) {
     await page.click('.nq-panel .nq-ok'); await page.waitForTimeout(80); continue;
   }
   if (st.slide) {
-    await shot('slider');
+    await shot(SLIDE.get(st.q) > 1000 ? 'slider-money' : 'slider');
     const a = SLIDE.get(st.q);
     if (a == null) throw new Error('找不到滑桿題：' + st.q);
     await page.$eval('.nq-slide input', (el, v) => { el.value = v; el.dispatchEvent(new Event('input')); }, a);
@@ -117,9 +143,10 @@ for (let step = 0; step < 2000; step++) {
   if (st.q.startsWith('這題你有多少把握')) { await shot('stake'); await page.locator('.nq-opt:not(:disabled)').last().click(); await page.waitForTimeout(60); continue; }
   if (st.msg && st.opts.length) {  // 滑卡：用拖曳的（測手勢），往正解那一邊甩
     await shot('swipe');
-    const want = ANS.get(st.msg);
+    const want = SWIPE.get(st.msg);
+    if (want == null) throw new Error('找不到滑卡題：' + st.msg);
     const box = await page.locator('.nq-swipe .nq-msg').boundingBox();
-    const dir = want === '可信' ? 1 : -1, x = box.x + box.width / 2, y = box.y + box.height / 2;
+    const dir = want ? 1 : -1, x = box.x + box.width / 2, y = box.y + box.height / 2;
     await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dir * 60, y, { steps: 4 }); await page.mouse.move(x + dir * 180, y, { steps: 4 }); await page.mouse.up();
     await page.waitForTimeout(80); continue;
   }

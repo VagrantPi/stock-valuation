@@ -5,7 +5,7 @@
   "boss": "wang",
   "levels": [
     {
-      "id": "3-1", "name": "可信還可疑", "type": "swipe", "sec": 8, "bg": "bg-stage", "opts": ["可疑", "可信"],
+      "id": "3-1", "name": "可信還可疑", "type": "swipe", "sec": 8, "bg": "bg-stage", "opts": ["可疑", "可信"], "from": "老王的群組",
       "hint": "這則訊息的來源是官方網站嗎？",
       "intro": [
         ["miao", "第三章！今晚的來賓，是群組轉貼王喵。"],

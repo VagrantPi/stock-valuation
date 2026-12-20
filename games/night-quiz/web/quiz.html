@@ -188,7 +188,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .nq-ans::before { content: ""; position: absolute; left: 50%; bottom: 100%; height: 50px; border-left: 3px solid var(--gold); }
 .nq-chart { margin: 0 4px 12px; padding: 6px; background: #0b0b0b; border: 3px solid var(--paper); }
 .nq-k { display: block; width: 100%; height: auto; } .nq-k .now { stroke: var(--gold); stroke-width: 1.5; stroke-dasharray: 4 3; }
-.nq-k g { transition: opacity .15s; }
+.nq-k polyline { fill: none; stroke-width: 2.5; stroke-linejoin: round; } .nq-k .past { stroke: var(--paper); } .nq-k .lbl { fill: var(--gold); font-size: 12px; font-weight: 900; }
 .nq-swipe { position: relative; min-height: 150px; margin-bottom: 12px; }
 .nq-swipe > span { position: absolute; top: 50%; transform: translateY(-50%); font-weight: 900; font-size: 15px; color: #888; }
 .nq-swipe > .l { left: 2px; } .nq-swipe > .r { right: 2px; }
@@ -201,6 +201,35 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .nq-tok:hover:not(:disabled) { background: rgba(215,20,26,.12); }
 .nq-tok.bad { background: rgba(215,20,26,.25); text-decoration: line-through; animation: nq-shake .3s; }
 .nq-tok.right { background: var(--gold); border-bottom-color: var(--red); }
+.nq-pool { display: flex; flex-wrap: wrap; gap: 8px; min-height: 56px; margin-bottom: 10px; }
+.nq-pool .nq-chip, .nq-bin .nq-chip { touch-action: none; cursor: grab; text-align: center; }
+.nq-chip.drag { position: relative; z-index: 9; pointer-events: none; box-shadow: 6px 6px 0 var(--red); }
+.nq-chip.good { border-color: var(--gold); } .nq-chip.bad { border-color: var(--red); opacity: .7; text-decoration: line-through; }
+.nq-bins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.nq-bin { min-height: 120px; padding: 6px; background: #1b1b1b; border: 3px dashed var(--paper); cursor: pointer; }
+.nq-bin.over { border-style: solid; border-color: var(--gold); background: #2a2410; }
+.nq-bin > b { display: block; margin-bottom: 6px; text-align: center; font-size: 16px; } .nq-bin > b i { margin-right: 4px; color: var(--red); font: 900 15px var(--num); font-style: normal; }
+.nq-bin .in { display: grid; gap: 6px; } .nq-bin .nq-chip { min-height: 44px; font-size: 13px; padding: 4px 6px; }
+.nq-ok.ready { box-shadow: 6px 6px 0 var(--gold); }
+.nq-list li.miss b { color: var(--red); }
+.nq-bal .fig svg { display: block; width: 100%; max-width: 340px; margin: 8px auto 0; }
+.nq-scale-svg .base { fill: #333; stroke: var(--paper); stroke-width: 3; } .nq-scale-svg .beam { stroke: var(--paper); stroke-width: 6; }
+.nq-scale-svg .pan.l { fill: var(--red); stroke: var(--ink); stroke-width: 3; } .nq-scale-svg .pan.r { fill: var(--paper); stroke: var(--ink); stroke-width: 3; } .nq-scale-svg .pin { fill: var(--gold); }
+.nq-balv { display: flex; justify-content: space-between; margin: 4px 6px 0; font-weight: 700; } .nq-balv b { font: 900 22px var(--num); color: var(--gold); }
+.nq-who-card { margin: 0 4px 6px; }
+@media (max-height: 700px) {
+  .nq-panel { max-height: 80%; }
+  .nq-bal .fig svg { max-width: 220px; margin-top: 0; }
+  .nq-who-card p { font-size: 16px; }
+  .nq-bin { min-height: 76px; } .nq-pool .nq-chip { min-height: 44px; padding: 4px 10px; } .nq-pool { gap: 6px; }
+}
+.nq-edu { margin: 6px 0 0; text-align: center; color: var(--alert); font-weight: 900; font-size: 14px; }
+.nq-band { position: absolute; bottom: 0; height: 40px; top: 0; background: rgba(242,194,48,.28); border: 2px solid var(--gold); font-style: normal; }
+.nq-band b { position: absolute; left: 50%; bottom: -22px; transform: translateX(-50%); padding: 1px 8px; background: var(--gold); color: var(--ink); font-size: 13px; white-space: nowrap; }
+.nq-bars { display: flex; align-items: flex-end; gap: 2px; height: 90px; margin: 10px 0 2px; }
+.nq-bars i { flex: 1; background: var(--gold); transform-origin: bottom; animation: nq-grow .35s backwards; }
+@keyframes nq-grow { from { transform: scaleY(0); } }
+.nq-barx { display: flex; justify-content: space-between; font: 700 12px var(--num); color: #bbb; }
 .nq-histline { display: block; margin-top: 6px; color: var(--red) !important; }
 [hidden] { display: none !important; }
 </style>

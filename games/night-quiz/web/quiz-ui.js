@@ -152,10 +152,24 @@ export function sort(ctx, q, lv) {
 }
 
 /** 滑桿猜數字：按「確定」或時間到以當下數值計分。回傳 { guess, timeout }。 */
+/** 數字加單位：金額滿 1 萬用「萬」（新手比較好讀）。 */
+export const unitFmt = (unit = "") => (v) => {
+  v = Number(v);
+  if (unit !== "元") return `${v}${unit}`;
+  return Math.abs(v) >= 10000 ? `${+(v / 10000).toFixed(1)} 萬` : `${v.toLocaleString()} 元`;
+};
+
+/** 長條圖（答完畫）：bars＝[[年, 金額]…]。 */
+export const bars = (rows, fmt) => {
+  const top = Math.max(...rows.map((r) => r[1]));
+  return `<div class="nq-bars" role="img" aria-label="逐年金額">${rows.map(([l, v], i) =>
+    `<i style="height:${Math.max(2, (v / top) * 100)}%;animation-delay:${i * 40}ms" title="第 ${l} 年 ${fmt(v)}"></i>`).join("")}</div>
+    <div class="nq-barx"><span>第 ${rows[0][0]} 年 ${fmt(rows[0][1])}</span><span>第 ${rows.at(-1)[0]} 年 ${fmt(rows.at(-1)[1])}</span></div>`;
+};
+
 export function slider(ctx, q, lv) {
-  const P = ctx.panel, mid = Math.round((q.min + q.max) / 2), unit = lv.unit || "";
-  const fmt = (v) => (unit === "元" ? `${Number(v).toLocaleString()} 元` : `${v}${unit}`);
-  P.innerHTML = `<p class="nq-q">${esc(q.q)}</p><div class="nq-slide"><output>${fmt(mid)}</output>
+  const P = ctx.panel, mid = q.start ?? Math.round((q.min + q.max) / 2), fmt = unitFmt(lv.unit);
+  P.innerHTML = `${note(lv)}<p class="nq-q">${esc(q.q)}</p><div class="nq-slide"><output>${fmt(mid)}</output>
     <input type="range" min="${q.min}" max="${q.max}" step="${q.step || 1}" value="${mid}" aria-label="你的猜測">
     <div class="nq-scale"><span>${fmt(q.min)}</span><span>${fmt(q.max)}</span></div></div>
     <button type="button" class="nq-btn nq-ok">確定</button>`;
@@ -176,7 +190,7 @@ export function slider(ctx, q, lv) {
 export function swipe(ctx, q, lv) {
   const P = ctx.panel, [L, Rt] = lv.opts;
   P.innerHTML = `<div class="nq-swipe"><span class="l">← ${esc(L)}</span><span class="r">${esc(Rt)} →</span>
-    <div class="nq-msg" tabindex="0"><small>老王的群組</small><p>${esc(q.q)}</p></div></div>
+    <div class="nq-msg" tabindex="0">${lv.from ? `<small>${esc(lv.from)}</small>` : ""}<p>${esc(q.q)}</p></div></div>
     <div class="nq-opts two"><button type="button" class="nq-opt" data-i="0"><i>←</i><span>${esc(L)}</span></button><button type="button" class="nq-opt" data-i="1"><span>${esc(Rt)}</span><i>→</i></button></div>`;
   const card = P.querySelector(".nq-msg"), btns = [...P.querySelectorAll(".nq-opt")];
   return new Promise((res) => {
@@ -245,40 +259,132 @@ export function spot(ctx, q, lv, miss) {
   });
 }
 
-/* ── K 線時光機 ───────────────────────────────────────────── */
-/** 畫 K 線（SVG）：k＝[[開,高,低,收]…]，只畫前 show 根；up／down 是漲跌顏色。 */
-function candles(k, show, up, down, all) {
-  const W = 360, H = 190, pad = 6, n = k.length, w = (W - pad * 2) / n;
-  const seen = all ? k : k.slice(0, show);  // 答題時只用看得到的 K 棒定縱軸，不洩漏後面的漲跌
-  const hi = Math.max(...seen.map((x) => x[1])), lo = Math.min(...seen.map((x) => x[2]));
-  const y = (v) => pad + ((hi - v) / (hi - lo)) * (H - pad * 2);
-  return `<svg viewBox="0 0 ${W} ${H}" class="nq-k" role="img" aria-label="S&P 500 走勢">${k.map(([o, h, l, c], i) => {
-    const x = pad + i * w + w / 2, col = c >= o ? up : down, top = y(Math.max(o, c)), bh = Math.max(1, Math.abs(y(o) - y(c)));
-    return `<g data-i="${i}" ${i >= show ? 'style="opacity:0"' : ""}><line x1="${x}" x2="${x}" y1="${y(h)}" y2="${y(l)}" stroke="${col}" stroke-width="1"/><rect x="${x - w * 0.35}" y="${top}" width="${w * 0.7}" height="${bh}" fill="${col}"/></g>`;
-  }).join("")}<line class="now" x1="${pad + show * w}" x2="${pad + show * w}" y1="0" y2="${H}"/></svg>`;
+/* ── 走勢時光機（資料是日 K，畫成新手看得懂的收盤價折線）──── */
+/** 畫收盤價折線（SVG）：k＝[[開,高,低,收]…]。答題時只畫前 show 天，也只用這段定縱軸（不從留白洩漏漲跌）；
+ *  upto＞show 時把後續走勢畫到第 upto 天，顏色看最後是漲是跌。 */
+function priceLine(k, show, upto, col) {
+  const W = 360, H = 190, pad = 8, n = k.length, w = (W - pad * 2) / (n - 1), c = k.map((x) => x[3]);
+  const seen = upto > show ? c : c.slice(0, show);
+  const hi = Math.max(...seen), lo = Math.min(...seen);
+  const pt = (v, i) => `${(pad + i * w).toFixed(1)},${(pad + ((hi - v) / (hi - lo)) * (H - pad * 2)).toFixed(1)}`;
+  const past = c.slice(0, show).map(pt).join(" ");
+  const next = upto > show ? c.slice(show - 1, upto).map((v, j) => pt(v, show - 1 + j)).join(" ") : "";
+  const x = pad + (show - 1) * w;
+  return `<svg viewBox="0 0 ${W} ${H}" class="nq-k" role="img" aria-label="S&P 500 收盤價走勢">
+    <line class="now" x1="${x}" x2="${x}" y1="0" y2="${H}"/><text class="lbl" x="${x - 4}" y="14" text-anchor="end">這一天</text>
+    <polyline class="past" points="${past}"/>${next ? `<polyline class="next" stroke="${col}" points="${next}"/>` : ""}</svg>`;
 }
 
-/** 猜一個月後漲或跌（a：0 漲、1 跌）；答完播放後續走勢。回傳 { ok, pick, timeout }。 */
+/** 猜一個月後漲或跌（a：0 漲、1 跌）；答完一天一天畫出後續一個月。回傳 { ok, pick, timeout }。 */
 export function kline(ctx, q, lv, data, colors) {
-  const P = ctx.panel, it = data.items[q.d];
-  P.innerHTML = `<p class="nq-q">S&P 500 走到這一天（日期先保密），一個月後會比較高還是低？</p>
-    <div class="nq-chart">${candles(it.k, it.n, colors.up, colors.down)}</div>
+  const P = ctx.panel, it = data.items[q.d], col = it.chg >= 0 ? colors.up : colors.down;
+  P.innerHTML = `${note(lv)}<p class="nq-q">美國大盤（S&P 500）走到這一天，一個月後會比較高還是低？</p>
+    <div class="nq-chart">${priceLine(it.k, it.n, 0, col)}</div>
     <div class="nq-opts two"><button type="button" class="nq-opt" data-i="0"><i>1</i><span>漲</span></button><button type="button" class="nq-opt" data-i="1"><i>2</i><span>跌</span></button></div>`;
-  const btns = [...P.querySelectorAll(".nq-opt")];
+  const btns = [...P.querySelectorAll(".nq-opt")], box = P.querySelector(".nq-chart");
   return new Promise((res) => {
     const T = ctx.timer(lv.sec);
     const off = keys(btns);
-    const done = once(async (r) => {  // 揭曉：一根一根補上後續一個月的走勢，播完才回傳
+    const done = once(async (r) => {  // 揭曉：一天一天畫出後續一個月，播完才回傳
       T.stop(); off(); ctx.itemBar({}); btns.forEach((b) => (b.disabled = true));
       btns[q.a].classList.add("right");
-      P.querySelector(".nq-chart").innerHTML = candles(it.k, it.n, colors.up, colors.down, true);
-      const gs = P.querySelectorAll(".nq-k g");
-      for (let i = it.n; i < gs.length; i++) { gs[i].style.opacity = 1; await new Promise((z) => setTimeout(z, 35)); }
+      for (let u = it.n + 1; u <= it.k.length; u++) { box.innerHTML = priceLine(it.k, it.n, u, col); await new Promise((z) => setTimeout(z, 35)); }
       await new Promise((z) => setTimeout(z, 300));
       res(r);
     });
     btns.forEach((b) => b.addEventListener("click", () => { const i = Number(b.dataset.i); ctx.sfx("click"); b.classList.add("pick"); if (i !== q.a) b.classList.add("wrong"); done({ ok: i === q.a, pick: i }); }));
     T.done.then(() => done({ ok: false, timeout: true }));
+    tools(ctx, T, lv);
+  });
+}
+
+/* ── 拖曳分類 ─────────────────────────────────────────────── */
+/**
+ * 把一筆筆項目拖進框裡（也可以先點項目、再點框；鍵盤：Tab 選項目、按 1／2／3 放進框）。
+ * q.items＝[{ t, a 正確的框 }]；lv.bins＝框的名字。按「確定」或時間到結算，沒放的算放錯。
+ * 回傳 { placed: [每筆放進的框，沒放是 -1], timeout }。
+ */
+export function classify(ctx, q, lv) {
+  const P = ctx.panel, n = q.items.length, order = ctx.shuffle(q.items.map((_, j) => j)), placed = q.items.map(() => -1);
+  P.innerHTML = `${note(lv)}<p class="nq-q">把每一筆拖進框裡</p>
+    <div class="nq-pool">${order.map((j) => `<button type="button" class="nq-chip" data-j="${j}">${esc(q.items[j].t)}</button>`).join("")}</div>
+    <div class="nq-bins">${lv.bins.map((b, k) => `<div class="nq-bin" data-b="${k}" role="button" tabindex="-1"><b><i>${k + 1}</i>${esc(b)}</b><div class="in"></div></div>`).join("")}</div>
+    <button type="button" class="nq-btn nq-ok">確定</button><p class="nq-dim">拖曳；或先點一筆、再點框</p>`;
+  const pool = P.querySelector(".nq-pool"), chips = [...P.querySelectorAll(".nq-chip")], bins = [...P.querySelectorAll(".nq-bin")];
+  let sel = null, dragged = false;
+  const binAt = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest(".nq-bin") || null;  // 拖曳中的卡片 pointer-events:none，不會擋到
+  const select = (c) => { sel = c; chips.forEach((x) => x.classList.toggle("sel", x === c)); };
+  const place = (c, k) => {
+    placed[Number(c.dataset.j)] = k;
+    bins[k].querySelector(".in").append(c);
+    ctx.sfx("click"); select(null);
+    P.querySelector(".nq-ok").classList.toggle("ready", placed.every((x) => x >= 0));
+  };
+  return new Promise((res) => {
+    const T = ctx.timer(lv.sec);
+    const onKey = (e) => { const k = Number(e.key) - 1; if (k >= 0 && k < bins.length && (sel || chips.includes(document.activeElement))) { e.preventDefault(); place(sel || document.activeElement, k); } };
+    addEventListener("keydown", onKey);
+    const finish = once(res, () => {
+      T.stop(); ctx.itemBar({}); removeEventListener("keydown", onKey);
+      P.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      chips.forEach((c) => { const j = Number(c.dataset.j); c.classList.add(placed[j] === q.items[j].a ? "good" : "bad"); });
+    });
+    chips.forEach((c) => {
+      c.addEventListener("click", () => { if (dragged) { dragged = false; return; } select(sel === c ? null : c); ctx.sfx("click"); });
+      c.addEventListener("pointerdown", (e) => {
+        const x0 = e.clientX, y0 = e.clientY;
+        const move = (m) => {
+          const dx = m.clientX - x0, dy = m.clientY - y0;
+          if (!dragged && Math.hypot(dx, dy) < 8) return;
+          if (!dragged) { dragged = true; c.classList.add("drag"); }
+          c.style.transform = `translate(${dx}px,${dy}px)`;
+          bins.forEach((b) => b.classList.toggle("over", b === binAt(m)));
+        };
+        const up = (u) => {
+          removeEventListener("pointermove", move); removeEventListener("pointerup", up);
+          if (!dragged) return;
+          c.classList.remove("drag"); c.style.transform = ""; bins.forEach((b) => b.classList.remove("over"));
+          const b = binAt(u);
+          if (b) place(c, Number(b.dataset.b));
+          setTimeout(() => (dragged = false), 0);  // 拖完不要再觸發 click 的「選取」
+        };
+        addEventListener("pointermove", move); addEventListener("pointerup", up);
+      });
+    });
+    bins.forEach((b) => b.addEventListener("click", (e) => { if (e.target.closest(".nq-chip") && e.target.closest(".nq-chip") !== sel) return; if (sel) place(sel, Number(b.dataset.b)); }));
+    pool.addEventListener("click", (e) => { if (sel && e.target === pool && placed[Number(sel.dataset.j)] >= 0) { placed[Number(sel.dataset.j)] = -1; pool.append(sel); select(null); } });
+    P.querySelector(".nq-ok").addEventListener("click", () => { ctx.sfx("click"); finish({ placed: [...placed] }); });
+    T.done.then(() => finish({ placed: [...placed], timeout: true }));
+    tools(ctx, T, lv);
+  });
+}
+
+/* ── 天平配置 ─────────────────────────────────────────────── */
+/** 拖動天平設定股票比例（0～100%，每格 5%）。旁邊固定顯示「教學示意，不是投資建議」。回傳 { guess, timeout }。 */
+export function balance(ctx, q, lv) {
+  const P = ctx.panel, start = 50;
+  const beam = (v) => {
+    const t = ((v - 50) / 50) * -12;  // 股票越多，左邊越沉
+    return `<svg viewBox="0 0 300 130" class="nq-scale-svg" aria-hidden="true">
+      <polygon points="150,62 128,122 172,122" class="base"/>
+      <g transform="rotate(${t} 150 60)"><line x1="30" y1="60" x2="270" y2="60" class="beam"/>
+        <rect x="6" y="64" width="80" height="${18 + v * 0.3}" class="pan l"/><rect x="214" y="64" width="80" height="${18 + (100 - v) * 0.3}" class="pan r"/></g>
+      <circle cx="150" cy="60" r="7" class="pin"/></svg>`;
+  };
+  const label = (v) => `<span class="l">股票 <b>${v}%</b></span><span class="r">定存與現金 <b>${100 - v}%</b></span>`;
+  P.innerHTML = `${note(lv)}<div class="nq-msg nq-who-card"><small>這個人的錢，股票要放幾成？</small><p>${esc(q.q)}</p></div>
+    <div class="nq-bal"><p class="nq-edu">教學示意，不是投資建議</p><div class="fig">${beam(start)}</div><div class="nq-balv">${label(start)}</div>
+    <div class="nq-slide"><input type="range" min="0" max="100" step="5" value="${start}" aria-label="股票比例">
+    <div class="nq-scale"><span>0%</span><span>100%</span></div></div></div>
+    <button type="button" class="nq-btn nq-ok">確定</button>`;
+  const inp = P.querySelector("input"), fig = P.querySelector(".fig"), val = P.querySelector(".nq-balv");
+  inp.addEventListener("input", () => { const v = Number(inp.value); fig.innerHTML = beam(v); val.innerHTML = label(v); });
+  return new Promise((res) => {
+    const T = ctx.timer(lv.sec);
+    const finish = once(res, () => { T.stop(); ctx.itemBar({}); inp.disabled = true; P.querySelector(".nq-ok").disabled = true;
+      P.querySelector(".nq-slide").insertAdjacentHTML("beforeend", `<i class="nq-band" style="left:${q.lo}%;width:${q.hi - q.lo}%"><b>建議 ${q.lo}～${q.hi}%</b></i>`); });
+    P.querySelector(".nq-ok").addEventListener("click", () => { ctx.sfx("click"); finish({ guess: Number(inp.value) }); });
+    T.done.then(() => finish({ guess: Number(inp.value), timeout: true }));
     tools(ctx, T, lv);
   });
 }
@@ -316,6 +422,6 @@ export function match(ctx, lv, miss) {
     };
     P.querySelectorAll(".nq-chip").forEach((b) => b.addEventListener("click", () => pick(b)));
     T.done.then(() => { pairs.forEach((_, i) => { if (!P.querySelector(`[data-l="${i}"]`).disabled) firstTry[i] = false; }); finish({ ok: false, timeout: true, firstTry }); });
-    ctx.itemBar({ plus5: () => T.add(5) });
+    tools(ctx, T, lv);
   });
 }

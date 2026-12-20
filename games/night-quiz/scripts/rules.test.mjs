@@ -99,3 +99,14 @@ test('排序：完全一致才算對', () => {
   assert.ok(R.sortOk(['a', 'b', 'c'], ['a', 'b', 'c']));
   assert.ok(!R.sortOk(['a', 'c', 'b'], ['a', 'b', 'c']));
 });
+
+test('天平配置：區間內不扣、差 10 點內扣 5 千、再遠扣 1 萬', () => {
+  const b = { steps: [[0, 0], [10, 5000]], else: 10000 };
+  assert.equal(R.rangeLoss(b, 70, 70, 90), 0); assert.equal(R.rangeLoss(b, 90, 70, 90), 0);
+  assert.equal(R.rangeLoss(b, 60, 70, 90), 5000); assert.equal(R.rangeLoss(b, 100, 70, 90), 5000);
+  assert.equal(R.rangeLoss(b, 55, 70, 90), 10000);
+});
+
+test('拖曳分類：每錯一筆扣 3 千，每回合最多扣 1 萬', () => {
+  assert.equal(R.classifyLoss(C, 0), 0); assert.equal(R.classifyLoss(C, 3), 9000); assert.equal(R.classifyLoss(C, 6), 10000);
+});

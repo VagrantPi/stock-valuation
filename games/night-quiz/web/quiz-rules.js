@@ -65,6 +65,12 @@ export function sliderLoss(bands, guess, ans) {
   return bands.else;
 }
 
+/** 天平配置的扣分：落在建議區間 [lo, hi] 內不扣；離區間幾個百分點，照 bands.steps 扣（steps 同滑桿）。 */
+export const rangeLoss = (bands, guess, lo, hi) => sliderLoss({ ...bands, mode: "abs" }, Math.max(lo - guess, guess - hi, 0), 0);
+
+/** 拖曳分類的扣分：每放錯一筆扣 C.sortWrong，每回合最多扣 C.sortCap。 */
+export const classifyLoss = (C, wrong) => Math.min(wrong * C.sortWrong, C.sortCap);
+
 /** 排序：順序完全正確才算對。 */
 export const sortOk = (order, items) => order.length === items.length && order.every((x, i) => x === items[i]);
 

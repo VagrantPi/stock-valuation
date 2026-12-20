@@ -227,8 +227,24 @@ async function ask(lv, q, i) {
     const loss = R.sliderLoss(lv.bands, r.guess, q.a);
     r.ok = loss === 0;
     const res = R.answer(s, C, { id, ok: r.ok, kind: "partial", loss });
-    const u = lv.unit === "元" ? (v) => `${v.toLocaleString()} 元` : (v) => `${v}${lv.unit || ""}`;
-    return { r, res, extra: `<small>正解 ${u(q.a)}，你猜 ${u(r.guess)}</small>` };
+    const u = UI.unitFmt(lv.unit);
+    return { r, res, extra: `<small>正解 ${u(q.a)}，你猜 ${u(r.guess)}</small>${q.bars ? UI.bars(q.bars, u) : ""}` };
+  }
+  if (t === "classify") {
+    const r = await UI.classify(ctx, q, lv);
+    const wrong = q.items.filter((it, j) => r.placed[j] !== it.a).length;
+    q.items.forEach((it, j) => { s.res[`${id}-${j}`] = r.placed[j] === it.a; });  // 答對率：每一筆算一題
+    r.ok = wrong === 0; delete r.timeout;  // 時間到以當下放的位置計分，沒放的算放錯
+    const res = R.answer(s, C, { ok: r.ok, kind: "partial", loss: R.classifyLoss(C, wrong) });
+    return { r, res, extra: `<small>${wrong ? `放錯 ${wrong} 筆` : "全部放對！"}</small><ul class="nq-list">${q.items.map((it, j) =>
+      `<li class="${r.placed[j] === it.a ? "" : "miss"}"><b>${esc(it.t)} → ${esc(lv.bins[it.a])}</b>${esc(it.why)}</li>`).join("")}</ul>` };
+  }
+  if (t === "balance") {
+    const r = await UI.balance(ctx, q, lv);
+    const loss = r.timeout ? lv.bands.else : R.rangeLoss(lv.bands, r.guess, q.lo, q.hi);  // 時間到沒按確定，算離區間最遠
+    r.ok = loss === 0;
+    const res = R.answer(s, C, { id, ok: r.ok, kind: "partial", loss });
+    return { r, res, extra: `<small>建議區間 ${q.lo}～${q.hi}%，你放 ${r.guess}%</small><small class="nq-histline">教學示意，不是投資建議</small>` };
   }
   if (t === "kline") {
     KLINE ||= await (await fetch("quiz/kline.json" + SVQ, OPT)).json();
@@ -236,7 +252,7 @@ async function ask(lv, q, i) {
     const r = await UI.kline(ctx, q, lv, KLINE, us ? { up: "#2FA36B", down: "#D7141A" } : { up: "#D7141A", down: "#2FA36B" });
     const res = R.answer(s, C, { id, ok: r.ok, kind: "luck" });
     const chg = KLINE.items[q.d].chg;
-    return { r, res, extra: `<small><b>${esc(q.label)}</b>：一個月後${chg >= 0 ? "漲" : "跌"} ${Math.abs(chg * 100).toFixed(1)}%（K 線題不扣本金）</small>` };
+    return { r, res, extra: `<small><b>${esc(q.label)}</b>：一個月後${chg >= 0 ? "漲" : "跌"} ${Math.abs(chg * 100).toFixed(1)}%。短期漲跌連專家也猜不準，所以長期投資的人不靠猜這個（這關不扣本金）。</small>` };
   }
   if (t === "stake") {
     const r = await UI.stake(ctx, q, lv, R.stakes(s, C));
@@ -269,6 +285,7 @@ async function boss(lv) {
       $("nq-boss").innerHTML = `<span>${esc(who)}</span><b>${"■".repeat(b.hp)}${"□".repeat(C.bossHp - b.hp)}</b><em>${"♥".repeat(b.lives)}${"♡".repeat(C.bossLives - b.lives)}</em>`;
       $("nq-panel").hidden = false;
       portrait(lv.who);
+      if (lv.qs[i].turn) await toast(lv.qs[i].turn);  // 第五章第 5 回合：反轉
       const r = await UI.rebut(ctx, lv.qs[i], lv, who);
       R.answer(s, C, { id: `${lv.id}-${i}`, ok: r.ok, kind: "boss" });
       result = R.bossHit(b, r.ok);

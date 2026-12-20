@@ -29,10 +29,10 @@ for (const ch of C.chapters) {
     if (!lv.sec) err.push(`${at}：沒有倒數秒數`);
     (lv.speakers || []).forEach((k) => who(k, `${at} 說話者`));
     const qs = lv.qs || lv.pairs || [];
-    n += qs.length;
+    n += lv.type === 'classify' ? qs.reduce((t, r) => t + r.items.length, 0) : qs.length;  // 拖曳分類每一筆算一題
     qs.forEach((q, i) => {
       const w = `${at} 第 ${i + 1} 題`;
-      if (!q.why) err.push(`${w}：沒有解說`);
+      if (!q.why && lv.type !== 'classify') err.push(`${w}：沒有解說`);
       if (lv.type === 'tf' && ![0, 1].includes(q.a)) err.push(`${w}：是非答案要是 0 或 1`);
       if (lv.type === 'mc' && !(q.opts?.length === 4 && q.a >= 0 && q.a < 4)) err.push(`${w}：四選一要 4 個選項且答案在範圍內`);
       if (lv.type === 'tri' && !(lv.opts?.length === 3 && q.a >= 0 && q.a < 3)) err.push(`${w}：三選一答案不在範圍內`);
@@ -45,6 +45,11 @@ for (const ch of C.chapters) {
       if (lv.type === 'kline' && KL?.items[q.d] && (KL.items[q.d].chg >= 0 ? 0 : 1) !== q.a) err.push(`${w}：K 線答案和實際漲跌不符`);
       if (lv.type === 'swipe' && !(lv.opts?.length === 2 && [0, 1].includes(q.a))) err.push(`${w}：滑卡答案要是 0 或 1`);
       if (lv.type === 'spot' && !(q.parts?.[q.a])) err.push(`${w}：找破綻的答案段落不存在`);
+      if (lv.type === 'classify' && !(lv.bins?.length && q.items?.every((it) => it.t && it.why && it.a >= 0 && it.a < lv.bins.length))) err.push(`${w}：拖曳分類每筆要有名稱、解說，答案在框的範圍內`);
+      if (lv.type === 'balance' && !(lv.bands?.steps && 0 <= q.lo && q.lo <= q.hi && q.hi <= 100)) err.push(`${w}：天平區間要在 0～100 內，關卡要有 bands`);
+      if (lv.type === 'slider' && q.bars && !q.bars.every((r) => r.length === 2 && r[1] >= 0)) err.push(`${w}：長條圖資料要是 [年, 金額]`);
+      if (lv.type === 'slider' && q.start != null && !(q.min <= q.start && q.start <= q.max)) err.push(`${w}：滑桿起始值要在範圍內`);
+      if (lv.type === 'boss' && q.turn != null && i !== qs.length - 1) err.push(`${w}：反轉回合要放最後一回合`);
       if (lv.type === 'liar' && !(q.says?.length === 3 && q.a >= 0 && q.a < 3)) err.push(`${w}：誰在說謊要 3 句且答案在範圍內`);
     });
     if (lv.type === 'boss' && qs.length !== C.bossHp) err.push(`${at}：反駁戰要 ${C.bossHp} 回合`);
