@@ -1,0 +1,80 @@
+// 規則單元測試。用法（repo 根目錄）：node --test games/night-quiz/scripts/
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as R from '../web/quiz-rules.js';
+
+const C = JSON.parse(readFileSync(new URL('../web/quiz/config.json', import.meta.url), 'utf8'));
+
+test('開局本金 10 萬，一般題答錯扣 1 萬，答對不扣', () => {
+  const s = R.newRun(C); R.enterChapter(s, C, 1);
+  assert.equal(s.cash, 100000);
+  assert.equal(R.answer(s, C, { id: 'a', ok: false }).delta, -10000);
+  assert.equal(R.answer(s, C, { id: 'b', ok: true }).delta, 0);
+  assert.equal(s.cash, 90000);
+});
+
+test('本金歸零：回到進章時的本金與道具，從第 1 關重來', () => {
+  const s = R.newRun(C); R.enterChapter(s, C, 1);
+  R.grant(s, C, { cut2: 1 }); s.lv = 3;
+  for (let i = 0; i < 9; i++) R.answer(s, C, { id: 'q' + i, ok: false });
+  assert.equal(s.cash, 10000);
+  const r = R.answer(s, C, { id: 'q9', ok: false });
+  assert.ok(r.bust);
+  assert.equal(s.cash, 100000); assert.equal(s.lv, 0); assert.deepEqual(s.items, {});
+});
+
+test('開章補底：第 2～5 章不足 5 萬補到 5 萬，最終章不補', () => {
+  const s = R.newRun(C); s.cash = 30000;
+  R.enterChapter(s, C, 2); assert.equal(s.cash, 50000);
+  s.cash = 30000; R.enterChapter(s, C, 6); assert.equal(s.cash, 30000);
+});
+
+test('道具：刪去兩個不帶到第二章；延長與查證每種最多存 3 個', () => {
+  const s = R.newRun(C); R.enterChapter(s, C, 1); R.grant(s, C, { cut2: 1 });
+  R.enterChapter(s, C, 2); assert.equal(s.items.cut2, undefined); assert.equal(s.items.plus5, 1);
+  for (const n of [3, 4, 5, 6]) R.enterChapter(s, C, n);
+  assert.equal(s.items.plus5, 3); assert.equal(s.items.hint, 3);
+  assert.ok(R.useItem(s, 'hint')); assert.equal(s.items.hint, 2);
+  s.items.hint = 0; assert.equal(R.useItem(s, 'hint'), false);
+});
+
+test('信心下注：對加回押注、錯扣押注；押注上限為目前本金', () => {
+  const s = R.newRun(C); R.enterChapter(s, C, 2); s.cash = 25000;
+  assert.deepEqual(R.stakes(s, C).map((x) => x.ok), [true, true, false]);
+  R.answer(s, C, { id: 'x', ok: true, kind: 'stake', stake: 20000 }); assert.equal(s.cash, 45000);
+  R.answer(s, C, { id: 'y', ok: false, kind: 'stake', stake: 10000 }); assert.equal(s.cash, 35000);
+});
+
+test('K 線題不扣本金也不算進答對率，只計連擊', () => {
+  const s = R.newRun(C); R.enterChapter(s, C, 2);
+  R.answer(s, C, { id: 'k', ok: false, kind: 'luck' });
+  assert.equal(s.cash, 100000); assert.equal(Object.keys(s.res).length, 0); assert.equal(s.streak, 0);
+});
+
+test('Boss：5 格血答對扣一格，錯 3 次輸', () => {
+  let b = R.newBoss(C);
+  for (let i = 0; i < 4; i++) assert.equal(R.bossHit(b, true), null);
+  assert.equal(R.bossHit(b, true), 'win');
+  b = R.newBoss(C);
+  R.bossHit(b, false); R.bossHit(b, true); R.bossHit(b, false);
+  assert.equal(R.bossHit(b, false), 'lose');
+});
+
+test('配對配錯扣 3 秒，不低於 0', () => {
+  assert.equal(R.matchMiss(C, 20), 17); assert.equal(R.matchMiss(C, 2), 0);
+});
+
+test('稱號門檻：85% 以上猜謎王、60～85% 冷靜投資人、以下見習生', () => {
+  const s = R.newRun(C);
+  const set = (ok, n) => { s.res = {}; for (let i = 0; i < n; i++) s.res[i] = i < ok; };
+  set(17, 20); assert.equal(R.title(s, C), '股海猜謎王');
+  set(12, 20); assert.equal(R.title(s, C), '冷靜投資人');
+  set(11, 20); assert.equal(R.title(s, C), '猜謎見習生');
+});
+
+test('答對率每題記最近一次（重打可以改寫）', () => {
+  const s = R.newRun(C); R.enterChapter(s, C, 1);
+  R.answer(s, C, { id: 'a', ok: false }); R.answer(s, C, { id: 'a', ok: true });
+  assert.equal(R.accuracy(s), 1);
+});

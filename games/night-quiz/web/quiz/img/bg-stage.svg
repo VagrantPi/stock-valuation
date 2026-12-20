@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice">
+<defs><pattern id="d" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(20)"><circle cx="7" cy="7" r="3" fill="rgba(245,242,235,.07)"/></pattern></defs>
+<rect width="1080" height="1920" fill="#111111"/>
+<path d="M0 380 L1080 180 L1080 560 L0 760 Z" fill="#D7141A"/>
+<path d="M0 1240 L1080 1040 L1080 1920 L0 1920 Z" fill="#111111" opacity=".55"/>
+<path d="M540 0 L380 1100 L700 1100 Z" fill="#F5F2EB" opacity=".10"/><ellipse cx="540" cy="1120" rx="260" ry="60" fill="#F5F2EB" opacity=".12"/>
+<rect width="1080" height="1920" fill="url(#d)"/>
+</svg>

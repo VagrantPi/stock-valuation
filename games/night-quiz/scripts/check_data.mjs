@@ -1,0 +1,46 @@
+// 資料檢查：題數、答案在選項內、說話的人都在角色表、字數上限。用法（repo 根目錄）：node games/night-quiz/scripts/check_data.mjs
+import { readFileSync, existsSync } from 'node:fs';
+
+const dir = new URL('../web/quiz/', import.meta.url);
+const load = (f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
+const C = load('config.json'), story = load('story.json');
+const COUNT = { 1: 25, 2: 23, 3: 25, 4: 32, 5: 25, 6: 30 };  // SPEC：每章題數（配對每組算一題、Boss 每回合算一題）
+const err = [];
+const who = (w, where) => { if (w && !C.cast[w]) err.push(`${where}：說話的人 ${w} 不在 config.cast`); };
+const lines = (ls, where) => (ls || []).forEach(([w, t], i) => { who(w, `${where}#${i}`); if (!t) err.push(`${where}#${i}：沒有台詞`); });
+const img = (b, where) => { if (b && !existsSync(new URL(`img/${b}.svg`, dir))) err.push(`${where}：缺圖 img/${b}.svg`); };
+
+for (const [k, seg] of Object.entries(story)) {
+  if (k.startsWith('_')) continue;
+  lines(seg.lines, k); img(seg.bg, k);
+  seg.lines.forEach((l, i) => l[2] && img(l[2], `${k}#${i}`));
+}
+for (const ch of C.chapters) {
+  const d = load(ch.file);
+  let n = 0;
+  if (ch.before && !story[ch.before]) err.push(`第 ${ch.n} 章：劇情 ${ch.before} 不存在`);
+  if (ch.after && !story[ch.after]) err.push(`第 ${ch.n} 章：劇情 ${ch.after} 不存在`);
+  if (d.levels.length !== 5) err.push(`第 ${ch.n} 章：應有 5 關，實際 ${d.levels.length}`);
+  for (const lv of d.levels) {
+    const at = `${lv.id}`;
+    lines(lv.intro, `${at} 開場`); lines(lv.outro, `${at} 結尾`); lines(lv.win, `${at} 獲勝`); lines(lv.lose, `${at} 落敗`);
+    img(lv.bg, at);
+    if (!lv.sec) err.push(`${at}：沒有倒數秒數`);
+    const qs = lv.qs || lv.pairs || [];
+    n += qs.length;
+    qs.forEach((q, i) => {
+      const w = `${at} 第 ${i + 1} 題`;
+      if (!q.why) err.push(`${w}：沒有解說`);
+      if (lv.type === 'tf' && ![0, 1].includes(q.a)) err.push(`${w}：是非答案要是 0 或 1`);
+      if (lv.type === 'mc' && !(q.opts?.length === 4 && q.a >= 0 && q.a < 4)) err.push(`${w}：四選一要 4 個選項且答案在範圍內`);
+      if (lv.type === 'tri' && !(lv.opts?.length === 3 && q.a >= 0 && q.a < 3)) err.push(`${w}：三選一答案不在範圍內`);
+      if (lv.type === 'boss' && !(q.ok && q.no?.length === 3)) err.push(`${w}：反駁戰要 1 個正解 + 3 個錯誤選項`);
+      if (lv.type === 'match' && !(q.l && q.r)) err.push(`${w}：配對缺左欄或右欄`);
+    });
+    if (lv.type === 'boss' && qs.length !== C.bossHp) err.push(`${at}：反駁戰要 ${C.bossHp} 回合`);
+  }
+  if (n !== COUNT[ch.n]) err.push(`第 ${ch.n} 章：題數 ${n}，SPEC 是 ${COUNT[ch.n]}`);
+  else console.log(`第 ${ch.n} 章：${n} 題 OK`);
+}
+if (err.length) { console.error(err.join('\n')); process.exit(1); }
+console.log('資料檢查通過');

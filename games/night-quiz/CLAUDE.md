@@ -1,0 +1,15 @@
+# 深夜股海猜謎王：硬規則
+
+本檔路徑都相對於 `games/night-quiz/`。動手前先讀 `SPEC.md` 相關段落與 `TODO.md`。
+
+- 規則有疑問以 `SPEC.md` 為準；改規則先改 `SPEC.md`。
+- 規則只寫在 `web/quiz-rules.js`：純計算、不碰 DOM。改了要跑 `node --test games/night-quiz/scripts/rules.test.mjs`。
+- 改 `web/quiz/*.json` 後跑 `node games/night-quiz/scripts/check_data.mjs`（repo 根目錄）。
+- 每階段收尾前跑 `scripts/smoke.mjs`（至少 390 寬），並在 360×640、390、768、1440 四種寬度看截圖。
+- 檔名一律用 `quiz` 前綴（`quiz.html`、`quiz-*.js`、`quiz/`），不可和 `web/static/` 或其他遊戲撞名。新檔要加進 `web/static/sw.js` 的 `precache()`。
+- 題目與台詞以 Claude Docs 提案文件為來源；不要自己改寫題目，有錯先跟使用者確認。
+- 「遊戲內容僅供學習，非投資建議」短版常駐（標題、每章結算），完整版首次開始前全螢幕出現一次、設定頁常駐；照 SPEC 的聲明位置表擺，紅色樣式不可拿掉。
+- 金色只給「錢」和「喵董」用；按鈕高度至少 56px，放在畫面下半部。
+- 不用真實個股舉例或報價（避免報明牌）；喵董提到具體股票或指數時要帶短版聲明。
+- 上線前頁面保留 `noindex`、學習頁不放入口；最終章完成後才拿掉 `noindex`，並用入口卡取代學習頁的「理財入門練習」。
+  `web/static/learn/questions.json` 要留著：自由之路的進修格和 Worker 還在用。

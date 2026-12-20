@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480">
+<defs><pattern id="d" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(20)"><circle cx="4.5" cy="4.5" r="2.2" fill="rgba(17,17,17,.22)"/></pattern></defs>
+<g transform="translate(14 10)">
+<path d="M40 480 L70 330 Q90 280 200 268 Q310 280 330 330 L360 480 Z" fill="#111111" transform="translate(10 8)"/>
+<path d="M40 480 L70 330 Q90 280 200 268 Q310 280 330 330 L360 480 Z" fill="#F5F2EB" stroke="#111111" stroke-width="10" stroke-linejoin="round"/>
+<path d="M40 480 L70 330 Q90 280 200 268 Q310 280 330 330 L360 480 Z" fill="url(#d)"/>
+
+<circle cx="208" cy="176" r="98" fill="#111111"/>
+<circle cx="200" cy="168" r="98" fill="#F5F2EB" stroke="#111111" stroke-width="10"/>
+<circle cx="200" cy="168" r="98" fill="url(#d)"/>
+<text x="200" y="420" text-anchor="middle" font-family="Noto Sans TC, PingFang TC, sans-serif" font-weight="900" font-size="96" fill="#111111" transform="skewX(-8) translate(56 0)">你</text>
+</g></svg>

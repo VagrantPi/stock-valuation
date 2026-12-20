@@ -6,6 +6,7 @@
 |---|---|---|
 | `free-road/` | 理財桌遊「自由之路」 | https://vagrantpi.github.io/stock-valuation/game.html |
 | `chain-hunt/` | 台股卡牌「產業鏈尋寶」（開發中，前綴 `hunt`） | 尚未上線 |
+| `night-quiz/` | 金融猜謎闖關「深夜股海猜謎王」（開發中，前綴 `quiz`；完成後取代學習頁的理財入門練習） | https://vagrantpi.github.io/stock-valuation/quiz.html（noindex，未放入口） |
 
 ## 資料夾長相
 
