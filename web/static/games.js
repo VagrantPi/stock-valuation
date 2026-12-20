@@ -36,10 +36,10 @@
 
   /** 桌機：一格橫式封面（整格是連結；說明文字給 aria-describedby，畫面上的說明卡另外浮出） */
   function cap(g, i) {
-    const n = 1 + (g.shots?.length || 0);
+    const n = g.shots?.length || 0;  // 進度條一段一張截圖（封面不進輪播）
     return `<a class="gx-cap" href="${esc(g.href)}" data-i="${i}" style="--tone:${esc(g.tone || "#17302A")}" aria-describedby="gx-d${i}">`
       + `<span class="gx-cv"><span class="gx-s on">${keyArt(g, i > 2)}</span><b class="gx-cn"${g.wide || g.poster ? "" : " hidden"}>${esc(g.name)}</b>`
-      + (n > 1 ? `<span class="gx-pg">${"<i></i>".repeat(n)}</span>` : "") + `</span>`
+      + (n ? `<span class="gx-pg">${"<i></i>".repeat(n)}</span>` : "") + `</span>`
       + `<span class="gx-cb"><small>${esc(tags(g).slice(0, 2).join("・"))}</small><i>開始玩</i></span>`
       + `<span class="gx-d" id="gx-d${i}">${esc(g.desc || g.tag)}</span></a>`;
   }
@@ -92,7 +92,8 @@
 
   /** 輪播：主圖 → 每張截圖 → 回主圖。截圖第一次移上去才載入 */
   function go(a, k) {
-    a._k = k;
+    a._k = k;  // k = -1：回到封面
+    a._c.classList.toggle("on", k < 0);
     a._s.forEach((s, j) => s.classList.toggle("on", j === k));
     a._b.forEach((b, j) => { b.className = j < k ? "done" : j === k ? "cur" : ""; });
   }
@@ -106,7 +107,7 @@
         s.className = "gx-s"; s.innerHTML = `<img class="gx-wide" src="${esc(src)}" alt="">`;
         cn.before(s);
       }
-      a._s = [...a.querySelectorAll(".gx-s")]; a._b = [...a.querySelectorAll(".gx-pg i")];
+      a._c = a.querySelector(".gx-s"); a._s = [...a.querySelectorAll(".gx-s")].slice(1); a._b = [...a.querySelectorAll(".gx-pg i")];
     }
     a.classList.add("play"); go(a, 0);
     a._t = setInterval(() => go(a, (a._k + 1) % a._s.length), SLIDE);
@@ -114,7 +115,7 @@
   function stop(a) {
     clearTimeout(a._d); clearInterval(a._t);
     a.classList.remove("play");
-    if (a._s) { go(a, 0); a._b.forEach((b) => { b.className = ""; }); }
+    if (a._s) { go(a, -1); a._b.forEach((b) => { b.className = ""; }); }
   }
 
   function bind() {
