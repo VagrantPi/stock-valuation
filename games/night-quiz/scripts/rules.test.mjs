@@ -1,4 +1,4 @@
-// 規則單元測試。用法（repo 根目錄）：node --test games/night-quiz/scripts/
+// 規則單元測試。用法（repo 根目錄）：node --test games/night-quiz/scripts/rules.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -77,4 +77,25 @@ test('答對率每題記最近一次（重打可以改寫）', () => {
   const s = R.newRun(C); R.enterChapter(s, C, 1);
   R.answer(s, C, { id: 'a', ok: false }); R.answer(s, C, { id: 'a', ok: true });
   assert.equal(R.accuracy(s), 1);
+});
+
+test('信心下注：本金不到 1 萬時只能押剩下的全部', () => {
+  const s = R.newRun(C); s.cash = 5000;
+  assert.deepEqual(R.stakes(s, C), [{ v: 5000, ok: true }]);
+});
+
+test('滑桿：第二章差 5 點內不扣、5～15 點扣 5 千、超過扣 1 萬', () => {
+  const b = { mode: 'abs', steps: [[5, 0], [15, 5000]], else: 10000 };
+  assert.equal(R.sliderLoss(b, 43, 38), 0); assert.equal(R.sliderLoss(b, 33, 38), 0);
+  assert.equal(R.sliderLoss(b, 53, 38), 5000); assert.equal(R.sliderLoss(b, 54, 38), 10000);
+});
+
+test('滑桿：第四章誤差 15% 內不扣、15～40% 扣 5 千、超過扣 1 萬', () => {
+  const b = { mode: 'rel', steps: [[15, 0], [40, 5000]], else: 10000 };
+  assert.equal(R.sliderLoss(b, 115, 100), 0); assert.equal(R.sliderLoss(b, 60, 100), 5000); assert.equal(R.sliderLoss(b, 59, 100), 10000);
+});
+
+test('排序：完全一致才算對', () => {
+  assert.ok(R.sortOk(['a', 'b', 'c'], ['a', 'b', 'c']));
+  assert.ok(!R.sortOk(['a', 'c', 'b'], ['a', 'b', 'c']));
 });

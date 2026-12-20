@@ -3,40 +3,140 @@
   "start": 100000,
   "wrong": 10000,
   "floor": 50000,
-  "floorChapters": [2, 3, 4, 5],
+  "floorChapters": [
+    2,
+    3,
+    4,
+    5
+  ],
   "redSec": 3,
   "minSec": 5,
   "streakFx": 3,
-  "stake": [10000, 20000, 30000],
+  "stake": [
+    10000,
+    20000,
+    30000
+  ],
   "sortWrong": 3000,
   "sortCap": 10000,
   "bossLives": 3,
   "bossHp": 5,
   "matchPenaltySec": 3,
   "items": {
-    "cut2": { "name": "刪去兩個", "desc": "四選一刪掉兩個錯的" },
-    "plus5": { "name": "延長 5 秒", "desc": "這題倒數加 5 秒" },
-    "hint": { "name": "查證", "desc": "顯示一句提示" }
+    "cut2": {
+      "name": "刪去兩個",
+      "desc": "四選一刪掉兩個錯的"
+    },
+    "plus5": {
+      "name": "延長 5 秒",
+      "desc": "這題倒數加 5 秒"
+    },
+    "hint": {
+      "name": "查證",
+      "desc": "顯示一句提示"
+    }
   },
   "itemMax": 3,
-  "itemGrant": { "1": {}, "2": { "plus5": 1 }, "3": { "plus5": 1, "hint": 1 }, "4": { "plus5": 1, "hint": 1 }, "5": { "plus5": 1, "hint": 1 }, "6": { "plus5": 1, "hint": 1 } },
+  "itemGrant": {
+    "1": {},
+    "2": {
+      "plus5": 1
+    },
+    "3": {
+      "plus5": 1,
+      "hint": 1
+    },
+    "4": {
+      "plus5": 1,
+      "hint": 1
+    },
+    "5": {
+      "plus5": 1,
+      "hint": 1
+    },
+    "6": {
+      "plus5": 1,
+      "hint": 1
+    }
+  },
   "titles": [
-    { "min": 0.85, "name": "股海猜謎王" },
-    { "min": 0.6, "name": "冷靜投資人" },
-    { "min": 0, "name": "猜謎見習生" }
+    {
+      "min": 0.85,
+      "name": "股海猜謎王"
+    },
+    {
+      "min": 0.6,
+      "name": "冷靜投資人"
+    },
+    {
+      "min": 0,
+      "name": "猜謎見習生"
+    }
   ],
   "cast": {
-    "me": { "name": "你", "color": "#F5F2EB" },
-    "miao": { "name": "喵董", "color": "#F2C230" },
-    "suoha": { "name": "梭哈哥", "color": "#D7141A" },
-    "panic": { "name": "恐慌姐", "color": "#D7141A" },
-    "wang": { "name": "老王", "color": "#D7141A" },
-    "moon": { "name": "月光少爺", "color": "#D7141A" },
-    "auntie": { "name": "定存阿姨", "color": "#D7141A" },
-    "nobody": { "name": "？？？", "color": "#F5F2EB" }
+    "me": {
+      "name": "你",
+      "color": "#F5F2EB"
+    },
+    "miao": {
+      "name": "喵董",
+      "color": "#F2C230"
+    },
+    "suoha": {
+      "name": "梭哈哥",
+      "color": "#D7141A"
+    },
+    "panic": {
+      "name": "恐慌姐",
+      "color": "#D7141A"
+    },
+    "wang": {
+      "name": "老王",
+      "color": "#D7141A"
+    },
+    "moon": {
+      "name": "月光少爺",
+      "color": "#D7141A"
+    },
+    "auntie": {
+      "name": "定存阿姨",
+      "color": "#D7141A"
+    },
+    "nobody": {
+      "name": "？？？",
+      "color": "#F5F2EB"
+    },
+    "passer": {
+      "name": "路人",
+      "color": "#F5F2EB"
+    }
   },
   "chapters": [
-    { "n": 1, "name": "開播", "boss": "suoha", "theme": "全押一支、分散風險", "file": "ch1.json", "before": "prologue", "after": "inter1" }
+    {
+      "n": 1,
+      "name": "開播",
+      "boss": "suoha",
+      "theme": "全押一支、分散風險",
+      "file": "ch1.json",
+      "before": "prologue",
+      "after": "inter1"
+    },
+    {
+      "n": 2,
+      "name": "大跌之夜",
+      "boss": "panic",
+      "theme": "大跌時的恐慌",
+      "file": "ch2.json",
+      "after": "inter2"
+    },
+    {
+      "n": 3,
+      "name": "聽明牌的老王",
+      "boss": "wang",
+      "theme": "明牌、轉傳訊息、交易成本",
+      "file": "ch3.json",
+      "after": "inter3"
+    }
   ],
   "disclaimer": {
     "full": "本遊戲為金融知識學習用途，所有題目、劇情與數字僅供教學，部分數字經過簡化或為估計值，可能與實際情況不同。內容不構成任何投資建議，也不代表對任何股票、基金或金融商品的推薦。投資前請自行查證，並自行承擔風險。",

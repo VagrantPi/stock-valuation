@@ -11,7 +11,7 @@ const KEY = "sv.quiz";
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const money = (n) => n.toLocaleString("en-US");
 
-let C = null, STORY = null;
+let C = null, STORY = null, KLINE = null;
 const CH = {};  // 已載入的章節：n → 資料
 let save = { run: null, seen: false, sound: true };
 const load = () => { try { return { ...save, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return save; } };
@@ -198,10 +198,9 @@ async function level(lv) {
     for (let i = 0; i < lv.qs.length; i++) {
       const q = lv.qs[i];
       $("nq-prog").textContent = `${i + 1} / ${lv.qs.length}`;
-      const r = await UI[lv.type](ctx, q, lv);
-      const res = R.answer(s, C, { id: `${lv.id}-${i}`, ok: r.ok });
+      const { r, res, extra } = await ask(lv, q, i);
       store();
-      await reveal({ ...r, delta: res.delta }, q.why);
+      await reveal({ ...r, delta: res.delta }, q.why, extra + (q.hist || lv.type === "kline" ? `<small class="nq-histline">${esc(C.disclaimer.history)}</small>` : ""));
       if (res.bust) return "bust";
     }
   }
@@ -209,6 +208,51 @@ async function level(lv) {
   P.hidden = true;
   await talk(lv.outro, { bg: lv.bg });
   return "next";
+}
+
+/** 出一題、計分；回傳 { r 元件結果, res 規則結果, extra 解說框多加的內容 }。 */
+async function ask(lv, q, i) {
+  const s = S(), id = `${lv.id}-${i}`;
+  const t = lv.type;
+  if (t === "sort") {
+    const r = await UI.sort(ctx, q, lv);
+    delete r.timeout;  // 時間到以當下順序計分，不算「時間到」
+    const free = i < (lv.freeRounds || 0);  // 第一輪是教學，排錯不扣本金
+    const res = R.answer(s, C, { id, ok: r.ok, kind: free ? "partial" : "normal", loss: 0 });
+    return { r, res, extra: `<ol class="nq-list">${q.items.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>${free && !r.ok ? "<small>第一輪是練習，不扣本金</small>" : ""}` };
+  }
+  if (t === "slider") {
+    const r = await UI.slider(ctx, q, lv);
+    delete r.timeout;  // 時間到以當下數值計分
+    const loss = R.sliderLoss(lv.bands, r.guess, q.a);
+    r.ok = loss === 0;
+    const res = R.answer(s, C, { id, ok: r.ok, kind: "partial", loss });
+    const u = lv.unit === "元" ? (v) => `${v.toLocaleString()} 元` : (v) => `${v}${lv.unit || ""}`;
+    return { r, res, extra: `<small>正解 ${u(q.a)}，你猜 ${u(r.guess)}</small>` };
+  }
+  if (t === "kline") {
+    KLINE ||= await (await fetch("quiz/kline.json" + SVQ, OPT)).json();
+    const us = (() => { try { return localStorage.getItem("sv.updown") === "us"; } catch { return false; } })();
+    const r = await UI.kline(ctx, q, lv, KLINE, us ? { up: "#2FA36B", down: "#D7141A" } : { up: "#D7141A", down: "#2FA36B" });
+    const res = R.answer(s, C, { id, ok: r.ok, kind: "luck" });
+    const chg = KLINE.items[q.d].chg;
+    return { r, res, extra: `<small><b>${esc(q.label)}</b>：一個月後${chg >= 0 ? "漲" : "跌"} ${Math.abs(chg * 100).toFixed(1)}%（K 線題不扣本金）</small>` };
+  }
+  if (t === "stake") {
+    const r = await UI.stake(ctx, q, lv, R.stakes(s, C));
+    const res = R.answer(s, C, { id, ok: r.ok, kind: "stake", stake: r.stake });
+    return { r, res, extra: "" };
+  }
+  if (t === "spot") {
+    const r = await UI.spot(ctx, q, lv, (left) => R.matchMiss(C, left));
+    return { r, res: R.answer(s, C, { id, ok: r.ok }), extra: "" };
+  }
+  if (t === "liar") {
+    const r = await UI.liar(ctx, q, lv, Object.fromEntries(Object.entries(C.cast).map(([k, v]) => [k, v.name])));
+    return { r, res: R.answer(s, C, { id, ok: r.ok }), extra: `<small>說錯的那句：「${esc(q.says[q.a])}」</small>` };
+  }
+  const r = await UI[t](ctx, q, lv);
+  return { r, res: R.answer(s, C, { id, ok: r.ok }), extra: "" };
 }
 
 /** 反駁戰：答對扣頭目一格血；錯 3 次重打這場（不扣本金）。題目用完就從答錯的再來。 */

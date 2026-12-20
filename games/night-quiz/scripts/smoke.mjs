@@ -9,13 +9,20 @@ const SHOT = process.argv[3];
 const [VW, VH] = (process.argv[4] || '390x844').split('x').map(Number);
 const dir = new URL('../web/quiz/', import.meta.url);
 const C = JSON.parse(readFileSync(new URL('config.json', dir), 'utf8'));
-// 題目文字 → 正解文字
-const ANS = new Map(), PAIR = new Map();
+// 題目文字 → 正解文字（各題型各一張表）
+const ANS = new Map(), PAIR = new Map(), SORT = new Map(), SLIDE = new Map(), SPOT = new Map(), LIAR = new Map();
 for (const ch of C.chapters) {
   const d = JSON.parse(readFileSync(new URL(ch.file, dir), 'utf8'));
   for (const lv of d.levels) {
     for (const q of lv.qs || []) {
-      ANS.set(q.q, lv.type === 'tf' ? ['對', '錯'][q.a] : lv.type === 'tri' ? lv.opts[q.a] : lv.type === 'boss' ? q.ok : q.opts[q.a]);
+      const t = lv.type;
+      if (t === 'sort') SORT.set(q.q, q.items);
+      else if (t === 'slider') SLIDE.set(q.q, q.a);
+      else if (t === 'spot') SPOT.set(q.parts.join('').replace(/\s/g, ''), q.parts[q.a]);
+      else if (t === 'swipe') ANS.set(q.q.replace(/\s/g, ''), lv.opts[q.a]);
+      else if (t === 'liar') for (const x of q.says) LIAR.set(x, q.says[q.a]);
+      else if (t === 'kline') continue;  // 猜漲跌不影響本金，一律猜「漲」
+      else ANS.set(q.q, t === 'tf' ? ['對', '錯'][q.a] : t === 'tri' ? lv.opts[q.a] : t === 'boss' ? q.ok : q.opts[q.a]);
     }
     for (const p of lv.pairs || []) PAIR.set(p.l, p.r);
   }
@@ -47,6 +54,11 @@ for (let step = 0; step < 2000; step++) {
       q: document.querySelector('.nq-q')?.innerText || '', says: document.querySelector('.nq-says')?.innerText.split('\n').pop() || '',
       chips: document.querySelectorAll('.nq-chip:not(:disabled)').length,
       items: [...document.querySelectorAll('#nq-items button')].map((b) => b.dataset.k),
+      sort: !!document.querySelector('.nq-sort li') && !document.querySelector('.nq-panel .nq-ok').disabled,
+      slide: !!document.querySelector('.nq-slide input:not(:disabled)'),
+      toks: document.querySelectorAll('.nq-tok:not(:disabled)').length,
+      chart: !!document.querySelector('.nq-chart') && !!document.querySelector('.nq-opt:not(:disabled)'),
+      msg: document.querySelector('.nq-msg p')?.innerText.replace(/\s/g, '') || '',
     };
   });
   if (st.screen.includes('製作中')) { await shot('end'); break; }
@@ -76,7 +88,48 @@ for (let step = 0; step < 2000; step++) {
     }
     continue;
   }
+  if (st.sort) {  // 排序：點兩張交換，直到順序正確；第一輪故意不排直接送出（練習輪不扣本金）
+    await shot('sort');
+    const want = SORT.get(st.q);
+    if (!want) throw new Error('找不到排序題：' + st.q);
+    for (let i = 0; i < want.length; i++) {
+      const cur = await page.$$eval('.nq-sort li span', (xs) => xs.map((x) => x.innerText));
+      const j = cur.indexOf(want[i]);
+      if (j !== i) { await page.click(`.nq-sort li[data-i="${j}"]`); await page.click(`.nq-sort li[data-i="${i}"]`); }
+    }
+    await page.click('.nq-panel .nq-ok'); await page.waitForTimeout(80); continue;
+  }
+  if (st.slide) {
+    await shot('slider');
+    const a = SLIDE.get(st.q);
+    if (a == null) throw new Error('找不到滑桿題：' + st.q);
+    await page.$eval('.nq-slide input', (el, v) => { el.value = v; el.dispatchEvent(new Event('input')); }, a);
+    await page.click('.nq-panel .nq-ok'); await page.waitForTimeout(80); continue;
+  }
+  if (st.toks) {
+    await shot('spot');
+    const want = SPOT.get(st.msg);
+    if (!want) throw new Error('找不到找破綻題：' + st.msg);
+    if (wrongLeft > 0) { await page.locator('.nq-tok:not(:disabled)').filter({ hasNotText: want }).first().click(); wrongLeft--; }
+    await page.locator('.nq-tok', { hasText: want }).first().click(); await page.waitForTimeout(60); continue;
+  }
+  if (st.chart) { await shot('kline'); await page.locator('.nq-opt:not(:disabled)', { hasText: '漲' }).first().click(); await page.waitForTimeout(60); continue; }
+  if (st.q.startsWith('這題你有多少把握')) { await shot('stake'); await page.locator('.nq-opt:not(:disabled)').last().click(); await page.waitForTimeout(60); continue; }
+  if (st.msg && st.opts.length) {  // 滑卡：用拖曳的（測手勢），往正解那一邊甩
+    await shot('swipe');
+    const want = ANS.get(st.msg);
+    const box = await page.locator('.nq-swipe .nq-msg').boundingBox();
+    const dir = want === '可信' ? 1 : -1, x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dir * 60, y, { steps: 4 }); await page.mouse.move(x + dir * 180, y, { steps: 4 }); await page.mouse.up();
+    await page.waitForTimeout(80); continue;
+  }
   if (st.opts.length) {
+    if (st.q.startsWith('三句話裡只有一句錯')) {
+      await shot('liar');
+      const say = await page.$$eval('.nq-opt span', (xs) => xs.map((x) => x.lastChild.textContent));
+      const right = LIAR.get(say[0]);
+      await page.locator('.nq-opt:not(:disabled)', { hasText: right }).first().click(); await page.waitForTimeout(60); continue;
+    }
     const key = st.says || st.q;
     const right = ANS.get(key);
     if (!right) throw new Error('找不到題目的答案：' + key);
@@ -96,7 +149,7 @@ for (let step = 0; step < 2000; step++) {
 const save = await page.evaluate(() => JSON.parse(localStorage.getItem('sv.quiz')));
 await browser.close();
 const fail = [];
-if (!save?.run?.cleared?.includes(1)) fail.push('第一章沒有通關');
+for (const ch of C.chapters) if (!save?.run?.cleared?.includes(ch.n)) fail.push(`第 ${ch.n} 章沒有通關`);
 if (seen.bust < 1) fail.push('沒有觸發本金歸零');
 if (seen.bossLose < 1) fail.push('沒有觸發 Boss 落敗');
 if (errors.length) fail.push('console 錯誤：\n' + errors.join('\n'));

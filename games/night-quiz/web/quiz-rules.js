@@ -52,8 +52,21 @@ export function restartChapter(s) {
   s.cash = s.chCash; s.items = { ...s.chItems }; s.lv = 0; s.streak = 0; s.busts++;
 }
 
-/** 信心下注能押的金額（上限為目前本金）。 */
-export const stakes = (s, C) => C.stake.map((v) => ({ v, ok: v <= s.cash }));
+/** 信心下注能押的金額（上限為目前本金）；本金不到最小押注時，只能押剩下的全部。 */
+export function stakes(s, C) {
+  const list = C.stake.map((v) => ({ v, ok: v <= s.cash }));
+  return list.some((x) => x.ok) ? list : [{ v: s.cash, ok: true }];
+}
+
+/** 滑桿猜數字的扣分：bands.mode＝abs（差幾個百分點）或 rel（誤差占正解的百分比）；steps＝[[誤差上限, 扣多少]…]，都超過扣 else。 */
+export function sliderLoss(bands, guess, ans) {
+  const d = bands.mode === "rel" ? (Math.abs(guess - ans) / Math.abs(ans)) * 100 : Math.abs(guess - ans);
+  for (const [lim, loss] of bands.steps) if (d <= lim + 1e-9) return loss;
+  return bands.else;
+}
+
+/** 排序：順序完全正確才算對。 */
+export const sortOk = (order, items) => order.length === items.length && order.every((x, i) => x === items[i]);
 
 /** 一題的倒數秒數：不短於 minSec。 */
 export const seconds = (C, sec) => Math.max(C.minSec, sec);

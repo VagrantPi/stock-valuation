@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 const dir = new URL('../web/quiz/', import.meta.url);
 const load = (f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
 const C = load('config.json'), story = load('story.json');
+const KL = existsSync(new URL('kline.json', dir)) ? load('kline.json') : null;
 const COUNT = { 1: 25, 2: 23, 3: 25, 4: 32, 5: 25, 6: 30 };  // SPEC：每章題數（配對每組算一題、Boss 每回合算一題）
 const err = [];
 const who = (w, where) => { if (w && !C.cast[w]) err.push(`${where}：說話的人 ${w} 不在 config.cast`); };
@@ -26,6 +27,7 @@ for (const ch of C.chapters) {
     lines(lv.intro, `${at} 開場`); lines(lv.outro, `${at} 結尾`); lines(lv.win, `${at} 獲勝`); lines(lv.lose, `${at} 落敗`);
     img(lv.bg, at);
     if (!lv.sec) err.push(`${at}：沒有倒數秒數`);
+    (lv.speakers || []).forEach((k) => who(k, `${at} 說話者`));
     const qs = lv.qs || lv.pairs || [];
     n += qs.length;
     qs.forEach((q, i) => {
@@ -36,6 +38,14 @@ for (const ch of C.chapters) {
       if (lv.type === 'tri' && !(lv.opts?.length === 3 && q.a >= 0 && q.a < 3)) err.push(`${w}：三選一答案不在範圍內`);
       if (lv.type === 'boss' && !(q.ok && q.no?.length === 3)) err.push(`${w}：反駁戰要 1 個正解 + 3 個錯誤選項`);
       if (lv.type === 'match' && !(q.l && q.r)) err.push(`${w}：配對缺左欄或右欄`);
+      if (lv.type === 'stake' && !(q.opts?.length === 4 && q.a >= 0 && q.a < 4)) err.push(`${w}：下注題要 4 個選項且答案在範圍內`);
+      if (lv.type === 'sort' && !(q.items?.length >= 3 && new Set(q.items).size === q.items.length)) err.push(`${w}：排序至少 3 張且不能重複`);
+      if (lv.type === 'slider' && !(q.min <= q.a && q.a <= q.max && lv.bands?.steps)) err.push(`${w}：滑桿正解要在範圍內，關卡要有 bands`);
+      if (lv.type === 'kline' && !(KL?.items[q.d] && [0, 1].includes(q.a) && q.label)) err.push(`${w}：K 線缺資料（kline.json 沒有 ${q.d}）或答案`);
+      if (lv.type === 'kline' && KL?.items[q.d] && (KL.items[q.d].chg >= 0 ? 0 : 1) !== q.a) err.push(`${w}：K 線答案和實際漲跌不符`);
+      if (lv.type === 'swipe' && !(lv.opts?.length === 2 && [0, 1].includes(q.a))) err.push(`${w}：滑卡答案要是 0 或 1`);
+      if (lv.type === 'spot' && !(q.parts?.[q.a])) err.push(`${w}：找破綻的答案段落不存在`);
+      if (lv.type === 'liar' && !(q.says?.length === 3 && q.a >= 0 && q.a < 3)) err.push(`${w}：誰在說謊要 3 句且答案在範圍內`);
     });
     if (lv.type === 'boss' && qs.length !== C.bossHp) err.push(`${at}：反駁戰要 ${C.bossHp} 回合`);
   }

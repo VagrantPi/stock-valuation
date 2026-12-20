@@ -17,12 +17,14 @@ web/quiz-ui.js           題型元件（是非、三選一、四選一、配對�
 web/quiz-rules.js        規則（純計算，瀏覽器與測試共用）：本金、補底、道具、連擊、Boss 血量、稱號
 web/quiz/config.json     規則數值、角色表、章節清單、聲明文字
 web/quiz/story.json      主線劇情（序章、過場、尾聲）
-web/quiz/ch1.json        第一章題庫與每關開場／結尾對話（之後的章節依序加 ch2.json…）
+web/quiz/ch1.json…       各章題庫與每關開場／結尾對話（目前有 ch1～ch3）
+web/quiz/kline.json      K 線題資料（S&P 500 日線，由 scripts/build_kline.py 產生）
 web/quiz/img/*.svg       角色立繪與背景（目前是佔位圖，由 scripts/placeholders.mjs 產生）
 scripts/rules.test.mjs   規則單元測試
 scripts/check_data.mjs   資料檢查：題數對 SPEC、答案在選項內、說話的人在角色表、圖檔存在
 scripts/smoke.mjs        冒煙測試：Playwright 自動打完已上線的章節（含一次本金歸零、一次 Boss 落敗）
 scripts/placeholders.mjs 產生佔位圖
+scripts/build_kline.py   抓 S&P 500 日線產生 kline.json（.venv/bin/python 執行，走 yfinance）
 ```
 
 `web/` 發布時合併到網站根目錄，所以網址是 `quiz.html`、資料是 `quiz/ch1.json`。本遊戲的檔名一律用 `quiz` 前綴。

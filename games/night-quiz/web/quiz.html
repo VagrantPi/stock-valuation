@@ -99,7 +99,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .nq-items:empty { display: none; }
 .nq-items button { min-height: 44px; padding: 0 14px; background: var(--gold); color: var(--ink); border: 3px solid var(--ink); font-weight: 900; transform: skewX(-8deg); box-shadow: 4px 4px 0 var(--ink); }
 .nq-items button b { margin-left: 4px; }
-.nq-panel:has(.nq-opts, .nq-match) { padding-bottom: calc(env(safe-area-inset-bottom) + 70px); }
+.nq-panel { padding-bottom: calc(env(safe-area-inset-bottom) + 70px); }
 
 /* 解說一行 */
 .nq-why { position: absolute; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 18px); z-index: 9; padding: 14px 18px; background: var(--paper); color: var(--ink); border: 4px solid var(--ink); cursor: pointer;
@@ -165,6 +165,43 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes nq-slam { from { opacity: 0; transform: rotate(-6deg) scale(1.6); } }
 @keyframes nq-strip { to { transform: skewY(-8deg) translateX(0); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; } }
+/* 第二、三章元件：排序、滑桿、K 線、下注、滑卡、找破綻、誰在說謊、查證提示 */
+.nq-hint { margin: 0 4px 10px; padding: 8px 12px; background: var(--gold); color: var(--ink); font-weight: 900; font-size: 15px; transform: skewX(-8deg); animation: nq-in .2s; }
+.nq-note { margin: 0 4px 8px; font-size: 12.5px; line-height: 1.5; color: #ccc; }
+.nq-note::before { content: "🧮 "; }
+.nq-by { display: block; font-size: 12px; color: var(--gold); font-weight: 900; }
+.nq-bet { margin: 0 4px 8px; display: inline-block; padding: 2px 12px; background: var(--gold); color: var(--ink); font: 900 15px var(--num); transform: skewX(-8deg); }
+.nq-dim { color: #bbb; font-size: 13px; text-align: center; margin: 8px 0 0; }
+.nq-panel > .nq-btn { margin-top: 14px; }
+.nq-sort { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; touch-action: none; }
+.nq-sort li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px; background: var(--ink); border: 3px solid var(--paper); box-shadow: 4px 4px 0 var(--red); font-weight: 700; cursor: grab; position: relative; }
+.nq-sort li i { font: 900 18px var(--num); color: var(--red); font-style: normal; }
+.nq-sort li.sel { background: var(--red); } .nq-sort li.sel i { color: var(--ink); }
+.nq-sort li.drag { z-index: 2; background: #2a2a2a; box-shadow: 8px 8px 0 var(--red); cursor: grabbing; }
+.nq-sort li.good { border-color: var(--gold); } .nq-sort li.bad { border-color: var(--red); opacity: .75; }
+.nq-slide { position: relative; padding: 8px 6px 26px; }
+.nq-slide output { display: block; text-align: center; font: 900 40px var(--num); color: var(--gold); }
+.nq-slide input { width: 100%; height: 44px; accent-color: var(--red); }
+.nq-scale { display: flex; justify-content: space-between; font: 700 13px var(--num); color: #bbb; }
+.nq-ans { position: absolute; bottom: 0; transform: translateX(-50%); font-style: normal; }
+.nq-ans b { display: block; padding: 1px 8px; background: var(--gold); color: var(--ink); font-size: 13px; white-space: nowrap; }
+.nq-ans::before { content: ""; position: absolute; left: 50%; bottom: 100%; height: 50px; border-left: 3px solid var(--gold); }
+.nq-chart { margin: 0 4px 12px; padding: 6px; background: #0b0b0b; border: 3px solid var(--paper); }
+.nq-k { display: block; width: 100%; height: auto; } .nq-k .now { stroke: var(--gold); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.nq-k g { transition: opacity .15s; }
+.nq-swipe { position: relative; min-height: 150px; margin-bottom: 12px; }
+.nq-swipe > span { position: absolute; top: 50%; transform: translateY(-50%); font-weight: 900; font-size: 15px; color: #888; }
+.nq-swipe > .l { left: 2px; } .nq-swipe > .r { right: 2px; }
+.nq-swipe[data-lean="l"] > .l, .nq-swipe[data-lean="r"] > .r { color: var(--gold); }
+.nq-msg { position: relative; z-index: 1; margin: 0 26px; padding: 14px 16px; background: #E8F5E9; color: var(--ink); border: 4px solid var(--ink); border-radius: 4px 18px 18px 18px; box-shadow: 6px 6px 0 var(--red); touch-action: none; cursor: grab; }
+.nq-msg small { display: block; font-size: 11px; color: #555; font-weight: 700; }
+.nq-msg p { margin: 4px 0 0; font-size: 18px; line-height: 1.55; font-weight: 700; }
+.nq-msg.big { margin: 0 4px; cursor: default; } .nq-msg.big p { font-size: 20px; line-height: 2; }
+.nq-tok { padding: 2px 3px; margin: 0 1px; background: transparent; border: 0; border-bottom: 2px dashed rgba(17,17,17,.35); font-weight: 700; color: var(--ink) !important; }
+.nq-tok:hover:not(:disabled) { background: rgba(215,20,26,.12); }
+.nq-tok.bad { background: rgba(215,20,26,.25); text-decoration: line-through; animation: nq-shake .3s; }
+.nq-tok.right { background: var(--gold); border-bottom-color: var(--red); }
+.nq-histline { display: block; margin-top: 6px; color: var(--red) !important; }
 [hidden] { display: none !important; }
 </style>
 </head>
