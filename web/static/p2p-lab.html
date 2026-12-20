@@ -184,6 +184,8 @@ function newPc() {
   p.addEventListener("iceconnectionstatechange", () => log(`ICE: ${p.iceConnectionState}`));
   p.addEventListener("connectionstatechange", () => {
     log(`連線: ${p.connectionState}`);
+    if (p.connectionState === "disconnected" && D.result === "成功") status("斷線了，等它自己接回", "bad");
+    if (p.connectionState === "connected" && D.result === "成功") status("連上了", "good");
     if (p.connectionState === "failed") fail();
   });
   return p;
@@ -233,16 +235,26 @@ async function onOpen() {
   render();
   if (!selfTest) show("chat");
 }
-function watchdog() {
+/** 15 秒還沒連上就報失敗；但如果網路已經通了（ICE connected），只是對方還沒讀到我的 QR、加密握手沒完成，再多等 30 秒 */
+function watchdog(more = true) {
   clearTimeout(timer);
-  timer = setTimeout(() => { if (pc && pc.connectionState !== "connected") fail(); }, 15000);
+  timer = setTimeout(() => {
+    if (!pc || pc.connectionState === "connected") return;
+    if (more && ["connected", "completed"].includes(pc.iceConnectionState)) {
+      log("網路已經通了，等對方讀到我的 QR（加密握手還沒完成），再等 30 秒");
+      status("等對方讀我的 QR");
+      timer = setTimeout(() => { if (pc && pc.connectionState !== "connected") fail(); }, 30000);
+      return;
+    }
+    fail();
+  }, 15000);
 }
 let failed = false;
 async function fail() {
   clearTimeout(timer);
   if (failed) return;  // 逾時和 failed 事件只報一次
   failed = true;
-  D.result = "連不上";
+  D.result = D.result === "成功" ? "連上後斷線" : "連不上";
   status("連不上，請按「重新開始」", "bad");
   log(D.stun ? "連不上：兩邊網路可能互擋，請連同一個 Wi-Fi，或其中一人開熱點讓另一人連" : "連不上：請連同一個 Wi-Fi，或其中一人開熱點讓另一人連；不同網路要勾「允許跨網路連線」");
   // 每一組候選配對的嘗試紀錄：送出檢查有沒有收到回應，可分辨「Wi-Fi 擋住裝置互連」還是「只有一個方向被擋」
