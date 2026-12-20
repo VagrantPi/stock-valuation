@@ -53,7 +53,7 @@ export async function drawCard(d) {
   } else { c.save(); c.translate(qx + 12, qy + 12); c.scale(u, u); c.strokeStyle = "#000"; c.lineWidth = 1; c.stroke(new Path2D(QR)); c.restore(); }
   const tw = qx - PAD - 36;
   text("自由之路", PAD, foot + 58, 50, INK, { weight: 800 });
-  text(d.qr ? "掃 QR code，比比看同樣的關頭你會怎麼選" : "5 分鐘的理財桌遊，打開網頁就能玩", PAD, foot + 106, 30, INK2, { weight: 500, max: tw });
+  text(d.qr ? "掃 QR code，比比看同樣的關頭你會怎麼選" : "10 分鐘的理財桌遊，打開網頁就能玩", PAD, foot + 106, 30, INK2, { weight: 500, max: tw });
   text(d.url.replace("https://", ""), PAD, foot + 154, 28, BRASS, { weight: 600, max: tw });
   text("公司與金額皆為虛構，不構成投資建議", PAD, foot + 194, 22, MUT, { weight: 500, max: tw });
 

@@ -964,7 +964,7 @@ function makeCard() {
     const blob = await drawCard({ ...d, end: ENDS(d.end).name, title, dare, done: done && `完成挑戰${done}`, colors: LOOK().cell, icons: ICON, bust: d.over === "bust", url: URL1, qr, photo: (w, h) => (last === me ? view.photo(w, h, d.over === "win") : null) });
     if (last !== me) return;  // 已經開始下一局
     if (card1) URL.revokeObjectURL(card1.src);
-    card1 = { file: new File([blob], "freedom-road.jpg", { type: blob.type }), src: URL.createObjectURL(blob), alt: `分享圖卡：${title}，${dare}結局「${ENDS(d.end).name}」，我是「${d.who.name}」`, text: `${title}，${done ? `完成挑戰${done}，` : ""}${dare}\n${d.run ? "自由之路：點開連結，看看同樣的歷史關頭，你和我選的一不一樣" : "自由之路：5 分鐘的理財桌遊，打開網頁就能玩"}\n${link}`, link, of: me };
+    card1 = { file: new File([blob], "freedom-road.jpg", { type: blob.type }), src: URL.createObjectURL(blob), alt: `分享圖卡：${title}，${dare}結局「${ENDS(d.end).name}」，我是「${d.who.name}」`, text: `${title}，${done ? `完成挑戰${done}，` : ""}${dare}\n${d.run ? "自由之路：點開連結，看看同樣的歷史關頭，你和我選的一不一樣" : "自由之路：10 分鐘的理財桌遊，打開網頁就能玩"}\n${link}`, link, of: me };
   })().catch((e) => { making = null; throw e; }));
 }
 /** 這個環境能做什麼。share：系統分享選單可以帶圖；open：Android 的 App 內建瀏覽器（WebView）不支援網頁分享，要跳到真正的瀏覽器；both：其他不支援的瀏覽器。 */
