@@ -69,13 +69,22 @@ for (const a of cfg.achievements.always) check(achIds.includes(a), `固定成就
 for (const a of cfg.achievements.list) for (const k of Object.keys(a.need || {})) check(inds.includes(k), `成就 ${a.id} 產業 ${k} 不存在`);
 for (const r of [8, 9, 10, 11]) check(cfg.news[r], `缺第 ${r} 回合新聞`);
 // 對手台詞：三個難度、每種情境都要有；20 字內；不出現評價或買賣建議
-const SITU = ['start', 'buy', 'snipe', 'watch', 'miss', 'ach', 'lostAch', 'youBig', 'idle', 'wave', 'win', 'lose', 'tie'];
+const SITU = ['start', 'take', 'buy', 'snipe', 'watch', 'miss', 'ach', 'lostAch', 'youBig', 'youBuy', 'idle', 'wave', 'win', 'lose', 'tie'];
 for (const b of ['easy', 'normal', 'hard']) for (const s of SITU) {
   const lines = cfg.botLines?.[b]?.[s];
   check(Array.isArray(lines) && lines.length > 0, `對手台詞 ${b}.${s} 缺`);
   for (const l of lines || []) {
     check([...l].length <= 20, `對手台詞太長（${[...l].length} 字）：${l}`);
     check(!/值得買|看好|低估|高估|推薦|必漲|穩賺|買進|賣出|快買/.test(l), `對手台詞有評價或買賣建議：${l}`);
+  }
+}
+// 阿研的教學台詞（單人）：每種情境都要有；30 字內；同樣不出現評價或買賣建議
+for (const s of ['start', 'take', 'buy', 'big', 'miss', 'watch', 'limit', 'wave', 'ach', 'idle', 'general']) {
+  const lines = cfg.coachLines?.[s];
+  check(Array.isArray(lines) && lines.length > 0, `阿研台詞 ${s} 缺`);
+  for (const l of lines || []) {
+    check([...l].length <= 30, `阿研台詞太長（${[...l].length} 字）：${l}`);
+    check(!/值得買|看好|低估|高估|推薦|必漲|穩賺|買進|賣出|快買/.test(l), `阿研台詞有評價或買賣建議：${l}`);
   }
 }
 

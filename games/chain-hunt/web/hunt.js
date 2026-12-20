@@ -177,9 +177,9 @@ function startTurn() {
   clearInterval(timer); paused = false;
   if (U.bot && S.turn !== 0) return;
   clearTimeout(idleT);
-  if (U.bot) idleT = setTimeout(() => { if (S.turn === 0 && !S.over) say("idle"); }, 8000);
+  if (!U.tut) idleT = setTimeout(() => { if (S.turn === 0 && !S.over) say("idle", U.bot ? 1 : 0.6); }, U.bot ? 8000 : 15000);
   if (!timed()) { $("ht-sec").textContent = U.tut ? "教學中・不計時" : U.untimed ? "第一局不計時" : S.round <= CFG.timer.untimedRounds && turnSec() ? "前 3 回合不計時" : ""; $("ht-bar").firstChild.style.width = "100%"; return; }
-  tip("timer", `從這回合開始，每回合 ${turnSec()} 秒。來不及的話，左上角選單可以改寬鬆或不限時。`);
+  tip("timer", `從這回合開始，每回合 ${turnSec()} 秒。來不及的話，右上角的設定可以改寬鬆或不限時。`);
   deadline = Date.now() + turnSec() * 1000;
   timer = setInterval(tick, 250); tick();
 }
@@ -208,7 +208,13 @@ async function act(a, fx) {
   if (!r.ok) { toast(r.err); return r; }
   save(); render(); fx?.();
   clearTimeout(idleT);
-  if (a.type === "buy" && me().owned.includes(a.id)) { addDex(a.id); if (C.byId[a.id].pts >= 3 && !r.ach) say("youBig"); }
+  const got = a.type === "buy" && me().owned.includes(a.id), big = got && C.byId[a.id].pts >= 3;
+  if (got) addDex(a.id);
+  if (!r.ach) {
+    if (U.bot) { if (got) say(big ? "youBig" : "youBuy", big ? 1 : 0.5); }
+    else say(got ? (big ? "big" : "buy") : a.type === "buy" ? "miss" : a.type === "watch" ? "watch" : R.handCount(me()) >= CFG.handLimit - 2 ? "limit" : Math.random() < 0.4 ? "take" : "general",
+      got || a.type === "buy" ? 0.8 : 0.5);  // 阿研：買到、答錯多半會講，拿研究點時偶爾講一句
+  }
   tutEvent("act", a);
   if (r.discard) { pause(true); await discardSheet(r.discard); pause(false); return r; }
   await afterTurn(r);
@@ -219,7 +225,7 @@ async function afterTurn(r, bot = false) {
   clearInterval(timer);
   const list = [];
   if (r.ach && U.tut) { list.push(() => achPopup(r.ach).then(() => tutEvent("ach-close"))); await chain(list); return; }  // 教學局：成就就是終點
-  if (r.ach) list.push(() => (bot ? ask(`<h2 id="ht-h">${esc(botName())} 拿走成就「${esc(CFG.achievements.list.find((x) => x.id === r.ach).name)}」</h2><p class="note">成就先達成的人拿走，這張你拿不到了。</p>`, [{ t: "知道了" }]).then(() => say("ach")) : achPopup(r.ach).then(() => say("lostAch"))));
+  if (r.ach) list.push(() => (bot ? ask(`<h2 id="ht-h">${esc(botName())} 拿走成就「${esc(CFG.achievements.list.find((x) => x.id === r.ach).name)}」</h2><p class="note">成就先達成的人拿走，這張你拿不到了。</p>`, [{ t: "知道了" }]).then(() => say("ach")) : achPopup(r.ach).then(() => say(U.bot ? "lostAch" : "ach"))));
   if (r.over) { list.push(endScreen); await chain(list); return; }
   if (r.wave) list.push(waveShow, () => say("wave"));
   const news = R.has(S, "wave") && CFG.news[S.round];
@@ -243,19 +249,25 @@ function oppBar() {
   el.innerHTML = `<b>${esc(botName())}</b><span class="o-sc">${R.score(S, C, q)}<small> 分</small></span><span class="o-mt">${q.owned.length} 家・研究點 ${R.handCount(q)}</span><span class="o-dc">${disc}</span>`;
   el.classList.toggle("on", S.turn === 1 && !S.over);
 }
-/** 對手台詞：對手列下方的小泡泡，約 2.6 秒自動消失、不擋操作。chance < 1 的閒聊至少隔 6 秒，避免太吵。 */
+/** 台詞：對面那個人下方的小泡泡，自動消失、不擋操作。對戰是對手（botLines），單人是阿研講教學小提示（coachLines）。
+ *  chance < 1 的閒聊有冷卻：對手 6 秒、阿研 12 秒；同一種台詞輪完一輪才會重複。 */
 let sayT = 0, sayAt = 0, idleT = 0;
-const talkOn = () => load().talk !== false;
+const talkOn = () => load().talk !== false, bags = {};
 function say(kind, chance = 1) {
-  const lines = U.bot && talkOn() && CFG.botLines?.[U.bot]?.[kind];
-  if (!lines?.length || Math.random() > chance || (chance < 1 && Date.now() - sayAt < 6000)) return;
+  if (U.tut || !talkOn() || (!U.bot && !$("ht-tip").hidden)) return;  // 教學局不插話；阿研不跟一次性提示搶
+  const lines = U.bot ? CFG.botLines?.[U.bot]?.[kind] : CFG.coachLines?.[kind];
+  if (!lines?.length || Math.random() > chance || (chance < 1 && Date.now() - sayAt < (U.bot ? 6000 : 12000))) return;
   sayAt = Date.now();
+  const key = (U.bot || "coach") + kind, bag = (bags[key] ||= []);
+  if (!bag.length) bag.push(...lines.map((_, i) => i).sort(() => Math.random() - 0.5));
+  const text = lines[bag.pop()];
   view3d?.react("nod");
-  const el = $("ht-say"), s = foeOn() && $("ht-foe").querySelector(".seat").getBoundingClientRect(), o = s || $("ht-opp").getBoundingClientRect();
-  el.style.top = `${Math.round(s ? s.bottom + 4 : o.bottom + 8)}px`; el.style.left = `${Math.round(s ? s.left + 4 : o.left + 6)}px`;  // 有座位：泡泡在對面那個人下方
-  el.innerHTML = `<b>${esc(BOTS[U.bot].name.slice(-2))}</b>${esc(lines[Math.floor(Math.random() * lines.length)])}`;
+  const el = $("ht-say"), s = foeOn() && $("ht-foe").querySelector(".seat").getBoundingClientRect(),
+    o = s || (U.bot ? $("ht-opp") : $("ht-market")).getBoundingClientRect();  // 沒座位的矮手機：阿研的話貼在市場上緣
+  el.style.top = `${Math.round(s ? s.bottom + 4 : U.bot ? o.bottom + 8 : o.top + 4)}px`; el.style.left = `${Math.round(s ? s.left + 4 : o.left + 6)}px`;
+  el.innerHTML = `<b>${esc(U.bot ? BOTS[U.bot].name.slice(-2) : "阿研")}</b>${esc(text)}`;
   el.hidden = false; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in");
-  clearTimeout(sayT); sayT = setTimeout(() => (el.hidden = true), 2600);
+  clearTimeout(sayT); sayT = setTimeout(() => (el.hidden = true), Math.min(6000, 2200 + [...text].length * 110));  // 長句停久一點
 }
 const botLine = (k) => { const l = CFG.botLines?.[U.bot]?.[k]; return l?.length ? l[Math.floor(Math.random() * l.length)] : ""; };
 function botSays(text) {
@@ -284,6 +296,7 @@ async function botTurn() {
     const a = decide(S, C, BOTS[U.bot]);
     if (a.type === "buy") talk = a.correct === false ? "miss" : C.byId[a.id].pts >= 3 ? "snipe" : "buy";
     else if (a.type === "watch") talk = "watch";
+    else if (a.type === "take3" || a.type === "take2") talk = "take";
     await botSays(describe(a));
     const m = $("ht-market").getBoundingClientRect(), r0 = new DOMRect(m.left + m.width / 2 - 13, m.top, 26, 26);
     const toks = a.type === "take3" ? a.inds : a.type === "take2" ? [a.ind, a.ind] : [];
@@ -296,7 +309,7 @@ async function botTurn() {
     save(); render(); fx?.();
   } while (r.discard);
   $("ht-botbar").hidden = true;
-  if (talk && !r.ach) say(talk, 0.4);
+  if (talk && !r.ach) say(talk, talk === "take" ? 0.45 : 0.75);
   await afterTurn(r, true);
 }
 
@@ -546,7 +559,7 @@ function settings() {
     <div class="ht-opts c3">${[["standard", "標準", "20 秒"], ["relaxed", "寬鬆", "40 秒"], ["off", "不限時", "慢慢想"]].map(([k, t, s]) => card("timer", k, cur === k, t, s)).join("")}</div>
     <h3>音樂與音效</h3><p class="note">可以分開關，設定記在這台裝置。</p>
     <div class="ht-opts">${card("snd", "music", musicOn(), "音樂", onOff(musicOn()))}${card("snd", "sound", soundOn(), "音效", onOff(soundOn()))}</div>
-    <h3>對手台詞</h3><p class="note">對戰時，對手偶爾會說一句話。</p>
+    <h3>對話</h3><p class="note">對戰時對手偶爾說一句話；單人時阿研偶爾給一句小提示。</p>
     <div class="ht-opts">${card("talk", "on", talkOn(), "說話", "偶爾講一句")}${card("talk", "off", !talkOn(), "安靜", "只做動作")}</div>
     <h3>畫面</h3><p class="note">${still ? "系統開了「減少動態」，只能用平面畫面。" : "手機卡頓或耗電時，可以換成平面。"}</p>
     <div class="ht-opts">${card("view", "3d", viewMode() === "3d" && !still, "3D 桌面", "紙模型、籌碼會動", still)}${card("view", "flat", viewMode() !== "3d" || still, "平面", "最省電")}</div>
@@ -1015,7 +1028,7 @@ async function begin(mode) {
   else if (mode === "daily") await ask(`<h2 id="ht-h">每日挑戰 ${U.daily.slice(5).replace("-", "/")}</h2><p class="yan">今天大家拿到的牌序都一樣，完整規則，看你幾回合拿到 ${CFG.winScore} 分。</p><p class="note">${esc(CFG.disclaimerShort)}。</p>`, [{ t: "開始" }]);
   else await ask(`<h2 id="ht-h">對戰 ${esc(botName())}</h2><p class="yan">${esc(S.first === 0 ? "你先手。" : `${botName()} 先手。`)}市場和研究點兩人共用，成就先達成的人拿走。有人到 ${CFG.winScore} 分就把這一輪走完，分數高的贏。</p><p class="note">${esc(CFG.disclaimerShort)}。</p>`, [{ t: "開始" }]);
   dealNow();
-  if (U.bot) say("start");
+  say("start");
   if (U.bot && S.turn === 1) return botTurn();
   startTurn();
 }
