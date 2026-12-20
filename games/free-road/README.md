@@ -18,7 +18,7 @@ games/free-road/
     game-share.js      分享圖卡
     game/              cards.json 卡片與數值、history.json 史實資料、icons.json 圖示、round.woff2 圓體字、封面圖、births.webp 身世頭像
       bgm/、sfx/       配樂與音效（m4a，CC0，來源與授權記在 game/CREDITS.md）
-    og-game-5.jpg      分享預覽圖（og-game-2～4.png 是舊版，留著給已被快取的連結）
+    og-game-6.jpg      分享預覽圖（og-game-2～5 是舊版，留著給已被快取的連結）
   worker/              Cloudflare Worker＋D1：發票、重玩驗證、選擇比例、排行榜
   scripts/
     sim_game.mjs       平衡模擬＋各種檢查
@@ -39,7 +39,7 @@ scripts/publish_pages.sh                                       # 發布整個網
 
 ## 分享預覽
 
-  **桌遊頁用自己的 `og-game-5.jpg`**（存摺主題的紙模型封面＋一張寫著「重生 25 歲」的單據；沒有產生腳本，換圖時照同樣版面重做）。社群平台會快取預覽圖，換圖時用新檔名比較快生效。
+  **桌遊頁用自己的 `og-game-6.jpg`**（左邊紙色底寫「重生 25 歲」，右邊是 `poster/free-road.webp` 海報，左緣淡出；沒有產生腳本，換圖時照同樣版面重做）。社群平台會快取預覽圖，換圖時用新檔名比較快生效。
 - 桌遊分享圖卡上的 QR Code 是 `game-share.js` 裡的 `QR_N`／`QR` 常數（內容固定是桌遊網址）；史實開局的圖卡改用 `vendor/qrcode/qrcode.js`（qrcode-generator 2.0.4，MIT，檔頭有授權）當場產生帶 `?f=` 的 QR，失敗時才退回固定的。網址變了要重新產生，並用解碼工具確認：
   `uv run --with segno python -c 'import segno; segno.make("<網址>", error="m").save("qr.svg", border=0)'`，把 svg 的 `d` 貼進 `QR`、格數填進 `QR_N`；`game.js` 的 `URL1` 也要改。
 
@@ -154,7 +154,7 @@ scripts/publish_pages.sh                                       # 發布整個網
   - `game.html` 開頭的小腳本在畫面出來前設好 `<html data-gm-theme>`；存摺的樣式都寫成 `html[data-gm-theme=book] .pg-gm …`，放在貼紙樣式後面，貼紙的樣式不動。
   - 色表在 `game.js` 的 `THEMES`（存摺的印章色是 `STAMP`），`LOOK()` 取目前主題。換主題會存好設定後重新整理（`setTheme()`），進度照樣在開始畫面「接著這一世」。
   - 存摺主題多了帳本列（`#gm-ledger`，最近三筆 `s.log`，手機只顯示一筆）、年齡尺刻度、單據右上角的日期章（`data-stamp`）；這些在貼紙主題不顯示。
-  - 封面：存摺是 `game/cover-book.webp`／`cover-book-w.webp`，貼紙是原本的 `cover.webp`／`cover-w.webp`（`<picture>` 後面的小腳本換）。
+  - 封面：存摺用主網站做的直式海報 `poster/free-road.webp`（選史實開局換 `poster/free-road-1985.webp`，在 `pickMode()` 換），檔案在 `web/static/poster/`，由主網站維護；手機整張往下融進紙色，電腦版直式放右邊、左邊用海報邊緣同色的漸層補滿。貼紙是原本的 `cover.webp`／`cover-w.webp`（`<picture>` 後面的小腳本換）。海報上不寫字，標題一律用網頁字疊上去。
   - 改貼紙主題以外的東西時，用同一個存檔、同一組亂數截貼紙主題的圖，和改之前逐像素比對，確認沒有變。
 - **畫面**（`game.js`）：
   - 3D 畫路、棋子、骰子、金幣與沿路景物（three 等頁面載完才抓）。

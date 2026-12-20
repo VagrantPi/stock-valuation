@@ -322,6 +322,8 @@ function intro() {
 function pickMode(id) {
   const o = record(), m = C.modes.find((x) => x.id === id) || C.modes[0], b = o.best[m.id] || {};
   MODE = m.id; edition(MODE); if (o.mode !== MODE) store({ ...o, mode: MODE });
+  if (LOOK() === THEMES.book) { const src = `poster/free-road${MODE === "real" ? "-1985" : ""}.webp`, p = document.querySelector(".gm-poster"), im = p.querySelector("img");  // 史實開局換 1985 的海報
+    if (!im.src.endsWith(src)) { im.src = src; p.querySelector("source").srcset = src; p.classList.toggle("y1985", MODE === "real"); } }
   $("gm-mode").innerHTML = C.modes.map((x) => `<button type="button" data-m="${x.id}" aria-pressed="${x === m}">${esc(x.name)}<small>${esc(x.desc)}</small></button>`).join("");
   const c = aimOf(o.aim, MODE);
   $("gm-best").innerHTML = esc(c ? `這一世的挑戰：${c.name}（${c.rule}）` : b.age ? `${m.name}最佳紀錄：${b.age} 歲財務自由` : b.pct ? `${m.name}最佳紀錄：被動收入達到支出的 ${b.pct}%` : "") + ` <button type="button" class="gm-lb" id="gm-lb">排行榜</button>`;
