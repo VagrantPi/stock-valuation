@@ -1,6 +1,6 @@
 // 學習頁的遊戲入口。清單在 games.json（主網站維護；各遊戲 session 交素材後由主網站更新）。
-// - 桌機（≥721px）：Steam「為您推薦」式橫式封面格。滑鼠移上去：截圖像投影片輪播（交叉淡入＋慢慢放大、底部進度條），
-//   旁邊浮出說明卡；鍵盤停到某格時只顯示說明卡、不輪播；「減少動態」時不輪播也不放大。
+// - 桌機（≥721px）：遊戲卡左文右圖（遊戲名、副標、類型・時間、開始玩｜16:9 圖），寬螢幕兩欄並排。
+//   滑鼠移上去：右邊的圖像投影片輪播截圖（交叉淡入＋慢慢放大、底部進度條）；「減少動態」時不輪播也不放大。
 // - 手機（≤720px）：紅果式。第一個遊戲整張直式海報，其餘排成兩欄海報格。
 // 素材缺了都有替代：沒有 poster → 文字版直式封面；沒有 wide → 海報模糊當底、清楚的海報置中；沒有 shots → 不輪播。
 // html() 不碰 DOM：learn.html 裡先寫好的標記就是用它產生的（node 直接 require 這個檔），沒有 JS 也看得到、畫面不跳。
@@ -34,14 +34,18 @@
     ? `<img class="gx-wide" src="${esc(g.wide)}" alt=""${lz(lazy)}>`
     : (g.poster ? `<img class="gx-bg" src="${esc(g.poster)}" alt=""${lz(lazy)}>` : "") + art(g, "gx-main", lazy);
 
-  /** 桌機：一格橫式封面（整格是連結；說明文字給 aria-describedby，畫面上的說明卡另外浮出） */
+  /** 遊戲卡右邊的圖：橫式主視覺＞直式海報（裁成橫的）＞第一張截圖＞文字版封面 */
+  const capArt = (g, lazy) => g.wide || g.poster ? keyArt(g, lazy)
+    : g.shots?.length ? `<img class="gx-wide" src="${esc(g.shots[0])}" alt=""${lz(lazy)}>` : art(g, "gx-main", lazy);
+  /** 桌機：一張遊戲卡，左文右圖（整張是連結） */
   function cap(g, i) {
     const n = g.shots?.length || 0;  // 進度條一段一張截圖（封面不進輪播）
-    return `<a class="gx-cap" href="${esc(g.href)}" data-i="${i}" style="--tone:${esc(g.tone || "#17302A")}" aria-describedby="gx-d${i}">`
-      + `<span class="gx-cv"><span class="gx-s on">${keyArt(g, i > 2)}</span><b class="gx-cn"${g.wide || g.poster ? "" : " hidden"}>${esc(g.name)}</b>`
-      + (n ? `<span class="gx-pg">${"<i></i>".repeat(n)}</span>` : "") + `</span>`
-      + `<span class="gx-cb"><small>${esc(tags(g).slice(0, 2).join("・"))}</small><i>開始玩</i></span>`
-      + `<span class="gx-d" id="gx-d${i}">${esc(g.desc || g.tag)}</span></a>`;
+    const sub = [g.hook, g.tag].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("");  // 副標：hook、tag 各一行
+    return `<a class="gx-cap" href="${esc(g.href)}" data-i="${i}" style="--tone:${esc(g.tone || "#17302A")}">`
+      + `<span class="gx-tx"><b class="gx-cn">${esc(g.name)}</b>${sub ? `<span class="gx-sub">${sub}</span>` : ""}`
+      + `<small class="gx-tg">${esc(tags(g).slice(0, 2).join("・"))}</small><span class="gx-go">開始玩</span></span>`
+      + `<span class="gx-cv"><span class="gx-s on">${capArt(g, i > 2)}</span>`
+      + (n ? `<span class="gx-pg">${"<i></i>".repeat(n)}</span>` : "") + `</span></a>`;
   }
   /** 手機：第一個遊戲的整張直式海報（標題用網頁字壓在下方） */
   function feat(g) {
@@ -61,36 +65,10 @@
   const root = document.getElementById("gx");
   if (!root) return;
   const canHover = matchMedia("(hover: hover) and (min-width: 721px)"), still = matchMedia("(prefers-reduced-motion: reduce)");
-  const SLIDE = 1800, PLAY_DELAY = 350, POP_DELAY = 250;
-  let list = [], pop = null, cur = null, showT = 0, hideT = 0;
+  const SLIDE = 1800, PLAY_DELAY = 350;
+  let list = [];
 
-  function popEl() {
-    if (!pop) { pop = document.createElement("div"); pop.className = "gx-pop"; pop.setAttribute("aria-hidden", "true"); document.body.appendChild(pop); }
-    return pop;
-  }
-  /** 說明卡放在封面右邊；右邊放不下就放左邊。小三角對準封面上緣附近 */
-  function place(a) {
-    const r = a.getBoundingClientRect(), p = popEl(), w = p.offsetWidth || 320, h = p.offsetHeight, gap = 14;
-    const right = r.right + gap + w <= innerWidth - 8;
-    p.classList.toggle("lft", !right);
-    p.style.setProperty("--dx", right ? "-8px" : "8px");
-    p.style.left = `${right ? r.right + gap : Math.max(8, r.left - gap - w)}px`;
-    const top = Math.max(8, Math.min(r.top, innerHeight - h - 8));
-    p.style.top = `${top}px`;
-    p.style.setProperty("--ay", `${Math.max(14, Math.min(h - 26, r.top + 26 - top))}px`);
-  }
-  function showPop(a) {
-    clearTimeout(hideT);
-    const p = popEl(), g = list[a.dataset.i], open = p.classList.contains("show");
-    if (cur === a && open) return;
-    p.innerHTML = `<h3>${esc(g.name)}</h3>${g.tag ? `<div class="m">${esc([g.hook, g.tag].filter(Boolean).join("："))}</div>` : ""}`
-      + `<p>${esc(g.desc || g.tag)}</p><ul>${tags(g).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`;
-    cur = a; place(a);
-    if (!open) { void p.offsetWidth; p.classList.add("show"); }  // 先套用起始位移，再淡入滑出；格子之間移動時直接換內容，不重播
-  }
-  function hidePop() { hideT = setTimeout(() => { pop?.classList.remove("show"); cur = null; }, 80); }
-
-  /** 輪播：主圖 → 每張截圖 → 回主圖。截圖第一次移上去才載入 */
+  /** 輪播：只播截圖（封面不進輪播），移開才回到封面。截圖第一次移上去才載入 */
   function go(a, k) {
     a._k = k;  // k = -1：回到封面
     a._c.classList.toggle("on", k < 0);
@@ -101,11 +79,11 @@
     const g = list[a.dataset.i];
     if (still.matches || !g.shots?.length) return;
     if (!a._s) {
-      const cn = a.querySelector(".gx-cn");
+      const pg = a.querySelector(".gx-pg");
       for (const src of g.shots) {
         const s = document.createElement("span");
         s.className = "gx-s"; s.innerHTML = `<img class="gx-wide" src="${esc(src)}" alt="">`;
-        cn.before(s);
+        pg.before(s);
       }
       a._c = a.querySelector(".gx-s"); a._s = [...a.querySelectorAll(".gx-s")].slice(1); a._b = [...a.querySelectorAll(".gx-pg i")];
     }
@@ -120,18 +98,9 @@
 
   function bind() {
     for (const a of root.querySelectorAll(".gx-cap")) {
-      a.addEventListener("mouseenter", () => {
-        if (!canHover.matches) return;
-        clearTimeout(showT); clearTimeout(hideT);
-        if (pop?.classList.contains("show")) showPop(a); else showT = setTimeout(() => showPop(a), POP_DELAY);
-        a._d = setTimeout(() => start(a), PLAY_DELAY);
-      });
-      a.addEventListener("mouseleave", () => { clearTimeout(showT); stop(a); hidePop(); });
-      a.addEventListener("focus", () => { if (matchMedia("(min-width: 721px)").matches) showPop(a); });
-      a.addEventListener("blur", hidePop);
+      a.addEventListener("mouseenter", () => { if (canHover.matches) a._d = setTimeout(() => start(a), PLAY_DELAY); });
+      a.addEventListener("mouseleave", () => stop(a));
     }
-    addEventListener("scroll", () => { if (cur && pop?.classList.contains("show")) place(cur); }, { passive: true });
-    addEventListener("resize", () => { pop?.classList.remove("show"); cur = null; });
   }
 
   fetch("games.json" + (window.SV_Q || ""), window.SV_OPT)
