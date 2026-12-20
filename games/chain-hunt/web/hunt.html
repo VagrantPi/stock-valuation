@@ -111,6 +111,7 @@ body.ht-3d #ht-mine .mc { opacity: 0; }
 .ht-foe .plate { display: inline-flex; align-items: baseline; gap: 6px; padding: 2px 8px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 12px; box-shadow: var(--paper); }
 .ht-foe .plate i { font-style: normal; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; } .ht-foe .plate.on { box-shadow: inset 0 0 0 2px var(--brass); }
 body.ht-3d #ht-foe .seat { border-color: transparent; }  /* 3D：座位框隱藏，紙模型小人坐在這裡，只留名牌 */
+body:not(.ht-3d) .ht-foe .seat { height: auto; padding: 0; border: 0; }  /* 平面版沒有小人：座位只剩名牌，不留空框 */
 body.ht-3d #ht-foe .fh > div, body.ht-3d #ht-foe .mc { opacity: 0; }
 /* 手機螢幕夠高時，桌面往下長到行動列，多出來的空間放「持有公司」，不留一大塊空白 */
 @media (max-width: 999px) and (min-height: 620px) {
@@ -119,14 +120,15 @@ body.ht-3d #ht-foe .fh > div, body.ht-3d #ht-foe .mc { opacity: 0; }
 }
 /* 再高一點（大部分手機）：對面坐人（對戰是對手、單人是阿研），對手的研究點擺在他面前；持有區縮成一條，只露出每個產業最新的一家 */
 @media (max-width: 999px) and (min-height: 760px) {
-  .ht-zoom { justify-content: center; }
   .ht-foe { display: block; margin-bottom: 6px; }
   body.ht-3d .ht-zoom:has(.ht-foe .seat) { padding-top: 96px; }  /* 3D 才有小人，平面版不留這段空間 */
   .ht-foe .seat { height: 44px; }
   .ht-foe .fm, .hunt > .ht-opp { display: none; }
-  .ht-mine { flex: none; overflow: visible; }
-  .ht-mine > div { padding: 2px 3px 3px; }
-  .ht-mine .mc:not(:last-of-type), .ht-mine em { display: none; }
+  /* 3D 時上方站小人，持有區縮成一條；平面版沒有小人，持有區照樣往下長滿，不留空白 */
+  body.ht-3d .ht-zoom { justify-content: center; }
+  body.ht-3d .ht-mine { flex: none; overflow: visible; }
+  body.ht-3d .ht-mine > div { padding: 2px 3px 3px; }
+  body.ht-3d .ht-mine .mc:not(:last-of-type), body.ht-3d .ht-mine em { display: none; }
 }
 .ht-act { display: flex; gap: 6px; margin: auto 0 0; position: sticky; bottom: 0; padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); background: var(--page); z-index: 2; }  /* 小螢幕放不下時，行動列固定在底部 */
 .ht-act button { flex: 1; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; border-radius: var(--r-md); border: 0; background: var(--brass); color: var(--on-brass); font-weight: 700; font-size: 16px; }
@@ -227,7 +229,7 @@ body.ht-3d #ht-foe .fh > div, body.ht-3d #ht-foe .mc { opacity: 0; }
   .ht-deck { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1.5px dashed var(--ink-mut); border-radius: 8px; font-size: 12px; color: var(--ink-2); }
   .ht-mine { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-top: 10px; min-height: 92px; cursor: pointer; }
   /* 對面座位：3D 時站紙模型小人；對戰時對手面前有他的研究點和持有公司 */
-  .ht-zoom:has(.ht-foe .seat) { padding-top: 130px; }  /* 對面的人坐在桌框後面，上方留空間給他 */
+  body.ht-3d .ht-zoom:has(.ht-foe .seat) { padding-top: 130px; }  /* 平面版不留這段，桌面放大填滿 */  /* 對面的人坐在桌框後面，上方留空間給他 */
   .ht-foe { display: block; margin-bottom: 10px; }
   .ht-foe .seat { height: 56px; }
   .hunt > .ht-act { grid-row: 7; align-self: end; margin-top: 16px; }
