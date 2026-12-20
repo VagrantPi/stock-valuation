@@ -81,12 +81,11 @@
     }).join("") || `<li class="muted">近期沒有排定的事件</li>`;
   }
 
-  /** 三張入口封面（文章上線前先用學習、桌遊、合理價頂替頭條） */
+  /** 入口封面（文章上線前先用學習、合理價頂替頭條；桌遊用 index.html 裡的海報圖） */
   function covers(q) {
     const C = window.SVCover?.cover; if (!C) return;
     const set = (id, o) => { const el = $(id)?.querySelector(".cv"); if (el) el.innerHTML = C(o); };
     set("cv-learn", { term: "理財入門", en: "START HERE", big: "5 題", sub: "一次 30 秒", at: 0.2, tone: "blue", label: "理財入門練習", h: 420 });
-    set("cv-game", { term: "自由之路", en: "BOARD GAME", big: "25 歲", sub: "重新開始", at: 0.12, tone: "rust", label: "理財桌遊自由之路" });
     if (q) {
       const all = q.ok.length, mid = q.ok.map((s) => s.prem).sort((a, b) => a - b)[Math.floor(all / 2)];
       set("cv-fair", { term: "合理價", en: "FAIR VALUE", big: `${q.n.neg} / ${all}`, sub: "檔偏貴", at: pos(mid ?? 0) / 100, tone: "ink", label: "合理價" });

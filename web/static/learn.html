@@ -51,20 +51,21 @@
 .lv-th em.done { color: var(--brass-2); }
 .lv-hunt { margin: -12px 0 28px; text-decoration: none; }  /* 第二個遊戲（測試中）：先用主題卡樣式，第 4 階段有封面再換 */
 /* 桌遊海報：整張可點，標題用網頁文字疊上去 */
-.lv-game { position: relative; display: flex; flex-direction: column; aspect-ratio: 900 / 1250; max-height: 580px; width: 100%; margin-bottom: 28px; padding: 18px 20px; border-radius: 22px; overflow: hidden; isolation: isolate; text-decoration: none; color: #fff; background: #0f1a17; }
-.lv-game img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; transition: transform .6s cubic-bezier(.2,.8,.3,1); }
-.lv-game::before { content: ""; position: absolute; inset: 62% 0 0; z-index: -1; background: linear-gradient(180deg, transparent, rgba(12,20,18,.82) 92%); }
-.lv-game picture { flex: 0 0 41%; }  /* 上面留給「上一世」，標題放在裂縫下方的天空，下面露出棋子 */
+.lv-game { position: relative; display: flex; flex-direction: column; aspect-ratio: 2 / 3; width: 100%; margin-bottom: 28px; padding: 18px 20px; border-radius: 22px; overflow: hidden; isolation: isolate; text-decoration: none; color: #fff; background: #2a170d; }
+.lv-game img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transition: transform .6s cubic-bezier(.2,.8,.3,1); }
+.lv-game::before { content: ""; position: absolute; inset: 50% 0 0; z-index: -1; background: linear-gradient(180deg, transparent, rgba(34,16,7,.72) 45%, rgba(26,12,5,.92) 90%); }  /* 海報上半是兩個自己，標題壓在下方襯衫上 */
+.lv-game picture { flex: 1 1 auto; }
 .lv-game:hover img { transform: scale(1.03); } .lv-game:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
 .lv-game b { font-size: clamp(50px, 15vw, 72px); line-height: 1.05; font-weight: 900; letter-spacing: -.01em; color: #ffd98a; background: linear-gradient(180deg, #fff6dc 12%, #ffcf6b 52%, #f0913c 92%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 3px 0 rgba(60,18,8,.75)) drop-shadow(0 8px 22px rgba(0,0,0,.6)); }
 .lv-game span { margin-top: 4px; font-size: 17px; font-weight: 700; text-shadow: 0 1px 8px rgba(0,0,0,.8); } .lv-game small { margin-top: 2px; font-size: 13px; color: #f0ebdd; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
 .lv-game span, .lv-game small { -webkit-text-stroke: 4px rgba(43,24,20,.85); paint-order: stroke fill; }
-.lv-game i { margin-top: auto; min-height: 50px; display: grid; place-items: center; border-radius: 16px; background: var(--brass); color: #16211e; font-style: normal; font-size: 16px; font-weight: 700; }
-@media (max-width: 720px) { .lv-game { padding-bottom: 12px; } .lv-game small { order: 1; margin-top: 8px; text-align: center; } }
-@media (min-width: 721px) { .lv-game { aspect-ratio: 16 / 9; padding-left: 47%; }
-  .lv-game::before { inset: 0; background: linear-gradient(90deg, transparent 38%, rgba(12,20,18,.42) 72%), linear-gradient(180deg, transparent 62%, rgba(12,20,18,.6) 100%); }  /* 存摺封面是淺色紙模型：右側文字區壓暗一點 */
- }
-@media (min-width: 721px) { .lv-game picture { flex-basis: 10%; } .lv-game b { font-size: 60px; white-space: nowrap; } .lv-game i { width: 180px; margin-left: auto; } }
+.lv-game i { margin-top: 14px; min-height: 50px; display: grid; place-items: center; border-radius: 16px; background: var(--brass); color: #16211e; font-style: normal; font-size: 16px; font-weight: 700; }
+@media (max-width: 720px) { .lv-game { max-width: 440px; margin-inline: auto; padding-bottom: 12px; } .lv-game small { order: 1; margin-top: 8px; text-align: center; } }
+/* 桌機：海報直式放右邊、左緣淡出到同色底，左側放標題（紅果式直式海報，不硬裁成橫幅） */
+@media (min-width: 721px) { .lv-game { aspect-ratio: 16 / 9; padding: 28px 44% 28px 40px; background: radial-gradient(120% 90% at 85% 30%, #8a5424 0%, #4a2a14 45%, #24130a 100%); }
+  .lv-game img { left: auto; width: 37.5%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%); mask-image: linear-gradient(90deg, transparent, #000 24%); }
+  .lv-game::before { content: none; }
+  .lv-game picture { flex: 1 1 auto; } .lv-game b { font-size: 60px; white-space: nowrap; } .lv-game i { width: 180px; margin-top: 22px; } .lv-game small { margin-top: 6px; } }
 @media (prefers-reduced-motion: reduce) { .lv-game img { transition: none; } }
 .lv-hud { display: flex; align-items: center; gap: 12px; }
 .lv-hud button { width: 44px; height: 44px; margin-left: -10px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); font-size: 20px; cursor: pointer; }
@@ -120,7 +121,7 @@
 
 <main class="lv" id="lv">
   <section id="lv-menu">
-    <a class="lv-game" href="game.html"><picture><source media="(min-width: 721px)" srcset="game/cover-book-w.webp"><img src="game/cover-book.webp" alt="" width="900" height="1250" fetchpriority="high"></picture>
+    <a class="lv-game" href="game.html"><picture><img src="poster/free-road.webp" alt="" width="900" height="1350" fetchpriority="high"></picture>
       <b>重生 25 歲</b><span>這一世，我要財務自由</span><small>理財桌遊「自由之路」，一局約 5 分鐘</small><i>開始玩</i></a>
     <a class="lv-th lv-hunt" href="hunt.html"><b>產業鏈尋寶</b><span>台股卡牌遊戲：收集公司、認識六大產業</span><em>開始玩 →</em></a>
     <h2>一次 5 題，30 秒學一個觀念</h2>
