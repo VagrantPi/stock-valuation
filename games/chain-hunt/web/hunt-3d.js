@@ -473,7 +473,7 @@ export function mount3d(o) {
         const x = (tn - c.anim.t0) / c.anim.dur;
         moving = true;
         if (x < 0) { c.mesh.position.copy(c.anim.from); c.mesh.rotation.set(0, 0, Math.PI); c.mesh.visible = false; continue; }
-        if (x >= 1) { if (c.anim.ding) o.sfx?.("deal"); c.anim = null; }
+        if (x >= 1) { if (c.anim.ding) o.sfx?.("deal"); c.anim = null; c.mesh.visible = dealt; }  // 影格間隔太長（電腦慢、切到別的分頁）時會從「還沒開始」直接跳到結束，這裡要把牌顯示回來
         else {
           const e = ease(x);
           c.mesh.visible = dealt;
