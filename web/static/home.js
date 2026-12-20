@@ -127,14 +127,32 @@
   }
 
   /** 接下來：5 件排定的大事，附上次同類事件的市場反應 */
+  /** 「接下來」的白話名稱：不用 GDP、PCE、非農、除息這些詞；對不上就回 null 用原名 */
+  function plainName(e) {
+    const m = (re) => (e.label || "").match(re)?.[1];
+    switch (e.type) {
+      case "cpi": return "美國公布上個月物價漲多少";
+      case "nfp": return "美國公布上個月多了幾個工作";
+      case "fomc": return "美國央行決定利率要不要調";
+      case "minutes": return "美國央行公布上次開會的紀錄";
+      case "gdp": return m(/第 (\d) 季/) ? `第 ${m(/第 (\d) 季/)} 季美國經濟成長多少` : "美國經濟成長多少";
+      case "pce": return m(/(\d+) 月/) ? `${m(/(\d+) 月/)} 月美國人花多少錢、物價漲多少` : "美國人花多少錢、物價漲多少";
+      case "earnings": return `${e.scope} 公布上一季賺多少`;
+      case "exdiv": return `${e.scope} 發股利`;
+    }
+    return null;
+  }
+  const moveTxt = (x) => (Math.abs(x) < 0.002 ? "持平" : `${x > 0 ? "漲" : "跌"} ${amt(x)}`);
   function next(E) {
-    const ev = E.events, ex = E.explain || {};
-    const name = (e) => e.scope === "macro" ? (e.label || ex[e.type]?.name || e.type) : `${e.scope} ${e.type === "earnings" ? "公布財報" : ex[e.type]?.name || e.type}`;
-    const react = (e) => e.scope === "macro" ? (e.spx != null ? `當天 S&P 500 ${ud(e.spx)}` : "") : e.stock != null ? `股價 ${ud(e.stock)}` : "";
+    const ev = E.events, ex = E.explain || {}, P = pro();
+    const name = (e) => (!P && plainName(e)) || (e.scope === "macro" ? (e.label || ex[e.type]?.name || e.type) : `${e.scope} ${e.type === "earnings" ? "公布財報" : ex[e.type]?.name || e.type}`);
+    const react = (e) => P ? (e.scope === "macro" ? (e.spx != null ? `當天 S&P 500 ${ud(e.spx)}` : "") : e.stock != null ? `股價 ${ud(e.stock)}` : "")
+      : e.scope === "macro" ? (e.spx != null ? `美股大盤當天${moveTxt(e.spx)}` : "") : e.stock != null ? `股價當天${moveTxt(e.stock)}` : "";
+    const lastWord = (e) => (P ? `上次${e.type === "exdiv" ? "除息" : "公布"}：` : e.type === "exdiv" ? "上次發股利，" : "上次公布，");
     const up = ev.filter((e) => e.date >= today && e.type !== "split").slice(0, 5);
     $("ev-next").innerHTML = up.map((e) => {
       const last = ev.filter((x) => x.date < today && x.type === e.type && x.scope === e.scope && (x.spx != null || x.stock != null)).at(-1);
-      return `<li><a href="calendar.html#${e.date}"><b>${esc(name(e))}</b><time datetime="${e.date}">${mdw(e.date)}</time>${last ? `<span class="r">上次${e.type === "exdiv" ? "除息" : "公布"}：${react(last)}</span>` : ""}</a></li>`;
+      return `<li><a href="calendar.html#${e.date}"><b>${esc(name(e))}</b><time datetime="${e.date}">${mdw(e.date)}</time>${last ? `<span class="r">${lastWord(e)}${react(last)}</span>` : ""}</a></li>`;
     }).join("") || `<li class="muted">近期沒有排定的事件</li>`;
   }
 
@@ -160,7 +178,7 @@
     if (S) {
       $("asof").textContent = `${S.priceDate ? `股價是美股 ${mdw(S.priceDate)}的收盤價` : "股價是最新一週的收盤價"}，不是即時報價`;
       wire(S, E); covers(quick(S));
-      addEventListener("sv:mode", () => wire(S, E));
+      addEventListener("sv:mode", () => { wire(S, E); if (E) next(E); });
     } else $("wire").innerHTML = `<li class="muted">資料暫時讀不到，請稍後再試。</li>`;
     if (E) next(E);
   }
