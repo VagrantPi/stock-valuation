@@ -31,8 +31,20 @@ body { background: var(--dots), var(--ink); }
 button { font: inherit; color: inherit; cursor: pointer; }
 /* 直式 9:16：手機滿版；平板與電腦置中 */
 /* fixed＋上下貼齊：手機瀏覽器（含 LINE 內建）工具列伸縮時，底部對話框不會被切掉 */
-.nq { position: fixed; top: 0; bottom: 0; left: 0; right: 0; width: min(100vw, calc(100vh * 9 / 16)); width: min(100vw, calc(100dvh * 9 / 16)); margin: 0 auto; overflow: hidden; isolation: isolate; user-select: none; -webkit-user-select: none;
-  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+:root { --hd: calc(env(safe-area-inset-top) + 48px); }  /* 網站細頂欄的高度（和自由之路、產業鏈尋寶一樣保留回首頁的路） */
+.nq { position: fixed; top: var(--hd); bottom: 0; left: 0; right: 0; width: min(100vw, calc((100vh - var(--hd)) * 9 / 16)); width: min(100vw, calc((100dvh - var(--hd)) * 9 / 16)); margin: 0 auto; overflow: hidden; isolation: isolate; user-select: none; -webkit-user-select: none;
+  padding: 0 0 env(safe-area-inset-bottom); }
+/* 網站細頂欄：logo 回首頁；手機加「← 學習」，桌機加頁面導覽。深色配合遊戲。 */
+.nq-site { position: fixed; top: 0; left: 0; right: 0; height: var(--hd); padding: env(safe-area-inset-top) 16px 0; display: flex; align-items: center; gap: 14px; z-index: 40;
+  background: #0b0b0b; border-bottom: 2px solid var(--red); font-family: var(--sans); }
+.nq-site h1 { margin: 0; font-size: 16px; } .nq-site h1 a { display: inline-flex; align-items: center; gap: 8px; color: var(--paper); text-decoration: none; font-weight: 900; min-height: 44px; }
+.nq-site .mark { width: 22px; height: 22px; stroke: var(--paper); } .nq-site .mark .nd { stroke: var(--red); }
+.nq-site .st { color: #aaa; font-size: 13px; font-weight: 700; }
+.nq-site .exit { display: none; align-items: center; min-height: 44px; padding: 0 4px; color: #ccc; font-size: 13.5px; font-weight: 700; text-decoration: none; }
+.nq-site nav { margin-left: auto; display: flex; gap: 4px; }
+.nq-site nav a { padding: 8px 14px; color: #ccc; font-size: 14px; font-weight: 700; text-decoration: none; }
+.nq-site nav a:hover { color: var(--paper); } .nq-site nav a.on { color: var(--paper); box-shadow: inset 0 -3px 0 var(--red); }
+@media (max-width: 720px) { .nq-site .st, .nq-site nav { display: none; } .nq-site .exit { display: inline-flex; } }
 @media (min-width: 721px) { .nq { box-shadow: 0 0 0 4px var(--ink), 0 0 60px rgba(215,20,26,.25); } }
 #nq-bg { position: absolute; inset: 0; z-index: -2; background: center / cover no-repeat var(--ink); }
 
@@ -41,7 +53,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sk > * { transform: skewX(8deg); }
 
 /* 頂部：本金條、進度、倒數 */
-.nq-hud { position: absolute; top: calc(env(safe-area-inset-top) + 10px); left: 12px; right: 12px; z-index: 5; display: flex; align-items: flex-start; gap: 10px; }
+.nq-hud { position: absolute; top: 10px; left: 12px; right: 12px; z-index: 5; display: flex; align-items: flex-start; gap: 10px; }
 #nq-cashbox { flex: 1; min-width: 0; padding: 4px 12px 6px; background: var(--ink); border: 3px solid var(--paper); transform: skewX(-8deg); box-shadow: 5px 5px 0 var(--red); }
 #nq-cashbox > * { transform: skewX(8deg); }
 #nq-cashbox small { font-size: 11px; letter-spacing: .1em; color: var(--paper); opacity: .7; }
@@ -59,7 +71,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* 角色立繪（上半部） */
 #nq-who { position: absolute; left: 50%; top: 13%; width: 66%; max-width: 330px; transform: translateX(-50%); z-index: 1; animation: nq-in .3s; filter: drop-shadow(6px 6px 0 rgba(0,0,0,.6)); }
-#nq-boss { position: absolute; top: calc(env(safe-area-inset-top) + 110px); left: 12px; right: 12px; z-index: 4; display: flex; align-items: center; gap: 10px; padding: 6px 14px;
+#nq-boss { position: absolute; top: 110px; left: 12px; right: 12px; z-index: 4; display: flex; align-items: center; gap: 10px; padding: 6px 14px;
   background: var(--red); border: 3px solid var(--ink); transform: skewX(-8deg); box-shadow: 5px 5px 0 var(--ink); font-weight: 900; }
 #nq-boss > * { transform: skewX(8deg); } #nq-boss b { letter-spacing: 2px; } #nq-boss em { margin-left: auto; font-style: normal; color: var(--paper); }
 
@@ -71,7 +83,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .nq-dlg p.nar { font-weight: 500; color: #444; }
 .nq-name { position: absolute; top: -18px; left: 10px; padding: 3px 14px; background: var(--ink); color: var(--red); font-weight: 900; font-size: 15px; }
 .nq-more { position: absolute; right: 16px; bottom: 6px; font-style: normal; font-size: 12px; color: var(--red); animation: nq-blink 1s infinite; }
-#nq-skip { position: absolute; top: calc(env(safe-area-inset-top) + 82px); right: 14px; z-index: 7; min-height: 40px; padding: 0 16px; background: var(--ink); border: 2px solid var(--paper); font-weight: 700; }
+#nq-skip { position: absolute; top: 82px; right: 14px; z-index: 7; min-height: 40px; padding: 0 16px; background: var(--ink); border: 2px solid var(--paper); font-weight: 700; }
 
 /* 題目區（下半部） */
 .nq-panel { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; max-height: 70%; overflow-y: auto; padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px);
@@ -130,7 +142,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .nq-menu { margin-top: auto; width: 100%; display: grid; gap: 12px; }
 .nq-btn { display: block; width: 100%; min-height: 56px; padding: 0 18px; background: var(--red); border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--paper); font-size: 19px; font-weight: 900; transform: skewX(-8deg); }
 .nq-btn.ghost { background: var(--ink); border-color: var(--paper); box-shadow: 6px 6px 0 var(--red); }
-.nq-back { text-align: center; color: var(--paper); opacity: .8; padding: 8px; font-size: 14px; }
 .nq-share { z-index: 30; }
 .nq-shareimg { display: block; width: 100%; max-width: min(320px, 34vh); margin: 0 auto 10px; border: 3px solid var(--paper); }
 .nq-sharetext { padding: 8px 10px; background: #1b1b1b; font-size: 13px; line-height: 1.6; user-select: text; }
@@ -143,7 +154,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .nq-credits .roll { position: absolute; left: 0; right: 0; top: 100%; animation: nq-roll 12s linear forwards; }
 .nq-credits .roll h2 { font-size: 30px; color: var(--gold); transform: skewX(-8deg); margin-bottom: 40px; }
 .nq-credits .roll p { margin: 0 0 28px; font-size: 20px; font-weight: 900; } .nq-credits .roll small { display: block; font-size: 13px; color: #bbb; font-weight: 700; }
-.nq-credits > .nq-dim { position: absolute; top: calc(env(safe-area-inset-top) + 14px); left: 0; right: 0; }
+.nq-credits > .nq-dim { position: absolute; top: 14px; left: 0; right: 0; }
 @keyframes nq-roll { to { top: -100%; } }
 .nq-disc { margin: 12px 0 0; text-align: center; font-size: 12px; color: #ff6b6f; }
 .nq-box { width: 100%; max-width: 420px; padding: 22px 20px; background: var(--ink); border: 4px solid var(--paper); box-shadow: 8px 8px 0 var(--red); }
@@ -238,11 +249,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .nq-balv { display: flex; justify-content: space-between; margin: 4px 6px 0; font-weight: 700; } .nq-balv b { font: 900 22px var(--num); color: var(--gold); }
 .nq-who-card { margin: 0 4px 6px; }
 @media (max-height: 700px) {
+  :root { --hd: calc(env(safe-area-inset-top) + 40px); }
   .nq-panel { max-height: 80%; }
+  .nq:has(#nq-boss:not([hidden])) .nq-panel { max-height: calc(100% - 150px); }  /* 頭目戰：反駁題不要蓋到頭目血條 */
   .nq-bal .fig svg { max-width: 220px; margin-top: 0; }
   .nq-who-card p { font-size: 16px; }
   .nq-sharetext { font-size: 12px; line-height: 1.45; padding: 6px 8px; }
-  .nq-bin { min-height: 76px; } .nq-pool .nq-chip { min-height: 44px; padding: 4px 10px; } .nq-pool { gap: 6px; }
+  .nq-bin { min-height: 60px; } .nq-pool .nq-chip { min-height: 44px; padding: 4px 10px; } .nq-pool { gap: 6px; }
 }
 .nq-edu { margin: 6px 0 0; text-align: center; color: var(--alert); font-weight: 900; font-size: 14px; }
 .nq-band { position: absolute; bottom: 0; height: 40px; top: 0; background: rgba(242,194,48,.28); border: 2px solid var(--gold); font-style: normal; }
@@ -256,6 +269,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 </style>
 </head>
 <body>
+<header class="nq-site">
+  <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
+  <span class="st">深夜股海猜謎王</span><a class="exit" href="learn.html">← 學習</a>
+  <nav aria-label="頁面"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html" class="on">學習</a></nav>
+</header>
 <main class="nq" id="nq">
   <div id="nq-bg"></div>
   <img id="nq-who" alt="" hidden>

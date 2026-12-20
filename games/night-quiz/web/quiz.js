@@ -560,7 +560,6 @@ function title() {
       <button type="button" class="nq-btn" data-a="go">${!going ? "開始遊戲" : s.ch > C.chapters.at(-1).n ? "結算與錯題回顧" : `繼續（第 ${s.ch} 章第 ${s.lv + 1} 關）`}</button>
       ${going ? `<button type="button" class="nq-btn ghost" data-a="new">從頭開始</button>` : ""}
       <button type="button" class="nq-btn ghost" data-a="set">設定</button>
-      <a class="nq-back" href="learn.html">← 回學習頁</a>
     </div>
     <p class="nq-disc">※ ${esc(C.disclaimer.short)}</p></div>`, "title");
   el.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", async () => {
