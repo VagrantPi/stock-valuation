@@ -30,7 +30,8 @@ html, body { margin: 0; height: 100%; background: var(--ink); color: var(--paper
 body { background: var(--dots), var(--ink); }
 button { font: inherit; color: inherit; cursor: pointer; }
 /* 直式 9:16：手機滿版；平板與電腦置中 */
-.nq { position: relative; width: min(100vw, calc(100dvh * 9 / 16)); height: 100dvh; margin: 0 auto; overflow: hidden; isolation: isolate; user-select: none; -webkit-user-select: none;
+/* fixed＋上下貼齊：手機瀏覽器（含 LINE 內建）工具列伸縮時，底部對話框不會被切掉 */
+.nq { position: fixed; top: 0; bottom: 0; left: 0; right: 0; width: min(100vw, calc(100vh * 9 / 16)); width: min(100vw, calc(100dvh * 9 / 16)); margin: 0 auto; overflow: hidden; isolation: isolate; user-select: none; -webkit-user-select: none;
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
 @media (min-width: 721px) { .nq { box-shadow: 0 0 0 4px var(--ink), 0 0 60px rgba(215,20,26,.25); } }
 #nq-bg { position: absolute; inset: 0; z-index: -2; background: center / cover no-repeat var(--ink); }

@@ -128,17 +128,19 @@ let lvNow = null;
 async function talk(lines, { bg } = {}) {
   if (!lines?.length) return;
   setBg(bg);
-  const box = $("nq-dlg"), skip = $("nq-skip");
+  const box = $("nq-dlg"), skip = $("nq-skip"), area = $("nq");  // 點畫面任何地方都換下一句
   box.hidden = false; skip.hidden = lines.length < 4;
   $("nq-panel").hidden = true;
   let skipped = false, fast = false, press = 0;
-  const onSkip = () => { skipped = true; box.click(); };
+  const onSkip = () => { skipped = true; area.click(); };
   skip.onclick = (e) => { e.stopPropagation(); onSkip(); };
-  const down = () => { press = setTimeout(() => { fast = true; box.click(); }, 450); };
+  skip.onpointerdown = (e) => e.stopPropagation();  // 按跳過鈕不要觸發長按快轉
+  const down = () => { press = setTimeout(() => { fast = true; area.click(); }, 450); };
   const up = () => { clearTimeout(press); fast = false; };
-  box.addEventListener("pointerdown", down); box.addEventListener("pointerup", up); box.addEventListener("pointercancel", up);
-  const key = (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); box.click(); } };
+  area.addEventListener("pointerdown", down); area.addEventListener("pointerup", up); area.addEventListener("pointercancel", up);
+  const key = (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); area.click(); } };
   addEventListener("keydown", key);
+  await sleep(0);  // 讓觸發這段劇情的那一下點擊先冒泡完，不然第一句會被直接跳過
   for (const [who, text, bg2] of lines) {
     if (skipped) break;
     if (bg2) setBg(bg2);
@@ -146,10 +148,10 @@ async function talk(lines, { bg } = {}) {
     const name = who ? C.cast[who].name : "";
     box.innerHTML = `${name ? `<b class="nq-name">${esc(name)}</b>` : ""}<p class="${who ? "" : "nar"}">${esc(text)}</p><i class="nq-more">▼</i>`;
     sfx("click");
-    if (fast) await sleep(120); else await tap(box);
+    if (fast) await sleep(120); else await tap(area);
   }
   removeEventListener("keydown", key);
-  box.removeEventListener("pointerdown", down); box.removeEventListener("pointerup", up); box.removeEventListener("pointercancel", up);
+  area.removeEventListener("pointerdown", down); area.removeEventListener("pointerup", up); area.removeEventListener("pointercancel", up);
   box.hidden = true; skip.hidden = true; portrait(null);
 }
 
