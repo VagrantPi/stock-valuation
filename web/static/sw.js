@@ -13,7 +13,7 @@ async function precache() {
   if (DEV) return;
   const q = `?v=${VERSION}`, cache = await caches.open(CACHE);
   const urls = ["./", "index.html", "fair.html", "stock.html", "calendar.html", "learn.html", "game.html", "hunt.html", "quiz.html", "privacy.html",
-    ...["style.css", "glossary.js", "fav.js", "sync-google.js", "home.js", "overview.js", "engine.js", "cover.js", "app.js", "calendar.js", "settings.js", "learn.js", "learn/questions.json", "games.js", "games.json", "game.js", "game-share.js", "game-scenes.js", "game-paper.js", "game-rules.js", "game/cards.json", "game/history.json", "game/icons.json",
+    ...["style.css", "glossary.js", "fav.js", "sync-google.js", "home.js", "overview.js", "engine.js", "cover.js", "app.js", "calendar.js", "settings.js", "learn/questions.json", "games.js", "games.json", "game.js", "game-share.js", "game-scenes.js", "game-paper.js", "game-rules.js", "game/cards.json", "game/history.json", "game/icons.json",
       "hunt.js", "hunt-rules.js", "hunt-ai.js", "hunt-3d.js", "hunt/config.json", "hunt/cards.json", "hunt/questions.json", "hunt/terms.json", "hunt/tutorial.json",
       "quiz.js", "quiz-rules.js", "quiz-ui.js", "quiz/config.json", "quiz/story.json", "quiz/ch1.json", "quiz/ch2.json", "quiz/ch3.json", "quiz/ch4.json", "quiz/ch5.json", "quiz/ch6.json", "quiz-share.js", "quiz/kline.json"].map((f) => f + q), "game/cover.webp", "game/cover-w.webp", "game/births.webp", "game/round.woff2", "poster/free-road.webp", "poster/free-road-1985.webp",  // three.js 不預抓：進學習頁才載入（vendor/ 用到才快取）
     "vendor/fonts/archivo-latin-wdth-normal.woff2", "vendor/fonts/noto-serif-tc-700.woff2", "vendor/fonts/noto-serif-tc-900.woff2", "vendor/echarts.min.js", "vendor/qrcode/qrcode.js",

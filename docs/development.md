@@ -168,26 +168,13 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
   3. 沒收錄才用：`"logo": "<圖片網址>"` → 官網 apple-touch-icon／icon（≥64px）→ Google favicon（只補缺的，要重抓就刪 `data/logos/<代號>.*`）
 - 商標屬各公司所有；有公司標誌的頁面（首頁、合理價、個股、行事曆）底部有「公司標誌來自 Simple Icons」標示，不要拿掉。桌遊與學習頁沒有公司標誌，所以不顯示。
 
-## 10. 學習頁（是非滑卡，`learn.html`）
+## 10. 學習頁（理財遊戲入口，`learn.html`）
 
-給新手的理財入門練習：選主題 → 5 題是非題 → 每題翻面看白話解釋（可帶真實股票數字）→ 結算與名詞複習。
+學習頁只放遊戲入口（下方「遊戲入口」）。原本的是非滑卡練習（`learn.js`、3D 卡片）在 2026-12 由「深夜股海猜謎王」（`games/night-quiz/`）取代並移除。
 
-- **檔案**：`web/static/learn.html`（版面與 `.lv-*` 樣式寫在頁內）、`learn.js`（ES module：流程、計分、3D 卡片）、
-  `learn/questions.json`（題庫，**進版控**，屬網站內容不是 `data/`）。進度存 `localStorage` 的 `sv.learn`（`{best:{主題id: 最佳答對數}}`）。
-- **題庫格式**：`themes[] → {id, name, desc, qs[]}`；每題 `{id, s 敘述, a 對或錯, why 解釋, term?, ex?}`。
-  `term` 是 `glossary.js` 的 key（會出現「名詞：…」按鈕）；`ex` 用 `data/summary.json` 舉例：
-  `{k:"yield", t:"KO"}` 殖利率、`{k:"prem", t:"max"|"min"|代號}` 股價比合理價高／低多少、`{k:"trap"}` 目前被標成價值陷阱的股票（沒有就不顯示）。
-  解釋盡量 45 字內（3D 卡片背面放得下）。**新增或改題目後要給真人新手讀過**，看不懂就重寫。
-- **three.js**：r187 自架在 `vendor/three/`（`three.module.min.js` 會 import 同目錄的 `three.core.js`，檔名不可改），
-  只有這一頁用 import map 載入，其他頁不受影響。**不進 `sw.js` 預快取**（`vendor/` 用到才 cache-first），
-  而且等頁面 `load` 後才抓，避免拖慢首屏（曾因一開始就抓，Lighthouse 效能掉到 70）。
-- **3D 做法**：卡片是拉伸的圓角矩形＋正反兩面 canvas 貼圖（中文用系統字體畫，不下載字型）；`MeshBasicMaterial`、無燈光陰影、
-  像素比上限 2、**沒有動畫時不重繪**；補間動畫自己寫（`anim()`），不引入其他函式庫。
-- **操作三選一**：拖曳／甩出卡片、「對／錯」按鈕、鍵盤 ←／→。滑動不可以是唯一方式。
-- **退回文字版**：沒有 WebGL 或使用者設定「減少動態」時不載入 three，改用 `#lv-card` 純文字卡（同一套流程；`body.has3d` 才顯示 canvas）。
-  `#lv-card` 在 3D 模式下仍保留給螢幕閱讀器（`aria-live`）。
-- **顏色**：答對／答錯用品質色（`.ok/.bad`），不用漲跌色或估值色。
-- **入口**：各頁的導覽列與手機底部分頁「學習」；首頁「第一次來？照這三步走」（學習 → 桌遊 → 合理價，用 `sv.learn`／`sv.game` 同步標出做過的步驟）。舊版總覽頁的 `#newbie` 新手提示已移除（`sv.hint` 不再使用）。
+- **題庫 `web/static/learn/questions.json` 還在用**：自由之路的進修格和 Worker 讀它（**進版控**，屬網站內容不是 `data/`）。
+  格式 `themes[] → {id, name, desc, qs[]}`；每題 `{id, s 敘述, a 對或錯, why 解釋, term?, ex?}`。**新增或改題目後要給真人新手讀過**，改完要重新部署 Worker（`games/free-road/README.md`）。
+- **入口**：各頁的導覽列與手機底部分頁「學習」；首頁「第一次來？照這三步走」（猜謎王 → 桌遊 → 合理價，用 `sv.quiz`／`sv.game` 同步標出做過的步驟）。舊版總覽頁的 `#newbie` 新手提示已移除（`sv.hint` 不再使用）。
 - **遊戲入口**（頁面最上方，`games.js` 依 `games.json` 重畫；`learn.html` 先寫好第一個遊戲的同一份標記，沒有 JS 也看得到）：
   - 桌機（≥721px）：
     - 上方篩選列（有 JS 才顯示）：一排 tag 按鈕（「全部」＋各遊戲 `labels` 的聯集），右邊「類型」「時間（10 分鐘內／以上）」兩個下拉；都不符合時顯示「沒有符合條件的遊戲」。

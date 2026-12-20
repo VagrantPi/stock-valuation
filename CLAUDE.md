@@ -21,7 +21,7 @@ service worker（`web/static/sw.js`）對帶 `?v=` 的請求 **cache-first**，�
 - 新增 JS 檔／頁面時，記得加進 `sw.js` 的 `precache()` 清單，並在三種寬度（390／768／1440）檢查版面。
 - 網站會分享給別人：資料時效標記與「不構成投資建議」不可拿掉，且維持紅色警示樣式（`--alert`）。
 - SEC／yfinance 請求維持既有 User-Agent 與節流，不偽裝 UA。
-- three.js 只在學習頁（`learn.html`）、自由之路（`game.html`）、產業鏈尋寶（`hunt.html`）載入：three 不進 `sw.js` 預快取、要等頁面載完才抓；必須保留按鈕／鍵盤操作與無 WebGL 的退路（文字版或平面版）。
+- three.js 只在自由之路（`game.html`）、產業鏈尋寶（`hunt.html`）載入：three 不進 `sw.js` 預快取、要等頁面載完才抓；必須保留按鈕／鍵盤操作與無 WebGL 的退路（文字版或平面版）。
   題庫 `web/static/learn/questions.json` 改動後要給真人新手讀過（細節見 `docs/development.md` 第 10 節）；自由之路的 Worker 也用這份題庫，改完要重新部署（`games/free-road/README.md`）。
 - 遊戲放在 `games/<名稱>/`（monorepo，慣例見 `games/README.md`）：每個遊戲的 `web/` 發布時合併到網站根目錄，**檔名不可和 `web/static/` 或其他遊戲重複**（`publish_pages.sh` 會擋）。
   動到某個遊戲前先讀它的 `README.md` 與 `CLAUDE.md`（自由之路：`games/free-road/`）。

@@ -1,7 +1,7 @@
 # 深夜股海猜謎王
 
 日式文字風的金融猜謎闖關：6 章、30 關、160 題，每題都有倒數。招財貓主持人喵董帶路，依序打敗五位代表新手陷阱的頭目。
-上線後會取代學習頁的「理財入門練習」（15 題是非滑卡）。
+已取代學習頁原本的「理財入門練習」（15 題是非滑卡）；首頁「第 1 步」也指向這裡。
 
 - 規則與數值：**`SPEC.md`**（使用者給的 Spec 原文＋實作補充）
 - 進度與待辦：**`TODO.md`**
@@ -14,16 +14,20 @@ TODO.md                  分階段進度與待辦
 web/quiz.html            頁面與全部樣式（斜切、黑邊錯位陰影、網點）
 web/quiz.js              畫面流程：標題 → 首次聲明 → 劇情 → 章節卡 → 關卡 → 結算；倒數、道具列、音效、存檔（localStorage 的 sv.quiz）
 web/quiz-ui.js           題型元件（是非、三選一、四選一、配對、反駁戰…），每個回傳 Promise<{ ok, timeout }>
+web/quiz-share.js        分享卡（canvas 畫 1080×1080／1200×630 PNG）
 web/quiz-rules.js        規則（純計算，瀏覽器與測試共用）：本金、補底、道具、連擊、Boss 血量、稱號
 web/quiz/config.json     規則數值、角色表、章節清單、聲明文字
 web/quiz/story.json      主線劇情（序章、過場、尾聲）
-web/quiz/ch1.json…       各章題庫與每關開場／結尾對話（目前有 ch1～ch5）
+web/quiz/ch1.json…       各章題庫與每關開場／結尾對話（ch1～ch6）
 web/quiz/kline.json      走勢時光機的資料（S&P 500 日線，畫面上只畫收盤價折線；由 scripts/build_kline.py 產生）
 web/quiz/img/*.svg       角色立繪與背景（目前是佔位圖，由 scripts/placeholders.mjs 產生）
 scripts/rules.test.mjs   規則單元測試
 scripts/check_data.mjs   資料檢查：題數對 SPEC、答案在選項內、說話的人在角色表、圖檔存在
 scripts/smoke.mjs        冒煙測試：Playwright 自動打完已上線的章節（含一次本金歸零、一次 Boss 落敗）
 scripts/placeholders.mjs 產生佔位圖
+scripts/og.mjs           用 quiz-share.js 畫連結預覽圖 web/quiz/og.png（先開本機伺服器）
+web/quiz/og.png          連結預覽圖 1200×630
+web/promo/night-quiz/    學習頁入口截圖（16:9）
 scripts/build_kline.py   抓 S&P 500 日線產生 kline.json（.venv/bin/python 執行，走 yfinance）
 ```
 

@@ -85,7 +85,7 @@
   function covers(q) {
     const C = window.SVCover?.cover; if (!C) return;
     const set = (id, o) => { const el = $(id)?.querySelector(".cv"); if (el) el.innerHTML = C(o); };
-    set("cv-learn", { term: "理財入門", en: "START HERE", big: "5 題", sub: "一次 30 秒", at: 0.2, tone: "blue", label: "理財入門練習", h: 420 });
+    set("cv-learn", { term: "理財入門", en: "START HERE", big: "6 章", sub: "一章 5～7 分鐘", at: 0.2, tone: "blue", label: "深夜股海猜謎王", h: 420 });
     if (q) {
       const all = q.ok.length, mid = q.ok.map((s) => s.prem).sort((a, b) => a - b)[Math.floor(all / 2)];
       set("cv-fair", { term: "合理價", en: "FAIR VALUE", big: `${q.n.neg} / ${all}`, sub: "檔偏貴", at: pos(mid ?? 0) / 100, tone: "ink", label: "合理價" });
