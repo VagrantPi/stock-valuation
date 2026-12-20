@@ -23,6 +23,10 @@
         <label><input type="radio" name="th" value="light"><span>淺色</span></label>
         <label><input type="radio" name="th" value="dark"><span>深色</span></label>
         <label><input type="radio" name="th" value="auto"><span>跟著手機</span></label></div></fieldset>` : ""}
+      ${root.dataset.mode ? `<fieldset class="st-theme st-mode"><legend>說法</legend><div class="seg" role="radiogroup" aria-label="說法">
+        <label><input type="radio" name="md" value="plain"><span>白話</span></label>
+        <label><input type="radio" name="md" value="pro"><span>專業</span></label></div>
+        <p class="muted" style="margin:-8px 0 16px">白話：用生活用語講重點。專業：顯示原始數字、美債殖利率和合理價的變化。</p></fieldset>` : ""}
       <fieldset><legend>安裝成 App</legend><div class="st-install" id="st-install"></div></fieldset>
       <div style="text-align:right"><button class="st-done">完成</button></div>
     </form>`;
@@ -43,6 +47,27 @@
     dispatchEvent(new Event("sv:theme"));
   }
   if (root.dataset.themePref) dark.addEventListener("change", () => themePref() === "auto" && applyTheme());
+  // 說法（白話／專業）：只有 <head> 設了 data-mode 的頁面才有（目前只有首頁），存 sv.mode，改了發 sv:mode 讓頁面重畫。
+  // 頁首放一個「白話｜專業」小開關（在外觀按鈕左邊），設定面板也有同一個選項。
+  const MKEY = "sv.mode", MODES = { plain: "白話", pro: "專業" };
+  function setMode(m) {
+    if (!MODES[m] || root.dataset.mode === m) return;
+    root.dataset.mode = m;
+    try { localStorage.setItem(MKEY, m); } catch {}
+    dispatchEvent(new Event("sv:mode"));
+  }
+  if (root.dataset.mode) {
+    const hdr = document.querySelector("header");
+    if (hdr) {
+      const g = document.createElement("div");
+      g.className = "seg mdbtn"; g.setAttribute("role", "group"); g.setAttribute("aria-label", "說法：白話或專業");
+      g.innerHTML = Object.entries(MODES).map(([k, v]) => `<button type="button" data-m="${k}">${v}</button>`).join("");
+      const sync = () => g.querySelectorAll("button").forEach((x) => { const on = x.dataset.m === root.dataset.mode; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
+      g.onclick = (e) => { const m = e.target.closest("button")?.dataset.m; if (m) setMode(m); };
+      sync(); addEventListener("sv:mode", sync);
+      hdr.append(g);
+    }
+  }
   // 右上角快速切換（太陽／月亮）：新外觀從按鈕的位置以圓形向外擴散蓋過舊畫面（View Transitions）。
   // 不支援的瀏覽器或「減少動態效果」時直接切換。點了就記成明確的淺色／深色（不再跟著手機）。
   if (root.dataset.themePref) {
@@ -67,6 +92,7 @@
     }
   }
   dlg.addEventListener("change", (e) => {
+    if (e.target.name === "md") return setMode(e.target.value);
     if (e.target.name === "th") { try { localStorage.setItem(TKEY, e.target.value); } catch {} root.dataset.themePref = e.target.value; applyTheme(); return; }
     if (e.target.name !== "ud") return;
     root.dataset.updown = e.target.value;
@@ -93,7 +119,8 @@
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
   const open = () => { dlg.querySelector(`input[value="${cur()}"]`).checked = true;
-    const th = dlg.querySelector(`input[name="th"][value="${themePref()}"]`); if (th) th.checked = true; install(); dlg.showModal(); };
+    const th = dlg.querySelector(`input[name="th"][value="${themePref()}"]`); if (th) th.checked = true;
+    const mi = dlg.querySelector(`input[name="md"][value="${root.dataset.mode}"]`); if (mi) mi.checked = true; install(); dlg.showModal(); };
 
   // 桌面頁尾
   const foot = document.createElement("footer");

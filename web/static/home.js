@@ -18,9 +18,48 @@
   /** 合理價量尺的位置：−60%～0 佔左 45%，0～+150% 用對數壓縮佔右 55%（偏貴的股票常常差很多） */
   const pos = (p) => { const v = Math.max(-0.6, Math.min(1.5, p)); return v < 0 ? ((v + 0.6) / 0.6) * 45 : 45 + (Math.log1p(v) / Math.log1p(1.5)) * 55; };
 
-  /** 市場快訊：一則一則，{ d: 日期, t: 分類, h: 標題 HTML, r: 補充 } */
+  /** 說法：白話（預設，給新手）／專業（原始數字＋美債殖利率＋合理價變化）。開關在 settings.js，存 sv.mode */
+  const pro = () => document.documentElement.dataset.mode === "pro";
+  const amt = (x) => `<span class="${x > 0 ? "up" : x < 0 ? "down" : ""}">${Math.abs(x * 100).toFixed(1)}%</span>`;  // 不帶正負號的漲跌幅
+  const mkt = (x) => (x == null ? "" : Math.abs(x) < 0.002 ? "美股大盤當天持平" : `美股大盤當天${x > 0 ? "漲" : "跌"} ${amt(x)}`);
+  const bp = (x) => (x == null ? "" : `10 年期美債殖利率 ${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(1)}bp`);
+  const px = (x) => (x >= 100 ? x.toFixed(0) : x.toFixed(2));
+  /** 人數：6000 → 6 千、144000 → 14 萬 */
+  const ppl = (n) => (n < 1e4 ? `${Math.round(n / 1e3)} 千` : `${Math.round(n / 1e4)} 萬`);
+  /** 總經事件的白話寫法：{ t: 標籤, h: 一句話, why: 對你的影響 }；欄位由 scripts/build_events.py 固定產生，對不上就回 null 改用專業寫法 */
+  function plainMacro(e, ex) {
+    let m;
+    if (e.type === "cpi" && (m = e.result.match(/(\d+) 月 CPI 年增 (-?[\d.]+)%/))) {
+      const v = +m[2];
+      return { t: "物價", h: `${m[1]} 月東西比去年${v >= 0 ? "貴了" : "便宜了"} ${Math.abs(v)}%`,
+        why: v >= 2.5 ? "比美國央行想要的 2% 高，市場擔心利率降不下來" : "已經接近美國央行想要的 2%，利率比較有機會往下" };
+    }
+    if (e.type === "cpi" && (m = e.result.match(/(\d+) 月 CPI 月增 ([+-][\d.]+)%/))) {
+      const v = +m[2];
+      return { t: "物價", h: `${m[1]} 月東西比上個月${v >= 0 ? "貴了" : "便宜了"} ${Math.abs(v)}%`,
+        why: v > 0 ? "物價還在漲，美國央行會看著這個數字決定利率" : "物價小幅回落，美國央行比較不用急著升息" };
+    }
+    if (e.type === "fomc" && e.bp != null) {
+      const p = (Math.abs(e.bp) / 100).toFixed(2).replace(/0$/, "");
+      return e.bp > 0 ? { t: "利率", h: `美國央行把利率調高 ${p}%`, why: "借錢變貴，通常對股市不利" }
+        : e.bp < 0 ? { t: "利率", h: `美國央行把利率調低 ${p}%`, why: "借錢變便宜，通常對股市有利" }
+        : { t: "利率", h: "美國央行利率維持不變", why: "和大家預期的一樣時，股市通常反應不大" };
+    }
+    if (e.type === "nfp" && (m = e.result.match(/(\d+) 月非農新增 ([+-][\d,]+)K/))) {
+      const n = +m[2].replace(/,/g, "") * 1000;
+      return { t: "工作", h: `${m[1]} 月美國工作${n >= 0 ? "多了" : "少了"} ${ppl(Math.abs(n))}個`,
+        why: n < 5e4 ? "新工作很少，景氣可能在降溫" : n > 2e5 ? "工作機會很多，景氣還很熱" : "工作機會穩定增加，景氣還算穩" };
+    }
+    if (e.type === "gdp") return { t: "景氣", h: "美國經濟成長的數字公布了", why: "反映整體景氣和企業賺錢的大環境" };
+    if (e.type === "pce") return { t: "物價", h: "美國人花錢和物價的數字公布了", why: "美國央行最看重的物價指標，會影響利率走向" };
+    return null;
+  }
+  /** 財報的白話寫法：「賺得比預期多 8.3%」 */
+  const plainEarn = (e) => { const m = e.result.match(/(超出|低於) ([\d.]+)%/); return m ? `賺得比分析師預期${m[1] === "超出" ? "多" : "少"} ${m[2]}%` : ""; };
+
+  /** 市場快訊：一則一則，{ d: 日期, t: 分類, h: 標題 HTML, r: 補充, href: 行事曆連結 } */
   function wire(S, E) {
-    const out = [], d = S.priceDate || today, xs = S.stocks;
+    const out = [], d = S.priceDate || today, xs = S.stocks, P = pro();
     const mv = xs.filter((s) => wk(s) != null).sort((a, b) => wk(b) - wk(a));
     if (mv.length) {
       const up = mv.filter((s) => wk(s) > 0).length, top = mv[0], bot = mv.at(-1);
@@ -28,9 +67,18 @@
       if (wk(bot) < 0) out.push({ d, t: "漲跌", h: `${stk(bot)} 這週跌最多，${ud(wk(bot))}`, r: wk(top) > 0 ? "" : `追蹤的 ${mv.length} 檔全部下跌` });
     }
     // 換區間：上週收盤（spark 倒數第二點的股價與合理價）vs 現在
+    const moved = new Set();
     for (const s of xs.filter((s) => s.fair > 0 && s.spark?.length >= 2)) {
       const [p, f] = s.spark.at(-2), a = p > 0 && f > 0 ? zone(p / f - 1) : "", b = zone(s.prem);
-      if (a && b && a !== b) out.push({ d, t: "估值", h: `${stk(s)} 從${zt(a)}變成${zt(b)}`, r: "股價和合理價的距離這週有明顯變化" });
+      if (!(a && b && a !== b)) continue;
+      moved.add(s.ticker);
+      out.push({ d, t: "估值", h: `${stk(s)} 從${zt(a)}變成${zt(b)}`,
+        r: P ? `合理價 ${px(f)} → ${px(s.fair)}（${pc(s.fair / f - 1)}）、股價 ${px(p)} → ${px(s.price)}` : "股價和合理價的距離這週有明顯變化" });
+    }
+    // 專業：這週合理價變動 3% 以上（只有數字，資料裡沒有變動原因）
+    if (P) for (const s of xs.filter((s) => s.fair > 0 && s.spark?.length >= 2 && !moved.has(s.ticker))) {
+      const f = s.spark.at(-2)[1], c = f > 0 ? s.fair / f - 1 : 0;
+      if (Math.abs(c) >= 0.03) out.push({ d, t: "估值", h: `${stk(s)} 合理價 ${px(f)} → ${px(s.fair)}（${pc(c)}）`, r: `股價 ${px(s.price)}，距離合理價 ${pc(s.prem, 0)}` });
     }
     for (const s of xs.filter((s) => s.trap))
       out.push({ d, t: "估值", h: `${stk(s)} 比合理價低 ${pc(-s.prem, 0).replace("+", "")}，但被標成價值陷阱${Q("trap")}`, r: "體質正在轉弱，便宜不一定是撿到寶" });
@@ -39,14 +87,23 @@
       const name = (e) => e.scope === "macro" ? (e.label || ex[e.type]?.name || e.type).replace(/（.*?）/g, "")
         : `${e.scope} ${e.type === "earnings" ? "公布財報" : ex[e.type]?.name || e.type}`;
       for (const e of E.events.filter((e) => e.date <= d && e.result && MAIN.has(e.type)).slice(-4)) {
+        const href = `calendar.html#${e.date}`, macro = e.scope === "macro";
+        const pm = !P && macro ? plainMacro(e, ex) : null;
+        if (pm) { out.push({ d: e.date, t: pm.t, h: esc(pm.h), r: `${pm.why}${e.spx != null ? `，${mkt(e.spx)}` : ""}`, href, more: "為什麼重要" }); continue; }
+        if (!P && !macro) {
+          const pe = plainEarn(e);
+          out.push({ d: e.date, t: "財報", h: `${esc(e.scope)} 公布財報${pe ? `：${pe}` : ""}`, r: e.stock != null ? `股價當天${e.stock > 0 ? "漲" : e.stock < 0 ? "跌" : "持平"}${e.stock ? ` ${amt(e.stock)}` : ""}` : "", href, more: "為什麼重要" });
+          continue;
+        }
         const res = e.result.startsWith(name(e)) ? "" : e.result.replace(/（.*?）/g, "");
-        const react = e.scope === "macro" ? (e.spx != null ? `當天 S&P 500 ${ud(e.spx)}` : "") : e.stock != null ? `股價 ${ud(e.stock)}` : "";
-        out.push({ d: e.date, t: e.scope === "macro" ? "總經" : "財報", h: `${esc(name(e))}${res ? `：${esc(res)}` : ""}`, r: react, href: `calendar.html#${e.date}` });
+        const react = macro ? [e.spx != null ? `當天 S&P 500 ${ud(e.spx)}` : "", P ? bp(e.tnx_bp) : ""].filter(Boolean).join("・")
+          : e.stock != null ? `股價 ${ud(e.stock)}` : "";
+        out.push({ d: e.date, t: macro ? "總經" : "財報", h: `${esc(name(e))}${res ? `：${esc(res)}` : ""}`, r: react, href, more: "看說明" });
       }
     }
     out.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
-    $("wire").innerHTML = out.slice(0, 7).map((w) => `<li><time datetime="${w.d}">${md(w.d)}</time><span class="t">${w.t}</span>`
-      + `<span class="h">${w.h}</span>${w.r ? `<span class="r">${w.r}${w.href ? `　<a href="${w.href}">看說明</a>` : ""}</span>` : ""}</li>`).join("")
+    $("wire").innerHTML = out.slice(0, P ? 9 : 7).map((w) => `<li><time datetime="${w.d}">${md(w.d)}</time><span class="t">${w.t}</span>`
+      + `<span class="h">${w.h}</span>${w.r || w.href ? `<span class="r">${w.r}${w.href ? `${w.r ? "　" : ""}<a href="${w.href}">${w.more}</a>` : ""}</span>` : ""}</li>`).join("")
       || `<li class="muted">這週沒有新的快訊</li>`;
   }
 
@@ -103,6 +160,7 @@
     if (S) {
       $("asof").textContent = `${S.priceDate ? `股價是美股 ${mdw(S.priceDate)}的收盤價` : "股價是最新一週的收盤價"}，不是即時報價`;
       wire(S, E); covers(quick(S));
+      addEventListener("sv:mode", () => wire(S, E));
     } else $("wire").innerHTML = `<li class="muted">資料暫時讀不到，請稍後再試。</li>`;
     if (E) next(E);
   }

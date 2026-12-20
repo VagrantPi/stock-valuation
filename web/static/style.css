@@ -97,6 +97,9 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .thbtn .sun, .thbtn .moon { transform-origin: 12px 12px; transition: transform .5s cubic-bezier(.4,0,.2,1), opacity .3s; }
 html[data-theme="light"] .thbtn .sun { opacity: 0; transform: rotate(-90deg) scale(.4); }
 html[data-theme="dark"] .thbtn .moon { opacity: 0; transform: rotate(90deg) scale(.4); }
+/* 頁首「白話｜專業」開關（settings.js 插入，只有首頁）：外觀按鈕左邊 */
+.mdbtn { flex: none; box-shadow: inset 0 0 0 1px var(--ring); }
+.mdbtn button { padding: 6px 12px; font-size: 12.5px; }
 /* 圓形擴散：關掉預設的淡入淡出，讓新畫面直接從按鈕往外蓋過去 */
 html.site::view-transition-old(root), html.site::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 @media (prefers-reduced-motion: reduce) { .thbtn .sun, .thbtn .moon { transition: none; } }
@@ -442,6 +445,8 @@ dialog.settings::backdrop { background: var(--scrim); }
   [hidden] { display: none !important; }
   body { padding: 14px 14px calc(84px + env(safe-area-inset-bottom)); font-size: 14px; }
   .thbtn { margin-left: auto; width: 36px; height: 36px; }
+  .mdbtn { margin-left: auto; } .mdbtn + .thbtn { margin-left: 0; }
+  .mdbtn button { padding: 6px 10px; font-size: 12px; }
   h1 { font-size: 15px; } .site h1 { font-size: 16px; } h1 .mark { width: 22px; height: 22px; }
   .statusline { font-size: 11.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .prow { grid-template-columns: 1fr 70px; } .prow .pa { grid-column: 1 / -1; }

@@ -38,6 +38,7 @@
   window.addEventListener("hashchange", toStock);
 </script>
 <script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 說法：白話（預設）／專業，存 sv.mode；第一次繪製前套用，切換的版面不會閃 */try{document.documentElement.dataset.mode=localStorage.getItem("sv.mode")==="pro"?"pro":"plain"}catch(e){document.documentElement.dataset.mode="plain"}</script>
 <script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
 <link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="vendor/fonts/noto-serif-tc-700.woff2" as="font" type="font/woff2" crossorigin>
@@ -119,6 +120,27 @@ body.pg-hm { max-width: 1320px; }
   .hm-qk { margin-top: 40px; padding: 18px 16px 10px; }
   .hm-qk-n { gap: 16px; } .hm-qk-n b { font-size: 28px; }
 }
+/* 專業模式（html[data-mode=pro]，開關在頁首）：數據優先。合理價速覽移到最上面，新手三步縮成一列小連結，
+   市場快訊改佔左邊寬欄、「接下來」在右邊（aside 用 display: contents 讓兩塊直接進主格線） */
+.hm-next .hm-h a { display: inline; padding: 0; border-top: 0; }  /* 「行事曆 →」不吃清單連結的虛線與格線 */
+.hm-pro { display: none; }
+html[data-mode="pro"] .hm { display: flex; flex-direction: column; }
+html[data-mode="pro"] .hm-qk { order: 1; margin-top: 28px; }
+html[data-mode="pro"] .hm-fr { order: 2; margin-top: 36px; row-gap: 0; grid-template-areas: "lk lk" "wh nx" "wl nx"; }
+html[data-mode="pro"] .hm-lead, html[data-mode="pro"] .hm-sec { display: none; }
+html[data-mode="pro"] .hm-main { grid-area: lk; }
+html[data-mode="pro"] .hm-fr > aside { display: contents; }
+html[data-mode="pro"] .hm-wh { grid-area: wh; }
+html[data-mode="pro"] #wire { grid-area: wl; }
+html[data-mode="pro"] .hm-next { grid-area: nx; align-self: start; margin-top: 0; }
+html[data-mode="pro"] .hm-pro { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-bottom: 26px; padding-bottom: 14px;
+  border-bottom: 1px solid var(--grid); font-size: 12px; font-weight: 700; letter-spacing: .12em; color: var(--ink-mut); }
+.hm-pro a { font-size: 13.5px; font-weight: 600; letter-spacing: 0; color: var(--brass-2); text-decoration: none; }
+.hm-pro a:hover { text-decoration: underline; }
+@media (max-width: 1000px) {
+  html[data-mode="pro"] .hm-fr { grid-template-areas: "lk" "wh" "wl" "nx"; }
+  html[data-mode="pro"] .hm-next { margin-top: 26px; }
+}
 </style>
 </head>
 <body class="pg-hm">
@@ -132,7 +154,8 @@ body.pg-hm { max-width: 1320px; }
 <div class="tickrule" aria-hidden="true"></div>
 
 <main class="hm-fr">
-<div>
+<div class="hm-main">
+  <nav class="hm-pro" aria-label="入門">入門<a href="quiz.html">深夜股海猜謎王</a><a href="game.html">自由之路</a><a href="learn.html">更多理財遊戲</a></nav>
   <a class="hm-cv hm-lead" href="quiz.html" data-k="sv.quiz" id="cv-learn">
     <div class="cv"></div>
     <div class="hm-tag">第 1 步・新手起點<span class="dn">做過了</span></div>
@@ -156,7 +179,7 @@ body.pg-hm { max-width: 1320px; }
   </div>
 </div>
 <aside aria-label="市場快訊與接下來的大事">
-  <h2 class="hm-h">市場快訊<small>依每天的資料自動整理</small></h2>
+  <h2 class="hm-h hm-wh">市場快訊<small>依每天的資料自動整理</small></h2>
   <ul class="hm-wire" id="wire" aria-live="polite"><li class="muted">載入中…</li></ul>
   <div class="hm-next">
     <h2 class="hm-h">接下來<a href="calendar.html">行事曆 →</a></h2>
