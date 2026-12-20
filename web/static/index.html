@@ -110,6 +110,17 @@ body.pg-hm { max-width: 1320px; }
 .qr-ax { position: absolute; left: 0; right: 0; top: 48px; font-family: var(--num); font-size: 12px; font-weight: 600; color: var(--ink-mut); }
 .qr-ax span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .qr-ax span:last-child { transform: translateX(-100%); }
+/* 「今天學一個」：新手三步下面一條橫卡，連到入門文章 */
+.hm-art { display: grid; grid-template-columns: 56px 1fr; gap: 2px 16px; align-items: center; margin-top: 30px; padding: 16px 20px; background: var(--surface); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--grid); color: inherit; text-decoration: none; }
+.hm-art svg { grid-row: span 3; width: 56px; height: 56px; fill: var(--brass); stroke: var(--brass-2); stroke-width: 0; }
+.hm-art svg path { fill: none; stroke: var(--axis); stroke-width: 2; }
+.hm-art svg rect:last-of-type { fill: var(--brass-2); }
+.hm-art .k { font-size: 12.5px; font-weight: 700; letter-spacing: .12em; color: var(--brass-2); }
+.hm-art b { font-family: var(--serif); font-weight: 700; font-size: 19px; line-height: 1.45; color: var(--ink); }
+.hm-art small { font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.hm-art:hover b, .hm-art:focus-visible b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.hm-all { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--brass-2); text-decoration: none; }
+.hm-all:hover { text-decoration: underline; }
 @media (max-width: 1000px) { .hm-fr { grid-template-columns: 1fr; } }
 @media (max-width: 720px) {
   .pg-hm h1 { font-size: 26px; } .pg-hm h1 .mark { width: 26px; height: 26px; }
@@ -127,7 +138,7 @@ body.pg-hm { max-width: 1320px; }
 html[data-mode="pro"] .hm { display: flex; flex-direction: column; }
 html[data-mode="pro"] .hm-qk { order: 1; margin-top: 28px; }
 html[data-mode="pro"] .hm-fr { order: 2; margin-top: 36px; row-gap: 0; grid-template-areas: "lk lk" "wh nx" "wl nx"; }
-html[data-mode="pro"] .hm-lead, html[data-mode="pro"] .hm-sec { display: none; }
+html[data-mode="pro"] .hm-lead, html[data-mode="pro"] .hm-sec, html[data-mode="pro"] .hm-art, html[data-mode="pro"] .hm-all { display: none; }
 html[data-mode="pro"] .hm-main { grid-area: lk; }
 html[data-mode="pro"] .hm-fr > aside { display: contents; }
 html[data-mode="pro"] .hm-wh { grid-area: wh; }
@@ -155,7 +166,7 @@ html[data-mode="pro"] .hm-pro { display: flex; flex-wrap: wrap; align-items: bas
 
 <main class="hm-fr">
 <div class="hm-main">
-  <nav class="hm-pro" aria-label="入門">入門<a href="quiz.html">深夜股海猜謎王</a><a href="game.html">自由之路</a><a href="learn.html">更多理財遊戲</a></nav>
+  <nav class="hm-pro" aria-label="入門">入門<a href="quiz.html">深夜股海猜謎王</a><a href="game.html">自由之路</a><a href="learn.html">更多理財遊戲</a><a href="read.html">入門文章</a></nav>
   <a class="hm-cv hm-lead" href="quiz.html" data-k="sv.quiz" id="cv-learn">
     <div class="cv"></div>
     <div class="hm-tag">第 1 步・新手起點<span class="dn">做過了</span></div>
@@ -177,6 +188,13 @@ html[data-mode="pro"] .hm-pro { display: flex; flex-wrap: wrap; align-items: bas
       <p id="fair-dek">每檔股價落在便宜、合理還是偏貴，量尺一眼看懂。</p>
     </a>
   </div>
+  <a class="hm-art" id="hm-art" href="read-compound.html">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 40h36"/><rect x="9" y="31" width="5" height="9"/><rect x="17" y="27" width="5" height="13"/><rect x="25" y="21" width="5" height="19"/><rect x="33" y="12" width="5" height="28"/></svg>
+    <span class="k">今天學一個・入門文章 <span id="hm-art-n">1</span>／6</span>
+    <b id="hm-art-t">複利：雪球為什麼越滾越快</b>
+    <small id="hm-art-d">存 10 萬，30 年後變 57 萬。2 分鐘，往下捲圖就會動。</small>
+  </a>
+  <a class="hm-all" href="read.html">全部入門文章 →</a>
 </div>
 <aside aria-label="市場快訊與接下來的大事">
   <h2 class="hm-h hm-wh">市場快訊<small>依每天的資料自動整理</small></h2>
@@ -196,6 +214,18 @@ html[data-mode="pro"] .hm-pro { display: flex; flex-wrap: wrap; align-items: bas
 </div>
 <script>/* 寫在 HTML 裡、同步標出做過的步驟：不會造成版面跳動 */
 document.querySelectorAll(".hm-cv[data-k]").forEach(function (a) { try { if (localStorage.getItem(a.dataset.k)) a.classList.add("done"); } catch (e) {} });
+/* 「今天學一個」：入門文章裡第一篇還沒讀過的（讀過紀錄在 sv.read）；全部讀過就停在最新一篇。新增文章時加在這裡和 read.html */
+(function () {
+  var A = [["compound", "複利：雪球為什麼越滾越快", "存 10 萬，30 年後變 57 萬。2 分鐘，往下捲圖就會動。"],
+           ["inflation", "通膨：你的錢在偷偷變小", "30 年後一個便當要 243 元。2 分鐘，看物價怎麼吃掉你的錢。"]];
+  var r = {}; try { r = JSON.parse(localStorage.getItem("sv.read") || "{}"); } catch (e) {}
+  var i = 0; while (i < A.length - 1 && r[A[i][0]]) i++;
+  var a = document.getElementById("hm-art");
+  a.href = "read-" + A[i][0] + ".html";
+  document.getElementById("hm-art-n").textContent = i + 1;
+  document.getElementById("hm-art-t").textContent = A[i][1];
+  document.getElementById("hm-art-d").textContent = A[i][2];
+})();
 </script>
 
 <nav class="tabbar" aria-label="頁面">
