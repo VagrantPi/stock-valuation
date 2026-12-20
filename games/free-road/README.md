@@ -18,7 +18,7 @@ games/free-road/
     game-share.js      分享圖卡
     game/              cards.json 卡片與數值、history.json 史實資料、icons.json 圖示、round.woff2 圓體字、封面圖、births.webp 身世頭像
       bgm/、sfx/       配樂與音效（m4a，CC0，來源與授權記在 game/CREDITS.md）
-    promo/free-road/   給學習頁遊戲入口用的宣傳圖（主網站的 games.json 引用）：hero.webp 1440×810 3D 棋盤、shot-1～3.webp 1280×720 實際畫面；改版面後要重拍
+    promo/free-road/   給學習頁遊戲入口用的宣傳圖（主網站的 games.json 引用）：hero.webp 1440×810 3D 棋盤、shot-1～6.webp 1280×720 實際畫面；改版面後要重拍
     og-game-6.jpg      分享預覽圖（og-game-2～5 是舊版，留著給已被快取的連結）
   worker/              Cloudflare Worker＋D1：發票、重玩驗證、選擇比例、排行榜
   scripts/
