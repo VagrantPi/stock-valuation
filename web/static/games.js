@@ -1,6 +1,7 @@
 // 學習頁的遊戲入口。清單在 games.json（主網站維護；各遊戲 session 交素材後由主網站更新）。
-// - 桌機（≥721px）：遊戲卡左文右圖（遊戲名、副標、類型・時間、開始玩｜16:9 圖），寬螢幕兩欄並排。
-//   滑鼠移上去：右邊的圖像投影片輪播截圖（交叉淡入＋慢慢放大、底部進度條）；「減少動態」時不輪播也不放大。
+// - 桌機（≥721px）：上方一排 tag 按鈕＋類型、時間兩個下拉篩選；下面是接近正方形（6:5）的遊戲卡，錯位排列（偶數欄往下錯開）。
+//   卡片滿版圖，遊戲名、副標、tag、類型・時間、開始玩疊在左下。滑鼠移上去整張輪播截圖（交叉淡入＋慢慢放大、底部進度條）；
+//   「減少動態」時不輪播也不放大。
 // - 手機（≤720px）：紅果式。第一個遊戲整張直式海報，其餘排成兩欄海報格。
 // 素材缺了都有替代：沒有 poster → 文字版直式封面；沒有 wide → 海報模糊當底、清楚的海報置中；沒有 shots → 不輪播。
 // html() 不碰 DOM：learn.html 裡先寫好的標記就是用它產生的（node 直接 require 這個檔），沒有 JS 也看得到、畫面不跳。
@@ -34,18 +35,31 @@
     ? `<img class="gx-wide" src="${esc(g.wide)}" alt=""${lz(lazy)}>`
     : (g.poster ? `<img class="gx-bg" src="${esc(g.poster)}" alt=""${lz(lazy)}>` : "") + art(g, "gx-main", lazy);
 
-  /** 遊戲卡右邊的圖：橫式主視覺＞直式海報（裁成橫的）＞第一張截圖＞文字版封面 */
+  /** 遊戲卡的圖：橫式主視覺＞直式海報（裁成橫的）＞第一張截圖＞文字版封面 */
   const capArt = (g, lazy) => g.wide || g.poster ? keyArt(g, lazy)
     : g.shots?.length ? `<img class="gx-wide" src="${esc(g.shots[0])}" alt=""${lz(lazy)}>` : art(g, "gx-main", lazy);
-  /** 桌機：一張遊戲卡，左文右圖（整張是連結） */
+  const span = (m) => (m == null ? "" : m <= 10 ? "short" : "long");
+  /** 桌機：一張遊戲卡，滿版圖＋左下疊字（整張是連結） */
   function cap(g, i) {
     const n = g.shots?.length || 0;  // 進度條一段一張截圖（封面不進輪播）
     const sub = [g.hook, g.tag].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("");  // 副標：hook、tag 各一行
-    return `<a class="gx-cap" href="${esc(g.href)}" data-i="${i}" style="--tone:${esc(g.tone || "#17302A")}">`
+    const lb = g.labels || [];
+    return `<a class="gx-cap" href="${esc(g.href)}" data-i="${i}" data-labels="${esc(lb.join("|"))}" data-kind="${esc(g.kind)}" data-span="${span(g.minutes)}" style="--tone:${esc(g.tone || "#17302A")}">`
+      + `<span class="gx-cv"><span class="gx-s on">${capArt(g, i > 3)}</span>` + (n ? `<span class="gx-pg">${"<i></i>".repeat(n)}</span>` : "") + `</span>`
       + `<span class="gx-tx"><b class="gx-cn">${esc(g.name)}</b>${sub ? `<span class="gx-sub">${sub}</span>` : ""}`
-      + `<small class="gx-tg">${esc(tags(g).slice(0, 2).join("・"))}</small><span class="gx-go">開始玩</span></span>`
-      + `<span class="gx-cv"><span class="gx-s on">${capArt(g, i > 2)}</span>`
-      + (n ? `<span class="gx-pg">${"<i></i>".repeat(n)}</span>` : "") + `</span></a>`;
+      + (lb.length ? `<span class="gx-lb">${lb.map((t) => `<i>${esc(t)}</i>`).join("")}</span>` : "")
+      + `<span class="gx-ft"><small>${esc(tags(g).slice(0, 2).join("・"))}</small><span class="gx-go">開始玩</span></span></span></a>`;
+  }
+  /** 桌機的篩選列：tag 按鈕＋類型、時間兩個下拉（要有 JS 才顯示） */
+  function bar(list) {
+    const uniq = (a) => [...new Set(a)];
+    const labels = uniq(list.flatMap((g) => g.labels || [])), kinds = uniq(list.map((g) => g.kind).filter(Boolean));
+    const spans = uniq(list.map((g) => span(g.minutes)).filter(Boolean));
+    const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
+    return `<div class="gx-fb"><div class="gx-chips" role="group" aria-label="依 tag 篩選">`
+      + [["", "全部"], ...labels.map((t) => [t, t])].map(([v, t]) => `<button type="button" data-label="${esc(v)}" aria-pressed="${v ? "false" : "true"}">${esc(t)}</button>`).join("")
+      + `</div><div class="gx-sel"><select data-f="kind" aria-label="類型">${opt("", "所有類型")}${kinds.map((k) => opt(k, k)).join("")}</select>`
+      + `<select data-f="span" aria-label="時間">${opt("", "不限時間")}${spans.includes("short") ? opt("short", "10 分鐘內") : ""}${spans.includes("long") ? opt("long", "10 分鐘以上") : ""}</select></div></div>`;
   }
   /** 手機：第一個遊戲的整張直式海報（標題用網頁字壓在下方） */
   function feat(g) {
@@ -55,7 +69,7 @@
       + `<span class="gx-ov"><b>${esc(g.hook || g.name)}</b>${g.hook && g.tag ? `<span>${esc(g.tag)}</span>` : ""}<small>${esc(small)}</small><i>開始玩</i></span></a></div>`;
   }
   function html(list) {
-    return `<div class="gx-caps">${list.map(cap).join("")}</div>` + feat(list[0])
+    return bar(list) + `<div class="gx-caps">${list.map(cap).join("")}</div><p class="gx-empty" hidden>沒有符合條件的遊戲。</p>` + feat(list[0])
       + (list.length > 1 ? `<div class="gx-grid">${list.slice(1).map((g) =>
         `<a href="${esc(g.href)}">${art(g, "gx-gp", true)}<b>${esc(g.name)}</b><small>${esc(tags(g).slice(0, 2).join("・"))}</small></a>`).join("")}</div>` : "");
   }
@@ -96,11 +110,39 @@
     if (a._s) { go(a, -1); a._b.forEach((b) => { b.className = ""; }); }
   }
 
+  /** 錯位排列：偶數欄的卡片往下錯開（依實際欄數算，篩選或改視窗寬度後重排） */
+  function stagger() {
+    const grid = root.querySelector(".gx-caps");
+    if (!grid) return;
+    const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+    [...grid.children].filter((a) => !a.hidden).forEach((a, i) => a.classList.toggle("gx-dn", cols > 1 && (i % cols) % 2 === 1));
+    grid.classList.toggle("gx-st", cols > 1);
+  }
+  function filter() {
+    const on = root.querySelector(".gx-chips [aria-pressed=true]")?.dataset.label || "";
+    const f = {};
+    root.querySelectorAll(".gx-sel select").forEach((s) => { f[s.dataset.f] = s.value; });
+    let n = 0;
+    for (const a of root.querySelectorAll(".gx-cap")) {
+      const ok = (!on || a.dataset.labels.split("|").includes(on)) && (!f.kind || a.dataset.kind === f.kind) && (!f.span || a.dataset.span === f.span);
+      a.hidden = !ok; n += ok;
+    }
+    root.querySelector(".gx-empty").hidden = n > 0;
+    stagger();
+  }
   function bind() {
+    root.classList.add("js");
     for (const a of root.querySelectorAll(".gx-cap")) {
       a.addEventListener("mouseenter", () => { if (canHover.matches) a._d = setTimeout(() => start(a), PLAY_DELAY); });
       a.addEventListener("mouseleave", () => stop(a));
     }
+    root.querySelectorAll(".gx-chips button").forEach((b) => b.addEventListener("click", () => {
+      root.querySelectorAll(".gx-chips button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      filter();
+    }));
+    root.querySelectorAll(".gx-sel select").forEach((s) => s.addEventListener("change", filter));
+    stagger();
+    addEventListener("resize", stagger);
   }
 
   fetch("games.json" + (window.SV_Q || ""), window.SV_OPT)

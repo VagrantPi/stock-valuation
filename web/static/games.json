@@ -1,14 +1,14 @@
 [
   { "id": "free-road", "href": "game.html", "name": "自由之路", "hook": "重生 25 歲", "tag": "這一世，我要財務自由",
     "desc": "擲骰子走格子，買資產、避開分期與卡債，讓被動收入蓋過支出。約 10 分鐘學會現金流、殖利率、槓桿與緊急預備金。",
-    "kind": "理財桌遊", "minutes": 10, "players": "單人", "tone": "#3a200f",
+    "kind": "理財桌遊", "minutes": 10, "players": "單人", "labels": ["人生模擬", "現金流"], "tone": "#3a200f",
     "poster": "poster/free-road.webp", "wide": null,
     "shots": ["promo/free-road/shot-5.webp", "promo/free-road/hero.webp", "promo/free-road/shot-1.webp", "promo/free-road/shot-4.webp", "promo/free-road/shot-2.webp", "promo/free-road/shot-3.webp", "promo/free-road/shot-6.webp"], "show": true },
   { "id": "chain-hunt", "href": "hunt.html", "name": "產業鏈尋寶", "hook": null, "tag": "收集台股公司，認識六大產業",
     "desc": "收集產業研究點、買下台股公司，越懂一個產業越省力。用卡牌遊戲認識產業鏈、能力圈與景氣循環。",
-    "kind": "卡牌遊戲", "minutes": 8, "players": "單人／對戰電腦", "tone": "#17302A",
+    "kind": "卡牌遊戲", "minutes": 8, "players": "單人／對戰電腦", "labels": ["台股", "產業鏈"], "tone": "#17302A",
     "poster": null, "wide": null, "shots": ["promo/chain-hunt/shot-1.webp", "promo/chain-hunt/shot-2.webp", "promo/chain-hunt/shot-3.webp", "promo/chain-hunt/shot-4.webp"], "show": true },
   { "id": "night-quiz", "href": "quiz.html", "name": "深夜股海猜謎王", "hook": null, "tag": "",
-    "kind": "猜謎遊戲", "minutes": null, "players": null, "tone": "#1B2F4E",
+    "kind": "猜謎遊戲", "minutes": null, "players": null, "labels": ["猜謎", "看走勢"], "tone": "#1B2F4E",
     "poster": null, "wide": null, "shots": [], "show": false }
 ]
