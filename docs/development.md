@@ -198,6 +198,9 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
   - 素材缺了會改用替代畫面：沒有 `poster` 時，畫一張文字版直式封面（遊戲名、量尺刻度）；沒有 `wide` 時，用海報模糊放大當底、清楚的海報置中；沒有 `shots` 時，懸停只浮起不輪播、不顯示進度條。
   - 精選區與封面一律用深色底（`--tone`），不隨淺色／深色主題切換。遊戲名會進襯線字子集（`build_fonts.py` 會掃 `games.json`）。
 - **測試注意**：無頭瀏覽器沒有 WebGL，只會看到文字版；要驗 3D 需用有視窗的瀏覽器（browse `--headed`）。
+- **面對面連線雛形 `p2p-lab.html`**（測試頁，2026-12；不掛連結、`noindex`、**刻意不進 `sw.js` 預快取**）：兩支手機互掃 QR code 交換 WebRTC 連線資訊後直連，不經過我們的伺服器，給之後的桌遊 1 對 1 對戰評估用。
+  QR 只放重建 SDP 所需欄位（`P1,` 開頭，約 140 字元）；iPhone 用 `vendor/jsqr/jsQR-1.4.0.js` 掃描（`/vendor/` 走 cacheFirst，升級要換檔名），Android 用 `BarcodeDetector`。
+  預設只連同一個區網；勾「允許跨網路連線」才用 Cloudflare 的 STUN（Cloudflare 會看到訪客的對外 IP）。頁上「自我測試」可在無頭瀏覽器驗證編碼與 QR 流程。
 
 ## 11. 桌遊「自由之路」
 
