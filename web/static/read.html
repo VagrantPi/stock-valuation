@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html class="site" lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>入門文章｜理財白話文</title>
+<meta name="description" content="理財白話文入門系列：每篇 2 分鐘，往下捲、動手拉一拉，用真實股票資料看懂理財。第一季「錢怎麼會長大」。">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F0EBE1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="理財白話文">
+<meta property="og:title" content="入門文章｜理財白話文">
+<meta property="og:description" content="理財白話文入門系列：每篇 2 分鐘，往下捲、動手拉一拉，用真實股票資料看懂理財。第一季「錢怎麼會長大」。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/read.html">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="理財白話文：看懂美股貴不貴，從白話開始">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="理財白話文">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="read.css">
+<style>
+/* 入門目錄：依季分組，每篇一張卡；讀過的（localStorage sv.read）標「讀過了」，還沒寫的標「即將推出」 */
+.rl { max-width: 760px; margin: 0 auto; padding-top: 28px; }
+.rl h2.hero-h { font-family: var(--serif); font-weight: 700; }
+.rl > p { color: var(--ink-2); font-size: 16px; line-height: 1.75; margin: 8px 0 0; }
+.rl-season { margin-top: 30px; }
+.rl-season h3 { margin: 0 0 12px; font-size: 12.5px; font-weight: 700; letter-spacing: .14em; color: var(--brass-2); }
+.rl-season h3::after { content: none; }
+.rl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rl-list a, .rl-list .soon { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 2px 14px; padding: 16px 18px;
+  background: var(--surface); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--grid); text-decoration: none; color: var(--ink); }
+.rl-list a:hover { box-shadow: inset 0 0 0 1px var(--brass); }
+.rl-list .n { grid-row: span 2; font-family: var(--num); font-stretch: 80%; font-weight: 700; font-size: 26px; color: var(--brass-2); }
+.rl-list b { font-family: var(--serif); font-size: 17px; }
+.rl-list small { grid-column: 2; font-size: 13px; color: var(--ink-mut); }
+.rl-list .st { grid-row: 1 / span 2; grid-column: 3; font-size: 12px; font-weight: 700; color: var(--ink-mut); }
+.rl-list a .st { color: var(--brass-2); }
+.rl-list .soon { opacity: .55; }
+</style>
+</head>
+<body class="pg-rl">
+<header>
+  <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
+  <span class="statusline">入門文章</span>
+  <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html">學習</a></nav>
+</header>
+<main class="rl">
+<h2 class="hero-h">入門文章</h2>
+<p>每篇 2 分鐘：往下捲、動手拉一拉，最後用網站上的真實股票資料看一次。</p>
+<section class="rl-season" aria-labelledby="s1">
+  <h3 id="s1">第一季・錢怎麼會長大</h3>
+  <ol class="rl-list">
+    <li><a href="read-compound.html" data-id="compound"><span class="n">1</span><b>複利：雪球為什麼越滾越快</b><small>存 10 萬，30 年後變 57 萬</small><span class="st">開始讀 →</span></a></li>
+    <li><div class="soon"><span class="n">2</span><b>通膨：你的錢在偷偷變小</b><small>30 年後，一個便當要多少錢</small><span class="st">即將推出</span></div></li>
+    <li><div class="soon"><span class="n">3</span><b>分散：別把雞蛋放同一個籃子</b><small>只買一檔和八檔都買，差多少</small><span class="st">即將推出</span></div></li>
+    <li><div class="soon"><span class="n">4</span><b>定期定額：跌的時候反而買得多</b><small>每月固定買，跌價月份買到更多股</small><span class="st">即將推出</span></div></li>
+    <li><div class="soon"><span class="n">5</span><b>抱著還是進進出出</b><small>錯過最好的幾週，結果差多少</small><span class="st">即將推出</span></div></li>
+    <li><div class="soon"><span class="n">6</span><b>先存緊急預備金再投資</b><small>意外來的時候，不用在低點賣股票</small><span class="st">即將推出</span></div></li>
+  </ol>
+</section>
+</main>
+<script>/* 標出讀過的篇（read.js 在文章讀到最後時記在 sv.read） */
+try { const r = JSON.parse(localStorage.getItem("sv.read") || "{}"); document.querySelectorAll(".rl-list a[data-id]").forEach((a) => { if (r[a.dataset.id]) { a.classList.add("done"); a.querySelector(".st").textContent = "讀過了・再讀一次 →"; } }); } catch (e) {}
+</script>
+<nav class="tabbar" aria-label="頁面">
+  <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 3.8l8.5 6.7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg>首頁</a>
+  <a href="fair.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>合理價</a>
+  <a href="calendar.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</a>
+  <a href="learn.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
+</nav>
+
+<script src="settings.js"></script>
+</body>
+</html>
