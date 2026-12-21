@@ -223,7 +223,8 @@ document.querySelectorAll(".hm-cv[data-k]").forEach(function (a) { try { if (loc
            ["hold", "抱著還是進進出出：錯過最好的幾週", "抱 10 年變 4 倍，只錯過 10 週就連本金都不到。2 分鐘，自己試試看。"],
            ["emergency", "先存緊急預備金再投資", "意外和大跌常常一起來。2 分鐘，抽張意外卡看看預備金夠不夠。"],
            ["share", "股票：買下一小塊公司", "花 1 萬就能當早餐店 1% 的老闆。2 分鐘，看一股多少錢跟公司多大有什麼不同。"],
-           ["eps", "EPS：每一股賺多少", "店賺 10 萬、切成 1,000 股，每股賺 100 元。2 分鐘，看股數變多會怎樣。"]];
+           ["eps", "EPS：每一股賺多少", "店賺 10 萬、切成 1,000 股，每股賺 100 元。2 分鐘，看股數變多會怎樣。"],
+           ["pe", "本益比：幾年賺回股價", "一股 1,000 元、一年賺 100 元，要 10 年。2 分鐘，看為什麼有人付 30 倍。"]];
   var r = {}; try { r = JSON.parse(localStorage.getItem("sv.read") || "{}"); } catch (e) {}
   var i = 0; while (i < A.length - 1 && r[A[i][0]]) i++;
   var a = document.getElementById("hm-art");
