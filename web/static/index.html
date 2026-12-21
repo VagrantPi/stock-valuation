@@ -190,7 +190,7 @@ html[data-mode="pro"] .hm-pro { display: flex; flex-wrap: wrap; align-items: bas
   </div>
   <a class="hm-art" id="hm-art" href="read-compound.html">
     <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 40h36"/><rect x="9" y="31" width="5" height="9"/><rect x="17" y="27" width="5" height="13"/><rect x="25" y="21" width="5" height="19"/><rect x="33" y="12" width="5" height="28"/></svg>
-    <span class="k">今天學一個・入門文章 <span id="hm-art-n">1</span>／6</span>
+    <span class="k">今天學一個・入門第<span id="hm-art-s">一</span>季 <span id="hm-art-n">1</span>／6</span>
     <b id="hm-art-t">複利：雪球為什麼越滾越快</b>
     <small id="hm-art-d">存 10 萬，30 年後變 57 萬。2 分鐘，往下捲圖就會動。</small>
   </a>
@@ -214,19 +214,21 @@ html[data-mode="pro"] .hm-pro { display: flex; flex-wrap: wrap; align-items: bas
 </div>
 <script>/* 寫在 HTML 裡、同步標出做過的步驟：不會造成版面跳動 */
 document.querySelectorAll(".hm-cv[data-k]").forEach(function (a) { try { if (localStorage.getItem(a.dataset.k)) a.classList.add("done"); } catch (e) {} });
-/* 「今天學一個」：入門文章裡第一篇還沒讀過的（讀過紀錄在 sv.read）；全部讀過就停在最新一篇。新增文章時加在這裡和 read.html */
+/* 「今天學一個」：入門文章裡第一篇還沒讀過的（讀過紀錄在 sv.read）；全部讀過就停在最新一篇。每 6 篇一季；新增文章時加在這裡和 read.html */
 (function () {
   var A = [["compound", "複利：雪球為什麼越滾越快", "存 10 萬，30 年後變 57 萬。2 分鐘，往下捲圖就會動。"],
            ["inflation", "通膨：你的錢在偷偷變小", "30 年後一個便當要 243 元。2 分鐘，看物價怎麼吃掉你的錢。"],
            ["diversify", "分散：別把雞蛋放同一個籃子", "全押一家可能歸零，8 家都買變 14.1 萬。2 分鐘，抽抽看就懂。"],
            ["dca", "定期定額：跌的時候反而買得多", "股價跌了又回到原點，6 萬卻變 8.5 萬。2 分鐘，看為什麼。"],
            ["hold", "抱著還是進進出出：錯過最好的幾週", "抱 10 年變 4 倍，只錯過 10 週就連本金都不到。2 分鐘，自己試試看。"],
-           ["emergency", "先存緊急預備金再投資", "意外和大跌常常一起來。2 分鐘，抽張意外卡看看預備金夠不夠。"]];
+           ["emergency", "先存緊急預備金再投資", "意外和大跌常常一起來。2 分鐘，抽張意外卡看看預備金夠不夠。"],
+           ["share", "股票：買下一小塊公司", "花 1 萬就能當早餐店 1% 的老闆。2 分鐘，看一股多少錢跟公司多大有什麼不同。"]];
   var r = {}; try { r = JSON.parse(localStorage.getItem("sv.read") || "{}"); } catch (e) {}
   var i = 0; while (i < A.length - 1 && r[A[i][0]]) i++;
   var a = document.getElementById("hm-art");
   a.href = "read-" + A[i][0] + ".html";
-  document.getElementById("hm-art-n").textContent = i + 1;
+  document.getElementById("hm-art-s").textContent = "一二三四"[Math.floor(i / 6)];
+  document.getElementById("hm-art-n").textContent = i % 6 + 1;
   document.getElementById("hm-art-t").textContent = A[i][1];
   document.getElementById("hm-art-d").textContent = A[i][2];
 })();
