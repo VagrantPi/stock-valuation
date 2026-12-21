@@ -3,6 +3,12 @@
    沒有 JS（.rd 沒有 .js）時：不顯示圖，文字全部照常可讀。顏色只用中性的墨色與黃銅色，不借用估值／漲跌／品質的語意色。 */
 .rd { max-width: 1120px; margin: 0 auto; }
 .rd-hero { padding: 40px 0 8px; max-width: 34ch; }
+/* 回目錄：開頭的連結；捲過之後由 read.js 換成右上角固定的小按鈕（.rd-toc） */
+.rd-back { display: inline-block; margin: 0 0 12px; padding: 8px 0; font-size: 14px; font-weight: 600; color: var(--ink-2); text-decoration: none; }
+.rd-back:hover { color: var(--brass-2); text-decoration: underline; }
+.rd-toc { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: 14px; z-index: 3; display: flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 99px;
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--grid), 0 4px 14px var(--shadow-md); font-size: 13.5px; font-weight: 600; color: var(--ink); text-decoration: none; transition: opacity .25s; }
+.rd-toc.off { opacity: 0; visibility: hidden; }
 .rd-kick { font-size: 12.5px; font-weight: 700; letter-spacing: .14em; color: var(--brass-2); }
 .rd-hero h2 { margin: 10px 0 12px; font-family: var(--serif); font-weight: 700; font-size: clamp(30px, 4.2vw, 48px); line-height: 1.25; color: var(--ink); }
 .rd-hero h2::after { content: none; }
@@ -61,10 +67,14 @@
 .rd-real a, .rd-next a { color: var(--brass-2); font-weight: 600; }
 .rd-real .rd-out { font-size: 34px; }
 .rd-next { text-align: center; padding: 26px 0 6px; }
+.rd-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; padding-top: 14px; border-top: 1px solid var(--grid); }
+.rd-nav a { padding: 10px 0; font-size: 14px; font-weight: 600; color: var(--ink-2); text-decoration: none; }
+.rd-nav a:hover { color: var(--brass-2); text-decoration: underline; }
 .rd-next p { margin: 0 0 6px; font-family: var(--serif); font-weight: 700; font-size: 19px; color: var(--ink); }
 
 @media (max-width: 720px) {
-  .rd-hero { padding: 22px 0 4px; }
+  .rd-hero { padding: 10px 0 4px; }
+  .rd-back { margin-bottom: 6px; }
   .rd-hero p { font-size: 16px; }
   .rd-sc { display: block; margin-top: 4px; }
   /* 手機：圖黏在上半部（不透明底），文字卡從下面捲上來、捲到圖底下就被蓋住 */
@@ -82,3 +92,5 @@
 @media (prefers-reduced-motion: reduce) {
   .rd-step > div, .rd-bar span, .rd-opts button { transition: none; }
 }
+@media (prefers-reduced-motion: reduce) { .rd-toc { transition: none; } }
+@media print { .rd-toc { display: none; } }

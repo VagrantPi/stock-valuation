@@ -2,6 +2,7 @@
 // - 追蹤目前捲到哪一段（.rd-step[data-step]），標上 .on，並發 rd:step 事件（detail: { el, i }）讓該篇自己的腳本換圖
 // - 小測驗（.rd-quiz：button[data-ok="1"] 是正解，答完顯示 .rd-why）
 // - 讀過紀錄：捲到 .rd-after（文章最後）就記在 localStorage 的 sv.read（{ 文章 id: 時間 }），目錄頁用來標「讀過了」
+// - 回目錄：.rd-back（開頭）和 .rd-nav（結尾：上一篇、全部入門文章）寫在 HTML；讀到一半的「目錄」按鈕 .rd-toc 由這裡產生
 // 沒有 JS 時文字照常全部看得到；「減少動態」由各篇自己讀 SVRead.still() 決定要不要跑過場。
 (() => {
   const rd = document.querySelector(".rd");
@@ -39,6 +40,19 @@
     try { const r = JSON.parse(localStorage.getItem("sv.read") || "{}"); if (!r[id]) { r[id] = Date.now(); localStorage.setItem("sv.read", JSON.stringify(r)); } } catch {}
     o.disconnect();
   }).observe(end);
+
+  // 讀到一半也回得去目錄：開頭的「全部文章」捲出畫面後，右上角出現「目錄」；看得到結尾的連結時收起來
+  const back = rd.querySelector(".rd-back"), nav = rd.querySelector(".rd-nav");
+  if (back) {
+    const a = document.createElement("a"), seen = new Set([back]);
+    a.className = "rd-toc off"; a.href = back.getAttribute("href"); a.textContent = "目錄"; a.setAttribute("aria-label", "回全部入門文章");
+    rd.append(a);
+    const o = new IntersectionObserver((es) => {
+      es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
+      a.classList.toggle("off", seen.size > 0);
+    });
+    [back, nav].forEach((x) => x && o.observe(x));
+  }
 
   window.SVRead = { still: () => still.matches };
 })();
