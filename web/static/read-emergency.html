@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html class="site" lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>先存緊急預備金再投資｜理財白話文入門</title>
+<meta name="description" content="10 萬全買股票，遇到意外又碰上大跌，只能在 5.5 萬賣掉；有預備金撐過去，一年後變 12.5 萬。往下捲，看緊急預備金為什麼要先存。理財白話文入門系列「錢怎麼會長大」第 6 篇。">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F0EBE1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="理財白話文">
+<meta property="og:title" content="先存緊急預備金再投資｜理財白話文入門">
+<meta property="og:description" content="10 萬全買股票，遇到意外又碰上大跌，只能在 5.5 萬賣掉；有預備金撐過去，一年後變 12.5 萬。往下捲，看緊急預備金為什麼要先存。理財白話文入門系列「錢怎麼會長大」第 6 篇。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/read-emergency.html">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-read-emergency.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="先存緊急預備金再投資。理財白話文入門">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="理財白話文">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="read.css">
+<script>/* "__V__" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "__V__"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
+
+<style>
+/* 這篇的圖：左邊是 AXP 2020/1～2021/6 的週收盤（10 萬起），右邊是預備金的現金桶。捲到不同段落時：意外、被迫賣、改用預備金、股價漲回來 */
+.em-clip rect { transition: width 1s cubic-bezier(.4,0,.2,1); }
+.em-ln { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; transition: stroke .45s; }
+.em-ev { opacity: 0; transition: opacity .4s; } .em-ev line { stroke: var(--ink-mut); stroke-dasharray: 3 4; } .em-ev text { font: 700 13px var(--sans); fill: var(--ink); }
+#em-svg:not([data-k="start"]) .em-ev { opacity: 1; }
+.em-sell { opacity: 0; transition: opacity .4s; } .em-sell circle { fill: var(--page); stroke: var(--ink); stroke-width: 2.5; } .em-sell line { stroke: var(--ink); stroke-dasharray: 5 4; stroke-width: 1.6; }
+.em-sell text { font: 700 14px var(--num); fill: var(--ink); }
+#em-svg[data-k="sell"] .em-sell { opacity: 1; } #em-svg[data-k="after"] .em-sell { opacity: .35; }
+.em-cash { opacity: 0; transition: opacity .4s; } #em-svg[data-k="fund"] .em-cash, #em-svg[data-k="after"] .em-cash { opacity: 1; }
+.em-cash .box { fill: none; stroke: var(--axis); stroke-width: 1.5; } .em-cash .lv { fill: var(--brass); opacity: .55; transition: y .9s cubic-bezier(.4,0,.2,1), height .9s cubic-bezier(.4,0,.2,1); }
+.em-cash text { font: 700 13px var(--num); fill: var(--ink-2); text-anchor: middle; }
+.em-end { font: 700 14px var(--num); fill: var(--brass-2); opacity: 0; transition: opacity .4s .6s; } #em-svg[data-k="after"] .em-end { opacity: 1; }
+.em-ax { stroke: var(--axis); stroke-width: 1; } .em-ten { stroke: var(--axis); stroke-dasharray: 3 4; }
+.em-lb { font: 600 12px var(--num); fill: var(--ink-mut); }
+@media (max-width: 720px) { .em-lb, .em-cash text { font-size: 17px; } .em-ev text, .em-sell text, .em-end { font-size: 19px; } }
+.still .em-clip rect, .still .em-ln, .still .em-ev, .still .em-sell, .still .em-cash, .still .em-cash .lv, .still .em-end { transition: none; }
+/* 動手：意外卡 */
+.em-card { margin: 12px 0 4px; padding: 14px 16px; border-radius: var(--r-md, 10px); background: var(--raised); min-height: 3.2em; }
+.em-card b { display: block; font-family: var(--serif); font-size: 18px; color: var(--ink); }
+.em-card span { font-size: 14px; color: var(--ink-2); }
+.em-draw { margin-top: 10px; padding: 10px 18px; border: 0; border-radius: 999px; background: var(--brass-2); color: var(--page); font: 700 15px var(--sans); cursor: pointer; }
+.em-draw:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+.em-rows { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-family: var(--num); font-size: 14px; }
+.em-rows th { text-align: right; font: 600 12px var(--sans); color: var(--ink-mut); padding: 4px 0; }
+.em-rows th:first-child, .em-rows td:first-child { text-align: left; }
+.em-rows td { text-align: right; padding: 6px 0; border-top: 1px solid var(--grid); color: var(--ink); }
+.em-rows td:first-child a { color: var(--ink); font-weight: 700; text-decoration: none; } .em-rows td:first-child a:hover { text-decoration: underline; }
+.rd-fin { margin: 8px auto 0; max-width: 34em; padding: 18px 20px; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--grid); text-align: left; }
+.rd-fin p { font-family: var(--sans) !important; font-weight: 500 !important; font-size: 15px !important; color: var(--ink-2) !important; line-height: 1.7; }
+</style>
+</head>
+<body class="pg-rd">
+<header>
+  <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
+  <span class="statusline">入門・錢怎麼會長大</span>
+  <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html">學習</a></nav>
+</header>
+<main class="rd" data-id="emergency">
+<section class="rd-hero">
+  <div class="rd-kick">入門・錢怎麼會長大・6／6</div>
+  <h2>先存緊急預備金再投資</h2>
+  <p>同樣 10 萬的股票，沒有預備金的人在 5.5 萬賣掉；有預備金的人，一年後變 <span class="rd-big">12.5</span> 萬。</p>
+  <div class="rd-meta">約 2 分鐘・往下捲，圖會跟著變</div>
+  <div class="rd-scroll-hint">往下捲</div>
+</section>
+
+<section class="rd-sc" aria-label="遇到意外時，有沒有預備金差多少">
+  <figure class="rd-fig" aria-hidden="true">
+    <div class="rd-num" id="em-num"></div>
+    <svg id="em-svg" viewBox="0 0 600 340" role="img"></svg>
+    <div class="rd-note" id="em-note"></div>
+    <div class="rd-legend"><span><i style="background:var(--ink)"></i>你的股票（美國運通 2020 年真的股價）</span><span><i style="background:var(--brass);opacity:.55"></i>預備金</span></div>
+  </figure>
+  <div class="rd-steps">
+    <div class="rd-step" data-k="start" data-note="手上 &lt;em&gt;沒有&lt;/em&gt; 留現金"><div>你每個月生活費 <b>3 萬</b>。存下的 <b>10 萬</b>，全部買了股票。</div></div>
+    <div class="rd-step" data-k="event" data-note="意外和大跌，常常 &lt;em&gt;一起來&lt;/em&gt;"><div>突然出了意外：失業、生病、家人住院。接下來 <b>3 個月</b>，得自己撐。</div></div>
+    <div class="rd-step" data-k="sell" data-note="一賣掉，帳面上的虧損就變成 &lt;em&gt;真的&lt;/em&gt;"><div>偏偏股市也在大跌。10 萬的股票只剩 <b>5.5 萬</b>，你只好賣掉。</div></div>
+    <div class="rd-step" data-k="fund" data-note="用掉 9 萬，還剩 &lt;em&gt;9 萬&lt;/em&gt;"><div>如果先存了 <b>6 個月</b>的生活費（18 萬）當預備金，就能用這筆錢撐過去，股票不用動。</div></div>
+    <div class="rd-step" data-k="after" data-note="沒賣的人等到了反彈，賣掉的人只拿回 &lt;em&gt;5.5 萬&lt;/em&gt;"><div>一年多後股市漲回來，股票還在：10 萬變 <b>12.5 萬</b>。這就是<b style="font-family:inherit">緊急預備金</b>。</div></div>
+  </div>
+</section>
+
+<section class="rd-after">
+  <div class="rd-card rd-try">
+    <h3>動手試試</h3>
+    <p class="rd-q"><label for="em-m">先存幾個月的生活費？（每月 3 萬）</label> <b id="em-mv">3 個月・9 萬</b></p>
+    <input class="rd-range" id="em-m" type="range" min="0" max="6" step="1" value="3" aria-describedby="em-out">
+    <div class="rd-scale"><span>0</span><span>3 個月</span><span>6 個月</span></div>
+    <button type="button" class="em-draw" id="em-draw">抽一張意外卡</button>
+    <div class="em-card" id="em-card" aria-live="polite"><span>人生總會有意外。抽抽看，你的預備金夠不夠？</span></div>
+    <p class="muted" id="em-tally"></p>
+  </div>
+
+  <div class="rd-card rd-real" id="em-real">
+    <h3>真實例子</h3>
+    <p>2020 年疫情那次大跌，網站追蹤的股票跌最多跌了幾成，又花了多久才漲回原本的高點：</p>
+    <table class="em-rows"><thead><tr><th>股票</th><th>跌最多</th><th>漲回原本高點</th></tr></thead><tbody id="em-rows"><tr><td class="muted" colspan="3">載入中…</td></tr></tbody></table>
+    <p id="em-sum"></p>
+    <p class="muted">只算股價（每週收盤），不含股利；資料沒有涵蓋 2020 年初的股票沒有算進去。過去的漲跌不代表未來，也不構成投資建議。</p>
+  </div>
+
+  <div class="rd-card rd-quiz">
+    <h3>小測驗</h3>
+    <p class="rd-q">緊急預備金，一般建議先存多少？</p>
+    <div class="rd-opts">
+      <button type="button">1 個月的生活費就夠</button>
+      <button type="button" data-ok="1">3～6 個月的生活費</button>
+      <button type="button">全部的錢都存現金</button>
+    </div>
+    <p class="rd-why" hidden><b></b>一般建議 3～6 個月的生活費，放在隨時領得出來的地方（例如活存）。工作越不穩定，就存越多。存夠了，剩下的錢再拿去投資。</p>
+  </div>
+
+  <div class="rd-next">
+    <p>第一季「錢怎麼會長大」讀完了。</p>
+    <div class="rd-fin">
+      <p>複利讓錢越滾越大，通膨在偷偷吃掉它；分散、定期定額、抱著不亂動，加上一筆預備金，就是新手最穩的起點。</p>
+      <p>想實際練習一次？<a href="game.html">玩一局「自由之路」</a>：重生 25 歲，自己安排薪水、預備金和投資，看多久能財務自由。</p>
+    </div>
+    <span class="muted">第二季「看懂股價貴不貴」即將推出・<a href="read.html">全部入門文章</a></span>
+  </div>
+</section>
+</main>
+
+<nav class="tabbar" aria-label="頁面">
+  <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 3.8l8.5 6.7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg>首頁</a>
+  <a href="fair.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>合理價</a>
+  <a href="calendar.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</a>
+  <a href="learn.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
+</nav>
+
+<script src="read.js"></script>
+<script>
+/* 第 6 篇：緊急預備金。圖讀 data/history/AXP.json：2020-02-17 用 10 萬買進，2020-03-16 被迫賣出，2021-06-28 看沒賣的人；
+   現金桶固定 18 萬（6 個月 × 3 萬），用掉 9 萬（3 個月）。真實例子：追蹤清單在 2020 年那次大跌的最大跌幅與漲回高點的時間 */
+(() => {
+  const A = "2020-01-06", BUY = "2020-02-17", SELL = "2020-03-16", END = "2021-06-28", EV = "2020-03-02", Q = window.SV_Q || "";
+  const $ = (id) => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+  const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const [x, y] of Object.entries(a)) e.setAttribute(x, y); p.append(e); return e; };
+  const get = (u) => fetch(u + Q, window.SV_OPT).then((r) => r.ok ? r.json() : Promise.reject());
+  const svg = $("em-svg"); if (window.SVRead?.still()) svg.classList.add("still");
+  const ym = (d) => `${d.slice(0, 4)} 年 ${+d.slice(5, 7)} 月`;
+
+  get("data/history/AXP.json").then((h) => {
+    const p = h.prices.filter((x) => x[1] > 0 && x[0] >= A && x[0] <= END), n = p.length - 1;
+    const ib = p.findIndex((x) => x[0] >= BUY), is = p.findIndex((x) => x[0] >= SELL), ie = p.findIndex((x) => x[0] >= EV);
+    const i3 = p.findIndex((x) => x[0] >= "2020-06-15");
+    const v = p.map((x) => 10 * x[1] / p[ib][1]);   // 單位：萬
+    const X0 = 20, W = 440, Y0 = 300, H = 270, YM = 14, X = (i) => X0 + (i / n) * W, Y = (y) => Y0 - (y / YM) * H;
+    el("line", { class: "em-ax", x1: X0, x2: X0 + W, y1: Y0 + .5, y2: Y0 + .5 }, svg);
+    el("line", { class: "em-ten", x1: X0, x2: X0 + W, y1: Y(10), y2: Y(10) }, svg);
+    const cp = el("clipPath", { id: "em-cp", class: "em-clip" }, el("defs", {}, svg)), cr = el("rect", { x: X0 - 3, y: 0, width: 0, height: 340 }, cp);
+    el("path", { class: "em-ln", "clip-path": "url(#em-cp)", d: v.map((y, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(y).toFixed(1)}`).join("") }, svg);
+    const ev = el("g", { class: "em-ev" }, svg); el("line", { x1: X(ie), x2: X(ie), y1: 24, y2: Y0 }, ev);
+    const et = el("text", { x: X(ie) + 6, y: 36 }, ev); et.textContent = "意外";
+    const sl = el("g", { class: "em-sell" }, svg);
+    el("line", { x1: X(is), x2: X0 + W, y1: Y(v[is]), y2: Y(v[is]) }, sl); el("circle", { cx: X(is), cy: Y(v[is]), r: 6 }, sl);
+    const st = el("text", { x: X(is) + 10, y: Y(v[is]) + 22 }, sl); st.textContent = `賣掉：${v[is].toFixed(1)} 萬`;
+    const end = el("text", { class: "em-end", x: X(n) - 4, y: Y(v[n]) - 12, "text-anchor": "end" }, svg); end.textContent = `${v[n].toFixed(1)} 萬`;
+    // 現金桶：18 萬滿，用掉 9 萬
+    const CX = 500, CW = 70, CT = 74, CH = Y0 - CT, cash = el("g", { class: "em-cash" }, svg);
+    el("rect", { class: "box", x: CX, y: CT, width: CW, height: CH, rx: 6 }, cash);
+    const lv = el("rect", { class: "lv", x: CX + 3, width: CW - 6, rx: 4 }, cash);
+    const ct = el("text", { x: CX + CW / 2, y: CT - 36 }, cash); ct.textContent = "預備金";
+    const cv = el("text", { x: CX + CW / 2, y: CT - 11 }, cash);
+    const setCash = (w) => { const hh = (CH - 6) * w / 18; lv.style.y = `${Y0 - 3 - hh}px`; lv.style.height = `${hh}px`; cv.textContent = `${w} 萬`; };
+    setCash(18);
+    const L = (x, t, a) => { const e = el("text", { class: "em-lb", x, y: Y0 + 22, "text-anchor": a }, svg); e.textContent = t; };
+    L(X0, ym(p[0][0]), "start"); L(X0 + W, ym(p[n][0]), "end");
+    const show = (s) => {
+      const k = s.dataset.k; svg.dataset.k = k;
+      const upto = { start: ib, event: ie, sell: is, fund: i3, after: n }[k];  // 用預備金那段只畫到 3 個月後，最後一段才畫到漲回來
+      cr.style.width = `${X(upto) - X0 + 6}px`;
+      setCash(k === "fund" || k === "after" ? 9 : 18);  // 現金桶出現時從 18 萬降到 9 萬
+      $("em-num").innerHTML = {
+        start: `${ym(BUY)}・股票<b>10 萬</b>`, event: `接下來 3 個月<b>要 9 萬</b>`, sell: `被迫賣掉<b>${v[is].toFixed(1)} 萬</b>`,
+        fund: `預備金 6 個月<b>18 萬</b>`, after: `${ym(p[n][0])}・股票<b>${v[n].toFixed(1)} 萬</b>` }[k];
+      $("em-note").innerHTML = s.dataset.note || "";
+    };
+    addEventListener("rd:step", (e) => show(e.detail.el));
+    const cur = document.querySelector(".rd-step.on"); if (cur) show(cur);
+  }).catch(() => {});
+
+  // 動手：抽意外卡，看預備金付不付得起（金額是常見情況的大概數字）
+  const CARDS = [["機車大修", 1.5], ["牙齒根管治療", 2], ["手機摔壞要換新", 3], ["家人住院，請假照顧", 6], ["失業 3 個月", 9], ["失業半年", 18], ["租屋處漏水要搬家", 4]];
+  const m = $("em-m"); let n = 0, ok = 0;
+  const fund = () => +m.value * 3;
+  const label = () => { $("em-mv").textContent = +m.value ? `${m.value} 個月・${fund()} 萬` : "沒存"; };
+  m.addEventListener("input", label); label();
+  $("em-draw").addEventListener("click", () => {
+    const [t, c] = CARDS[Math.floor(Math.random() * CARDS.length)], f = fund();
+    n++; if (f >= c) ok++;
+    $("em-card").innerHTML = `<b>${t}：要 ${c} 萬</b><span>${f >= c ? `預備金 ${f} 萬付得起，股票不用動。` : `預備金只有 ${f} 萬，還差 ${+(c - f).toFixed(1)} 萬，只能賣股票。如果剛好碰上大跌，就是賣在低點。`}</span>`;
+    $("em-tally").textContent = `抽了 ${n} 張，預備金付得起 ${ok} 張。`;
+    $("em-draw").textContent = "再抽一張";
+  });
+
+  // 真實例子：2020/1/1～2/24 的最高點、2/24～6/30 的最低點，以及之後第一次回到最高點的那週
+  get("data/summary.json").then(async (S) => {
+    const rows = [];
+    for (const t of S.stocks.map((s) => s.ticker)) {
+      const h = await get(`data/history/${t}.json`).catch(() => null); if (!h) continue;
+      const q = h.prices.filter((x) => x[1] > 0), pre = q.filter((x) => x[0] >= "2020-01-01" && x[0] <= "2020-02-24");
+      if (!pre.length) continue;
+      const pk = pre.reduce((a, b) => (b[1] > a[1] ? b : a)), tr = q.filter((x) => x[0] >= "2020-02-24" && x[0] <= "2020-06-30").reduce((a, b) => (b[1] < a[1] ? b : a));
+      const rec = q.find((x) => x[0] > tr[0] && x[1] >= pk[1]);
+      rows.push({ t, dd: 1 - tr[1] / pk[1], mo: rec ? Math.max(1, Math.round((new Date(rec[0]) - new Date(pk[0])) / 864e5 / 30.4)) : null });
+    }
+    rows.sort((a, b) => (a.mo ?? 999) - (b.mo ?? 999));
+    const mt = (x) => x == null ? "還沒漲回" : x >= 12 ? `約 ${Math.floor(x / 12)} 年${x % 12 ? ` ${x % 12} 個月` : ""}` : `約 ${x} 個月`;
+    $("em-rows").innerHTML = rows.map((r) => `<tr><td><a href="stock.html#/${r.t}">${r.t}</a></td><td>${Math.round(r.dd * 100)}%</td><td>${mt(r.mo)}</td></tr>`).join("");
+    const ms = rows.map((r) => r.mo).filter((x) => x != null);
+    if (ms.length) $("em-sum").innerHTML = `快的 <b>${mt(Math.min(...ms)).replace("約 ", "")}</b>，慢的要 <b>${mt(Math.max(...ms)).replace("約 ", "")}</b>。這段時間如果非得用錢，就只能賣在低點；預備金就是讓你撐過這段的錢。`;
+  }).catch(() => { $("em-rows").innerHTML = `<tr><td class="muted" colspan="3">資料暫時讀不到，請稍後再試。</td></tr>`; });
+})();
+</script>
+<script src="settings.js"></script>
+</body>
+</html>
