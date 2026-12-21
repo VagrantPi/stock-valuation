@@ -219,7 +219,8 @@ document.querySelectorAll(".hm-cv[data-k]").forEach(function (a) { try { if (loc
   var A = [["compound", "複利：雪球為什麼越滾越快", "存 10 萬，30 年後變 57 萬。2 分鐘，往下捲圖就會動。"],
            ["inflation", "通膨：你的錢在偷偷變小", "30 年後一個便當要 243 元。2 分鐘，看物價怎麼吃掉你的錢。"],
            ["diversify", "分散：別把雞蛋放同一個籃子", "全押一家可能歸零，8 家都買變 14.1 萬。2 分鐘，抽抽看就懂。"],
-           ["dca", "定期定額：跌的時候反而買得多", "股價跌了又回到原點，6 萬卻變 8.5 萬。2 分鐘，看為什麼。"]];
+           ["dca", "定期定額：跌的時候反而買得多", "股價跌了又回到原點，6 萬卻變 8.5 萬。2 分鐘，看為什麼。"],
+           ["hold", "抱著還是進進出出：錯過最好的幾週", "抱 10 年變 4 倍，只錯過 10 週就連本金都不到。2 分鐘，自己試試看。"]];
   var r = {}; try { r = JSON.parse(localStorage.getItem("sv.read") || "{}"); } catch (e) {}
   var i = 0; while (i < A.length - 1 && r[A[i][0]]) i++;
   var a = document.getElementById("hm-art");
