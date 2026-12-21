@@ -226,7 +226,8 @@ document.querySelectorAll(".hm-cv[data-k]").forEach(function (a) { try { if (loc
            ["eps", "EPS：每一股賺多少", "店賺 10 萬、切成 1,000 股，每股賺 100 元。2 分鐘，看股數變多會怎樣。"],
            ["pe", "本益比：幾年賺回股價", "一股 1,000 元、一年賺 100 元，要 10 年。2 分鐘，看為什麼有人付 30 倍。"],
            ["yield", "殖利率：每年領回多少", "股價腰斬，殖利率反而從 4% 變 8%。2 分鐘，看高殖利率是不是好事。"],
-           ["growth", "成長：為什麼貴的也有人買", "公司越賺越多，抱 10 年卻賠 46%。2 分鐘，看期待落空會怎樣。"]];
+           ["growth", "成長：為什麼貴的也有人買", "公司越賺越多，抱 10 年卻賠 46%。2 分鐘，看期待落空會怎樣。"],
+           ["ruler", "合理價量尺：把幾種算法合起來", "四種算法、四個答案，該信哪個？2 分鐘，看懂便宜和偏貴怎麼分。"]];
   var r = {}; try { r = JSON.parse(localStorage.getItem("sv.read") || "{}"); } catch (e) {}
   var i = 0; while (i < A.length - 1 && r[A[i][0]]) i++;
   var a = document.getElementById("hm-art");
