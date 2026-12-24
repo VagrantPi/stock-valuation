@@ -15,5 +15,9 @@
   { "id": "raven", "href": "raven.html", "name": "渡鴉的預言", "hook": "試玩版", "tag": "守住長屋，撐過牛瘟之年",
     "desc": "意外沿著四條路走向長屋。每年把餘錢分到糧窖和牛羊群，撐過十年，學緊急預備金與恐慌賣出。",
     "kind": "塔防遊戲", "minutes": null, "players": "單人", "labels": ["緊急預備金"], "tone": "#232B36",
+    "poster": null, "wide": null, "shots": [], "show": false, "dev": true },
+  { "id": "yueyuetou", "href": "yue.html", "name": "月月投", "hook": "試玩版", "tag": "一個月一點，帳本會記得",
+    "desc": "把數字牌排成順子或同數群，一章一個殘局。學定期定額、分批投入、分散投資與緊急預備金。",
+    "kind": "數字牌解謎", "minutes": null, "players": "單人", "labels": ["定期定額", "分散投資"], "tone": "#0E4A47",
     "poster": null, "wide": null, "shots": [], "show": false, "dev": true }
 ]

@@ -82,7 +82,7 @@ function home() {
   G = null; show("home");
   const n = nextCh(), done = Object.keys(D.stars).length;
   $("s-home").innerHTML = `<div class="bar"><span style="flex:1"></span><button type="button" class="lk" id="h-rule">${C.C15}</button><button type="button" class="lk" id="h-set">${C.C16}</button></div>
-    <h1 class="logo">${C.H01}</h1><p class="tag">${C.H02}</p>${scene(5)}
+    <h1 class="logo">${C.H01}</h1><p class="tag">${C.H02}<b>試玩版</b></p>${scene(5)}
     <label class="name"><span>${C.H03}</span><input id="h-name" maxlength="8" value="${esc(D.name)}" placeholder="${C.H05}" autocomplete="off"></label>
     <div class="stack"><button type="button" class="btn pri" id="h-go">${!D.pro ? C.H07 : n ? C.H08.replace("{n}", n) : C.H09}</button>${done && n ? `<button type="button" class="btn" id="h-map">${C.H09}</button>` : ""}
     <div class="two"><button type="button" class="btn" disabled>${C.H10}<small>${WIP}</small></button><button type="button" class="btn" disabled>${C.H12}<small>${WIP}</small></button></div></div>${DISC}`;

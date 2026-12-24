@@ -8,7 +8,7 @@
 | `chain-hunt/` | 台股卡牌「產業鏈尋寶」（開發中，前綴 `hunt`） | 尚未上線 |
 | `night-quiz/` | 金融猜謎闖關「深夜股海猜謎王」（前綴 `quiz`；取代了學習頁的理財入門練習） | https://vagrantpi.github.io/stock-valuation/quiz.html |
 | `raven/` | 塔防「渡鴉的預言」（開發中，前綴 `raven`） | 試玩入口 https://vagrantpi.github.io/stock-valuation/learn.html?dev=1 |
-| `yueyuetou/` | 數字牌拼組「月月投」（試玩版，前綴 `yue`；頁面設 noindex、沒有入口） | https://vagrantpi.github.io/stock-valuation/yue.html |
+| `yueyuetou/` | 數字牌拼組「月月投」（開發中，前綴 `yue`） | 試玩入口 https://vagrantpi.github.io/stock-valuation/learn.html?dev=1 |
 
 ## 資料夾長相
 
