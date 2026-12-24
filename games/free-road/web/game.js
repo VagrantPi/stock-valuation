@@ -367,7 +367,7 @@ async function start(old, life, first) {
   $("gm-st").hidden = true; $("gm-meter").setAttribute("aria-expanded", "false");
   shown.cash = S.cash; shown.pas = G.passive(S); shown.mood = S.mood;
   view.build(S.map); view.dress(S.first ? "first" : S.birth); cells(); hud(true); view.resize(); view.place(S.pos);
-  $("gm-die").textContent = ""; $("gm-msg").innerHTML = S.first ? `${esc(C.hist.first.open)}<br>按「擲骰子」往前走，一格是${years(1)}。` : old ? "接著上次的進度。" : `按「擲骰子」開始。每走一格過${years(1)}，領一次結餘。<br>這一局：${esc(places().join(" → "))}` + (S.aim ? `<br>這一世的挑戰「${esc(aimOf(S.aim, S.mode).name)}」：${S.aimOut ? "選了別的身世，這一世不算。" : esc(aimOf(S.aim, S.mode).rule) + "。"}` : "");
+  $("gm-die").textContent = ""; $("gm-msg").innerHTML = S.first ? `${esc(C.hist.first.open)}<br>按「擲骰子」往前走，一格是${years(1)}。` : old ? "接著上次的進度。" : `按「擲骰子」開始。每走一格過${years(1)}，領一次結餘。<br>這一局：${places().map((x) => `<span class="nw">${esc(x)}</span>`).join(" → ")}` + (S.aim ? `<br>這一世的挑戰「${esc(aimOf(S.aim, S.mode).name)}」：${S.aimOut ? "選了別的身世，這一世不算。" : esc(aimOf(S.aim, S.mode).rule) + "。"}` : "");
   if (!old) await opening();
   next();
 }
@@ -627,7 +627,7 @@ const STAMP = { start: "#5E6B66", goal: "#8A6A12", calm: "#55695E", opp: "#8A6A1
 const THEMES = {
   sticker: { card: CARD, cell: TC, tile: { ...TC, ...CARD, start: "#FFFFFF", goal: "#FFD23F", calm: "#9ADBBE" }, face: "#FFFDF7", ink: "#2B2118",
     sign: { bg: "#FFFFFF", gold: "#FFD23F", text: "#2B2118", goldText: "#2B2118", stroke: "#2B2118", lw: 9 }, link: 0xffe3ad, linkOff: 0x9c8f86, pole: 0xb9825a, pin: { ok: 0x22b892, bad: 0xff5a4e, mid: 0xffd23f }, hit: 0xe5484d, mid: 0xe2c384, good: 0x4fae7c },
-  book: { card: STAMP, cell: STAMP, tile: { ...STAMP, start: "#EEF2EA", goal: "#E3B341" }, face: "#FFFDF6", ink: "#1D2A33",
+  book: { card: STAMP, cell: STAMP, tile: { ...STAMP, start: "#8A6A3E", goal: "#E3B341" }, face: "#FFFDF6", ink: "#1D2A33",
     sign: { bg: "#FFFDF6", gold: "#1E3A5F", text: "#1D2A33", goldText: "#FFFFFF", stroke: "#1D2A33", lw: 4 }, link: 0xd9d2bd, linkOff: 0x9aa39c, pole: 0x6b5d4c, pin: { ok: 0x2e7a55, bad: 0xc2372b, mid: 0xe3b341 }, hit: 0xc2372b, mid: 0xe3b341, good: 0x2e7a55 },
 };
 const LOOK = () => THEMES[document.documentElement.dataset.gmTheme] || THEMES.sticker;
@@ -1280,7 +1280,7 @@ async function make3d(canvas, stage) {
     const rowOf = (g) => (g ? m.xy[Math.min(N, g * per)][1] : -4), last = C.stages.length - 1;
     let seed = m.seed;
     const rr = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;
-    const t0 = m.seed % times.length; SKY = C.stages.map((_, g) => times[(t0 + g) % times.length]); endSky = null; wxs = [];
+    const t0 = PAPER ? 0 : m.seed % times.length;  /* 存摺主題從黃昏開始，接得上入口海報 */ SKY = C.stages.map((_, g) => times[(t0 + g) % times.length]); endSky = null; wxs = [];
     C.stages.forEach((st, g) => {
       const id = st.scenes[m.sc[g]].id, top = g < last ? rowOf(g + 1) - 1 : maxY + 9, wx = sceneOf(id).weather;
       const { out, trash: t } = town.lay({ id, rows: [rowOf(g), top], z0: g ? -(rowOf(g) - 0.5) * STEP : 9, z1: g < last ? -(top + 0.5) * STEP : -(maxY + 12) * STEP, used, rr });

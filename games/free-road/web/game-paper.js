@@ -2,13 +2,13 @@
 // 只在存摺主題載入（game.js 的 make3d）。介面和 game.js 的 candyKit() 一樣，見 make3d 裡「部件組」的說明；人物棋子兩個主題共用，不在這裡。
 // 場景 id 對應 game/cards.json 的 stages[].scenes；天氣的種類沿用 game-scenes.js 的 SCENES（game.js 決定），這裡只負責畫出來。
 
-/** 天色：清晨、正午、傍晚、夜晚（順序和 game-scenes.js 的 SKY 一樣）。都壓在紙色調裡：sky 是背景紙（也是霧）、top 是剪紙太陽／月亮的顏色、
+/** 天色：黃昏、夜晚、清晨、午後。整體偏暖，第一段固定是黃昏，接得上入口海報 poster/free-road.webp 的金色逆光（水面色紙因此調得比較藍，暖光下才不會變灰綠）。都壓在紙色調裡：sky 是背景紙（也是霧）、top 是剪紙太陽／月亮的顏色、
  *  cloud 剪紙雲、glow 格子紙票自己發的光（越暗越亮，字才看得清楚）、at 太陽方向。光線比軟糖版平：半球光強、太陽弱、影子淡。 */
 export const SKY = [
-  { name: "清晨", sky: 0xf2e3d3, top: 0xe39b72, cloud: 0xfffaf1, hemi: 0xfff3e8, hi: 2.2, sun: 0xffe6cc, si: 1.3, glow: 0.1, at: [-6, 8, 2.5] },
-  { name: "正午", sky: 0xe2ebe5, top: 0xeebd4d, cloud: 0xffffff, hemi: 0xf6faf8, hi: 2.3, sun: 0xfff8ec, si: 1.4, glow: 0.08, at: [4, 9, 3.5] },
-  { name: "傍晚", sky: 0xf0d4bf, top: 0xcf6748, cloud: 0xfbe9db, hemi: 0xffece0, hi: 2.15, sun: 0xffd6b4, si: 1.3, glow: 0.14, at: [-8, 5.5, 2.5] },
-  { name: "夜晚", sky: 0x33435c, top: 0xf2e6c4, cloud: 0x485873, hemi: 0xc6cfe6, hi: 1.75, sun: 0xd9e0f4, si: 0.75, glow: 0.4, at: [6, 7, 3] },
+  { name: "黃昏", sky: 0xf4c98e, top: 0xe2772f, cloud: 0xffe2b8, hemi: 0xffe4c0, hi: 1.8, sun: 0xffbe7c, si: 2.1, glow: 0.12, at: [-8, 3.6, 3] },
+  { name: "夜晚", sky: 0x3b3550, top: 0xf6dfb0, cloud: 0x54496a, hemi: 0xd2c6dc, hi: 1.75, sun: 0xe6d8e8, si: 0.8, glow: 0.4, at: [6, 7, 3] },
+  { name: "清晨", sky: 0xf6dfc4, top: 0xe8955f, cloud: 0xfff3e0, hemi: 0xffeeda, hi: 2.0, sun: 0xffd6a4, si: 1.7, glow: 0.1, at: [-6, 5.5, 2.5] },
+  { name: "午後", sky: 0xf3e4c8, top: 0xf0aa3c, cloud: 0xfff6e4, hemi: 0xfff1da, hi: 2.05, sun: 0xffe2b4, si: 1.8, glow: 0.08, at: [5, 7, 3.5] },
 ];
 /** 結局的天色：自由是金色紙、安心退休是晴朗、打工是夜晚、破產是下雨的灰紙。 */
 export const END_SKY = {
@@ -28,23 +28,23 @@ const P = {
 /** 每種場景：ground 地面色紙；water 這一側是水面；tall 路外面的景物、low 路中間空地的矮景物（不能擋住格子）、float 水上的；數字是權重。 */
 const SCENES = {
   orchard: { ground: 0xb2c48f, tall: { fruit: 6, barn: 1, tree: 2 }, low: { hay: 3, fruitS: 3, crate: 2 } },
-  seaside: { ground: 0xe6d4a8, water: 0x86adbd, tall: { palm: 5, hut: 2 }, low: { umbrella: 4, bush: 1, surf: 3 }, float: { buoy: 1, sail: 2 } },
+  seaside: { ground: 0xe6d4a8, water: 0x78b2e6, tall: { palm: 5, hut: 2 }, low: { umbrella: 4, bush: 1, surf: 3 }, float: { buoy: 1, sail: 2 } },
   campus: { ground: 0xb5c690, tall: { hall: 2, tree: 4, clock: 1 }, low: { bench: 2, lamp: 2, bush: 3 } },
   suburb: { ground: 0xbccb98, tall: { house: 5, tree: 3 }, low: { car: 2, mailbox: 2, bush: 4 } },
-  river: { ground: 0xa9c095, water: 0x8db3c6, tall: { willow: 4, house: 2 }, low: { reed: 4, rock: 2, bush: 1 }, float: { boat: 2, reed: 1 } },
+  river: { ground: 0xa9c095, water: 0x80b8e8, tall: { willow: 4, house: 2 }, low: { reed: 4, rock: 2, bush: 1 }, float: { boat: 2, reed: 1 } },
   market: { ground: 0xcdb090, tall: { shop: 5, lantern: 3 }, low: { stall: 4, lanternS: 3, crate: 1 } },
   tower: { ground: 0xaeb7c0, tall: { tower: 6, tree: 1 }, low: { bush: 2, taxi: 2, lamp: 3 } },
-  harbor: { ground: 0xadb2b4, water: 0x7c9fae, tall: { stack: 5, crane: 2 }, low: { box: 4, bollard: 2 }, float: { ship: 1, buoy: 1 } },
+  harbor: { ground: 0xadb2b4, water: 0x6ea6da, tall: { stack: 5, crane: 2 }, low: { box: 4, bollard: 2 }, float: { ship: 1, buoy: 1 } },
   tech: { ground: 0xbcd1c4, tall: { lab: 4, dish: 1, tree: 2 }, low: { solar: 4, bush: 2, lamp: 1 } },
   spa: { ground: 0xa4b796, tall: { peak: 2, ryokan: 3, pine: 4 }, low: { pool: 3, rock: 3, pineS: 1 } },
-  maple: { ground: 0xd6b787, water: 0x85a8b2, tall: { maple: 7, cabin: 1 }, low: { mapleS: 3, bench: 2, rock: 1 }, float: { boat: 1 } },
+  maple: { ground: 0xd6b787, water: 0x78aee0, tall: { maple: 7, cabin: 1 }, low: { mapleS: 3, bench: 2, rock: 1 }, float: { boat: 1 } },
   snow: { ground: 0xedf0f2, tall: { snowpine: 6, snowcabin: 2 }, low: { snowman: 2, snowpineS: 3, snowrock: 2 } },
 };
 
 /** tools：game.js 的 tex（畫布貼圖）、TH（格子厚度）、STEP（一格多寬）、GY（地面高度）、LOOK（目前主題的色表）、ICON／TAG（格子圖示與名稱）、FONT、scene／sun（調光線）。 */
 export function paperKit(THREE, { tex, TH, STEP, GY, LOOK, ICON, TAG, FONT, scene, sun }) {
   // 紙沒有反光：關掉環境反射，影子淡一點、邊緣柔一點
-  scene.environment = null; sun.shadow.intensity = 0.38; sun.shadow.radius = 4;
+  scene.environment = null; sun.shadow.intensity = 0.58; sun.shadow.radius = 4;
   const paper = (o) => new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, flatShading: true, ...o });
   const basic = (o) => new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, ...o });
   let seed = 7; const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) | 0) >>> 0) / 4294967296;  // 貼圖用的固定亂數，每次畫出來一樣
