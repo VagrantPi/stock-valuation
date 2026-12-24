@@ -1,7 +1,7 @@
 // 月月投的畫面與流程：首頁、序章、地圖、殘局、教學引導、答題、設定、存檔。規則在 yue-rules.js，牌桌操作在 yue-board.js。
 import * as R from "./yue-rules.js";
 import { solve, planMoves, applyStep, solutionSig } from "./yue-solver.js";
-import { createBoard, shortName, SUIT } from "./yue-board.js";
+import { createBoard, shortName, tileHtml, SUIT } from "./yue-board.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -134,11 +134,12 @@ async function settings() {
 /** 正在玩的一關：lv、P 盤面、lab 練習桌、limit 秒數（0 不計時）、left 剩下毫秒、run 倒數中、hinted 用過提示、errs 同一種錯誤次數、guide 教學進行中 */
 let G = null;
 const limitOf = (l) => (!l.sec || D.set.time === "off" ? 0 : D.set.time === "slow" ? l.sec * 1.5 : l.sec);
-const el = { root: $("b-root"), table: $("b-table"), band: $("b-band"), hand: $("b-hand"), status: $("b-status"), live: $("live"), pop: $("b-pop"), prev: $("b-prev"), line: $("b-line"), ghost: $("b-ghost"), up: $("b-up"), down: $("b-down") };
+const el = { root: $("b-root"), table: $("b-table"), band: $("b-band"), hand: $("b-hand"), status: $("b-status"), live: $("live"), pop: $("b-pop"), prev: $("b-prev"), line: $("b-line"), slot: $("b-slot"), ghost: $("b-ghost"), up: $("b-up"), down: $("b-down") };
 const board = createBoard(el, C, {
   still, big: () => D.set.big, sfx,
   guard: (name, ids, to) => G?.step?.guard?.(name, ids, to) || null,
-  onChange: () => { G.touched = Date.now(); paintBar(); if (G.lv.live) checkLive(); stepCheck(); paintMask(); },
+  onChange: () => { G.touched = Date.now(); paintBar(); if (G.lv.live) checkLive(); stepCheck(); paintMask(); fingerSoon(600); },
+  onDrag: (v) => (v ? fingerStop() : fingerSoon(2500)),
   onReject: (w) => { if (w === "ice") mistake("ice"); },
   onSelect: () => { if (G) G.touched = Date.now(); },
   onUndoKey: () => $("o-undo").click(),
@@ -298,7 +299,7 @@ function yanSay(t, ms = 0, err = false, btn = null, onBtn = null, small = "") {
 function yanHide() { clearTimeout(yanT); $("yan").hidden = true; $("yan").classList.remove("err"); }
 let tapEnd = null;
 const tapAll = () => new Promise((r) => { const b = $("tapall"); b.hidden = false; b.focus({ preventScroll: true }); tapEnd = () => { b.hidden = true; tapEnd = null; r(); }; b.onclick = tapEnd; });
-function stopGuide() { yanHide(); $("tapall").hidden = true; $("mask").toggleAttribute("hidden", true); $("finger").hidden = true; document.querySelectorAll(".glow").forEach((e) => e.classList.remove("glow")); if (G) { G.guide = false; G.step = null; } }
+function stopGuide() { yanHide(); $("tapall").hidden = true; $("mask").toggleAttribute("hidden", true); fingerStop(); document.querySelectorAll(".glow").forEach((e) => e.classList.remove("glow")); if (G) { G.guide = false; G.step = null; } }
 /** 遮罩：只挖空這一步要碰的地方。落位動畫播完再量一次，免得量到動畫途中的位置。 */
 let maskT = 0;
 function paintMask() {
@@ -318,15 +319,15 @@ const inOk = (fs) => { const g = R.groupOf(G.P, id1(fs[0])); return !!g && fs.ev
 const STEPS = {
   1: [
     { k: "1-1" }, { k: "1-2", glow: () => [el.hand, el.table] }, { k: "1-3", glow: () => [grpEl(G.lv.board[0][0])] },
-    { k: "1-4", mask: () => [board.tile(id1("s1")), el.band], finger: () => [board.tile(id1("s1")), el.band], guard: (a, ids, to) => (a !== "place" || !ids.includes(id1("s1")) ? ST.tut["1-4"].say : to.near ? ST.tut.err.suit1 : null), done: () => !!R.groupOf(G.P, id1("s1")), noDone: true, noUndo: true },
-    { k: "1-5", mask: () => [board.tile(id1("s2")), board.tile(id1("s3")), grpEl(id1("s1"))], guard: (a, ids, to) => (a !== "place" ? ST.tut["1-5"].say : to.fresh ? ST.tut.err.apart : R.groupOf(G.P, to.near) !== R.groupOf(G.P, id1("s1")) ? ST.tut.err.suit1 : null), done: () => inOk(["s1", "s2", "s3"]), quiet: true, noDone: true, noUndo: true },
+    { k: "1-4", mask: () => [board.tile(id1("s1")), el.table, el.band], finger: () => [id1("s1"), el.table], guard: (a, ids, to) => (a !== "place" || !ids.includes(id1("s1")) ? ST.tut["1-4"].say : to.near ? ST.tut.err.suit1 : null), done: () => !!R.groupOf(G.P, id1("s1")), noDone: true, noUndo: true },
+    { k: "1-5", mask: () => [board.tile(id1("s2")), board.tile(id1("s3")), grpEl(id1("s1"))], finger: () => [["s2", "s3"].map(id1).find((t) => G.P.hand.includes(t)), grpEl(id1("s1")), true], guard: (a, ids, to) => (a !== "place" ? ST.tut["1-5"].say : to.fresh ? ST.tut.err.apart : R.groupOf(G.P, to.near) !== R.groupOf(G.P, id1("s1")) ? ST.tut.err.suit1 : null), done: () => inOk(["s1", "s2", "s3"]), quiet: true, noDone: true, noUndo: true },
     { k: "1-6", mask: () => [$("o-done"), grpEl(id1("s1"))], guard: () => ST.tut["1-6"].say, done: (e) => e === "pass", noUndo: true },
   ],
   2: [{ k: "2-1", glow: () => [el.hand] }, { k: "2-2", glow: () => [$("o-hint")] }, { k: "2-3", done: (e) => e === "pass" }],
   3: [
     { k: "3-1", glow: () => [grpEl(G.lv.board[2][0])] }, { k: "3-2", glow: () => [grpEl(G.lv.board[2][0])] },
     { k: "3-3", say: "3-2", mask: () => [...["s7", "f7", "m7"].map((f) => board.tile(id1(f))), ...[...new Set(["s7", "f7", "m7"].map((f) => grpEl(id1(f))))], el.band], guard: (a, ids, to) => (to?.near && G.lv.board.flat().includes(to.near) ? ST.tut["3-2"].say : null), done: () => inOk(["s7", "f7", "m7"]), noDone: true, quiet: true },
-    { k: "3-4", mask: () => [board.tile(id1("c10")), grpEl(id1("s7"))], guard: (a, ids, to) => (a === "place" && ids.length === 1 && ids[0] === id1("c10") && to.near && R.groupOf(G.P, to.near) === R.groupOf(G.P, id1("s7")) ? null : ST.tut["3-4"].say), done: () => R.groupOf(G.P, id1("c10"))?.t.includes(id1("s7")), quiet: true, noDone: true, noUndo: true },
+    { k: "3-4", mask: () => [board.tile(id1("c10")), grpEl(id1("s7"))], finger: () => [id1("c10"), grpEl(id1("s7")), true], guard: (a, ids, to) => (a === "place" && ids.length === 1 && ids[0] === id1("c10") && to.near && R.groupOf(G.P, to.near) === R.groupOf(G.P, id1("s7")) ? null : ST.tut["3-4"].say), done: () => R.groupOf(G.P, id1("c10"))?.t.includes(id1("s7")), quiet: true, noDone: true, noUndo: true },
     { k: "3-5", glow: () => [grpEl(id1("s7"))] }, { k: "3-6", mask: () => [$("o-undo")], guard: () => ST.tut["3-6"].say, done: (e) => e === "undo", noDone: true },
     { k: "3-7" }, { k: "3-8", done: (e) => e === "pass" },
   ],
@@ -345,17 +346,24 @@ async function guide(n) {
     if (tap) { yanSay(say, 0, false, null, null, C.P02); await tapAll(); yanHide(); } else {
       g.step = { ...s, say };
       if (say) yanSay(say); else yanHide();
-      paintMask(); if (s.finger && !still()) finger(s.finger(), g.step);
+      paintMask(); fingerSoon(500);
       await new Promise((r) => (g.step.end = r));
-      g.step = null; $("mask").toggleAttribute("hidden", true); yanHide();
+      g.step = null; fingerStop(); $("mask").toggleAttribute("hidden", true); yanHide();
     }
     lit.forEach((e) => e.classList.remove("glow"));
   }
 }
-/** 虛影手指示範拖一次。 */
-function finger([a, b], step) {
-  const f = $("finger"), p = (e) => { const r = e.getBoundingClientRect(); return `translate(${r.left + r.width / 2 - 17}px,${r.top + r.height / 2 - 17}px)`; };
-  f.hidden = false; f.animate([{ transform: p(a), opacity: 0 }, { transform: p(a), opacity: 1, offset: 0.2 }, { transform: p(b), opacity: 1, offset: 0.8 }, { transform: p(b), opacity: 0 }], { duration: 1600, iterations: 2 }).onfinish = () => (f.hidden = true);
+/** 示範：一張牌的虛影從手牌滑到目標，重複到玩家做對為止；玩家一拿起牌就停，放手後過一下再播。 */
+let fingerA = null, fingerT = 0;
+function fingerStop() { clearTimeout(fingerT); fingerA?.cancel(); fingerA = null; $("finger").hidden = true; }
+function fingerSoon(ms) { clearTimeout(fingerT); if (G?.step?.finger && !still()) fingerT = setTimeout(fingerPlay, ms); }
+function fingerPlay() {
+  const s = G?.step; fingerStop(); if (!s?.finger || still() || isOpen()) return;
+  const [id, to, right] = s.finger(), a = id && board.tile(id); if (!a || !to) return;
+  const f = $("finger"), ra = a.getBoundingClientRect(), rb = to.getBoundingClientRect();
+  const p = (x, y) => `translate(${x - 20}px,${y - 26}px)`, A = p(ra.left + ra.width / 2, ra.top + ra.height / 2), B = right ? p(rb.right + 16, rb.top + rb.height / 2) : p(rb.left + rb.width / 2, rb.top + Math.min(rb.height / 2, 150));
+  f.innerHTML = tileHtml(id, { w: 40, tab: -1 }); f.firstChild.removeAttribute("data-id"); f.hidden = false;
+  fingerA = f.animate([{ transform: A, opacity: 0 }, { transform: A, opacity: 1, offset: 0.15 }, { transform: B, opacity: 1, offset: 0.7 }, { transform: B, opacity: 1, offset: 0.85 }, { transform: B, opacity: 0 }], { duration: 2000, iterations: Infinity, easing: "ease-in-out" });
 }
 $("p-skip").onclick = async () => {
   const g = G; if (!(await ask(`<p>${C.Z62}</p>`, [[C.Z64, 0], [C.Z63, 1]], 0)) || G !== g) return;

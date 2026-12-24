@@ -191,6 +191,8 @@ export function createBoard(el, copy, opt) {
     for (const x of drag.ids) $t(x)?.classList.add("away");
     el.root.classList.add("dragging"); say(drag.ids.length > 1 ? `已選 ${drag.ids.length} 張` : `已選：${shortName(id)}`);
     if (!opt.still()) el.ghost.firstChild.animate([{ transform: "scale(1)" }, { transform: "scale(1.2)" }], { duration: 100 });
+    opt.sfx("tap"); try { navigator.vibrate?.(8); } catch {}
+    opt.onDrag?.(true);
     return true;
   }
   function moveDrag() {
@@ -204,35 +206,61 @@ export function createBoard(el, copy, opt) {
   function target(x, y) {
     const h = el.hand.getBoundingClientRect(), tb = el.table.getBoundingClientRect(), bd = el.band.getBoundingClientRect();
     if (y > h.top - 4) return { hand: true };
-    if (y > bd.top - 6 || y > tb.bottom) return { fresh: true };
+    if (y > bd.top - 6) return { fresh: true, band: true };
     let best = null;
     for (const g of el.table.querySelectorAll(".yg")) {
       const ts = [...g.querySelectorAll(".yt")]; if (ts.every((t) => drag.ids.includes(t.dataset.id))) continue;
       const r = g.querySelector(".tiles").getBoundingClientRect(), dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
-      if (dx > 26 || dy > 12) continue;
+      if (dx > 40 || dy > 30) continue;
       const d = Math.hypot(dx, dy * 2); if (!best || d < best.d) best = { d, ts };
     }
-    if (!best) return { fresh: true };
+    if (!best) { const g = buddy(); return g ? slot([...el.table.querySelectorAll(`.yg[data-g="${g.id}"] .yt`)], x) : { fresh: true }; }
     for (const t of best.ts) if (drag.ids.length === 1 && R.isJoker(t.dataset.id) && R.canSwap(P, drag.id, t.dataset.id)) { const r = t.getBoundingClientRect(); if (x > r.left && x < r.right) return { swap: t.dataset.id, t }; }
+    return slot(best.ts, x);
+  }
+  /** 放進這組的哪個縫：同公會依數字排到該在的位置，其他情況看手指偏左或偏右。 */
+  function slot(els, x) {
+    const ts = els.filter((t) => !drag.ids.includes(t.dataset.id)), ids = ts.map((t) => t.dataset.id), id = drag.id, one = (t, side) => ({ near: t.dataset.id, side, t });
+    if (drag.ids.length === 1 && !R.isJoker(id) && ids.every((t) => !R.isJoker(t) && R.suitOf(t) === R.suitOf(id))) { const k = ids.findIndex((t) => R.numOf(t) > R.numOf(id)); return k < 0 ? one(ts[ts.length - 1], "R") : one(ts[k], "L"); }
     let hit = null;
-    for (const t of best.ts) { if (drag.ids.includes(t.dataset.id)) continue; const r = t.getBoundingClientRect(), c = r.left + r.width / 2, d = Math.abs(x - c); if (!hit || d < hit.d) hit = { d, t, side: x < c ? "L" : "R" }; }
-    return { near: hit.t.dataset.id, side: hit.side, t: hit.t };
+    for (const t of ts) { const r = t.getBoundingClientRect(), c = r.left + r.width / 2, d = Math.abs(x - c); if (!hit || d < hit.d) hit = { d, t, side: x < c ? "L" : "R" }; }
+    return one(hit.t, hit.side);
+  }
+  /** 放在空白處時要併進去的那一組：這回合自己放的、不到 3 張、接得上，而且只有一組符合。 */
+  function buddy() {
+    const id = drag.id; if (drag.ids.length !== 1 || R.isJoker(id)) return null;
+    const s = R.suitOf(id), n = R.numOf(id), fit = P.board.filter((g) => {
+      const t = g.t.filter((x) => x !== id); if (!t.length || t.length > 2 || t.some((x) => R.isJoker(x) || !mine(x))) return false;
+      const ns = t.map(R.numOf), ss = t.map(R.suitOf);
+      if (ss.every((x) => x === s)) return !ns.includes(n) && Math.max(n, ...ns) - Math.min(n, ...ns) <= 4;
+      return ns.every((x) => x === n) && !ss.includes(s) && new Set(ss).size === ss.length;
+    });
+    return fit.length === 1 ? fit[0] : null;
   }
   function paintTarget(to) {
-    el.band.classList.toggle("on", !!to?.fresh); el.hand.classList.toggle("on", !!to?.hand);
+    el.band.classList.toggle("on", !!to?.band); el.hand.classList.toggle("on", !!to?.hand);
+    el.table.querySelectorAll(".yg.tgt").forEach((g) => g.classList.remove("tgt")); (to?.swap || to?.near ? to.t.closest(".yg") : null)?.classList.add("tgt");
+    const free = to?.fresh && !to.band; el.slot.hidden = !free;
+    if (free) {  // 新組會出現的位置：最後一列還放得下就接在右邊，否則另起一列
+      const tb = el.table.getBoundingClientRect(), row = [...el.table.querySelectorAll(".yrow")].pop(), gs = row ? [...row.querySelectorAll(".yg")].filter((g) => [...g.querySelectorAll(".yt")].some((t) => !drag.ids.includes(t.dataset.id))) : [];
+      const r = gs.length === 1 && gs[0].querySelectorAll(".yt").length <= 4 && !opt.big() ? gs[0].querySelector(".tiles").getBoundingClientRect() : null, rr = row?.getBoundingClientRect();
+      const x = r ? r.right + 16 : tb.left + 12, y = r ? r.top : rr ? rr.bottom + 6 : tb.top + 8;
+      if (y + 52 > tb.bottom) el.slot.hidden = true; else el.slot.style.cssText = `left:${x}px;top:${y}px`;
+    }
     el.table.querySelectorAll(".yt.swap").forEach((t) => t.classList.remove("swap"));
     if (to?.swap) to.t.classList.add("swap");
     el.line.hidden = !to?.near;
-    if (to?.near) { const r = to.t.getBoundingClientRect(); el.line.style.cssText = `left:${(to.side === "L" ? r.left - 3 : r.right) }px;top:${r.top - 3}px;height:${r.height + 6}px`; }
+    if (to?.near) { const r = to.t.getBoundingClientRect(); el.line.style.cssText = `left:${(to.side === "L" ? r.left - 4 : r.right - 1) }px;top:${r.top - 4}px;height:${r.height + 8}px`; }
   }
-  function endDrag() { clearInterval(scrollT); paintTarget(null); el.ghost.hidden = true; el.root.classList.remove("dragging"); el.root.querySelectorAll(".away").forEach((t) => t.classList.remove("away")); const d = drag; drag = null; return d; }
+  function endDrag() { clearInterval(scrollT); paintTarget(null); opt.onDrag?.(false); el.ghost.hidden = true; el.root.classList.remove("dragging"); el.root.querySelectorAll(".away").forEach((t) => t.classList.remove("away")); const d = drag; drag = null; return d; }
   function cancelDrag() { const live = drag?.live; endDrag(); if (live) idle(); }
   function drop() {
     const gr = el.ghost.firstChild.getBoundingClientRect(), d = endDrag(), to = d.to || { hand: true }, from = new Map(d.ids.map((x) => [x, gr]));
     if (to.hand) { if (d.ids.some((x) => R.groupOf(P, x))) act("back", d.ids, null, from); else { sel = []; render(P, mode, from); idle(); } return; }
     if (to.swap) return act("swap", d.ids, to.swap, from);
-    act("place", d.ids, to.fresh ? { fresh: true } : { near: to.near, side: to.side }, from);
+    if (act("place", d.ids, to.fresh ? { fresh: true } : { near: to.near, side: to.side }, from) && !opt.still()) $t(d.id)?.closest(".yg")?.querySelector(".tiles").animate([{ boxShadow: "0 0 0 4px #F0C76C, 0 0 18px #F0C76C" }, { boxShadow: "0 0 0 4px #F0C76C00, 0 0 18px #F0C76C00" }], { duration: 420, easing: "ease-out" });
   }
+  el.root.addEventListener("contextmenu", (e) => e.preventDefault());  // 長按不跳系統選單
 
   // ───────── 提示、捲動 ─────────
   function paintHint() {
