@@ -152,7 +152,8 @@
   fetch("games.json" + (window.SV_Q || ""), window.SV_OPT)
     .then((r) => (r.ok ? r.json() : null))
     .then((all) => {
-      list = (all || []).filter((g) => g.show);
+      const dev = new URLSearchParams(location.search).get("dev") === "1";  // 開發中的遊戲（dev: true）只在 learn.html?dev=1 出現
+      list = (all || []).filter((g) => g.show || (dev && g.dev));
       if (!list.length) return;
       root.innerHTML = html(list);
       bind();

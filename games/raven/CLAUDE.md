@@ -2,7 +2,7 @@
 
 本檔路徑都相對於 `games/raven/`。動手前先讀 `SPEC.md` 與 `TODO.md`；準備檔在 `design/prep-blackswan/`（不進版控，內含法務筆記，**不可 commit**）。
 
-- **還不能上線**：律師、商標檢索、金融與神話審稿都還沒做。`publish_pages.sh` 會把 `games/*/web` 整包發布，所以**合併到 `main` 就等於公開**；使用者沒說可以之前，只留在 `claude/raven` 分支。頁面維持 `noindex` 與「試玩版」。
+- **還沒正式上線**：律師、商標檢索、金融與神話審稿都還沒做。目前照根目錄 `CLAUDE.md` 的 `?dev=1` 規則放線上試玩（入口 `learn.html?dev=1`），頁面維持 `noindex` 與「試玩版」；使用者說正式上線才拿掉。
 - 規則有疑問以 `SPEC.md` 為準；改規則先改 `SPEC.md`。
 - 規則只寫在 `web/raven-rules.js`：純計算、不碰 DOM。改了要跑 `rules.test.mjs`；動到數值或時序再跑 `sim.mjs`。
 - 數值只改 `web/raven/config.json`；保費不要往下調（第 5 關「全保險存錢」會贏過平衡）。

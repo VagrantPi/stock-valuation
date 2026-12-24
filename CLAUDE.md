@@ -25,6 +25,10 @@ service worker（`web/static/sw.js`）對帶 `?v=` 的請求 **cache-first**，�
   題庫 `web/static/learn/questions.json` 改動後要給真人新手讀過（細節見 `docs/development.md` 第 10 節）；自由之路的 Worker 也用這份題庫，改完要重新部署（`games/free-road/README.md`）。
 - 遊戲放在 `games/<名稱>/`（monorepo，慣例見 `games/README.md`）：每個遊戲的 `web/` 發布時合併到網站根目錄，**檔名不可和 `web/static/` 或其他遊戲重複**（`publish_pages.sh` 會擋）。
   動到某個遊戲前先讀它的 `README.md` 與 `CLAUDE.md`（自由之路：`games/free-road/`）。
+- **開發中的遊戲用 `?dev=1` 試玩**（使用者 2026-12-24 定）：驗證通過就合併到 `main` 並發布到正式站，讓使用者直接在線上測。
+  - `web/static/games.json` 設 `"show": false, "dev": true`：平常不顯示，學習頁網址加 `?dev=1`（`learn.html?dev=1`）才出現入口。
+  - 這只是藏入口，不是權限：知道遊戲網址的人仍打得開。頁面要帶 `noindex`、標「試玩版」，不加進 `sw.js` 預快取，不放機密。
+  - 使用者說正式上線時，才改成 `"show": true` 並拿掉 `dev`、`noindex`、「試玩版」，再加進預快取。
 
 ## 常用指令
 
