@@ -1,0 +1,39 @@
+# 泡沫時光旅人（副標：熱錢行情）
+
+四人桌的推運氣遊戲：五波行情＝五場歷史泡沫（1637 鬱金香、1720 南海公司、1929 美股、1990 台股、2000 網路）。翻一張牌，大家同時選「續抱」或「出場」；同一種警訊出現第二張就崩盤，還在場的人這波帳面歸零。教帳面與落袋、風險累積、從眾、停利單。
+
+- 規則與數值：**`SPEC.md`**；進度與待辦：**`TODO.md`**
+- 目前是**試玩版**：入口只在 `learn.html?dev=1`。
+
+## 檔案地圖
+
+```
+design/                     使用者提供的定稿（含法務筆記，不進 git）
+web/bubble.html             頁面與樣式
+web/bubble.js               流程：同意頁、首頁、劇情、教學、選桌、波開場、結算、圖鑑、設定、存檔（localStorage 的 sv.bubble）
+web/bubble-table.js         牌桌：畫牌、倒數、同時亮出、崩盤演出，把一波打完
+web/bubble-rules.js         規則（純計算，瀏覽器、測試、模擬共用）
+web/bubble-bots.js          六個對手與三張桌子（純計算）
+web/bubble-tutorial.js      教學 5 關的牌序、對手出場時機、阿研的台詞順序
+web/bubble-settle.js        每波結算要講哪一句（純計算）
+web/bubble-art.js           佔位圖（正式美術之前先用）
+web/bubble/*.json           文案與內容：由 scripts/build_data.mjs 從 design/ 轉出，不要手改
+scripts/build_data.mjs      轉資料
+scripts/check_data.mjs      資料檢查（文案編號、禁用詞）
+scripts/rules.test.mjs      規則測試＋教學 5 關逐格核對
+scripts/sim.mjs             勝率模擬，和定稿的數字比對
+scripts/smoke.mjs           冒煙測試（Playwright）
+```
+
+## 常用指令（repo 根目錄）
+
+```bash
+node --test games/bubble-traveler/scripts/rules.test.mjs   # 改規則、教學牌序必跑
+node games/bubble-traveler/scripts/sim.mjs                 # 改對手必跑（約 25 秒）
+node games/bubble-traveler/scripts/build_data.mjs          # 定稿改了才跑（需要 design/）
+node games/bubble-traveler/scripts/check_data.mjs          # 改資料或文案編號必跑
+python3 web/server.py 8793 &                               # 冒煙測試用的本機伺服器
+NODE_PATH=<playwright 所在的 node_modules> node games/bubble-traveler/scripts/smoke.mjs [網址] [截圖資料夾] [寬x高]
+```
+
+本機試玩：http://127.0.0.1:8788/bubble.html 。網址加 `?seed=任意字` 可以固定牌序。

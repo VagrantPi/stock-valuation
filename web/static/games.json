@@ -19,5 +19,9 @@
   { "id": "yueyuetou", "href": "yue.html", "name": "月月投", "hook": "試玩版", "tag": "一個月一點，帳本會記得",
     "desc": "把數字牌排成順子或同數群，一章一個殘局。學定期定額、分批投入、分散投資與緊急預備金。",
     "kind": "數字牌解謎", "minutes": null, "players": "單人", "labels": ["定期定額", "分散投資"], "tone": "#1D1824",
+    "poster": null, "wide": null, "shots": [], "show": false, "dev": true },
+  { "id": "bubble-traveler", "href": "bubble.html", "name": "泡沫時光旅人", "hook": "試玩版", "tag": "帳面不算數，落袋才算",
+    "desc": "回到五場歷史泡沫，和三個對手同桌翻牌：續抱還是出場？同一種警訊出現兩次就崩盤。學帳面與落袋、風險累積、從眾和停利單。",
+    "kind": "推運氣牌局", "minutes": null, "players": "單人／對戰電腦", "labels": ["泡沫", "停利"], "tone": "#1F2A44",
     "poster": null, "wide": null, "shots": [], "show": false, "dev": true }
 ]

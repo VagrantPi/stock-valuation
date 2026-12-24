@@ -1,0 +1,15 @@
+// 資料檢查：程式用到的文案編號都存在、會看到的字沒有禁用詞、時代與名詞齊全。改資料或文案編號後必跑。
+import { readFileSync, readdirSync } from "node:fs";
+import { SCRIPT } from "../web/bubble-tutorial.js";
+const at = (p) => new URL(p, import.meta.url), js = (f) => JSON.parse(readFileSync(at(`../web/bubble/${f}.json`), "utf8")), C = js("copy"), X = js("content"), bad = [];
+const src = readdirSync(at("../web/")).filter((f) => f.endsWith(".js")).map((f) => [f, readFileSync(at(`../web/${f}`), "utf8")]);
+let used = 0;
+for (const [f, t] of src) for (const [, id] of t.matchAll(/["'.](?=[A-Z]{2}(?:\d\d|\d-))((?:CM|FI|HM|PR|TB|WO|PL|EV|CR|TP|YN|LN|WS|GS|UN|ED|PA|RQ|CD|TU|TS|HT|ST|ER)\d[\w-]*)\b/g)) { used++; if (!(id in C)) bad.push(`${f} 用到不存在的文案 ${id}`); }
+for (const s of SCRIPT) for (let n = 1; n < 8; n++) for (const l of [...s.out(n), ...s.peek(n), ...s.crash, ...s.end({ solo: n % 2, took: n, best: 4 })]) { if (!(l[0] in C)) bad.push(`教學稿 ${l[0]} 不存在`); }
+const all = [...Object.entries(C), ...X.eras.flatMap((e) => [...e.warn, ...e.bull, e.relic.name, e.relic.text].map((t, i) => [`${e.year}-${i}`, t])), ...X.terms.flatMap((t) => [[t.id, t.def], [t.id, t.ex]]), ...Object.entries(X.lines), ...src.flatMap(([f, t]) => [...t.matchAll(/`[^`]*`|"[^"\n]*"/g)].map((m) => [f, m[0]]))];
+const BAN = ["下注", "梭哈", "押", "明牌", "穩賺", "保證", "賭", "籌碼", "Diamant", "Incan", "印加", "鴻源", "自殺", "待審稿"];
+for (const [id, t] of all) for (const w of BAN) if (t.includes(w)) bad.push(`${id} 有禁用詞「${w}」：${t.slice(0, 40)}`);
+if (X.eras.length !== 5 || X.eras.some((e) => e.warn.length !== 5 || e.bull.length !== 6 || !e.relic.name || !e.src.length || e.src.some((s) => !/^https?:/.test(s.u)))) bad.push("時代資料不齊");
+if (X.terms.length !== 9 || X.terms.some((t) => !t.src.length)) bad.push("名詞資料不齊");
+if (bad.length) { console.error(bad.join("\n")); process.exit(1); }
+console.log(`✓ 文案引用 ${used} 處、玩家看得到的文字 ${all.length} 條，沒有問題`);
