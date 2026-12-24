@@ -24,7 +24,7 @@ const still = () => D.set.still ?? sysStill.matches;
 const cleared = (n) => (D.stars[n] || 0) > 0;
 const nextCh = () => { for (let n = 1; n <= LAST; n++) if (!cleared(n)) return n; return null; };
 const stars = (n) => "★".repeat(n) + "☆".repeat(3 - n);
-const applySet = () => { document.body.classList.toggle("notex", !D.set.tex); };
+const applySet = () => { document.body.classList.toggle("notex", !D.set.tex); document.body.classList.toggle("still", still()); };
 
 // ───────── 音效（合成；音量 60%）─────────
 let AC;
@@ -299,16 +299,18 @@ function yanSay(t, ms = 0, err = false, btn = null, onBtn = null, small = "") {
 function yanHide() { clearTimeout(yanT); $("yan").hidden = true; $("yan").classList.remove("err"); }
 let tapEnd = null;
 const tapAll = () => new Promise((r) => { const b = $("tapall"); b.hidden = false; b.focus({ preventScroll: true }); tapEnd = () => { b.hidden = true; tapEnd = null; r(); }; b.onclick = tapEnd; });
-function stopGuide() { yanHide(); $("tapall").hidden = true; $("mask").toggleAttribute("hidden", true); fingerStop(); document.querySelectorAll(".glow").forEach((e) => e.classList.remove("glow")); if (G) { G.guide = false; G.step = null; } }
+function stopGuide() { yanHide(); $("tapall").hidden = true; litEls = []; $("mask").toggleAttribute("hidden", true); fingerStop(); document.querySelectorAll(".glow").forEach((e) => e.classList.remove("glow")); if (G) { G.guide = false; G.step = null; } }
 /** 遮罩：只挖空這一步要碰的地方。落位動畫播完再量一次，免得量到動畫途中的位置。 */
-let maskT = 0;
+let maskT = 0, litEls = [];
+const maskOf = () => G?.step?.mask || (litEls.length ? () => litEls : null);  // 要做的步驟挖它指定的地方；只是講解的步驟挖阿研在講的東西
 function paintMask() {
-  const m = G?.step?.mask; $("mask").toggleAttribute("hidden", !m); clearTimeout(maskT); if (!m) return;
+  const m = maskOf(); $("mask").toggleAttribute("hidden", !m); clearTimeout(maskT); if (!m) return;
   const cut = () => {
-    if (!G?.step?.mask) return;
-    const els = [...new Set(G.step.mask().filter(Boolean))], p = 2;  // 牌距 4px；洞重疊的地方會被填回去，所以外擴 2px，也去掉已經包在別的洞裡的
+    const f = maskOf(); if (!f) return;
+    const els = [...new Set(f().filter(Boolean))].filter((e) => e.isConnected), p = 2;  // 牌距 4px；洞重疊的地方會被填回去，所以外擴 2px，也去掉已經包在別的洞裡的
     const box = (e) => { const r = e.getBoundingClientRect(); return `M${r.left - p} ${r.top - p}h${r.width + 2 * p}v${r.height + 2 * p}h${-r.width - 2 * p}z`; };
-    $("mask").firstElementChild.setAttribute("d", `M0 0h${innerWidth}v${innerHeight}H0z` + els.filter((e) => !els.some((o) => o !== e && o.contains(e))).map(box).join(""));
+    const holes = els.filter((e) => !els.some((o) => o !== e && o.contains(e))).map(box).join("");
+    $("mask").firstElementChild.setAttribute("d", `M0 0h${innerWidth}v${innerHeight}H0z` + holes); $("mask").lastElementChild.setAttribute("d", holes);
   };
   cut(); maskT = setTimeout(() => Promise.allSettled(el.root.getAnimations({ subtree: true }).map((a) => a.finished)).then(cut), 20);
 }
@@ -341,16 +343,15 @@ async function guide(n) {
   for (const s of STEPS[n]) {
     if (G !== g || !g.guide) return;
     const T = ST.tut[s.say || s.k], tap = T.kind === "tap" && !s.done, say = s.free ? null : ST.tut[s.say || s.k].say;
-    const lit = (s.glow?.() || []).filter(Boolean); lit.forEach((e) => e.classList.add("glow"));
+    const lit = (s.glow?.() || []).filter(Boolean);
     if (s.start) { if (g.limit) { board.enable(false); yanSay(say, 0, false, C.Z04, () => g.go()); await new Promise((r) => (g.go = r)); if (G !== g || !g.guide) return; board.enable(true); yanHide(); } g.run = g.limit > 0; g.touched = Date.now(); continue; }
-    if (tap) { yanSay(say, 0, false, null, null, C.P02); await tapAll(); yanHide(); } else {
+    if (tap) { litEls = lit; paintMask(); yanSay(say, 0, false, null, null, C.P02); await tapAll(); yanHide(); litEls = []; paintMask(); } else {
       g.step = { ...s, say };
       if (say) yanSay(say); else yanHide();
       paintMask(); fingerSoon(500);
       await new Promise((r) => (g.step.end = r));
       g.step = null; fingerStop(); $("mask").toggleAttribute("hidden", true); yanHide();
     }
-    lit.forEach((e) => e.classList.remove("glow"));
   }
 }
 /** 示範：一張牌的虛影從手牌滑到目標，重複到玩家做對為止；玩家一拿起牌就停，放手後過一下再播。 */

@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="style.css">
 <style>
 /* 月月投：點陣小鎮＋打光場景。深色面板、細金線，牌面用羊皮紙色 */
-body.pg-yue { --page: #1D1824; --surface: #2B2533; --raised: #241E2C; --ink: #F8EDD6; --ink-2: #D2C5AC; --ink-mut: #D2C5AC; --brass: #F0C76C; --ok: #93DA97; --bad: #FFA294; --alert: #B3261E; --amber: #FFC670; --line: #544659; --hl: #FFE58A; --edge: #B48E4E; --dark: #2A1C24; --paper: #F7E9CB; --frame: inset 0 0 0 2px #17121D, inset 0 0 0 3px #7A6038;
+body.pg-yue { --page: #1D1824; --surface: #2B2533; --raised: #241E2C; --ink: #F8EDD6; --ink-2: #D2C5AC; --ink-mut: #D2C5AC; --brass: #F0C76C; --ok: #93DA97; --bad: #FFA294; --alert: #B3261E; --amber: #FFC670; --line: #544659; --hl: #FFE58A; --cue: #5CF0FF; --edge: #B48E4E; --dark: #2A1C24; --paper: #F7E9CB; --frame: inset 0 0 0 2px #17121D, inset 0 0 0 3px #7A6038;
   margin: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); background: #120E18; color-scheme: dark; color: var(--ink); font-family: var(--sans); -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
 :where(.pg-yue) button { font: inherit; color: inherit; cursor: pointer; }
 .pg-yue [hidden] { display: none !important; }
@@ -112,14 +112,14 @@ body[data-scr="home"] #s-home, body[data-scr="pro"] #s-pro, body[data-scr="map"]
 .yt.mine::before { content: ""; position: absolute; left: 3px; top: 3px; width: 6px; height: 6px; border-radius: 0; background: #FFE27A; box-shadow: 0 0 0 1.5px #2A1C24; }
 .yt.sel, .yt.asked { outline: 3px solid var(--brass); outline-offset: 0; z-index: 2; } .yt.sel { transform: translateY(-4px); } .yt.sel::after { content: "✓"; position: absolute; right: 0; top: 0; width: 14px; height: 14px; font: 700 10px/14px var(--sans); background: var(--brass); color: var(--dark); border-radius: 0 0 0 6px; }
 .yt.away { opacity: .25; } .yt.swap { outline: 4px solid var(--brass); z-index: 3; }
-.yt.hint { box-shadow: 0 0 0 4px var(--hl), 0 0 0 5.5px var(--dark); z-index: 3; } .yt.moved { outline: 3px solid var(--brass); z-index: 3; }
+.yt.hint { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--cue), 0 0 16px 7px #5CF0FFB3; z-index: 3; animation: cue .7s ease-in-out infinite alternate; } .yt.moved { outline: 3px solid var(--brass); z-index: 3; }
 .yg.bad .tiles { outline: 2px dashed var(--bad); outline-offset: 2px; border-radius: 3px; } .yg.few .tiles { outline: 2px dashed #B9B2C2; outline-offset: 2px; border-radius: 3px; }
 .why { margin: 5px 0 2px; font-size: 12px; line-height: 14px; color: var(--bad); font-weight: 700; } .why b { margin-right: 3px; }
 .seal, .lock { position: absolute; right: -6px; top: -6px; z-index: 2; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; font: 700 11px/1 var(--sans); color: #fff; background: #2E7D32; box-shadow: 0 0 0 1.5px #FFF3D0; pointer-events: none; }
 .lock { background: #54465C; } .yg.ice .tiles { opacity: .55; }
 .yend { height: 62px; }
 .band0 { flex: none; height: 36px; margin: 0 12px; border: 1.5px dashed var(--edge); border-radius: 3px; background: #1D1824B3; font-size: 13px; color: var(--ink-2); }
-.band0.on, .picking .band0 { border-color: var(--brass); color: var(--brass); font-weight: 700; } .band0.on { background: #6A5426; } .band0.hint { box-shadow: 0 0 0 4px var(--hl), 0 0 0 5.5px var(--dark); }
+.band0.on, .picking .band0 { border-color: var(--brass); color: var(--brass); font-weight: 700; } .band0.on { background: #6A5426; } .band0.hint { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--cue), 0 0 16px 7px #5CF0FFB3; animation: cue .7s ease-in-out infinite alternate; }
 .status { flex: none; height: 24px; line-height: 24px; margin: 0 12px; font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .status.bad { color: var(--bad); font-weight: 700; }
 .hand { flex: none; min-height: 58px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 6px 8px; margin: 0; background: #241E2CF2; border-block: 2px solid var(--edge); }
 .hand .yt { --w: 44px; height: 58px; } .hand .num { height: 21px; } .hand .yt.J .num { height: 17.5px; } .hand .yt small { font-size: 11px; } .hand.on { background: #4A3E2A; } .hand .none { align-self: center; font-size: 26px; color: var(--ok); }
@@ -138,10 +138,14 @@ body[data-scr="home"] #s-home, body[data-scr="pro"] #s-pro, body[data-scr="map"]
 
 /* 教學：遮罩與阿研 */
 #p-skip { position: relative; z-index: 44; }
-.mask { position: fixed; inset: 0; z-index: 30; width: 100%; height: 100%; pointer-events: none; } .mask path { fill: #0B0810; fill-opacity: .6; fill-rule: evenodd; pointer-events: auto; }
+.mask { position: fixed; inset: 0; z-index: 30; width: 100%; height: 100%; pointer-events: none; } .mask path { fill: #0B0810; fill-opacity: .7; fill-rule: evenodd; pointer-events: auto; }
+/* 教學與提示的標示：用主題裡沒有的亮青色加白邊，並且會跳動，才不會和金色介面混在一起 */
+.mask path.ring { fill: none; pointer-events: none; stroke: var(--cue); stroke-width: 3.5; stroke-linejoin: round; paint-order: stroke; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 7px var(--cue)); animation: ring .7s ease-in-out infinite alternate; }
+@keyframes ring { to { stroke-width: 6.5; } } @keyframes cue { to { filter: brightness(1.25); transform: translateY(-2px); } }
+.still .mask path.ring, .still .yt.hint, .still .band0.hint { animation: none; }
 .tapall { position: fixed; inset: 0; z-index: 41; border: 0; background: none; }
 .yan { position: absolute; left: 8px; right: 8px; bottom: 210px; z-index: 42; display: flex; align-items: center; gap: 8px; background: #1D1824F5; border: 2px solid var(--edge); border-radius: 3px; padding: 6px 10px; box-shadow: 0 2px 0 #0B0810; pointer-events: none; } .yan p { margin: 0; flex: 1; font-size: 15px; line-height: 1.4; font-weight: 600; } .yan small { display: block; font-weight: 400; font-size: 12px; color: var(--ink-2); } .yan .btn { pointer-events: auto; min-height: 44px; } .yan.err { border-color: var(--bad); }
-.glow { box-shadow: 0 0 0 4px var(--hl), 0 0 0 6px var(--dark) !important; border-radius: 3px; z-index: 5; } .glow:not(.lock) { position: relative; }
+.glow { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--cue), 0 0 16px 7px #5CF0FFB3 !important; border-radius: 3px; z-index: 5; } .glow:not(.lock) { position: relative; }
 .finger { position: fixed; left: 0; top: 0; z-index: 43; pointer-events: none; } .finger .yt { --w: 40px; opacity: .92; box-shadow: 0 0 0 2px var(--brass), 0 8px 12px #0008; } .finger::after { content: ""; position: absolute; left: 12px; top: 40px; width: 26px; height: 26px; border-radius: 50%; background: #fffC; border: 2px solid var(--dark); box-shadow: 0 2px 6px #0008; }
 .stamp { position: absolute; inset: 0; z-index: 40; border: 0; background: #120E18D9; display: grid; place-content: center; justify-items: center; gap: 14px; } .stamp .wax { width: 128px; height: 128px; border-radius: 50%; background: var(--alert); color: #FFF3D2; font: 700 34px/128px "Noto Serif TC", serif; text-align: center; box-shadow: 0 0 0 5px #8E1D17, 0 6px 0 #0003; } .stamp .st { font-size: 34px; color: var(--amber); letter-spacing: 6px; } .stamp p { margin: 0; font-size: 15px; font-weight: 700; } .stamp small { color: var(--ink-2); }
 
@@ -184,7 +188,7 @@ body[data-scr="home"] #s-home, body[data-scr="pro"] #s-pro, body[data-scr="map"]
     <button type="button" class="stamp" id="stamp" hidden></button>
   </section>
 </main>
-<svg class="mask" id="mask" hidden aria-hidden="true"><path/></svg>
+<svg class="mask" id="mask" hidden aria-hidden="true"><path/><path class="ring"/></svg>
 <button type="button" class="tapall" id="tapall" hidden aria-label="繼續"></button>
 <div class="finger" id="finger" hidden aria-hidden="true"></div>
 <div class="pop" id="b-pop" role="menu" hidden></div>
