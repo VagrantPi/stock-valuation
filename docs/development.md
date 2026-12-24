@@ -193,10 +193,10 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
     - 滑鼠停 0.35 秒後只輪播 `shots`（封面不進輪播，移開才回到封面；橫的截圖完整放在上半部、背後模糊鋪滿；每張 1.8 秒、0.6 秒交叉淡入、慢慢放大 1→1.07、上方進度條），整張卡浮起 5px。
       截圖第一次懸停才下載。「減少動態」時不輪播、不放大。觸控裝置不觸發懸停。
   - 手機（≤720px）是紅果式：第一個遊戲整張直式海報（標題用網頁字壓在下方），其餘排成兩欄海報格。
-  - `games.json` 由主網站維護；各遊戲 session 交素材後用訊息請主網站改。每筆欄位：
+  - `games.json`、`games.js`、`learn.html`、`poster/` 由「遊戲入口」session 維護（2026-12 起）；各遊戲 session 交素材後用訊息請它改。每筆欄位：
     `{id, href, name, hook?（手機海報上的大字，省略用 name）, tag（短句，18 字內）, desc?（約 60 字的遊戲說明，目前頁面沒有顯示，留給之後用）, labels（1～2 個 tag，篩選用）, kind, minutes?, players?, tone（深色主色）, poster?, wide?, shots[], show}`。`show:false` 不列出；再加 `dev:true` 就只在 `learn.html?dev=1` 出現（開發中試玩）。
   - 素材規格：`poster` 是 2:3、900×1350 webp，**圖上不放字**；`wide` 是 16:9、1440×810，選用；`shots` 是 16:9、1280×720，建議 4～6 張（真實遊戲畫面，涵蓋不同場景；也可放一張沒有介面的橫式主視覺），選用。
-    檔案放在各遊戲自己的 `games/<遊戲>/web/promo/<id>/`（發布後是 `promo/<id>/…`）；自由之路、產業鏈尋寶的海報是主網站的 `poster/free-road.webp`、`poster/chain-hunt.webp`。
+    檔案放在各遊戲自己的 `games/<遊戲>/web/promo/<id>/`（發布後是 `promo/<id>/…`）；自由之路、產業鏈尋寶的海報在網站本體的 `poster/free-road.webp`、`poster/chain-hunt.webp`；猜謎王的海報在遊戲自己的 `promo/night-quiz/poster.jpg`（使用者指定 jpg）。
   - 素材缺了會改用替代畫面：沒有 `poster` 時，畫一張文字版直式封面（遊戲名、量尺刻度）；沒有 `wide` 時，用海報模糊放大當底、清楚的海報置中；沒有 `shots` 時，懸停只浮起不輪播、不顯示進度條。
   - 精選區與封面一律用深色底（`--tone`），不隨淺色／深色主題切換。遊戲名會進襯線字子集（`build_fonts.py` 會掃 `games.json`）。
 - **測試注意**：無頭瀏覽器沒有 WebGL，只會看到文字版；要驗 3D 需用有視窗的瀏覽器（browse `--headed`）。
