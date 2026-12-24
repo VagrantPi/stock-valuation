@@ -6,7 +6,7 @@
     "shots": ["promo/free-road/shot-5.webp", "promo/free-road/hero.webp", "promo/free-road/shot-1.webp", "promo/free-road/shot-4.webp", "promo/free-road/shot-2.webp", "promo/free-road/shot-3.webp", "promo/free-road/shot-6.webp"], "show": true },
   { "id": "chain-hunt", "href": "hunt.html", "name": "產業鏈尋寶", "hook": null, "tag": "收集台股公司，認識六大產業",
     "desc": "收集產業研究點、買下台股公司，越懂一個產業越省力。用卡牌遊戲認識產業鏈、能力圈與景氣循環。",
-    "kind": "卡牌遊戲", "minutes": 8, "players": "單人／對戰電腦", "labels": ["台股", "產業鏈"], "tone": "#17302A",
+    "kind": "卡牌遊戲", "minutes": 8, "players": "單人／對戰電腦", "labels": ["台股", "產業鏈"], "tone": "#0f1d3d",
     "poster": "poster/chain-hunt.webp", "wide": null, "shots": ["promo/chain-hunt/shot-1.webp", "promo/chain-hunt/shot-2.webp", "promo/chain-hunt/shot-3.webp", "promo/chain-hunt/shot-4.webp"], "show": true },
   { "id": "night-quiz", "href": "quiz.html", "name": "深夜股海猜謎王", "hook": null, "tag": "陪喵董闖六關，看穿理財話術",
     "desc": "深夜猜謎節目，跟梭哈哥、恐慌姐、聽明牌的老王鬥嘴。是非、排序、拖曳、走勢等十幾種題型，學分散、複利、通膨和看穿明牌。",
