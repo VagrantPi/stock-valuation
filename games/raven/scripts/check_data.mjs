@@ -8,5 +8,5 @@ for (const id of ids) if (!(id in copy.text)) bad.push("沒有這條文案：" +
 for (const [, id, vars] of js.matchAll(/\bt\("([A-Z]+[\d-]+b?)", \{([^}]*)\}/g)) for (const [, v] of copy.text[id]?.matchAll(/\{([^}]+)\}/g) || []) if (!new RegExp(`(^|[ ,])${v}([ ,:]|$)`).test(vars) && id !== "YE38") bad.push(`${id} 少填 {${v}}`);
 for (const [k, w] of Object.entries(tables)) if (w.length !== cfg.levels[1].years || w.some((y) => typeof y.ret !== "number")) bad.push("年表 " + k + " 格式不對");
 for (const a of cfg.recurring_accidents) if (!copy.accidents[a.name]) bad.push("意外沒有說明：" + a.name);
-for (const f of readdirSync(new URL("web/", root))) for (const d of ["../../web/static/", ...readdirSync(new URL("../", root)).filter((g) => g !== "raven" && !g.includes(".")).map((g) => `../${g}/web/`)]) if (existsSync(new URL(d + f, root))) bad.push(`檔名重複：${d}${f}`);
+for (const f of readdirSync(new URL("web/", root), { recursive: true }).filter((f) => f.includes("."))) for (const d of ["../../web/static/", ...readdirSync(new URL("../", root)).filter((g) => g !== "raven" && !g.includes(".")).map((g) => `../${g}/web/`)]) if (existsSync(new URL(d + f, root))) bad.push(`檔名重複：${d}${f}`);
 console.log(bad.length ? bad.join("\n") : `通過：用到 ${ids.size} 條文案`); process.exit(bad.length ? 1 : 0);

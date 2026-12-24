@@ -1,6 +1,7 @@
-// 「渡鴉的預言」第 2 關的流程：聲明 → 開場 → 每年（布置 → 年度 → 年底）→ 關卡結束。規則在 raven-rules.js，圖在 raven-ui.js。
+// 「渡鴉的預言」第 2 關的流程：聲明 → 開場 → 每年（布置 → 年度 → 年底）→ 關卡結束。規則在 raven-rules.js，毯子在 raven-weave.js，其他圖在 raven-ui.js。
 import * as R from "./raven-rules.js";
 import * as U from "./raven-ui.js";
+import * as V from "./raven-weave.js";
 
 const { esc, money } = U, $ = (id) => document.getElementById(id), KEY = "sv.raven";
 const load = (n) => fetch(`raven/${n}.json${window.SV_Q}`, window.SV_OPT).then((r) => { if (!r.ok) throw new Error(n); return r.json(); });
@@ -11,6 +12,7 @@ const DRAFT = {
   order: "付款順序：今年的餘錢、糧窖、賣牛羊、向霜巨人借。",
   flowLeft: "今年餘錢還有 {金額}", byFlow: "今年的餘錢付 {金額}", byReserve: "糧窖付 {金額}", byHerd: "賣牛羊付 {金額}", byLoan: "霜巨人借 {金額}",
   byDue: "還差 {金額}，年底賣牛羊或借糧", left: "年底剩下 {金額}，明年年初分配", leftEnd: "年底剩下 {金額}，放進糧窖",
+  cloth: "你織成的毯子", calm: "平安過冬", store: "動用了糧窖", held: "牛羊跌了，沒有賠錢賣", loss: "賠錢賣了牛羊", loan: "向霜巨人借了糧",
   tap: "點一下繼續", close: "關閉", copy: "複製紀錄", copied: "已複製", newGame: "這個網址用的是固定年表 {表}，已開新的一局。",
 };
 
@@ -36,6 +38,7 @@ let hold = 0;  // > 0 時年度停住
 function sheet(html, { cls = "", cancel, focus } = {}) {
   const el = $("dlg"); hold++;
   el.className = cls; el.innerHTML = html;
+  el.querySelectorAll("canvas[data-k]").forEach((c) => V.swatch(c, c.dataset.k)); if (el.querySelector("#cloth")) V.cloth(el.querySelector("#cloth"), s.log.map(V.yearKind), R.years(s, C));
   if (el.querySelector("h2")) { el.querySelector("h2").id = "dlg-h"; el.setAttribute("aria-labelledby", "dlg-h"); }
   return new Promise((ok) => {
     const done = (act) => { el.onclick = el.oncancel = null; el.close(); hold--; ok(act); };
@@ -72,25 +75,29 @@ function coach(ids, opt = {}) {
 }
 
 /* ── 固定區塊 ── */
-let mapKey = "", mapH = 0;
+let mapKey = "", P = null, cell = 3, lokiOn = false;
 function drawMap() {
-  const el = $("map"), total = R.years(s, C), herd = s.cur ? R.herdValue(s, s.cur.now) : R.herdValue(s);
-  const H = Math.round((U.W * el.clientHeight) / el.clientWidth), sheep = Math.min(8, Math.ceil(herd / 50000 - 1e-9)), sacks = Math.min(6, Math.ceil(s.reserve / (R.livingNow(s, C) / 4) - 1e-9));
-  const key = [H, s.year, sheep, sacks].join();
+  const el = $("map"), herd = s.cur ? R.herdValue(s, s.cur.now) : R.herdValue(s);
+  cell = el.clientWidth / V.COLS;
+  const rows = Math.floor(el.clientHeight / cell), sheep = Math.min(8, Math.ceil(herd / 50000 - 1e-9)), sacks = Math.min(6, Math.ceil(s.reserve / (R.livingNow(s, C) / 4) - 1e-9));
+  const key = [el.clientWidth, rows, s.year, s.log.length, sheep, sacks, lokiOn].join();
   if (key === mapKey) return;
-  mapKey = key; mapH = H;
-  const wed = C.acc.find((a) => a.id === "wedding");
-  let box = el.querySelector("svg"), routes = el.querySelector(".routes");
-  if (!box) {
-    el.innerHTML = `<svg preserveAspectRatio="none" role="img" aria-label="${esc(T.SR01)}"></svg><div class="routes"></div><p id="note" hidden></p>`;
-    box = el.querySelector("svg"); routes = el.querySelector(".routes");
-    routes.innerHTML = U.ROUTES.map((r, i) => { const sure = r.name === wed.route;
-      return `<button class="route" data-r="${i}" aria-label="${esc(sure ? t("SR10", { 路線: r.name, 意外: wed.name, 金額: money(wed.amount) }) : t("SR11", { 路線: r.name }))}"><span>${r.name}</span><b>${sure ? money(wed.amount) : "?"}</b></button>`; }).join("");
-    routes.onclick = (e) => { const b = e.target.closest(".route"); if (b) showRoute(U.ROUTES[b.dataset.r].name); };
+  mapKey = key; P = V.plan(rows);
+  if (!el.firstChild) {
+    const wed = C.acc.find((a) => a.id === "wedding");
+    el.innerHTML = `<canvas role="img" aria-label="${esc(T.SR01)}"></canvas><svg id="rv-tokens"></svg><div class="routes">${V.ROUTES.map((r, i) => { const sure = r.name === wed.route;
+      return `<button class="route" data-r="${i}" style="--c:${V.YARN[r.c]};left:${((r.x + 0.5) / V.COLS) * 100}%" aria-label="${esc(sure ? t("SR10", { 路線: r.name, 意外: wed.name, 金額: money(wed.amount) }) : t("SR11", { 路線: r.name }))}"><span>${r.name}</span><b>${sure ? money(wed.amount) : "?"}</b></button>`; }).join("")}</div>`;
+    el.querySelector(".routes").onclick = (e) => { const b = e.target.closest(".route"); if (b) showRoute(V.ROUTES[b.dataset.r].name); };
   }
-  box.setAttribute("viewBox", `0 0 ${U.W} ${H}`);
-  box.innerHTML = U.mapSvg(H, { wolf: (s.year - 1) / total, sheep, sacks });
-  routes.querySelectorAll(".route").forEach((b, i) => { b.style.left = (U.ROUTES[i].x / U.W) * 100 + "%"; b.style.top = (84 / H) * 100 + "%"; });
+  const loose = lokiOn && { x: 101, y: P.ground - 14, y1: P.ground, r: 34 };
+  V.weave(el.querySelector("canvas"), V.mapGrid(rows, { wolf: (s.year - 1) / R.years(s, C), sheep, sacks, kinds: s.log.map(V.yearKind), total: R.years(s, C), loki: lokiOn }), loose);
+  el.querySelectorAll(".route").forEach((b) => { b.style.top = P.sky * cell - 4 + "px"; });
+}
+/** 洛基亮起：黑影、織線鬆脫，脫線垂到按鈕。 */
+function setLoki(on) {
+  if (on === lokiOn) return;
+  lokiOn = on; drawMap(); const o = $("rv").getBoundingClientRect(), b = $("loki")?.getBoundingClientRect();
+  $("threads").innerHTML = on && b ? U.threads(b.left - o.left + 4, b.right - o.left - 4, $("map").offsetTop + (P.ground - 20) * cell, b.top - o.top) : "";
 }
 async function showRoute(name) {
   if (s.phase !== "layout") return;
@@ -106,7 +113,7 @@ function drawBars(k = 1) {
   $("months").innerHTML = `${esc(t("YS03", { 月數: U.mon(mon) }))} <small>／目標 ${C.levels[2].goal_months}</small>`;
   $("stat").innerHTML = `<div>糧窖<b>${U.wan(s.reserve)}</b></div><div>牛羊群<b>${U.wan(c ? R.herdValue(s, c.now) : R.herdValue(s))}</b></div><div class="${s.debt > 0 ? "owe" : ""}">欠霜巨人<b>${U.wan(s.debt)}</b></div>`;
 }
-function showNote(text, bad) { const n = $("note"); n.hidden = !text; n.textContent = text || ""; n.className = bad ? "bad" : ""; }
+function showNote(text, bad) { const n = $("note"); n.textContent = text || ""; n.className = bad ? "bad" : ""; }
 
 /* ── 布置 ── */
 function preview() {
@@ -189,16 +196,16 @@ function yearPhase() {
     const g = $("rv-tokens"); let html = "";
     c.events.forEach((ev, i) => {
       if (i < c.landed || ev.t - k > WALK || !ev.route || ev.type === "crash") return;
-      const rd = $("rv-rd" + U.ROUTES.findIndex((r) => r.name === ev.route)); if (!rd) return;
-      const p = still.matches ? 0.5 : 1 - (ev.t - k) / WALK, pt = rd.getPointAtLength(rd.getTotalLength() * p);
-      html += `<g transform="translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})">${U.token(ev.name, money(ev.amount))}</g>`;
+      const i2 = V.ROUTES.findIndex((r) => r.name === ev.route); if (i2 < 0) return;
+      const p = still.matches ? 0.5 : 1 - (ev.t - k) / WALK, pt = V.roadAt(i2, p, P);
+      html += `<g transform="translate(${(pt.x * cell).toFixed(1)} ${(pt.y * cell).toFixed(1)})">${U.token(ev.name, money(ev.amount))}</g>`;
     });
     g.innerHTML = html;
     if (noteTill && k > noteTill) { showNote(""); noteTill = 0; }
   };
   const U_path = (x) => R.pathAt(c.path, x);
-  const lokiBtn = () => { const el = $("loki"), on = loki === "lit"; el.className = on ? "lit" : ""; el.disabled = !on;
-    el.innerHTML = on ? `${U.lokiShade}${esc(T.LK00)}<em>${esc(T.LK00b)}</em><i style="transform:scaleX(${left / LOKI_MS})"></i>` : esc(T.LK00); };
+  const lokiBtn = () => { const el = $("loki"), on = loki === "lit"; setLoki(on); el.className = on ? "lit" : ""; el.disabled = !on;
+    el.innerHTML = on ? `${esc(T.LK00)}<em>${esc(T.LK00b)}</em><i style="transform:scaleX(${left / LOKI_MS})"></i>` : esc(T.LK00); };
   const arrive = () => {
     const x = R.land(s, C), ev = x.ev;
     if (ev.type === "accident") feed(`${ev.name} ${money(ev.amount)}：${payText(x.paid)}`);
@@ -220,11 +227,11 @@ function yearPhase() {
       frame();
       if (k >= 1) finish();
     };
-    const finish = () => { cancelAnimationFrame(raf); document.onkeydown = null; $("panel").onclick = null; pauseGame = null; redraw = () => {}; R.settleYear(s, C); n.months = s.log.at(-1).months; store(); ok(); };
+    const finish = () => { setLoki(false); cancelAnimationFrame(raf); document.onkeydown = null; $("panel").onclick = null; pauseGame = null; redraw = () => {}; R.settleYear(s, C); n.months = s.log.at(-1).months; store(); ok(); };
     const openLoki = async () => {
       endTalk?.(); const rel = U_path(k), price = c.open * (1 + rel), v = s.units * price, net = 1 - C.mkt.sell_fee, t0 = performance.now();
       const whisper = T["LK" + String(1 + ((Math.abs(s.seed) + s.year * 3) % 10)).padStart(2, "0")];
-      const act = await sheet(`<h2>${U.lokiShade}${esc(T.LK00)}</h2><p class="q">${esc(whisper)}</p><p class="big">${esc(t("LK14", { 金額: money(v), p: U.pct(rel) }))}<br><small>${esc(t("LK15", { 金額: money(s.basis) }))}</small></p>
+      const act = await sheet(`<h2>${esc(T.LK00)}</h2><p class="q">${esc(whisper)}</p><p class="big">${esc(t("LK14", { 金額: money(v), p: U.pct(rel) }))}<br><small>${esc(t("LK15", { 金額: money(s.basis) }))}</small></p>
         <div class="btns">${btn("half", t("LK16", { 金額: money(v * net / 2) }))}${btn("all", t("LK17", { 金額: money(v * net) }))}${btn("no", T.LK18)}</div>`, { cls: "loki", cancel: "no", focus: '[data-act="half"]' });
       n.loki = act; n.lokiMs = Math.round(performance.now() - t0); loki = "off"; lokiBtn();
       if (act !== "no") {
@@ -323,8 +330,11 @@ async function levelEnd() {
   const luck = r.stars === 1 && !s.borrowedIn && !s.lossIn && R.reserveMonths(s, C) >= 3 && avg < C.mkt.mu;
   const why = [!r.one && t("LE12", { 年: s.year }), r.one && !r.two && t("LE11", { 月數: U.mon(Math.round((r.goal - r.months) * 10) / 10), 目標: r.goal }), s.borrowedIn && t("LE09", { 年: s.borrowedIn, 小額: money(s.log[s.borrowedIn - 1].paid.loan) }), s.lossIn && t("LE10", { 年: s.lossIn })].filter(Boolean);
   const rep = sales();
+  const kinds = [...new Set(s.log.map(V.yearKind))];
   const act = await sheet(`<h2>${esc(t("LE01", { 關: 2, 關名: L.name }))}</h2><p class="stars" role="img" aria-label="${esc(r.stars ? t("LE02", { 星數: r.stars }) : T.LE03)}">${"★".repeat(r.stars)}${"☆".repeat(3 - r.stars)}</p>
     <p class="big">${esc(r.months < 0 ? t("SR17", { 月數: U.mon(-r.months) }) : t("LE04", { 月數: U.mon(r.months), 目標: r.goal }))}</p>
+    <p class="cl"><b>${esc(DRAFT.cloth)}</b></p><canvas id="cloth" role="img" aria-label="${esc(s.log.map((y) => t("RP002", { n: y.year }) + DRAFT[V.yearKind(y)]).join("、"))}"></canvas>
+    <p class="keys">${kinds.map((k) => `<span><canvas data-k="${k}" aria-hidden="true"></canvas>${esc(DRAFT[k])}</span>`).join("")}</p>
     <ul><li>${ok(r.one)} ${esc(t("LE05", { 總年: L.years }))}</li><li>${ok(r.two)} ${esc(t("LE06", { 目標: r.goal }))}</li><li>${ok(!s.borrowedIn && !s.lossIn)} ${esc(T.LE07)}</li></ul>${why.map((x) => `<p>${esc(x)}</p>`).join("")}
     ${luck ? `<div class="card"><b>${esc(T.RP901)}</b><p>${esc(T.RP902)}</p><p>${esc(t("RP903", { p: (avg * 100).toFixed(1).replace("-", "−") }))}；${esc(T.RP904)}</p></div>` : ""}
     ${rep.length ? `<p><b>${esc(T.LE17)}</b></p><div class="btns" style="position:static;margin:0 0 10px">${rep.map(([k]) => btn(k, k === "R1" ? T.LE21 : T.LE22)).join("")}</div>` : ""}
@@ -370,6 +380,7 @@ async function main() {
   s = save.s; m = save.m; store(); if (!canSave) first.push(T.ER05);
   $("menu").onclick = menu; $("cm").onclick = () => { if (!$("dlg").open) legal(DRAFT.close); };
   new ResizeObserver(() => redraw()).observe($("map"));
+  document.documentElement.style.setProperty("--trim", `url(${V.trim()})`);
   drawMap(); drawBars(); $("panel").innerHTML = "";
   if (!save.ack) { await legal(T.CM19); save.ack = true; store(); }
   if (first.length) await say(first);

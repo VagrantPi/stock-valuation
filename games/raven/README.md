@@ -11,7 +11,9 @@ SPEC.md                規則定案（有疑問以它為準）
 CLAUDE.md  TODO.md     硬規則、待辦與待審文案
 web/raven.html         頁面與樣式
 web/raven.js           流程：聲明 → 開場 → 布置 → 年度 → 年底 → 關卡結束
-web/raven-ui.js        地圖、行情圖、重播圖（SVG 佔位圖）、金額格式
+web/raven-weave.js     織毯：地圖、年輪邊、結束的毯子、海報（canvas 點陣織目）
+web/raven-ui.js        路上的意外、行情圖、重播圖（SVG）、金額格式
+web/promo/raven/       學習頁入口海報（scripts/poster.mjs 產生）
 web/raven-rules.js     規則（純計算，瀏覽器與模擬共用）
 web/raven/*.json       數值、文案、固定年表
 scripts/               資料產生、模擬、測試
