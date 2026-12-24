@@ -31,7 +31,7 @@ p { margin: 0; } [hidden] { display: none !important; }
 /* 遊戲本體：fixed 上下貼齊，手機工具列伸縮時底部不會被切掉 */
 #rv { position: fixed; top: var(--hd); bottom: 0; left: 0; right: 0; max-width: 430px; margin: 0 auto; display: flex; flex-direction: column; background: var(--night); overflow: hidden; user-select: none; -webkit-user-select: none; padding-bottom: env(safe-area-inset-bottom); }
 .top { flex: none; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 0; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
-.top button { width: 44px; height: 44px; border: 0; background: none; font-size: 19px; } .top .mo { margin-left: auto; font-size: 17px; color: var(--gold); } .top small { font-weight: 500; color: var(--mute); font-size: 13px; }
+.top button { width: 44px; height: 44px; border: 0; background: none; font-size: 19px; } .top .mo { margin-left: auto; font-size: 16px; color: var(--gold); position: relative; white-space: nowrap; } .mo > i { position: absolute; left: 0; right: 0; bottom: -5px; height: 4px; background: var(--line); } .mo > i > i { display: block; height: 100%; background: var(--gold); } .top small { font-weight: 500; color: var(--mute); font-size: 13px; }
 #note { flex: none; height: 40px; display: flex; align-items: center; padding: 0 12px; background: var(--wool); color: var(--night); border-left: 6px solid var(--gold); font-size: 14px; line-height: 1.2; font-weight: 600; } #note.bad { border-color: var(--red); } #note:empty { background: var(--cloth); border-color: var(--line); }
 #map { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0E1523; } #map > canvas { display: block; width: 100%; height: 100%; } #rv-tokens { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .route { position: absolute; transform: translateX(-50%); width: 22%; min-height: 48px; padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; }
@@ -45,8 +45,12 @@ p { margin: 0; } [hidden] { display: none !important; }
 .cm { flex: none; border: 0; background: var(--night); color: var(--coral); font-size: 12px; font-weight: 700; min-height: 28px; padding: 0 12px; }
 
 /* 布置 */
-.hd { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 18px; font-weight: 800; }
-.row { display: grid; grid-template-columns: minmax(0, 1fr) 62px 58px 58px; gap: 6px; align-items: center; --c: var(--gold); } .row + .row { --c: var(--red); } .row p { font-size: 15px; font-weight: 700; line-height: 1.3; white-space: nowrap; } .row small { display: block; font-size: 12.5px; font-weight: 500; color: var(--mute); }
+.hd { min-height: 30px; font-size: 18px; font-weight: 800; line-height: 30px; }
+.split { display: flex; justify-content: space-between; font-size: 15px; font-weight: 700; line-height: 1.3; } .split p + p { text-align: right; } .split b { font-size: 18px; color: var(--gold); } .split p + p b { color: var(--blue); } .split small { display: block; font-size: 12.5px; font-weight: 500; color: var(--mute); }
+/* 拉桿：左邊金色＝糧窖、右邊藍色＝牛羊群，把手是分界 */
+#mix { -webkit-appearance: none; appearance: none; flex: none; width: 100%; height: 48px; margin: 0; background: none; cursor: pointer; --p: 50%; } #mix:focus-visible { outline: 3px solid var(--wool); }
+#mix::-webkit-slider-runnable-track { height: 14px; background: linear-gradient(90deg, var(--gold) var(--p), var(--blue) var(--p)); } #mix::-moz-range-track { height: 14px; background: linear-gradient(90deg, var(--gold) var(--p), var(--blue) var(--p)); }
+#mix::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 42px; margin-top: -14px; border: 3px solid var(--night); border-radius: 0; background: var(--wool); box-shadow: 0 0 0 2px var(--wool); } #mix::-moz-range-thumb { width: 26px; height: 38px; border: 3px solid var(--night); border-radius: 0; background: var(--wool); box-shadow: 0 0 0 2px var(--wool); }
 .b { min-height: 46px; border: 0; font-weight: 700; font-size: 15px; padding: 0 4px; --e: var(--c, var(--blue)); background: repeating-linear-gradient(90deg, var(--e) 0 6px, #2c3a55 6px 10px) top / 100% 4px no-repeat, repeating-linear-gradient(90deg, var(--e) 0 6px, #2c3a55 6px 10px) bottom / 100% 4px no-repeat, var(--cloth); }
 .b:active:not(:disabled) { background-color: #2c3a55; } .b:disabled { color: #8c93a3; --e: #3b475e; cursor: default; }
 .go { min-height: 48px; width: 100%; border: 0; background: var(--gold); color: var(--night); font-weight: 800; font-size: 16px; }
@@ -57,8 +61,7 @@ p { margin: 0; } [hidden] { display: none !important; }
 .mk { display: flex; gap: 10px; height: 82px; } .mk .ch { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; } .mk .ch svg { width: 100%; height: 58px; display: block; margin-top: 3px; }
 #loki { width: 116px; border: 2px dotted var(--line); background: none; color: #8c93a3; font-size: 13px; font-weight: 700; line-height: 1.35; }
 #loki.lit { border: 2px solid var(--red); background: #030408; color: var(--wool); font-size: 15px; } #loki.lit em { display: block; font-style: normal; font-size: 12.5px; color: var(--coral); } #loki i { display: block; height: 3px; margin: 4px 10px 0; background: var(--wool); transform-origin: left; }
-.feed-h { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--mute); }
-#feed { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; font-size: 13.5px; line-height: 1.5; } #feed li { border-bottom: 2px dotted var(--line); padding: 1px 0; }
+#feed { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; font-size: 13.5px; line-height: 1.5; } #feed li { border-bottom: 2px dotted var(--line); padding: 2px 0; } #feed .bad { color: var(--coral); font-weight: 700; }
 .ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .ctl .b { min-height: 44px; }
 
 /* 渡鴉說話：點畫面任何地方換下一句 */
@@ -71,13 +74,15 @@ p { margin: 0; } [hidden] { display: none !important; }
 dialog { width: min(100vw, 430px); max-width: none; max-height: 88vh; margin: auto auto 0; padding: 38px 18px 0; border: 0; background: var(--trim) top / auto 21px repeat-x, var(--night); color: var(--wool); overflow-y: auto; }
 dialog::backdrop { background: rgba(6,9,16,.6); }
 dialog h2 { margin: 0 0 8px; font-size: 20px; } dialog p { font-size: 15px; line-height: 1.65; margin-bottom: 8px; } dialog .q { font-size: 16px; padding-left: 12px; border-left: 4px solid var(--blue); }
-dialog .big { font-size: 25px; font-weight: 800; line-height: 1.3; margin: 4px 0; color: var(--gold); } dialog .big small { font-size: 14px; font-weight: 500; color: var(--mute); }
+dialog .big { font-size: 25px; font-weight: 800; line-height: 1.3; margin: 4px 0; color: var(--gold); } dialog .big small { display: block; font-size: 14px; font-weight: 500; color: var(--mute); }
 dialog ul { margin: 0 0 10px; padding: 0; list-style: none; font-size: 14.5px; } dialog li { padding: 5px 0; border-bottom: 2px dotted var(--line); line-height: 1.5; }
 dialog .fine { font-size: 12.5px; color: var(--mute); } dialog .warn { color: var(--coral); font-weight: 700; }
 .btns { display: grid; gap: 8px; margin-top: 10px; position: sticky; bottom: 0; background: var(--night); padding: 6px 0 calc(env(safe-area-inset-bottom) + 14px); } .btns.two { grid-template-columns: 1fr 1fr; }
+.link { min-height: 44px; border: 0; background: none; color: var(--mute); font-size: 14px; text-decoration: underline; }
+details { margin-bottom: 8px; } summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--mute); font-size: 14px; text-decoration: underline; list-style: none; } summary::-webkit-details-marker { display: none; } summary::after { content: " ▾"; white-space: pre; } details[open] summary::after { content: " ▴"; } details .b { width: 100%; margin-bottom: 8px; }
 dialog.loki { background: #030408; border-top: 3px solid var(--red); padding-top: 18px; } dialog.loki .btns { background: #030408; } dialog.loki .b { min-height: 50px; } dialog.loki .q { border-color: var(--red); } dialog.loki .big { color: var(--wool); }
 .stars { font-size: 34px; letter-spacing: 6px; line-height: 1.2; color: var(--gold); } .rp { width: 100%; height: auto; display: block; } .rp .after { animation: fadein 1.2s .5s both; }
-#cloth { width: 100%; display: block; } .cl { margin: 6px 0 4px; } .keys { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0; font-size: 13px; } .keys span { display: inline-flex; align-items: center; gap: 6px; } .keys canvas { width: 27px; height: 22px; }
+#cloth { width: 100%; display: block; margin-top: 8px; } .keys { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0; font-size: 13px; } .keys span { display: inline-flex; align-items: center; gap: 6px; } .keys canvas { width: 27px; height: 22px; }
 .card { background: var(--cloth); border-left: 4px solid var(--gold); padding: 10px 12px; margin-bottom: 8px; } .card b { font-size: 15px; } .card p { font-size: 14px; margin: 4px 0 0; } .ic { background: var(--wool); vertical-align: middle; }
 @keyframes fadein { from { opacity: 0; } }
 #turn { display: none; position: fixed; inset: 0; z-index: 9; place-content: center; background: var(--night); font-size: 20px; }
