@@ -18,41 +18,43 @@
     yamagara: { cap: "#1f2124", face: "#f2e2bd", bib: "#1f2124", belly: "#c4692f", back: "#7d8996", wing: "#68727d", bar: "", tail: "#5a636d", nape: "#f2e2bd" },
     shimaenaga: { cap: "#fbfaf6", face: "#fbfaf6", bib: "", belly: "#f6f3ee", back: "#2b2a2c", wing: "#2b2a2c", bar: "#e8e3dc", tail: "#2b2a2c", long: 1, scap: "#c99a94" },
   };
+  // 圓圓胖胖：頭和身體幾乎是同一顆球，腳很短，尾巴只露一小截
   const svg = (b) => {
     const p = PAL[b];
     const tail = p.long
-      ? `<path d="M80 62 L119 74 L117 79 L78 70 Z" fill="${p.tail}"/><path d="M82 66 L118 76.5" stroke="#f3efe8" stroke-width="1.2"/>`
-      : `<path d="M78 61 L104 69 L100 76 L76 70 Z" fill="${p.tail}"/>`;
+      ? `<path d="M86 62 L119 73 L117 78.5 L84 71 Z" fill="${p.tail}"/><path d="M88 66 L118 75.5" stroke="#f3efe8" stroke-width="1.2"/>`
+      : `<path d="M86 62 L104 68 L101 74.5 L84 71 Z" fill="${p.tail}"/>`;
     return `<svg viewBox="0 0 120 100" aria-hidden="true" focusable="false">
-      <defs><clipPath id="svb-c"><ellipse cx="58" cy="62" rx="27" ry="22"/></clipPath></defs>
-      <ellipse class="sh" cx="58" cy="96" rx="25" ry="3.2"/>
+      <defs><clipPath id="svb-c"><ellipse cx="57" cy="58" rx="33" ry="31"/></clipPath></defs>
+      <ellipse class="sh" cx="57" cy="96" rx="29" ry="3.4"/>
       <g class="t">${tail}</g>
-      <g class="lg" stroke="#7a736c" stroke-width="2.6" stroke-linecap="round" fill="none">
-        <g class="l1"><path d="M50 80 L49 93 M49 93 L44 94.5 M49 93 L53.5 94.5"/></g>
-        <g class="l2"><path d="M61 80 L62 93 M62 93 L57.5 94.5 M62 93 L66.5 94.5"/></g>
+      <g class="lg" stroke="#7a736c" stroke-width="2.8" stroke-linecap="round" fill="none">
+        <g class="l1"><path d="M48 86 L47.5 93.5 M47.5 93.5 L43 95 M47.5 93.5 L52 95"/></g>
+        <g class="l2"><path d="M61 86 L61.5 93.5 M61.5 93.5 L57 95 M61.5 93.5 L66 95"/></g>
       </g>
       <g class="b">
-        <ellipse cx="58" cy="62" rx="27" ry="22" fill="${p.belly}"/>
+        <ellipse cx="57" cy="58" rx="33" ry="31" fill="${p.belly}"/>
         <g clip-path="url(#svb-c)">
-          <ellipse cx="70" cy="44" rx="30" ry="17" fill="${p.back}"/>
-          ${p.scap ? `<ellipse cx="72" cy="58" rx="13" ry="6" fill="${p.scap}"/>` : ""}
-          ${p.tie ? `<path d="M37 51 Q47 62 51 86 L57.5 86 Q56 62 47 49 Z" fill="${p.bib}"/>` : ""}
+          <ellipse cx="78" cy="38" rx="32" ry="21" fill="${p.back}"/>
+          ${p.scap ? `<ellipse cx="78" cy="57" rx="13" ry="6.5" fill="${p.scap}"/>` : ""}
+          ${p.tie ? `<path d="M35 56 Q46 68 49 92 L57 92 Q55 67 45 54 Z" fill="${p.bib}"/>` : ""}
+          <ellipse cx="46" cy="78" rx="18" ry="8" fill="#fff" opacity=".08"/>
         </g>
       </g>
       <g class="w">
-        <path d="M54 56 Q70 46 86 60 Q76 72 58 68 Q50 63 54 56 Z" fill="${p.wing}"/>
-        ${p.bar ? `<path d="M58 59 Q68 55 78 61" stroke="${p.bar}" stroke-width="2" fill="none" stroke-linecap="round"/>` : ""}
-        <path d="M70 66 Q78 64 84 61 M66 67.5 Q74 67 80 65" stroke="rgba(0,0,0,.22)" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+        <path d="M58 55 Q74 46 88 60 Q80 72 62 70 Q53 64 58 55 Z" fill="${p.wing}"/>
+        ${p.bar ? `<path d="M62 58 Q72 54 82 60" stroke="${p.bar}" stroke-width="2.2" fill="none" stroke-linecap="round"/>` : ""}
+        <path d="M73 67 Q80 65 86 61.5 M69 69 Q76 68.5 82 66" stroke="rgba(0,0,0,.22)" stroke-width="1.2" fill="none" stroke-linecap="round"/>
       </g>
       <g class="h">
-        <circle cx="38" cy="38" r="19" fill="${p.cap}"/>
-        ${b === "yamagara" ? `<ellipse cx="30.5" cy="39" rx="11.5" ry="10.5" fill="${p.face}"/><ellipse cx="41" cy="46" rx="11" ry="6.5" fill="${p.face}"/>`
-          : b === "shijukara" ? `<ellipse cx="39" cy="43" rx="14" ry="8.5" fill="${p.face}"/>` : ""}
-        ${p.nape ? `<ellipse cx="52.5" cy="29" rx="3.4" ry="2.6" fill="${p.nape}"/>` : ""}
-        ${p.bib ? `<ellipse cx="33" cy="54" rx="9" ry="5.5" fill="${p.bib}"/>` : ""}
-        <g class="e"><circle cx="29.5" cy="37" r="${p.long ? 3.6 : 3}" fill="#121212"/><circle cx="28.4" cy="35.8" r="1" fill="#fff"/></g>
-        <path d="${p.long ? "M20 40 L15 41.5 L20 43 Z" : "M20.5 38.5 L12.5 41 L20.5 43.5 Z"}" fill="#2b2622"/>
-        <ellipse class="ck" cx="35" cy="46" rx="3.6" ry="2.2" fill="#f2a7a0" opacity=".55"/>
+        <ellipse cx="40" cy="40" rx="23" ry="21" fill="${p.cap}"/>
+        ${b === "yamagara" ? `<ellipse cx="31" cy="42" rx="12.5" ry="11.5" fill="${p.face}"/><ellipse cx="43" cy="50" rx="13" ry="7.5" fill="${p.face}"/>`
+          : b === "shijukara" ? `<ellipse cx="40" cy="47" rx="16" ry="10" fill="${p.face}"/>` : ""}
+        ${p.nape ? `<ellipse cx="56" cy="30" rx="3.8" ry="2.8" fill="${p.nape}"/>` : ""}
+        ${p.bib ? `<ellipse cx="33" cy="59" rx="10" ry="5.5" fill="${p.bib}"/>` : ""}
+        <g class="e"><circle cx="29" cy="41" r="${p.long ? 3.9 : 3.4}" fill="#121212"/><circle cx="27.8" cy="39.7" r="1.15" fill="#fff"/></g>
+        <path d="${p.long ? "M18 44 L13.5 45.5 L18 47 Z" : "M18.5 42.5 L11.5 45 L18.5 47.5 Z"}" fill="#2b2622"/>
+        <ellipse class="ck" cx="35" cy="51" rx="4" ry="2.4" fill="#f2a7a0" opacity=".55"/>
       </g>
     </svg>`;
   };
@@ -70,10 +72,10 @@
 .svb .sh { fill: rgba(40,30,20,.13); }
 .svb.free .sh { opacity: 0; }
 .svb .e { transform-box: fill-box; transform-origin: center; animation: svb-blink 4.8s infinite; }
-.svb .h { transform-box: view-box; transform-origin: 46px 54px; transition: transform .3s; }
-.svb .w { transform-box: view-box; transform-origin: 56px 58px; }
-.svb .l1 { transform-box: view-box; transform-origin: 50px 80px; }
-.svb .l2 { transform-box: view-box; transform-origin: 61px 80px; }
+.svb .h { transform-box: view-box; transform-origin: 48px 60px; transition: transform .3s; }
+.svb .w { transform-box: view-box; transform-origin: 60px 60px; }
+.svb .l1 { transform-box: view-box; transform-origin: 48px 86px; }
+.svb .l2 { transform-box: view-box; transform-origin: 61px 86px; }
 .svb.hid .h { transform: rotate(-10deg); }
 .svb.tilt .h { animation: svb-tilt .9s ease; }
 .svb.hop .fl { animation: svb-hop .5s ease; }
