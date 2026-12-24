@@ -1,0 +1,499 @@
+{
+ "version": "1223",
+ "engine": {
+  "salary_timing": "raise_next_year",
+  "payment_order": [
+   "insurance",
+   "reserve",
+   "forced_sale",
+   "frost_giant_loan"
+  ],
+  "score_floor_decimals": 1
+ },
+ "economy": {
+  "salary": 400,
+  "raise_rate": 0.02,
+  "living": 300,
+  "inflation": 0.02,
+  "reserve_rate": 0.012,
+  "card_rate": 0.15,
+  "debt_limit": 600
+ },
+ "market": {
+  "mu": 0.08,
+  "sigma": 0.15,
+  "sell_fee": 0.005
+ },
+ "insurance": {
+  "amulet": {
+   "name": "巫師的護身符",
+   "route": "森林",
+   "premium": 8,
+   "deductible": 3,
+   "mvp_fixed_slot": true,
+   "tiers_phase": 2,
+   "tiers": {
+    "outer": {
+     "premium": 10,
+     "deductible": 0
+    },
+    "middle": {
+     "premium": 8,
+     "deductible": 3
+    },
+    "inner": {
+     "premium": 4,
+     "deductible": 10
+    }
+   }
+  },
+  "medical": {
+   "name": "鄰村互助盟約",
+   "route": "雪原",
+   "premium": 8,
+   "deductible": 15,
+   "mvp_fixed_slot": true,
+   "tiers_phase": 2,
+   "tiers": {
+    "outer": {
+     "premium": 13,
+     "deductible": 0
+    },
+    "middle": {
+     "premium": 8,
+     "deductible": 15
+    },
+    "inner": {
+     "premium": 6,
+     "deductible": 40
+    }
+   }
+  },
+  "liability": {
+   "name": "賠償金互助",
+   "route": "山路",
+   "premium": 3,
+   "deductible": 0,
+   "mvp_fixed_slot": true,
+   "tiers_phase": null,
+   "tiers": {
+    "outer": {
+     "premium": 3,
+     "deductible": 0
+    }
+   }
+  }
+ },
+ "recurring_accidents": [
+  {
+   "id": "boat",
+   "name": "漁船補破洞",
+   "route": "峽灣海面",
+   "prob": 0.8,
+   "amount": 8,
+   "insured_by": null
+  },
+  {
+   "id": "axe",
+   "name": "斧頭崩口",
+   "route": "森林",
+   "prob": 0.45,
+   "amount": 15,
+   "insured_by": "amulet"
+  },
+  {
+   "id": "cold",
+   "name": "風寒",
+   "route": "雪原",
+   "prob": 0.6,
+   "amount": 5,
+   "insured_by": "medical"
+  },
+  {
+   "id": "wedding",
+   "name": "鄰村婚宴送禮",
+   "route": "山路",
+   "prob": 1.0,
+   "amount": 12,
+   "insured_by": null,
+   "foretold": true
+  }
+ ],
+ "levels": [
+  {
+   "id": 1,
+   "name": "新任長屋主人",
+   "years": 5,
+   "unlock": [
+    "reserve"
+   ],
+   "goal_months": 9,
+   "script": [
+    {
+     "window": [
+      3,
+      3
+     ],
+     "events": [
+      {
+       "type": "accident",
+       "name": "漁船大修",
+       "route": "峽灣海面",
+       "amount": 60,
+       "insured_by": null
+      }
+     ]
+    }
+   ],
+   "lesson": "緊急預備金"
+  },
+  {
+   "id": 2,
+   "name": "牛瘟之年",
+   "years": 10,
+   "unlock": [
+    "reserve",
+    "invest"
+   ],
+   "goal_months": 17,
+   "script": [
+    {
+     "window": [
+      4,
+      7
+     ],
+     "events": [
+      {
+       "type": "crash",
+       "name": "牛瘟",
+       "route": "市集",
+       "drop": 0.3
+      },
+      {
+       "type": "income_loss",
+       "name": "漁獲歉收",
+       "route": "峽灣海面",
+       "amount": 120
+      },
+      {
+       "type": "rebound",
+       "name": "春草回來（回升）",
+       "route": "市集",
+       "set_return": 0.15,
+       "offset": 1
+      }
+     ]
+    }
+   ],
+   "lesson": "不要全押投資、不要恐慌賣出"
+  },
+  {
+   "id": 3,
+   "name": "鄰村盟約",
+   "years": 10,
+   "unlock": [
+    "reserve",
+    "invest",
+    "insurance"
+   ],
+   "goal_months": 19,
+   "script": [
+    {
+     "window": [
+      3,
+      9
+     ],
+     "events": [
+      {
+       "type": "accident",
+       "name": "病倒請草藥師",
+       "route": "雪原",
+       "amount": 150,
+       "insured_by": "medical"
+      }
+     ]
+    },
+    {
+     "window": [
+      4,
+      9
+     ],
+     "events": [
+      {
+       "type": "accident",
+       "name": "誤傷鄰人",
+       "route": "山路",
+       "amount": 400,
+       "insured_by": "liability"
+      }
+     ]
+    }
+   ],
+   "lesson": "大額少見的意外才值得保"
+  },
+  {
+   "id": 4,
+   "name": "追日的狼",
+   "years": 12,
+   "unlock": [
+    "reserve",
+    "invest",
+    "insurance"
+   ],
+   "goal_months": 20,
+   "inflation": 0.06,
+   "raise_rate": 0.06,
+   "script": [
+    {
+     "window": [
+      3,
+      11
+     ],
+     "events": [
+      {
+       "type": "accident",
+       "name": "病倒請草藥師",
+       "route": "雪原",
+       "amount": 150,
+       "insured_by": "medical"
+      }
+     ]
+    }
+   ],
+   "lesson": "通膨吃掉只存錢的購買力"
+  },
+  {
+   "id": 5,
+   "name": "大寒冬",
+   "years": 15,
+   "unlock": [
+    "reserve",
+    "invest",
+    "insurance"
+   ],
+   "goal_months": 10,
+   "inflation": 0.03,
+   "script": [
+    {
+     "window": [
+      3,
+      13
+     ],
+     "prob": 0.6,
+     "events": [
+      {
+       "type": "accident",
+       "name": "誤傷鄰人",
+       "route": "山路",
+       "amount": 400,
+       "insured_by": "liability"
+      }
+     ]
+    },
+    {
+     "window": [
+      2,
+      14
+     ],
+     "prob": 0.6,
+     "events": [
+      {
+       "type": "accident",
+       "name": "病倒請草藥師",
+       "route": "雪原",
+       "amount": 150,
+       "insured_by": "medical"
+      }
+     ]
+    },
+    {
+     "window": [
+      5,
+      11
+     ],
+     "events": [
+      {
+       "type": "crash",
+       "name": "大寒冬・牛羊凍死",
+       "route": "市集",
+       "drop": 0.3,
+       "offset": 0
+      },
+      {
+       "type": "income_loss",
+       "name": "大寒冬・漁獲歉收",
+       "route": "峽灣海面",
+       "amount": 80,
+       "offset": 0
+      },
+      {
+       "type": "income_loss",
+       "name": "大寒冬・漁獲歉收",
+       "route": "峽灣海面",
+       "amount": 80,
+       "offset": 1
+      },
+      {
+       "type": "income_loss",
+       "name": "大寒冬・漁獲歉收",
+       "route": "峽灣海面",
+       "amount": 80,
+       "offset": 2
+      },
+      {
+       "type": "rebound",
+       "name": "春天回來（回升）",
+       "route": "市集",
+       "set_return": 0.15,
+       "offset": 3
+      }
+     ]
+    }
+   ],
+   "lesson": "長年不景氣要更多預備金；活下來比賺最多重要"
+  }
+ ],
+ "stars": {
+  "one": "撐到最後、沒破產（欠霜巨人 ≤ debt_limit）",
+  "two": "一星，而且顯示的月數 ≥ goal_months",
+  "three": "二星，而且全程沒向霜巨人借、沒有賠錢賣牛羊（被迫賣或洛基的耳語賣都算）"
+ },
+ "strategies": {
+  "全投資": {
+   "insure": [],
+   "reserve_target": 0,
+   "invest": true
+  },
+  "全存錢": {
+   "insure": [],
+   "reserve_target": 0,
+   "invest": false
+  },
+  "全保險加存錢": {
+   "insure": [
+    "amulet",
+    "medical",
+    "liability"
+   ],
+   "reserve_target": 0,
+   "invest": false
+  },
+  "全投資加保大": {
+   "insure": [
+    "medical",
+    "liability"
+   ],
+   "reserve_target": 0,
+   "invest": true
+  },
+  "平衡(預備半年)": {
+   "insure": [
+    "medical",
+    "liability"
+   ],
+   "reserve_target": 0.5,
+   "invest": true
+  },
+  "平衡(預備三個月)": {
+   "insure": [
+    "medical",
+    "liability"
+   ],
+   "reserve_target": 0.25,
+   "invest": true
+  },
+  "全保險加平衡": {
+   "insure": [
+    "amulet",
+    "medical",
+    "liability"
+   ],
+   "reserve_target": 0.5,
+   "invest": true
+  },
+  "預備半年不保險": {
+   "insure": [],
+   "reserve_target": 0.5,
+   "invest": true
+  }
+ },
+ "loki": {
+  "light_when_year_drop_at_least": 0.1,
+  "press_delay_seconds": 0,
+  "drawer_options": [
+   "賣一半",
+   "全部賣掉",
+   "算了"
+  ],
+  "default_sell_fraction": 0.5,
+  "max_presses_per_year": 1,
+  "loss_sale_breaks_three_stars": true
+ },
+ "treats": {
+  "items": [
+   {
+    "id": "honey_cake",
+    "name": "一籃蜂蜜麥餅",
+    "cost": 6,
+    "happy": 2,
+    "repeat_decay": 0.5,
+    "mvp": true
+   },
+   {
+    "id": "cloak",
+    "name": "新的羊毛斗篷",
+    "cost": 15,
+    "happy": 3,
+    "repeat_decay": 0.5,
+    "mvp": true
+   },
+   {
+    "id": "skald",
+    "name": "請吟遊詩人",
+    "cost": 10,
+    "happy": 3,
+    "repeat_decay": 0.5,
+    "mvp": true
+   },
+   {
+    "id": "brooch",
+    "name": "銀胸針",
+    "cost": 30,
+    "happy": 4,
+    "repeat_decay": 0.5,
+    "mvp": false
+   },
+   {
+    "id": "prow",
+    "name": "雕花船首",
+    "cost": 60,
+    "happy": 6,
+    "repeat_decay": 0.0,
+    "mvp": true
+   }
+  ],
+  "warn_when_reserve_below_months": 3,
+  "happiness_badge_at": 5
+ },
+ "timers": {
+  "layout_seconds": {
+   "1": null,
+   "2": null,
+   "3": null,
+   "4": null,
+   "5": null
+  },
+  "layout_seconds_if_timed": {
+   "4": 60,
+   "5": 45
+  },
+  "repeat_last_year_button": true,
+  "speed_options": [
+   1,
+   2
+  ],
+  "unallocated_goes_to": "reserve",
+  "year_play_seconds": 20,
+  "loki_button_visible_seconds": 6
+ }
+}
