@@ -11,7 +11,7 @@
 <meta property="og:title" content="重生 25 歲：這一世，我要財務自由｜理財桌遊「自由之路」">
 <meta property="og:description" content="65 歲那天嘆了口氣，再睜開眼你 25 歲。選一個身世，擲骰子、買資產、躲開卡債，看這一世走到哪個結局。打開網頁就能玩。">
 <meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/game.html">
-<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-game-7.jpg">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-game-8.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="重生 25 歲：這一世，我要財務自由。理財桌遊「自由之路」">
@@ -608,6 +608,18 @@ html[data-gm-theme=book] .pg-gm .gm-ledger li > span:nth-child(2) { overflow: hi
 html[data-gm-theme=book] .pg-gm .gm-ledger time { color: var(--ink-mut); }
 html[data-gm-theme=book] .pg-gm .gm-ledger .ok { color: #2E7A55; font-weight: 700; } html[data-gm-theme=book] .pg-gm .gm-ledger .bad { color: #C2372B; font-weight: 700; }
 @media (max-width: 999px) { html[data-gm-theme=book] .pg-gm .gm-ledger li:nth-child(n+2) { display: none; } }
+/* 桌機：帳本列搬到擲骰子按鈕下面，補滿右欄，列數也比較多（事件卡滑出來時會蓋在上面） */
+.gm-book { display: none; }
+@media (min-width: 1000px) {
+  html[data-gm-theme=book] .pg-gm #gm-ledger { display: none; }
+  html[data-gm-theme=book] .pg-gm .gm-book { display: block; margin-top: 26px; padding: 14px 16px 10px; border: 1px solid #D8C6A6; border-radius: 14px; background: #FFFBF2; }
+  html[data-gm-theme=book] .pg-gm .gm-book h3 { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--ink-mut); }
+  html[data-gm-theme=book] .pg-gm #gm-ledger2 { margin: 0; font-size: 13.5px; }
+  html[data-gm-theme=book] .pg-gm #gm-ledger2 li { padding: 7px 2px; }
+  html[data-gm-theme=book] .pg-gm #gm-ledger2 li:last-child { border-bottom: 0; }
+  html[data-gm-theme=book] .pg-gm #gm-ledger2:empty { display: block; }
+  html[data-gm-theme=book] .pg-gm #gm-ledger2:empty::after { content: "走過的每一步，都會記在這裡。"; display: block; padding: 8px 2px 10px; color: var(--ink-mut); }
+}
 html[data-gm-theme=book] .pg-gm .gm-card[data-stamp]::after { content: attr(data-stamp); position: absolute; top: 14px; right: 16px; display: grid; place-items: center; width: 58px; height: 58px; border: 3px double var(--tc, #1E3A5F); border-radius: 50%;
   color: var(--tc, #1E3A5F); font-size: 13px; font-weight: 700; line-height: 1.1; text-align: center; transform: rotate(-12deg); opacity: .72; pointer-events: none; }
 html[data-gm-theme=book] .pg-gm .gm-card[data-stamp] h3 { padding-right: 64px; }
@@ -670,6 +682,7 @@ html[data-gm-theme=book] .pg-gm .gm-card[data-stamp] h3 { padding-right: 64px; }
     <div class="gm-own" id="gm-own" tabindex="0" role="group" aria-label="持股與負債" hidden></div>
     <p class="gm-msg" id="gm-msg" aria-live="polite"></p>
     <div class="gm-act"><button type="button" class="alt" id="gm-hold" hidden>持股</button><button type="button" id="gm-roll">擲骰子</button></div>
+    <div class="gm-book"><h3>這一世的帳</h3><ol class="gm-ledger" id="gm-ledger2" aria-label="這一世的帳"></ol></div>
   </section>
 
   <section id="gm-result" hidden></section>

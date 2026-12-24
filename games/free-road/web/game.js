@@ -406,7 +406,8 @@ function hud(quiet) {
   $("gm-hold").hidden = !G.held(S).length;
   own();
   // 帳本列：最近的紀錄，新的在上面，右邊是那個決定讓自由進度變了多少（CSS 只在存摺主題顯示）
-  $("gm-ledger").innerHTML = S.log.slice(-3).reverse().map((l) => `<li><time>${Math.floor(l.age)} 歲</time><span>${esc(l.text)}</span>${Math.abs(l.d || 0) >= 0.005 ? `<b class="${l.d > 0 ? "ok" : "bad"}">${l.d > 0 ? "+" : "−"}${Math.round(Math.abs(l.d) * 100)}%</b>` : "<b></b>"}</li>`).join("");
+  const rows = (n) => S.log.slice(-n).reverse().map((l) => `<li><time>${Math.floor(l.age)} 歲</time><span>${esc(l.text)}</span>${Math.abs(l.d || 0) >= 0.005 ? `<b class="${l.d > 0 ? "ok" : "bad"}">${l.d > 0 ? "+" : "−"}${Math.round(Math.abs(l.d) * 100)}%</b>` : "<b></b>"}</li>`).join("");
+  $("gm-ledger").innerHTML = rows(3); $("gm-ledger2").innerHTML = rows(9);  // 桌機的那份放在擲骰子按鈕下面，列數多一點
   const md = $("gm-mood");  // 心情：實心是有的、空心是沒有的；剩 1 顆變紅
   md.innerHTML = "♥".repeat(S.mood) + `<i>${"♥".repeat(5 - S.mood)}</i>`; md.setAttribute("aria-label", `心情 ${S.mood} 顆，滿分 5 顆`);
   md.classList.toggle("low", S.mood <= 1);
@@ -1139,7 +1140,8 @@ async function make3d(canvas, stage) {
   const eye = new THREE.Vector3(), look = new THREE.Vector3(), gEye = new THREE.Vector3(), gLook = new THREE.Vector3();
   let fov = 30, gFov = 30, shot = "over", forkAt = 0, roll = 0, rollV = 0;
   const nextDir = () => { const d = here < N ? Math.sign(at(here + 1)[0] - at(here)[0]) : 0; return d || -Math.sign(at(here)[0]) || 1; };
-  const overAt = (x, z) => { gEye.set(x * SIDE, 10, z - AHEAD + 7.1); gLook.set(x * SIDE, 0, z - AHEAD); gFov = 30; };
+  // 手機（畫面窄）拉近一點、多跟著棋子左右移：格子上的字才看得清楚，代價是最遠那一欄可能在畫面外
+  const overAt = (x, z) => { const tall = stage.clientWidth < 420, s = tall ? 0.45 : SIDE; gEye.set(x * s, 10, z - AHEAD + 7.1); gLook.set(x * s, 0, z - AHEAD); gFov = tall ? 24 : 30; };
   const SHOTS = {
     over: (x, z) => overAt(x, z),                                   // 等擲骰：俯視，看得到前面有哪些格子
     dice: (x, z) => { gEye.set(x * 0.5 + 0.5, 6.4, z + 5); gLook.set(x * 0.5 + 0.5, 0.5, z - 0.3); gFov = 32; },  // 擲骰：靠近一點
