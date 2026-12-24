@@ -11,6 +11,7 @@
 ```
 SPEC.md                  規格（規則以此為準）
 TODO.md                  分階段進度與待辦
+ART-PROMPTS.md           生圖 prompt 總表（已接好統一風格前綴）與交件規格
 web/quiz.html            頁面與全部樣式（斜切、黑邊錯位陰影、網點）
 web/quiz.js              畫面流程：標題 → 首次聲明 → 劇情 → 章節卡 → 關卡 → 結算；倒數、道具列、音效、存檔（localStorage 的 sv.quiz）
 web/quiz-ui.js           題型元件（是非、三選一、四選一、配對、反駁戰…），每個回傳 Promise<{ ok, timeout }>
