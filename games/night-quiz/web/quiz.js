@@ -43,7 +43,7 @@ function screen(html, cls = "") {
   return el;
 }
 const tap = (el) => new Promise((r) => el.addEventListener("click", r, { once: true }));
-function setBg(name) { if (name) $("nq-bg").style.backgroundImage = `url("quiz/img/${name}.svg")`; }
+function setBg(name) { if (name) $("nq-bg").style.backgroundImage = `url("quiz/img/${name.includes(".") ? name : name + ".svg"}")`; }
 function portrait(who) {
   const el = $("nq-who");
   if (!who || who === "nobody") { el.hidden = true; return; }
@@ -551,11 +551,10 @@ async function shareCard({ who, title: t, line, text }) {
 
 /* ── 標題、聲明、設定 ─────────────────────────────────────── */
 function title() {
-  hud(false); setBg("bg-stage");
+  hud(false); setBg("title.jpg");
   const s = S();
   const going = s && (s.ch > 1 || s.lv > 0);
   const el = screen(`<div class="nq-title"><h1><span>深夜</span><span>股海</span><span>猜謎王</span></h1>
-    <img src="quiz/img/miao.svg" alt="">
     <div class="nq-menu">
       <button type="button" class="nq-btn" data-a="go">${!going ? "開始遊戲" : s.ch > C.chapters.at(-1).n ? "結算與錯題回顧" : `繼續（第 ${s.ch} 章第 ${s.lv + 1} 關）`}</button>
       ${going ? `<button type="button" class="nq-btn ghost" data-a="new">從頭開始</button>` : ""}

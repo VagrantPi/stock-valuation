@@ -38,8 +38,8 @@
 
 ## 之後
 
-- [ ] 正式角色與背景生圖（換掉 web/quiz/img/）
-- [ ] 學習頁入口直式海報 900×1350 webp（圖上不放字），等正式美術；放 `web/promo/night-quiz/`，交件後通知主網站 session 更新 `games.json`
+- [ ] 正式角色與背景生圖（換掉 web/quiz/img/）：標題主視覺 `title.jpg` 已換上（12-24）；角色角度表、立繪、背景待交
+- [x] 學習頁入口直式海報 900×1350（圖上不放字）：`web/promo/night-quiz/poster.jpg`（12-24，使用者指定 jpg）；已通知「遊戲入口」session 更新 `games.json`
 - [ ] 換成正式美術後重跑 `scripts/og.mjs` 更新連結預覽圖、重拍入口截圖
 - [ ] 1080×1920 限動版分享卡（選配）
 - [ ] 正式音效與配樂（需要試聽、確認 CC BY 標示與 OpenTracks 條款）
