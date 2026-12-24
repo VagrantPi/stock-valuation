@@ -1,0 +1,388 @@
+// 月月投的畫面與流程：首頁、序章、地圖、殘局、教學引導、答題、設定、存檔。規則在 yue-rules.js，牌桌操作在 yue-board.js。
+import * as R from "./yue-rules.js";
+import { solve, planMoves, applyStep, solutionSig } from "./yue-solver.js";
+import { createBoard, shortName, SUIT } from "./yue-board.js";
+
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const [LV, QS, C, ST] = await Promise.all(["levels", "questions", "copy", "story"].map(async (k) => (await fetch(`yue/${k}.json` + (window.SV_Q || ""), window.SV_OPT)).json()));
+C.MIX = ST.tut.err.mix;
+const LAST = 4;  // 目前做到第幾章
+const WIP = "製作中";
+const LAB = new URLSearchParams(location.search).has("lab");
+
+// ───────── 存檔 ─────────
+const KEY = "sv.yue", FRESH = () => ({ v: 1, ok: false, name: "", pro: false, stars: {}, terms: [], asked: {}, tut: true, set: { time: "std", sfx: true, still: null, big: false, tex: true } });
+let D = FRESH();
+try { const o = JSON.parse(localStorage.getItem(KEY)); if (o?.v === 1) D = { ...FRESH(), ...o, set: { ...FRESH().set, ...o.set } }; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch {} };
+const me = () => D.name || C.H05;
+const sysStill = matchMedia("(prefers-reduced-motion: reduce)");
+const still = () => D.set.still ?? sysStill.matches;
+const cleared = (n) => (D.stars[n] || 0) > 0;
+const nextCh = () => { for (let n = 1; n <= LAST; n++) if (!cleared(n)) return n; return null; };
+const stars = (n) => "★".repeat(n) + "☆".repeat(3 - n);
+const applySet = () => { document.body.classList.toggle("notex", !D.set.tex); };
+
+// ───────── 音效（合成；音量 60%）─────────
+let AC;
+function tone(list) {
+  if (!D.set.sfx) return;
+  try {
+    AC ||= new (window.AudioContext || window.webkitAudioContext)(); AC.resume?.(); const t0 = AC.currentTime;
+    for (const [f, at, d, v, type = "triangle"] of list) { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v * 0.6, t0 + at); g.gain.exponentialRampToValueAtTime(0.001, t0 + at + d); o.connect(g).connect(AC.destination); o.start(t0 + at); o.stop(t0 + at + d); }
+  } catch {}
+}
+const SFX = { tap: [[420, 0, 0.04, 0.12]], put: [[190, 0, 0.07, 0.4], [95, 0, 0.09, 0.4]], split: [[300, 0, 0.05, 0.2], [240, 0.05, 0.06, 0.2]], bad: [[196, 0, 0.12, 0.25], [147, 0.12, 0.18, 0.25]], good: [[523, 0, 0.16, 0.22], [784, 0.08, 0.22, 0.2]], coin: [[1568, 0, 0.35, 0.2, "sine"]], tick: [[988, 0, 0.08, 0.16]], stamp: [[90, 0, 0.18, 0.7], [523, 0.14, 0.25, 0.2], [659, 0.24, 0.25, 0.2], [784, 0.34, 0.4, 0.2]] };
+const sfx = (n) => tone(SFX[n]);
+
+// ───────── 彈窗 ─────────
+let sheetEsc = null, back = null;
+function sheet(html, onEsc = null) {
+  if ($("scrim").hidden) back = document.activeElement;
+  $("sheet").innerHTML = html; $("scrim").hidden = false; $("yue").inert = true; sheetEsc = onEsc; $("sheet").scrollTop = 0;
+  const h = $("sheet").querySelector("h2"); if (h) { h.id = "sh-t"; $("sheet").setAttribute("aria-labelledby", "sh-t"); }
+  $("sheet").focus({ preventScroll: true });
+}
+function closeSheet() { $("scrim").hidden = true; $("yue").inert = false; sheetEsc = null; back?.focus?.({ preventScroll: true }); }
+const isOpen = () => !$("scrim").hidden;
+addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen()) sheetEsc?.(); });
+/** 問一句話；btns：[[文字, 回傳值, 樣式]]。esc：按 Esc 時的回傳值（沒給就不能用 Esc 關）。 */
+const ask = (html, btns, escV) => new Promise((res) => {
+  const end = (v) => { closeSheet(); res(v); };
+  sheet(html + `<div class="btns">${btns.map((b, i) => `<button type="button" class="btn ${b[2] ?? (i ? "" : "pri")}" data-i="${i}">${esc(b[0])}</button>`).join("")}</div>`, escV === undefined ? null : () => end(escV));
+  $("sheet").querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => end(btns[+b.dataset.i][1])));
+});
+const about = () => ask(`<h2>${C.C03}</h2>${[C.C04, C.C05, C.C06, C.C07, C.C08].map((t, i) => `<p>${i + 1}. ${esc(t)}</p>`).join("")}`, [[C.C09, 0]], 0);
+const rules = () => ask(`<h2>${C.L01}</h2><p>${C.L02}<br><span class="sm">${C.L03}</span></p><p>${C.L04}<br><span class="sm">${C.L05}</span></p>${[C.L06, C.L07, C.L08, C.L09, C.L10, C.L12, C.L13].map((t) => `<p>${esc(t)}</p>`).join("")}`, [[C.L18, 0]], 0);
+document.addEventListener("click", (e) => { if (e.target.closest("[data-about]")) about(); });
+const DISC = `<p class="disc"><span>${C.C01}</span><button type="button" data-about aria-label="${C.C02}">ⓘ</button></p>`;
+
+// ───────── 佔位圖（正式美術之前先用幾何圖形）─────────
+const PIC = `<svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 10c6-3 12-2 16 1 4-3 10-4 16-1v23c-6-2-12-2-16 1-4-3-10-3-16-1z" fill="#8A5A2B" stroke="#1F2A44" stroke-width="1.6"/><path d="M7 12c5-2 9-1 13 2 4-3 8-4 13-2v18c-5-1-9-1-13 2-4-3-8-3-13-2z" fill="#FFF9E8" stroke="#1F2A44"/><circle cx="14" cy="20" r="1.8" fill="#1F2A44"/><circle cx="26" cy="20" r="1.8" fill="#1F2A44"/><path d="M16.500 24.500c2 2 5 2 7 0" fill="none" stroke="#1F2A44" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+function scene(k) {
+  const man = (x, y, c, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" stroke="#1F2A44" stroke-width="2"><path d="M-13 44c0-22 26-22 26 0z" fill="${c}"/><circle cy="14" r="10" fill="#F3D3B5"/></g>`;
+  const fire = `<path d="M180 168c-16-10-8-26 0-38 8 12 16 28 0 38z" fill="#E8913A" stroke="#1F2A44" stroke-width="2"/><path d="M160 172h40" stroke="#5A3A1C" stroke-width="7" stroke-linecap="round"/>`;
+  const night = `<rect width="360" height="200" fill="#2B3A5E"/><path d="M0 150c80-30 150 10 220-10s100-10 140 0v60H0z" fill="#3F5247"/>`;
+  const town = `<rect width="360" height="200" fill="#CFE0E4"/><path d="M0 110 70 50l60 50 50-36 80 56 100-40v120H0z" fill="#9DB6A8"/><path d="M0 150h360v50H0z" fill="#D9C48F"/>${[[30, "#1D4E9E"], [110, "#45AD80"], [208, "#8A3B1C"], [288, "#E8913A"]].map(([x, c]) => `<g stroke="#1F2A44" stroke-width="2"><path d="M${x} 112h44v42h-44z" fill="#FFF9E8"/><path d="m${x - 6} 112 28-24 28 24z" fill="${c}"/><path d="M${x + 16} 130h12v24h-12z" fill="#8A5A2B"/></g>`).join("")}`;
+  const b = {
+    0: `<rect width="360" height="200" fill="#39415A"/><g fill="#F7DD5C" opacity=".8"><path d="M30 40h80v50H30zM140 40h80v50h-80zM250 40h80v50h-80z"/></g><path d="M0 140h360v60H0z" fill="#5C6A8C"/>${man(180, 104, "#5A6378", 1.3)}`,
+    1: `<rect width="360" height="200" fill="#F1E3C4"/><path d="M180 10 30 190h300z" fill="#D9B98A" stroke="#1F2A44" stroke-width="2"/><path d="M180 10v180" stroke="#1F2A44"/>${man(130, 110, "#5A6378", 1.3)}<g transform="translate(200 116) scale(1.5)">${PIC.replace(/<\/?svg[^>]*>/g, "")}</g>`,
+    2: night + fire + man(80, 104, "#B3261E", 1.2) + man(130, 110, "#6B4E9B") + man(280, 112, "#E9E4D6"), 3: night + fire + man(80, 104, "#B3261E", 1.2) + man(260, 100, "#5A6378", 1.3), 4: night + fire + man(120, 104, "#B3261E", 1.2) + man(300, 104, "#5A6378", 1.2),
+    5: town + `<g stroke="#1F2A44" stroke-width="2"><path d="M160 134h44v28h-44z" fill="#8A5A2B"/><path d="M166 139h14v9h-14zM184 141h14v14h-14z" fill="#FFF9E8"/></g>`,
+  }[k];
+  return `<svg class="art" viewBox="0 0 360 200" role="img" aria-label="${k === 5 ? "穗月鎮" : "劇情插圖（暫代）"}">${b}</svg>`;
+}
+
+// ───────── 首頁、序章、地圖 ─────────
+const show = (s) => { document.body.dataset.scr = s; stopGuide(); };
+function home() {
+  G = null; show("home");
+  const n = nextCh(), done = Object.keys(D.stars).length;
+  $("s-home").innerHTML = `<div class="bar"><span style="flex:1"></span><button type="button" class="lk" id="h-rule">${C.C15}</button><button type="button" class="lk" id="h-set">${C.C16}</button></div>
+    <h1 class="logo">${C.H01}</h1><p class="tag">${C.H02}</p>${scene(5)}
+    <label class="name"><span>${C.H03}</span><input id="h-name" maxlength="8" value="${esc(D.name)}" placeholder="${C.H05}" autocomplete="off"></label>
+    <div class="stack"><button type="button" class="btn pri" id="h-go">${!D.pro ? C.H07 : n ? C.H08.replace("{n}", n) : C.H09}</button>${done && n ? `<button type="button" class="btn" id="h-map">${C.H09}</button>` : ""}
+    <div class="two"><button type="button" class="btn" disabled>${C.H10}<small>${WIP}</small></button><button type="button" class="btn" disabled>${C.H12}<small>${WIP}</small></button></div></div>${DISC}`;
+  $("h-name").onchange = (e) => { D.name = e.target.value.trim().slice(0, 8); save(); };
+  $("h-go").onclick = () => (!D.pro ? prologue() : n ? play(n) : map());
+  if ($("h-map")) $("h-map").onclick = map;
+  $("h-rule").onclick = rules; $("h-set").onclick = settings;
+}
+async function prologue() {
+  show("pro");
+  let i = 0;
+  const draw = () => {
+    const s = ST.prologue[i];
+    $("s-pro").innerHTML = `<div class="bar"><h2>${i + 1}／${ST.prologue.length}</h2><button type="button" class="lk" id="pr-skip">${C.P03}</button></div><div id="pro-art">${scene(i)}</div>
+      <button type="button" id="pro-box">${i ? "" : `<p class="act">${C.P01}</p>`}<p class="act">${esc(s.place)}</p>${s.lines.map((l) => (l.t ? `<p><b>${esc(l.who === "主角" ? me() : l.who)}${l.act ? `<span class="act">（${esc(l.act.replaceAll("主角", me()))}）</span>` : ""}</b>${esc(l.t)}</p>` : `<p class="act">${esc(l.act.replaceAll("主角", me()))}</p>`)).join("")}<span class="next">${C.P02} ▸</span></button>`;
+    $("pro-box").onclick = () => (++i < ST.prologue.length ? draw() : end(false));
+    $("pr-skip").onclick = () => end(true);
+    $("pro-box").focus({ preventScroll: true });
+  };
+  const end = async (skip) => { D.pro = true; save(); if (skip) await ask(`<p class="story">${esc(C.P04.replace("{暱稱}", me()))}</p>`, [[C.C14, 0]], 0); play(nextCh() || 1); };
+  draw();
+}
+function map() {
+  G = null; show("map");
+  const cur = nextCh(), sum = Object.values(D.stars).reduce((a, b) => a + b, 0);
+  $("s-map").innerHTML = `<div class="bar"><button type="button" class="ib" id="m-back" aria-label="${C.C11}">←</button><h2>${C.M01}</h2><span>${C.M02.replace("{n}", sum)}</span></div>
+    <div class="nodes">${LV.map((l) => { const wip = l.n > LAST, off = wip || (l.n > 1 && !cleared(l.n - 1) && !cleared(l.n)); return `<button type="button" class="node ${off ? "off" : ""} ${l.n === cur ? "cur" : ""}" data-n="${l.n}" ${wip ? "disabled" : ""}><b>${C.M03.replace("{n}", l.n)}</b><small>${wip ? WIP : off ? C.M16 : l.topic}</small><i>${off ? "" : stars(D.stars[l.n] || 0)}</i></button>`; }).join("")}</div>${DISC}`;
+  $("m-back").onclick = home;
+  $("s-map").querySelectorAll(".node:not(:disabled)").forEach((b) => (b.onclick = async () => {
+    const n = +b.dataset.n, l = LV[n - 1];
+    if (b.classList.contains("off")) return void ask(`<p>${C.M17.replace("{n}", n - 1)}</p>`, [[C.C09, 0]], 0);
+    const v = await ask(`<h2>${C.M22.replaceAll("{n}", n)}</h2><p>${C.M23.replace("{觀念}", l.topic)}</p><p>${D.stars[n] ? C.M24.replace("{星等}", stars(D.stars[n])) : C.M25}</p><p>${limitOf(l) ? C.M27.replace("{秒}", limitOf(l)) : C.M26}</p>`, [[C.M28, 1], [C.Z15, 0]], 0);
+    if (v) play(n);
+  }));
+}
+function labMenu() {
+  G = null; show("lab");
+  $("s-lab").innerHTML = `<div class="bar"><h2>練習桌（試手感用）</h2><button type="button" class="lk" id="l-set">${C.C16}</button></div><p style="font-size:14px;margin:4px 0 10px">12 個盤面，不計時、不答題、不存進度。第 7 關起按「完成」才檢查；第 11 關可以換金幣。</p>
+    <div class="nodes" style="flex:none">${LV.map((l) => `<button type="button" class="node" data-n="${l.n}"><b>第 ${l.n} 關</b><small>${l.topic}</small></button>`).join("")}</div>${DISC}`;
+  $("l-set").onclick = settings;
+  $("s-lab").querySelectorAll(".node").forEach((b) => (b.onclick = () => play(+b.dataset.n, true)));
+}
+async function settings() {
+  const S = D.set, row = (k, t, d = "") => `<label class="set"><span>${t}${d ? `<small>${d}</small>` : ""}</span><input type="checkbox" data-k="${k}" ${(k === "still" ? still() : S[k]) ? "checked" : ""}></label>`;
+  return new Promise((res) => {
+    const end = () => { closeSheet(); applySet(); if (G) paint(); res(); };
+    sheet(`<h2>${C.S01}</h2><label class="set"><span>${C.S02}</span><select id="st-time"><option value="std">${C.S03}</option><option value="slow">${C.S04}</option><option value="off">${C.S05}</option></select></label>
+      ${row("sfx", C.S07)}${row("still", C.S09, C.S10)}${row("big", C.S11, C.S12)}${row("tex", C.S13, C.S14)}
+      <div class="btns"><button type="button" class="btn pri" id="st-x">${C.L18}</button>${LAB || G ? "" : `<button type="button" class="btn" id="st-tut">${C.S18}</button><button type="button" class="btn" id="st-clr">${C.S22}</button>`}<button type="button" class="lk" id="st-ab">${C.C28}</button></div>`, end);
+    $("st-time").value = S.time; $("st-time").onchange = (e) => { S.time = e.target.value; save(); if (G?.limit) { const l = limitOf(G.lv); G.left += l * 1000 - G.limit * 1000; G.limit = l; if (!l) G.run = false; } };
+    $("sheet").querySelectorAll("[data-k]").forEach((i) => (i.onchange = () => { S[i.dataset.k] = i.checked; save(); }));
+    $("st-x").onclick = end;
+    $("st-ab").onclick = async () => { await about(); settings().then(res); };
+    if ($("st-tut")) $("st-tut").onclick = async () => { closeSheet(); if (await ask(`<p>${C.S19}</p>`, [[C.S20, 1], [C.S21, 0]], 0)) { D.tut = true; D.pro = true; save(); play(1, false, true); } res(); };
+    if ($("st-clr")) $("st-clr").onclick = async () => { closeSheet(); if (await ask(`<h2>${C.S23}</h2><p>${C.S24}</p>`, [[C.S25, 1, "danger"], [C.S21, 0, ""]], 0)) { D = { ...FRESH(), ok: D.ok }; save(); await ask(`<p>${C.S26}</p>`, [[C.C09, 0]], 0); home(); } res(); };
+  });
+}
+
+// ───────── 牌桌 ─────────
+/** 正在玩的一關：lv、P 盤面、lab 練習桌、limit 秒數（0 不計時）、left 剩下毫秒、run 倒數中、hinted 用過提示、errs 同一種錯誤次數、guide 教學進行中 */
+let G = null;
+const limitOf = (l) => (!l.sec || D.set.time === "off" ? 0 : D.set.time === "slow" ? l.sec * 1.5 : l.sec);
+const el = { root: $("b-root"), table: $("b-table"), band: $("b-band"), hand: $("b-hand"), status: $("b-status"), live: $("live"), pop: $("b-pop"), prev: $("b-prev"), line: $("b-line"), ghost: $("b-ghost"), up: $("b-up"), down: $("b-down") };
+const board = createBoard(el, C, {
+  still, big: () => D.set.big, sfx,
+  guard: (name, ids, to) => G?.step?.guard?.(name, ids, to) || null,
+  onChange: () => { G.touched = Date.now(); paintBar(); if (G.lv.live) checkLive(); stepCheck(); paintMask(); },
+  onReject: (w) => { if (w === "ice") mistake("ice"); },
+  onSelect: () => { if (G) G.touched = Date.now(); },
+  onUndoKey: () => $("o-undo").click(),
+});
+$("p-menu").textContent = "☰"; $("p-menu").setAttribute("aria-label", C.C12);
+$("b-band").textContent = C.Z05; $("o-undo").textContent = C.Z31; $("o-reset").textContent = C.Z32; $("o-reset").setAttribute("aria-label", C.Z33); $("o-done").textContent = C.Z36; $("p-skip").textContent = C.Z61; $("yan-pic").innerHTML = PIC;
+document.querySelectorAll("[data-c]").forEach((e) => (e.textContent = C[e.dataset.c])); document.querySelectorAll("#s-play [data-about]").forEach((e) => e.setAttribute("aria-label", C.C02));
+
+const modeNow = (bad = null) => ({ live: G.lv.live, bad });
+function paint() { board.render(G.P, modeNow()); paintBar(); paintMask(); }
+function paintBar() {
+  $("o-undo").disabled = !G.P.hist.length; $("o-reset").disabled = !G.P.hist.length;
+  $("o-hint").textContent = G.hinted ? C.Z35 : C.Z34; $("o-hint").disabled = G.hinted;
+  $("p-ice").hidden = !G.lv.ice;
+  if (G.lv.ice) { const x = R.icePts(G.P); $("p-ice").innerHTML = `<span>${C.Z58.replace("{x}／30", "")}</span><b>${x}／30</b>`; $("p-ice").classList.toggle("ok", x >= 30); }
+  $("p-skip").hidden = !G.guide;
+}
+let lastSec = 0;
+function paintSec() {
+  const s = Math.max(0, Math.ceil(G.left / 1000)), c = !G.limit ? "" : s <= 5 ? "w5" : s <= 10 ? "w10" : "";
+  $("p-sec").textContent = G.lab ? "練習・不計時" : !G.lv.sec ? C.Z02 : !G.limit ? "不限時" : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  $("p-sec").className = c; $("p-bar").className = "tb " + c; $("p-bar").firstChild.style.width = G.limit ? (100 * G.left) / (G.limit * 1000) + "%" : "100%";
+  if (G.run && s !== lastSec && (s === 10 || s === 5)) { $("live").textContent = s === 10 ? C.Z38 : C.Z39; sfx("tick"); }
+  lastSec = s;
+}
+let prev = performance.now();
+setInterval(() => {
+  const now = performance.now(), dt = now - prev; prev = now;
+  if (!G || document.hidden || isOpen()) { if (G) G.touched = Date.now(); return; }
+  if (G.run) { G.left -= Math.min(dt, 1000); paintSec(); if (G.left <= 0) timeUp(); }
+  if (G.n <= 4 && !G.lab && G.playing && !G.hinted && Date.now() - G.touched > 15000) { G.touched = Date.now(); nudge(); }
+}, 200);
+function nudge() { if (still()) return; $("o-hint").classList.remove("nudge"); void $("o-hint").offsetWidth; $("o-hint").classList.add("nudge"); }
+
+async function play(n, lab = false, replay = false) {
+  const lv = LV[n - 1], g = (G = { n, lv, lab, replay, P: R.newBoard(lv), limit: lab ? 0 : limitOf(lv), left: 0, run: false, playing: false, hinted: false, errs: {}, touched: Date.now(), okSet: new Set(lv.board.map((_, i) => i + 1)), step: null });
+  g.left = g.limit * 1000; show("play");
+  g.guide = !lab && n <= 4 && (replay || (D.tut && !cleared(n)));  // show() 會關掉教學，所以放在後面
+  $("stamp").hidden = true; $("p-title").textContent = lab ? `第 ${n} 關・${lv.topic}` : C.Z01.replace("{n}", n).replace("{觀念}", lv.topic);
+  board.clear(); board.enable(false); paint(); board.idle(); paintSec();
+  if (!lab) {
+    const o = ST.open.find((x) => x.n === n);
+    await ask(`<h2>${C.M22.replaceAll("{n}", n)}</h2><p class="story">${esc(o.t.replaceAll("主角", me())).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</p>`, [[C.Z03, 0]], 0);
+    if (G !== g) return;
+  }
+  board.enable(true); g.playing = true; g.touched = Date.now();
+  if (g.guide) guide(n); else g.run = g.limit > 0;
+}
+const again = () => play(G.n, G.lab, G.replay);
+const leaveTo = () => (LAB ? labMenu() : map());
+$("p-menu").onclick = async () => {
+  if (!G?.playing) return;
+  const v = await ask(`<h2>${C.C13}</h2>${G.lab ? "" : `<p>${C.C19}</p>`}`, [[C.C14, 0], [C.C15, "r"], [C.C16, "s"], [C.C17, "x"]], 0);
+  if (v === "r") await rules(); if (v === "s") await settings();
+  if (v === "x" && (G.lab || (await ask(`<h2>${C.C21}</h2><p>${C.C22}</p>`, [[C.C26, 0], [C.C25, 1]], 0)))) leaveTo();
+};
+$("o-undo").onclick = () => { if (!G?.playing || G.step?.noUndo) return; if (R.undo(G.P)) { board.clear(); paint(); board.idle(); sfx("put"); G.touched = Date.now(); syncOk(); stepCheck("undo"); } };
+$("o-reset").onclick = () => { if (!G?.playing || G.step?.mask) return; if (R.reset(G.P)) { board.clear(); paint(); board.idle(); sfx("split"); syncOk(); } };
+$("o-hint").onclick = () => useHint();
+function useHint() {
+  if (!G?.playing || G.hinted) return;
+  G.hinted = true; G.touched = Date.now(); sfx("good"); paintBar();
+  const { tile, to } = G.lv.hint, all = [...G.P.hand, ...G.P.board.flatMap((g) => g.t)];
+  const src = to ? G.lv.hand : G.lv.board.flat(), id = src.find((t) => R.face(t) === tile);
+  const near = to && to !== "new" ? G.lv.board.flat().find((t) => R.face(t) === to) : to;
+  if (all.includes(id)) board.showHint(id, near);
+  board.say(`${C.Z30}：${shortName(id)}`); if (!G.step) yanSay(pick([C.Z51, C.Z52, C.Z53]), 2500);
+}
+/** 前 6 關：哪一組剛變成合法／不合法，播聲音、教學說話。 */
+function syncOk() { G.okSet = new Set(G.P.board.filter((g) => R.checkGroup(g.t).ok).map((g) => g.id)); }
+function checkLive() {
+  let good = false, why = null;
+  for (const g of G.P.board) { const c = R.checkGroup(g.t); if (c.ok && !G.okSet.has(g.id)) good = true; if (!c.ok && c.why !== "few") why = c.why; }
+  syncOk(); if (good) sfx("good"); if (why) mistake(why); else if ($("yan").classList.contains("err")) yanHide();
+}
+/** 教學章做錯：第 1 次說一句、第 2 次提示鈕跳動、第 3 次問要不要示範。 */
+async function mistake(w) {
+  if (!G || G.lab || G.n > 4 || !G.guide || G.step?.quiet) return;
+  const k = (G.errs[w] = (G.errs[w] || 0) + 1), t = ST.tut.err[w];
+  if (t) yanSay(t, 3500, true);
+  if (k === 2 && !G.hinted) nudge();
+  if (k === 3 && !G.hinted) { const g = G; if ((await ask(`<h2>${C.Z54}</h2><p>${C.Z57}</p>`, [[C.Z55, 1], [C.Z56, 0]], 0)) && G === g) useHint(); }
+}
+$("o-done").onclick = async () => {
+  if (!G?.playing || G.step?.noDone) return;
+  board.clear(); G.touched = Date.now();
+  const r = R.submit(G.P);
+  if (r.ok) return pass();
+  sfx("bad");
+  if (r.why === "bad") { board.render(G.P, modeNow(new Set(r.bad.map((b) => b.id)))); board.say(board.whyText(r.bad[0].why), true); if (G.guide) mistake(r.bad[0].why); else yanSay(pick([C.Z48, C.Z49, C.Z50]), 2500); }
+  else if (r.why === "ice") { $("p-ice").classList.add("flash"); setTimeout(() => $("p-ice").classList.remove("flash"), 900); board.say(C.Z58.replace("{x}", R.icePts(G.P)), true); }
+  else if (r.why === "hand") { board.say(C.Z08.replace("{n}", r.handLeft), true); mistake("hand"); }
+  else board.say(board.whyText(r.why), true);
+};
+
+// ───────── 時間到：復原 → 播解法 → 兩句解說 ─────────
+async function timeUp() {
+  const g = G; g.run = g.playing = false; stopGuide(); board.enable(false); sfx("bad");
+  const sol = solve(g.lv).solutions.find((s) => g.lv.solution.every((x) => s.groups.some((y) => solutionSig([y]) === [...x].sort().join(" ")))), steps = planMoves(g.lv, sol.groups);
+  g.P = R.newBoard(g.lv); paint(); board.say(C.Z40, true); yanSay(C.Z41);
+  await wait(1500); if (G !== g) return;
+  if (still()) {  // 減少動態：不播動畫，改列文字步驟
+    const P = R.newBoard(g.lv), out = [];
+    for (const s of steps) { const from = P.hand.includes(s.ids[0]) ? "手牌" : `第 ${P.board.indexOf(R.groupOf(P, s.ids[0])) + 1} 組`; applyStep(P, s); out.push(`把${shortName(s.ids[0])}從${from}拿到第 ${P.board.indexOf(R.groupOf(P, s.ids[0])) + 1} 組`); }
+    yanHide(); await ask(`<h2>${C.Z42}</h2><ol class="steps">${out.map((t) => `<li>${t}</li>`).join("")}</ol>`, [[C.C14, 0]], 0); for (const s of steps) applyStep(g.P, s); paint();
+  } else {
+    let skip = false;
+    yanSay(C.Z42, 0, false, C.Z43, () => (skip = true));
+    for (const s of steps) { applyStep(g.P, s); board.render(g.P, { live: true, slow: !skip }); board.tile(s.ids[0])?.classList.add("moved"); paintBar(); if (!skip) { sfx("put"); await wait(600); } if (G !== g) return; }
+    await wait(skip ? 0 : 500); yanHide(); if (G !== g) return;
+  }
+  const v = await ask(`<p class="story">${esc(g.lv.say[0])}<br>${esc(g.lv.say[1])}</p>`, [[C.Z44, 1], [C.Z46, 0]]);
+  if (v) again(); else leaveTo();
+}
+
+// ───────── 過關 → 觀念題 → 解說 ─────────
+async function pass() {
+  const g = G; g.run = g.playing = false; board.enable(false); board.render(g.P, modeNow()); stepCheck("pass"); yanHide(); paintMask(); sfx("stamp");
+  const base = g.hinted ? 1 : 2, w = $("stamp");
+  w.innerHTML = `<span class="wax">${g.lv.ice ? C.Z60 : C.Z47}</span>${g.lab ? "" : `<span class="st">${stars(base)}</span>`}<small>${C.P02}</small>`; w.hidden = false;
+  if (!still()) w.firstChild.animate([{ transform: "scale(1.4) rotate(-6deg)", opacity: 0 }, { transform: "scale(.94)", opacity: 1, offset: 0.75 }, { transform: "none" }], { duration: 300, easing: "ease-out" });
+  w.focus({ preventScroll: true });
+  await new Promise((r) => (w.onclick = r)); if (G !== g) return;
+  if (g.lab) { w.hidden = true; const v = await ask(`<h2>${C.Z47}</h2><p>走了 ${g.P.hist.length} 步。</p>`, [...(g.n < 12 ? [["下一關", 1]] : []), [C.Z44, 2], ["回選單", 0]]); return v === 1 ? play(g.n + 1, true) : v ? again() : labMenu(); }
+  if (g.guide) for (const t of { 1: [ST.tut["1-7"].say], 2: [ST.tut["2-4"].say], 3: [ST.tut["3-9"].say], 4: [ST.tut["4-7"].say.split("！")[0] + "！"] }[g.n]) { yanSay(t, 0, false, null, null, C.P02); await tapAll(); yanHide(); if (G !== g) return; }
+  w.hidden = true;
+  const k = D.asked[g.n] || 0, q = QS.filter((x) => x.lv === g.n)[k % 2]; D.asked[g.n] = k + 1; save();
+  const a = await quiz(g, q); if (G !== g) return;
+  const right = a === q.a, st = g.hinted ? 1 : right ? 3 : 2, fresh = q.terms.filter((t) => !D.terms.includes(t));
+  D.stars[g.n] = Math.max(D.stars[g.n] || 0, st); D.terms.push(...fresh); save(); sfx(right ? "good" : "bad");
+  const kind = { 1: "順子", 2: "順子", 3: "同數群", 4: "破冰 30" }[g.n], last = g.n >= LAST;
+  const v = await ask(`<h2 class="res ${right ? "ok" : "bad"}">${right ? "✓ " + C.E01 : a < 0 ? "⏱ " + C.E03 : "✗ " + C.E02}</h2><p><b>${C.E05.replace("{星等}", stars(st)).replace("{n}", g.n)}</b>（${[C.E06, C.E07, C.E08][st - 1]}）</p>
+    <p>${C.E04.replace("{A}", "ABCD"[q.a]).replace("{選項}", esc(q.opts[q.a]))}</p><p>${esc(q.why)}</p>${q.terms.map((t) => termCard(t, fresh.includes(t))).join("")}
+    <p>${C.E10.replace("{牌型}", kind).replace("{觀念}", g.lv.topic)}</p><p class="sm">${g.hinted ? C.E20 : right ? C.E14 : pick([C.E18, C.E19])}${last ? `<br>第 5 章起${WIP}，試玩版先到這裡。` : ""}</p><p class="sm">${C.C10}</p>`,
+    [...(last ? [] : [[C.E21, "n"]]), [C.E22, "m", last ? "pri" : ""], ...(st < 3 ? [[C.E23, "r", ""]] : [])]);
+  if (v === "n") play(g.n + 1, false, g.replay); else if (v === "r") again(); else map();
+}
+function termCard(t, fresh) { const k = Object.keys(C).find((x) => x[0] === "N" && C[x] === t), n = +k.slice(1), f = (i) => esc(C["N" + (n + i)]); return `<div class="card9"><b>${esc(t)}</b>${fresh ? `<i>新</i>` : ""}<br>${f(1)}<span>${C.N08}：${f(4)}</span><span>${C.N09}：${f(5)}</span></div>`; }
+function quiz(g, q) {
+  return new Promise((res) => {
+    let sel = null, left = D.set.time === "off" ? 0 : 15, t = 0; const timed = left > 0, intro = g.guide && g.n === 1;
+    const end = (v) => { clearInterval(t); closeSheet(); res(v); };
+    sheet(`<div class="qtop"><span>${C.Q01.replace("{n}", g.n)}</span><span id="q-s">${timed ? C.Q06.replace("{n}", left) : "不限時"}</span></div>${intro ? `<p>${PIC} ${ST.tut["1-8"].say}</p>` : ""}<h2>${esc(q.q)}</h2><div class="opts" role="radiogroup">${q.opts.map((o, i) => `<button type="button" role="radio" aria-checked="false" data-o="${i}">${"ABCD"[i]}　${esc(o)}</button>`).join("")}</div><p class="sm" style="margin:10px 0 0">${C.Q04}</p><div class="btns"><button type="button" class="btn pri" id="q-ok" disabled>${C.Q05}</button></div>`);
+    $("sheet").querySelectorAll("[data-o]").forEach((b) => (b.onclick = () => { sel = +b.dataset.o; $("sheet").querySelectorAll("[data-o]").forEach((x) => { x.classList.toggle("sel", x === b); x.setAttribute("aria-checked", x === b); }); $("q-ok").disabled = false; }));
+    $("q-ok").onclick = () => end(sel);
+    if (timed) setTimeout(() => { if (!$("q-s")) return; t = setInterval(() => { if (document.hidden) return; left--; $("q-s").textContent = C.Q06.replace("{n}", left); if (left === 5) sfx("tick"); if (left <= 0) end(-1); }, 1000); }, intro ? 2500 : 0);
+  });
+}
+
+// ───────── 教學引導（定稿 08 §3）─────────
+let yanT = 0;
+function yanSay(t, ms = 0, err = false, btn = null, onBtn = null, small = "") {
+  clearTimeout(yanT); $("yan").hidden = false; $("yan").classList.toggle("err", err); $("yan-t").innerHTML = esc(t) + (small ? `<small>${esc(small)}</small>` : "");
+  $("yan-go").hidden = !btn; $("yan-go").textContent = btn || ""; $("yan-go").onclick = onBtn;
+  if (ms) yanT = setTimeout(() => { if (G?.step?.say) yanSay(G.step.say); else yanHide(); }, ms);
+}
+function yanHide() { clearTimeout(yanT); $("yan").hidden = true; $("yan").classList.remove("err"); }
+let tapEnd = null;
+const tapAll = () => new Promise((r) => { const b = $("tapall"); b.hidden = false; b.focus({ preventScroll: true }); tapEnd = () => { b.hidden = true; tapEnd = null; r(); }; b.onclick = tapEnd; });
+function stopGuide() { yanHide(); $("tapall").hidden = true; $("mask").toggleAttribute("hidden", true); $("finger").hidden = true; document.querySelectorAll(".glow").forEach((e) => e.classList.remove("glow")); if (G) { G.guide = false; G.step = null; } }
+/** 遮罩：只挖空這一步要碰的地方。落位動畫播完再量一次，免得量到動畫途中的位置。 */
+let maskT = 0;
+function paintMask() {
+  const m = G?.step?.mask; $("mask").toggleAttribute("hidden", !m); clearTimeout(maskT); if (!m) return;
+  const cut = () => {
+    if (!G?.step?.mask) return;
+    const els = [...new Set(G.step.mask().filter(Boolean))], p = 2;  // 牌距 4px；洞重疊的地方會被填回去，所以外擴 2px，也去掉已經包在別的洞裡的
+    const box = (e) => { const r = e.getBoundingClientRect(); return `M${r.left - p} ${r.top - p}h${r.width + 2 * p}v${r.height + 2 * p}h${-r.width - 2 * p}z`; };
+    $("mask").firstElementChild.setAttribute("d", `M0 0h${innerWidth}v${innerHeight}H0z` + els.filter((e) => !els.some((o) => o !== e && o.contains(e))).map(box).join(""));
+  };
+  cut(); maskT = setTimeout(() => Promise.allSettled(el.root.getAnimations({ subtree: true }).map((a) => a.finished)).then(cut), 20);
+}
+function stepCheck(ev) { if (G?.step?.done?.(ev)) { const f = G.step.end; f(); } }
+const id1 = (f) => G.lv.hand.find((t) => R.face(t) === f);
+const grpEl = (id) => board.tile(id)?.closest(".yg");
+const inOk = (fs) => { const g = R.groupOf(G.P, id1(fs[0])); return !!g && fs.every((f) => g.t.includes(id1(f))) && g.t.length === fs.length && R.checkGroup(g.t).ok; };
+const STEPS = {
+  1: [
+    { k: "1-1" }, { k: "1-2", glow: () => [el.hand, el.table] }, { k: "1-3", glow: () => [grpEl(G.lv.board[0][0])] },
+    { k: "1-4", mask: () => [board.tile(id1("s1")), el.band], finger: () => [board.tile(id1("s1")), el.band], guard: (a, ids, to) => (a !== "place" || !ids.includes(id1("s1")) ? ST.tut["1-4"].say : to.near ? ST.tut.err.suit1 : null), done: () => !!R.groupOf(G.P, id1("s1")), noDone: true, noUndo: true },
+    { k: "1-5", mask: () => [board.tile(id1("s2")), board.tile(id1("s3")), grpEl(id1("s1"))], guard: (a, ids, to) => (a !== "place" ? ST.tut["1-5"].say : to.fresh ? ST.tut.err.apart : R.groupOf(G.P, to.near) !== R.groupOf(G.P, id1("s1")) ? ST.tut.err.suit1 : null), done: () => inOk(["s1", "s2", "s3"]), quiet: true, noDone: true, noUndo: true },
+    { k: "1-6", mask: () => [$("o-done"), grpEl(id1("s1"))], guard: () => ST.tut["1-6"].say, done: (e) => e === "pass", noUndo: true },
+  ],
+  2: [{ k: "2-1", glow: () => [el.hand] }, { k: "2-2", glow: () => [$("o-hint")] }, { k: "2-3", done: (e) => e === "pass" }],
+  3: [
+    { k: "3-1", glow: () => [grpEl(G.lv.board[2][0])] }, { k: "3-2", glow: () => [grpEl(G.lv.board[2][0])] },
+    { k: "3-3", say: "3-2", mask: () => [...["s7", "f7", "m7"].map((f) => board.tile(id1(f))), ...[...new Set(["s7", "f7", "m7"].map((f) => grpEl(id1(f))))], el.band], guard: (a, ids, to) => (to?.near && G.lv.board.flat().includes(to.near) ? ST.tut["3-2"].say : null), done: () => inOk(["s7", "f7", "m7"]), noDone: true, quiet: true },
+    { k: "3-4", mask: () => [board.tile(id1("c10")), grpEl(id1("s7"))], guard: (a, ids, to) => (a === "place" && ids.length === 1 && ids[0] === id1("c10") && to.near && R.groupOf(G.P, to.near) === R.groupOf(G.P, id1("s7")) ? null : ST.tut["3-4"].say), done: () => R.groupOf(G.P, id1("c10"))?.t.includes(id1("s7")), quiet: true, noDone: true, noUndo: true },
+    { k: "3-5", glow: () => [grpEl(id1("s7"))] }, { k: "3-6", mask: () => [$("o-undo")], guard: () => ST.tut["3-6"].say, done: (e) => e === "undo", noDone: true },
+    { k: "3-7" }, { k: "3-8", done: (e) => e === "pass" },
+  ],
+  4: [
+    { k: "4-1", glow: () => [el.table] }, { k: "4-2", glow: () => [$("p-ice")] }, { k: "4-3", glow: () => [...el.table.querySelectorAll(".lock")] }, { k: "4-4", glow: () => [$("p-sec")] },
+    { k: "4-5", start: true }, { k: "4-6", free: true, done: (e) => { const x = R.icePts(G.P); if (x > 0 && x < 30 && !G.said) { G.said = true; yanSay(ST.tut["4-6"].say.replace("18", 30 - x), 3500); } return e === "pass"; } },
+  ],
+};
+async function guide(n) {
+  const g = G;
+  for (const s of STEPS[n]) {
+    if (G !== g || !g.guide) return;
+    const T = ST.tut[s.say || s.k], tap = T.kind === "tap" && !s.done, say = s.free ? null : ST.tut[s.say || s.k].say;
+    const lit = (s.glow?.() || []).filter(Boolean); lit.forEach((e) => e.classList.add("glow"));
+    if (s.start) { if (g.limit) { board.enable(false); yanSay(say, 0, false, C.Z04, () => g.go()); await new Promise((r) => (g.go = r)); if (G !== g || !g.guide) return; board.enable(true); yanHide(); } g.run = g.limit > 0; g.touched = Date.now(); continue; }
+    if (tap) { yanSay(say, 0, false, null, null, C.P02); await tapAll(); yanHide(); } else {
+      g.step = { ...s, say };
+      if (say) yanSay(say); else yanHide();
+      paintMask(); if (s.finger && !still()) finger(s.finger(), g.step);
+      await new Promise((r) => (g.step.end = r));
+      g.step = null; $("mask").toggleAttribute("hidden", true); yanHide();
+    }
+    lit.forEach((e) => e.classList.remove("glow"));
+  }
+}
+/** 虛影手指示範拖一次。 */
+function finger([a, b], step) {
+  const f = $("finger"), p = (e) => { const r = e.getBoundingClientRect(); return `translate(${r.left + r.width / 2 - 17}px,${r.top + r.height / 2 - 17}px)`; };
+  f.hidden = false; f.animate([{ transform: p(a), opacity: 0 }, { transform: p(a), opacity: 1, offset: 0.2 }, { transform: p(b), opacity: 1, offset: 0.8 }, { transform: p(b), opacity: 0 }], { duration: 1600, iterations: 2 }).onfinish = () => (f.hidden = true);
+}
+$("p-skip").onclick = async () => {
+  const g = G; if (!(await ask(`<p>${C.Z62}</p>`, [[C.Z64, 0], [C.Z63, 1]], 0)) || G !== g) return;
+  D.tut = false; save(); const go = g.go; stopGuide(); tapEnd?.(); go?.();
+  if (g.playing) { board.enable(true); paint(); g.run = g.limit > 0; } else $("p-skip").hidden = true;
+};
+addEventListener("resize", paintMask);
+
+// ───────── 開始 ─────────
+applySet();
+async function boot() {
+  if (!D.ok) {
+    LAB ? labMenu() : home();
+    for (;;) { if (await ask(`<h2>${C.F01}</h2><p>${C.F02}</p><p class="sm">${C.F05}</p>`, [[C.F03, 1], [C.F04, 0]])) break; await about(); }
+    D.ok = true; save();
+  }
+  LAB ? labMenu() : home();
+}
+boot();

@@ -1,0 +1,252 @@
+// 月月投的牌桌：畫牌、拖曳、點選替代、鍵盤、落位動畫。規則全在 yue-rules.js；流程（計時、教學、過關）在 yue.js。
+import * as R from "./yue-rules.js";
+
+export const SUIT = {
+  s: { full: "魔晶工坊", name: "魔晶", ind: "半導體", ch: "晶", bg: "#1D4E9E" },
+  f: { full: "金庫商會", name: "金庫", ind: "金融", ch: "資", bg: "#45AD80" },
+  m: { full: "礦山鍛冶場", name: "礦山", ind: "傳產原物料", ch: "原", bg: "#8A3B1C" },
+  c: { full: "市集食堂", name: "食堂", ind: "民生消費", ch: "通", bg: "#E8913A" },
+};
+// 代幣剪影和產業鏈尋寶相同，外面加一圈裝飾（定稿 07 §3.3）
+const SHAPE = {
+  s: ['<path d="M12 2a10 10 0 0 1 8.66 15H3.34A10 10 0 0 1 12 2z"/>', '<path d="M12-.6v1.6M3.6 3.4l1.1 1.1M20.4 3.4l-1.1 1.1M-.4 11h1.6M22.8 11h1.6M1 17l1.4-.6M23 17l-1.4-.6"/>', 12, 10.5],
+  f: ['<path d="M2 9.5 12 3l10 6.5zM4 11h16v8H4zM2 20h20v2H2z"/>', '<path d="M1 7.6 12 .6l11 7" stroke-dasharray="2.2 1.4"/>', 12, 15.5],
+  m: ['<path d="M12 2.5 22.5 21h-21z"/>', '<circle cx="12" cy="1" r=".9"/><circle cx="23.6" cy="22.4" r=".9"/><circle cx=".4" cy="22.4" r=".9"/>', 12, 15.5],
+  c: ['<path d="M1.5 6.5h15l6 5.5-6 5.5h-15z"/>', '<path d="M4 6.2C2.5 3.4 5 1.4 7.4 2.6"/>', 10, 12],
+};
+export function token(s, size = 16, text = size >= 15) {
+  if (s === "J") return `<svg class="tok" width="${size}" height="${size}" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M7.4 1h9.2L23 7.4v9.2L16.6 23H7.4L1 16.6V7.4z" fill="#FFF6C9" stroke="#1F2A44" stroke-width="1.5"/><path d="M8.6 4h6.8L20 8.6v6.8L15.4 20H8.6L4 15.4V8.6z" fill="none" stroke="#1F2A44" stroke-width=".8" stroke-dasharray="1.4 1.2"/><text x="12" y="12.4" fill="#1F2A44" font-size="10.5" font-weight="700" text-anchor="middle" dominant-baseline="central">萬</text></svg>`;
+  const [p, deco, x, y] = SHAPE[s];
+  return `<svg class="tok" width="${size}" height="${size}" viewBox="-1 -1 26 25" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round">${deco}</g><g fill="#fff" stroke="#1F2A44" stroke-width="1.5" stroke-linejoin="round">${p}</g>${text ? `<text x="${x}" y="${y}" fill="#1F2A44" font-size="9.5" font-weight="700" text-anchor="middle" dominant-baseline="central">${SUIT[s].ch}</text>` : ""}</svg>`;
+}
+/** 牌的說法：短的給狀態列，長的給報讀。as 是金幣代表的牌。 */
+export const shortName = (id) => (R.isJoker(id) ? "萬用金幣" : `${SUIT[R.suitOf(id)].name} ${R.numOf(id)}`);
+function label(id, as, mine) {
+  const nm = (s, n) => (n === 13 ? `${s ? SUIT[s].full : ""} 13，豐收祭` : `${s ? SUIT[s].full : ""} ${n} 月`);
+  const t = R.isJoker(id) ? `萬用金幣${as ? `，代替${nm(as.s, as.n)}` : ""}` : `${SUIT[R.suitOf(id)].full}，${SUIT[R.suitOf(id)].ind}，${R.numOf(id) === 13 ? "13，豐收祭" : R.numOf(id) + " 月"}`;
+  return t + (mine ? "，本回合放的" : "");
+}
+/** 牌面。as：金幣代表的牌（放上桌、那組合法時）。 */
+export function tileHtml(id, { as, w = 40, mine, cls = "", tab = 0 } = {}) {
+  const j = R.isJoker(id), s = R.suitOf(id), n = R.numOf(id), narrow = w < 32;
+  const face = j
+    ? `<span class="band">${token("J", narrow ? 14 : 20)}</span><b class="${as ? "as" : ""}">${as ? as.n : ""}</b><small>${as ? (as.s ? "=" + SUIT[as.s].name : "=" + as.n) : "萬用"}</small>`
+    : `<span class="band">${token(s, narrow ? 11 : 17, !narrow)}</span><b>${n}</b><small>${SUIT[s].name}</small>${n === 13 ? '<i class="fest" aria-hidden="true">祭</i>' : ""}`;
+  return `<button type="button" class="yt ${j ? "J" : s}${n === 13 ? " n13" : ""}${narrow ? " nar" : ""}${mine ? " mine" : ""} ${cls}" data-id="${id}" tabindex="${tab}" aria-label="${label(id, as, mine)}">${face}</button>`;
+}
+
+const WHY = { few: "Z19", suit: "Z20", seq: "Z21", dup: "Z22", many: "Z23", wrap: "Z24", joker: "Z25", hold: "Z26", swap: "Z27", notmine: "Z17", ice: "Z59" };
+
+/**
+ * 建一張牌桌。el：{ table 桌面, band 開新組放置帶, hand 手牌區, status 狀態列, live 報讀, pop 泡泡選單, prev 放大預覽 }。
+ * copy：文案；opt：{ guard(動作, 牌, 目標) → 要擋下時回傳要說的話, onChange(動作, 牌), onReject(原因), still() 減少動態, big() 大字, sfx(名稱) }。
+ */
+export function createBoard(el, copy, opt) {
+  let P = null, mode = {}, sel = [], drag = null, on = true, skipClick = false, hint = null, scrollT = 0;
+  const whyText = (w) => (w === "mix" ? copy.MIX : copy[WHY[w]] || "");
+  const $t = (id) => el.root.querySelector(`.yt[data-id="${id}"]`);
+  const mine = (id) => P.start.hand.includes(id) || P.out.includes(id);
+
+  // ───────── 畫面 ─────────
+  function rows() {
+    const W = el.table.clientWidth - 8, out = [], b = P.board;  // 左右各留 4 給外框
+    for (let i = 0; i < b.length; i++) {
+      const n = b[i].t.length, m = b[i + 1]?.t.length;
+      if (!opt.big() && n <= 4 && m <= 4) { out.push({ gs: [b[i], b[i + 1]], w: Math.min(40, Math.floor((W - 14 - (n + m - 2) * 3) / Math.max(n + m, 7))), g: 3 }); i++; } else {
+        const max = opt.big() ? 44 : 40, g = n * max + (n - 1) * 3 <= W ? 3 : 2;
+        out.push({ gs: [b[i]], w: Math.min(max, Math.floor((W - (n - 1) * g) / n)), g });
+      }
+    }
+    return out;
+  }
+  /** m：{ live 即時標合法, bad: Set(按完成時不合法的組) } */
+  function render(p = P, m = mode, from = null) {
+    const old = new Map();
+    if (P && !opt.still()) el.root.querySelectorAll(".yt[data-id]").forEach((t) => old.set(t.dataset.id, t.getBoundingClientRect()));
+    if (from) for (const [k, r] of from) old.set(k, r);
+    const focus = document.activeElement?.dataset?.id;
+    P = p; mode = m; sel = sel.filter((id) => P.hand.includes(id) || P.hold.includes(id) || R.groupOf(P, id));
+    el.table.innerHTML = rows().map((r) => `<div class="yrow">${r.gs.map((g) => groupHtml(g, r)).join('<span class="cut" aria-hidden="true"></span>')}</div>`).join("") + '<div class="yend"></div>';
+    el.hand.innerHTML = P.hold.map((id) => `<span class="hold">${tileHtml(id, { w: 44 })}<em>${copy.Z18}</em></span>`).join("") + P.hand.map((id) => tileHtml(id, { w: 44 })).join("") + (P.hand.length + P.hold.length ? "" : `<span class="none" aria-hidden="true">✓</span>`);
+    paintSel(); paintHint(); more();
+    if (focus) $t(focus)?.focus({ preventScroll: true });
+    if (old.size && !opt.still()) el.root.querySelectorAll(".yt[data-id]").forEach((t) => {
+      const a = old.get(t.dataset.id), b = t.getBoundingClientRect(); if (!a) return;
+      const dx = a.left - b.left, dy = a.top - b.top; if (Math.abs(dx) + Math.abs(dy) < 2) return;
+      t.animate([{ transform: `translate(${dx}px,${dy}px) scale(${a.width / b.width})`, transformOrigin: "0 0", zIndex: 5 }, { transform: "none", transformOrigin: "0 0", zIndex: 5 }], { duration: mode.slow ? 300 : 150, easing: "cubic-bezier(0,0,.2,1)" });
+    });
+  }
+  function groupHtml(g, r) {
+    const c = R.checkGroup(g.t), ice = P.ice && g.t.some((t) => R.wasOnBoard(P, t));
+    const show = mode.live || mode.bad?.has(g.id), few = c.why === "few" && !mode.bad?.has(g.id);
+    const st = c.ok ? (mode.live ? "ok" : "") : show ? (few ? "few" : "bad") : "";
+    const i = P.board.indexOf(g) + 1, kind = c.ok ? (c.kind === "run" ? "順子" : "同數群") : "";
+    return `<div class="yg ${st}${ice ? " ice" : ""}" data-g="${g.id}" role="group" aria-label="第 ${i} 組，${g.t.map(shortName).join("、")}${kind ? "，" + kind : ""}${st === "ok" ? "，" + copy.Z28 : st === "bad" ? "，" + whyText(c.why) : ""}${ice ? "，" + copy.Z59 : ""}" style="--w:${r.w}px;--g:${r.g}px">
+      <div class="tiles">${g.t.map((id, k) => tileHtml(id, { w: r.w, as: c.ok && R.isJoker(id) ? c.as[k] : null, mine: P.start.hand.includes(id) })).join("")}</div>
+      ${st === "ok" ? '<i class="seal" aria-hidden="true">✓</i>' : ""}${ice ? '<i class="lock" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="2.8" y="7" width="10.4" height="7.2" rx="1.4" fill="currentColor"/></svg></i>' : ""}
+      ${st === "bad" ? `<p class="why"><b aria-hidden="true">⚠</b>${whyText(c.why)}</p>` : ""}</div>`;
+  }
+  function say(t, bad) { el.status.textContent = t; el.status.classList.toggle("bad", !!bad); if (bad) el.live.textContent = t; }
+  function idle() { say(sel.length === 1 ? copy.Z07.replace("{公會簡稱} {n}", shortName(sel[0])) : sel.length ? `已選 ${sel.length} 張` : copy.Z06); }
+  function paintSel() {
+    el.root.querySelectorAll(".yt.sel").forEach((t) => t.classList.remove("sel"));
+    for (const id of sel) $t(id)?.classList.add("sel");
+    el.root.classList.toggle("picking", sel.length > 0);
+    const id = sel.length === 1 ? sel[0] : null;
+    el.prev.hidden = !id;
+    if (id) { const j = R.isJoker(id), s = SUIT[R.suitOf(id)]; el.prev.className = "yprev " + (j ? "J" : R.suitOf(id)); el.prev.innerHTML = j ? `${token("J", 40)}<small>萬用金幣・可代替任何一張</small>` : `<b>${s.full}</b>${token(R.suitOf(id), 26)}<strong>${R.numOf(id)}</strong><small>${s.ind}</small>`; }
+    opt.onSelect?.(sel.length);
+  }
+  function select(ids) { sel = ids; closePop(); paintSel(); idle(); }
+
+  // ───────── 動作 ─────────
+  function act(name, ids, to, from) {
+    if (!on) return false;
+    const stop = opt.guard?.(name, ids, to);
+    if (stop) { say(stop, true); opt.sfx("bad"); render(P, mode, from); return false; }
+    const w = name === "place" ? R.place(P, ids, to) : name === "split" ? R.split(P, ids[0]) : name === "back" ? R.takeBack(P, ids[0]) : R.swap(P, ids[0], to);
+    sel = []; closePop();
+    if (w && w !== "same") { mode.bad = null; render(P, mode, from); say(name === "back" && w === "notmine" ? copy.Z17 : whyText(w), true); opt.sfx("bad"); if (w === "ice") shake(); opt.onReject?.(w); return false; }
+    mode.bad = null; hint = null;
+    render(P, mode, from); idle();
+    if (!w) { opt.sfx(name === "swap" ? "coin" : name === "split" ? "split" : "put"); opt.onChange?.(name, ids); }
+    return !w;
+  }
+  function shake() { if (opt.still()) return; el.table.querySelectorAll(".lock").forEach((l) => l.animate([{ transform: "rotate(0)" }, { transform: "rotate(-14deg)" }, { transform: "rotate(12deg)" }, { transform: "rotate(0)" }], { duration: 240 })); }
+
+  // ───────── 泡泡選單 ─────────
+  function openPop(at, items) {
+    el.pop.innerHTML = items.map((x, i) => `<button type="button" data-i="${i}">${x[0]}</button>`).join("");
+    el.pop.hidden = false;
+    const r = at.getBoundingClientRect(), b = el.pop.getBoundingClientRect(), box = el.root.getBoundingClientRect();
+    const x = Math.max(box.left + 4, Math.min(box.right - b.width - 4, r.left + r.width / 2 - b.width / 2)), up = r.top - b.height - 8;
+    el.pop.style.left = x + "px"; el.pop.style.top = (up > box.top + 4 ? up : r.bottom + 8) + "px";
+    el.pop.querySelectorAll("button").forEach((q) => (q.onclick = (e) => { e.stopPropagation(); const f = items[+q.dataset.i][1]; closePop(); f(); }));
+    el.pop.dataset.for = at.dataset.id;
+    if (openPop.kb) el.pop.querySelector("button").focus();
+  }
+  function closePop() { el.pop.hidden = true; el.pop.dataset.for = ""; el.table.querySelectorAll(".yt.asked").forEach((t) => t.classList.remove("asked")); }
+  function tapBoard(t) {
+    const id = t.dataset.id, g = R.groupOf(P, id), i = g.t.indexOf(id), last = g.t.length - 1, cancel = [copy.Z15, () => select([])];
+    t.classList.add("asked");
+    if (sel.length && !(sel.length === 1 && sel[0] === id)) {
+      const ids = sel, put = (near, side) => () => act("place", ids, { near, side }), items = [];
+      if (ids.length === 1 && R.isJoker(id) && R.canSwap(P, ids[0], id)) items.push([copy.Z16, () => act("swap", ids, id)]);
+      if (i === 0 || i === last) items.push([copy.Z09, put(g.t[0], "L")], [copy.Z10, put(g.t[last], "R")]);
+      else items.push([copy.Z11, put(id, "L")], [copy.Z12, put(id, "R")]);
+      return openPop(t, [...items, cancel]);
+    }
+    const w = R.lockedWhy(P, id);
+    if (w) { t.classList.remove("asked"); say(whyText(w), true); if (w === "ice") shake(); opt.sfx("bad"); opt.onReject?.(w); return; }
+    openPop(t, [...(i > 0 ? [[copy.Z13, () => act("split", [id])]] : []), [copy.Z14, () => select([id])], cancel]);
+  }
+  function tapHandArea() {
+    const back = sel.filter((id) => R.groupOf(P, id));
+    if (back.length) act("back", back); else select([]);
+  }
+  el.root.addEventListener("click", (e) => {
+    if (skipClick) { skipClick = false; return; }
+    if (!on || !P) return;
+    openPop.kb = e.detail === 0;
+    const t = e.target.closest(".yt[data-id]");
+    if (t && el.table.contains(t)) { const again = !el.pop.hidden && el.pop.dataset.for === t.dataset.id; closePop(); if (!again) tapBoard(t); return; }
+    if (t) { const id = t.dataset.id; closePop(); if (sel.some((x) => R.groupOf(P, x))) return tapHandArea(); select(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]); opt.sfx("tap"); return; }
+    if (e.target.closest("[data-band]")) { if (sel.length) act("place", sel, { fresh: true }); return; }
+    if (el.hand.contains(e.target)) return tapHandArea();
+    if (el.table.contains(e.target)) { if (!el.pop.hidden) closePop(); else select([]); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!on || !P || !el.root.getClientRects().length) return;
+    if (e.key === "Escape") { if (drag) cancelDrag(); select([]); }
+    if ((e.ctrlKey || e.metaKey) && e.key === "z") { e.preventDefault(); opt.onUndoKey?.(); }
+  });
+
+  // ───────── 拖曳 ─────────
+  el.root.addEventListener("pointerdown", (e) => {
+    skipClick = false;
+    const t = e.target.closest(".yt[data-id]");
+    if (!t || !on || drag || (e.pointerType === "mouse" && e.button !== 0)) return;
+    drag = { id: t.dataset.id, t, x0: e.clientX, y0: e.clientY, pid: e.pointerId, lift: e.pointerType === "mouse" ? 0 : 36, live: false };
+  });
+  addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    if (!drag.live) { if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) <= 6) return; if (!startDrag()) return; }
+    e.preventDefault();
+    drag.x = e.clientX; drag.y = e.clientY; moveDrag();
+  }, { passive: false });
+  addEventListener("pointerup", (e) => { if (drag && e.pointerId === drag.pid) { if (drag.live) { skipClick = true; setTimeout(() => (skipClick = false), 60); drop(); } else drag = null; } });
+  addEventListener("pointercancel", (e) => { if (drag && e.pointerId === drag.pid) cancelDrag(); });
+  function startDrag() {
+    const id = drag.id, w = R.lockedWhy(P, id);
+    if (w) { drag = null; skipClick = true; setTimeout(() => (skipClick = false), 400); say(whyText(w), true); if (w === "ice") shake(); opt.sfx("bad"); opt.onReject?.(w); return false; }
+    closePop();
+    drag.ids = sel.includes(id) && sel.every((x) => !R.groupOf(P, x)) ? [...sel] : [id];
+    drag.live = true; drag.r = drag.t.getBoundingClientRect();
+    try { el.root.setPointerCapture(drag.pid); } catch {}
+    el.ghost.innerHTML = tileHtml(id, { w: 44, tab: -1 }) + (drag.ids.length > 1 ? `<span class="cnt">${drag.ids.length}</span>` : "");
+    el.ghost.querySelector(".yt").removeAttribute("data-id"); el.ghost.hidden = false;
+    for (const x of drag.ids) $t(x)?.classList.add("away");
+    el.root.classList.add("dragging"); say(drag.ids.length > 1 ? `已選 ${drag.ids.length} 張` : `已選：${shortName(id)}`);
+    if (!opt.still()) el.ghost.firstChild.animate([{ transform: "scale(1)" }, { transform: "scale(1.2)" }], { duration: 100 });
+    return true;
+  }
+  function moveDrag() {
+    const x = drag.x, y = drag.y - drag.lift;
+    el.ghost.style.transform = `translate(${x - 22}px,${y - 29}px)`;
+    drag.to = target(x, y); paintTarget(drag.to);
+    const r = el.table.getBoundingClientRect(), dir = x < r.left || x > r.right ? 0 : y < r.top + 18 && y > r.top - 30 ? -1 : y > r.bottom - 18 && y < r.bottom + 6 ? 1 : 0;
+    if (dir !== drag.dir) { drag.dir = dir; clearInterval(scrollT); if (dir) scrollT = setInterval(() => { el.table.scrollBy({ top: dir * 58, behavior: opt.still() ? "auto" : "smooth" }); }, 500); }
+  }
+  /** 牌現在的位置對到哪裡：手牌區、換金幣、某組的某個縫、或開新組。 */
+  function target(x, y) {
+    const h = el.hand.getBoundingClientRect(), tb = el.table.getBoundingClientRect(), bd = el.band.getBoundingClientRect();
+    if (y > h.top - 4) return { hand: true };
+    if (y > bd.top - 6 || y > tb.bottom) return { fresh: true };
+    let best = null;
+    for (const g of el.table.querySelectorAll(".yg")) {
+      const ts = [...g.querySelectorAll(".yt")]; if (ts.every((t) => drag.ids.includes(t.dataset.id))) continue;
+      const r = g.querySelector(".tiles").getBoundingClientRect(), dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
+      if (dx > 26 || dy > 12) continue;
+      const d = Math.hypot(dx, dy * 2); if (!best || d < best.d) best = { d, ts };
+    }
+    if (!best) return { fresh: true };
+    for (const t of best.ts) if (drag.ids.length === 1 && R.isJoker(t.dataset.id) && R.canSwap(P, drag.id, t.dataset.id)) { const r = t.getBoundingClientRect(); if (x > r.left && x < r.right) return { swap: t.dataset.id, t }; }
+    let hit = null;
+    for (const t of best.ts) { if (drag.ids.includes(t.dataset.id)) continue; const r = t.getBoundingClientRect(), c = r.left + r.width / 2, d = Math.abs(x - c); if (!hit || d < hit.d) hit = { d, t, side: x < c ? "L" : "R" }; }
+    return { near: hit.t.dataset.id, side: hit.side, t: hit.t };
+  }
+  function paintTarget(to) {
+    el.band.classList.toggle("on", !!to?.fresh); el.hand.classList.toggle("on", !!to?.hand);
+    el.table.querySelectorAll(".yt.swap").forEach((t) => t.classList.remove("swap"));
+    if (to?.swap) to.t.classList.add("swap");
+    el.line.hidden = !to?.near;
+    if (to?.near) { const r = to.t.getBoundingClientRect(); el.line.style.cssText = `left:${(to.side === "L" ? r.left - 3 : r.right) }px;top:${r.top - 3}px;height:${r.height + 6}px`; }
+  }
+  function endDrag() { clearInterval(scrollT); paintTarget(null); el.ghost.hidden = true; el.root.classList.remove("dragging"); el.root.querySelectorAll(".away").forEach((t) => t.classList.remove("away")); const d = drag; drag = null; return d; }
+  function cancelDrag() { const live = drag?.live; endDrag(); if (live) idle(); }
+  function drop() {
+    const gr = el.ghost.firstChild.getBoundingClientRect(), d = endDrag(), to = d.to || { hand: true }, from = new Map(d.ids.map((x) => [x, gr]));
+    if (to.hand) { if (d.ids.some((x) => R.groupOf(P, x))) act("back", d.ids, null, from); else { sel = []; render(P, mode, from); idle(); } return; }
+    if (to.swap) return act("swap", d.ids, to.swap, from);
+    act("place", d.ids, to.fresh ? { fresh: true } : { near: to.near, side: to.side }, from);
+  }
+
+  // ───────── 提示、捲動 ─────────
+  function paintHint() {
+    el.root.querySelectorAll(".yt.hint").forEach((t) => t.classList.remove("hint")); el.band.classList.remove("hint");
+    if (!hint) return;
+    const t = $t(hint.id); t?.classList.add("hint"); if (hint.to === "new") el.band.classList.add("hint"); else if (hint.to) $t(hint.to)?.classList.add("hint", "to");
+  }
+  function showHint(id, to) { hint = { id, to }; paintHint(); $t(id)?.scrollIntoView({ block: "nearest" }); const h = hint; setTimeout(() => { if (hint === h) { hint = null; paintHint(); } }, 3000); }
+  function more() { const over = el.table.scrollHeight > el.table.clientHeight + 4; el.up.hidden = el.down.hidden = !over; el.up.disabled = el.table.scrollTop < 4; el.down.disabled = el.table.scrollTop > el.table.scrollHeight - el.table.clientHeight - 4; }
+  el.table.addEventListener("scroll", () => { closePop(); more(); }, { passive: true });
+  el.up.onclick = () => el.table.scrollBy({ top: -58, behavior: "smooth" }); el.down.onclick = () => el.table.scrollBy({ top: 58, behavior: "smooth" });
+  addEventListener("resize", () => { if (P && el.root.getClientRects().length && !drag) render(); });
+
+  return {
+    render, say, idle, showHint, whyText,
+    enable(v) { on = v; if (!v) { if (drag) cancelDrag(); closePop(); sel = []; if (P) paintSel(); } },
+    clear() { if (drag) cancelDrag(); select([]); },
+    tile: $t,
+  };
+}
