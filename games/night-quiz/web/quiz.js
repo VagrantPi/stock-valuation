@@ -48,7 +48,7 @@ function portrait(who) {
   const el = $("nq-who");
   if (!who || who === "nobody") { el.hidden = true; return; }
   el.hidden = false;
-  el.src = `quiz/img/${who}.svg`;
+  el.src = UI.pic(who);
 }
 
 /* ── 本金條、倒數、道具列 ─────────────────────────────────── */
@@ -169,7 +169,7 @@ async function reveal(r, why, extra = "") {
 
 /* ── 關卡 ─────────────────────────────────────────────────── */
 async function bossIntro(who) {
-  const el = screen(`<div class="nq-strips"><i></i><i></i><i><img src="quiz/img/${who}.svg" alt=""></i></div><h2 class="nq-bossname">${esc(C.cast[who].name)}</h2>`, "boss");
+  const el = screen(`<div class="nq-strips"><i></i><i></i><i><img src="${UI.pic(who)}" alt=""></i></div><h2 class="nq-bossname">${esc(C.cast[who].name)}</h2>`, "boss");
   sfx("hit");
   await sleep(calm ? 400 : 1100);
   el.hidden = true;
@@ -352,7 +352,7 @@ async function chapterData(n) {
 
 async function chapterCard(meta, d) {
   const el = screen(`<div class="nq-card"><small>CHAPTER ${meta.n}</small><h1>${esc(d.title)}</h1><p>${esc(meta.theme)}</p>
-    <img src="quiz/img/${d.boss}.svg" alt=""></div>`, "card");
+    <img src="${UI.pic(d.boss)}" alt=""></div>`, "card");
   sfx("hit");
   await Promise.race([sleep(1500), tap(el)]);
   el.hidden = true;
@@ -466,7 +466,7 @@ async function resultCard() {
 }
 function shareFinal() {
   const s = S(), t = R.title(s, C), pct = Math.round(R.accuracy(s) * 100);
-  const who = t === C.titles[0].name ? "miao-boss" : t === C.titles[1].name ? "miao" : "me";
+  const who = t === C.titles[0].name ? "miao-boss" : t === C.titles[1].name ? "miao" : "me-rookie";
   return shareCard({ who, title: t, line: `正確率 ${pct}%｜${s.cleared.length} 章全破`, text: fill(t === C.titles[0].name ? C.share.king : C.share.done, { title: t, pct }) });
 }
 

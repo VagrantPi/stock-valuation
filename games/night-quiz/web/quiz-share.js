@@ -1,6 +1,7 @@
 // 分享卡：用 canvas 畫，字一律程式疊上（SPEC「分享卡」）。成績只放正確率與通關章數，不放金額；右下角帶短版聲明。
 // 用法：const blob = await drawCard({ who, title, line, dare, url, disc, size }) → PNG Blob。
 // size："square"（1080×1080，傳給聊天室）或 "og"（1200×630，連結預覽；稱號與角色放在中間 630×630 安全區）。
+import { pic } from "./quiz-ui.js";
 const RED = "#D7141A", INK = "#111111", PAPER = "#F5F2EB", GOLD = "#F2C230";
 const SANS = '"Noto Sans TC", "PingFang TC", "Heiti TC", "Microsoft JhengHei", sans-serif';
 
@@ -38,7 +39,7 @@ export async function drawCard({ who = "miao", title, line, dare, url, disc, siz
 
   // 角色
   try {
-    const p = await img(`quiz/img/${who}.svg`);
+    const p = await img(pic(who));
     const ch = size === "og" ? H * 0.9 : H * 0.5, cw = ch * (p.width / p.height || 1);
     const cx = size === "og" ? W / 2 - 150 : W / 2;
     g.drawImage(p, cx - cw / 2, size === "og" ? H - ch : 90, cw, ch);
