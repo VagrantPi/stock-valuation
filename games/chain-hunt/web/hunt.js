@@ -199,6 +199,20 @@ function timeout() {
   act(a);
 }
 const pause = (on) => { paused = on; };
+// 最近動態：只有桌機右欄顯示，留最近 6 筆
+let logs = [];
+function logAdd(text, who = "me") {
+  if (text == null) logs = []; else { logs.push([who, text]); logs = logs.slice(-6); }
+  $("ht-log").innerHTML = logs.map(([w, x]) => `<li class="${w}">${esc(x)}</li>`).join("");
+  $("ht-log").hidden = !logs.length;
+}
+function myLine(a, got) {
+  if (a.type === "take3") return `你拿了 ${a.inds.map((k) => TOK[k]).join("、")}`;
+  if (a.type === "take2") return `你拿了 2 個${TOK[a.ind]}`;
+  if (a.type === "watch") return `你把「${C.byId[a.id].name}」放進觀察清單`;
+  if (a.type === "buy") return got ? `你買下「${C.byId[a.id].name}」` : `你答錯了，沒買到「${C.byId[a.id].name}」`;
+  return "";
+}
 
 // ───────── 行動 ─────────
 async function act(a, fx) {
@@ -210,6 +224,7 @@ async function act(a, fx) {
   clearTimeout(idleT);
   const got = a.type === "buy" && me().owned.includes(a.id), big = got && C.byId[a.id].pts >= 3;
   if (got) addDex(a.id);
+  { const l = myLine(a, got); if (l) logAdd(l); }
   if (!r.ach) {
     if (U.bot) { if (got) say(big ? "youBig" : "youBuy", big ? 1 : 0.5); }
     else say(got ? (big ? "big" : "buy") : a.type === "buy" ? "miss" : a.type === "watch" ? "watch" : R.handCount(me()) >= CFG.handLimit - 2 ? "limit" : Math.random() < 0.4 ? "take" : "general",
@@ -262,9 +277,16 @@ function say(kind, chance = 1) {
   if (!bag.length) bag.push(...lines.map((_, i) => i).sort(() => Math.random() - 0.5));
   const text = lines[bag.pop()];
   view3d?.react("nod");
-  const el = $("ht-say"), s = foeOn() && $("ht-foe").querySelector(".seat").getBoundingClientRect(),
+  const el = $("ht-say"), hd = view3d?.headAt?.(), s = foeOn() && $("ht-foe").querySelector(".seat").getBoundingClientRect(),
     o = s || (U.bot ? $("ht-opp") : $("ht-market")).getBoundingClientRect();  // 沒座位的矮手機：阿研的話貼在市場上緣
-  el.style.top = `${Math.round(s ? s.bottom + 4 : U.bot ? o.bottom + 8 : o.top + 4)}px`; el.style.left = `${Math.round(s ? s.left + 4 : o.left + 6)}px`;
+  el.classList.toggle("side", !!hd); el.style.maxWidth = "";
+  if (hd) {  // 3D：浮在他的頭右邊，不蓋住他面前的硬幣
+    const left = Math.round(hd.x + hd.r + 12);
+    el.style.left = `${left}px`; el.style.top = `${Math.round(Math.max(8, hd.y - hd.r))}px`; el.style.maxWidth = `${Math.max(120, Math.min(440, innerWidth - left - 8))}px`;
+  } else if (s) {  // 平面版：排在名牌右邊，不蓋住他面前的研究點
+    const pl = $("ht-foe").querySelector(".plate").getBoundingClientRect(), left = Math.round(pl.right + 12);
+    el.classList.add("side"); el.style.left = `${left}px`; el.style.top = `${Math.round(pl.top - 3)}px`; el.style.maxWidth = `${Math.max(120, innerWidth - left - 8)}px`;
+  } else { el.style.top = `${Math.round(U.bot ? o.bottom + 8 : o.top + 4)}px`; el.style.left = `${Math.round(o.left + 6)}px`; }
   el.innerHTML = `<b>${esc(U.bot ? BOTS[U.bot].name.slice(-2) : "阿研")}</b>${esc(text)}`;
   el.hidden = false; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in");
   clearTimeout(sayT); sayT = setTimeout(() => (el.hidden = true), Math.min(6000, 2200 + [...text].length * 110));  // 長句停久一點
@@ -297,6 +319,7 @@ async function botTurn() {
     if (a.type === "buy") talk = a.correct === false ? "miss" : C.byId[a.id].pts >= 3 ? "snipe" : "buy";
     else if (a.type === "watch") talk = "watch";
     else if (a.type === "take3" || a.type === "take2") talk = "take";
+    logAdd(describe(a), "opp");
     await botSays(describe(a));
     const m = $("ht-market").getBoundingClientRect(), r0 = new DOMRect(m.left + m.width / 2 - 13, m.top, 26, 26);
     const toks = a.type === "take3" ? a.inds : a.type === "take2" ? [a.ind, a.ind] : [];
@@ -988,14 +1011,13 @@ function intro() {
   const bots = [["easy", "小安", "簡易"], ["normal", "阿衡", "普通"], ["hard", "老K", beat ? "困難" : "先贏阿衡一次"]];
   const go = choice.mode === "solo" ? `開始第 ${n + 1} 局` : choice.mode === "daily" ? "開始每日挑戰" : `對戰${BOTS[choice.bot].name}`;
   $("ht-intro").innerHTML = `<div class="hi-front">
-    <span class="hi-badge">${n ? `已玩 ${n} 局・圖鑑 ${(o.dex || []).length}/${C.cards.length} 家` : "第一次來"}</span>
     <h2 class="hi-title" id="hi-t">產業鏈尋寶<small>用卡牌認識台股六大產業</small></h2>
     <p class="hi-yan"><b>阿研</b>先看懂，再出手。收集研究點、買下公司，先到 ${CFG.winScore} 分。</p>
     <div class="hi-mode" role="group" aria-label="玩法">${modes.map(([k, t, s]) => `<button type="button" data-m="${k}" aria-pressed="${choice.mode === k}"${k === "daily" && !n ? " disabled" : ""}>${t}<small>${esc(s)}</small></button>`).join("")}</div>
     ${choice.mode === "duel" ? `<div class="hi-bots" role="group" aria-label="對手">${bots.map(([k, t, s]) => `<button type="button" data-b="${k}" aria-pressed="${choice.bot === k}"${k === "hard" && !beat ? " disabled" : ""}>${t}<small>${s}${tag(k)}</small></button>`).join("")}</div>` : ""}
     ${saved ? `<button type="button" class="hi-go" id="hi-resume">接著上一局${U.bot ? `（對戰${esc(botName())}）` : ""}</button>` : ""}
     <button type="button" class="hi-go${saved ? " alt" : ""}" id="hi-go">${esc(go)}${saved ? "（重新開始）" : ""}</button>
-    <div class="hi-links"><button type="button" id="hi-tut">新手教學${o.tutDone ? "" : "（推薦）"}</button><button type="button" id="hi-dex">圖鑑</button></div>
+    <div class="hi-links"><button type="button" id="hi-tut">新手教學${o.tutDone ? "" : "（推薦）"}</button><button type="button" id="hi-dex">圖鑑${n ? ` ${(o.dex || []).length}/${C.cards.length}` : ""}</button>${n ? `<span>已玩 ${n} 局</span>` : ""}</div>
     <p class="hi-disc">${esc(CFG.disclaimerShort)}<button type="button" id="hi-info" aria-label="完整聲明">ⓘ</button></p>
   </div>`;
   if (!inHome()) { document.body.classList.add("ht-home"); $("ht-intro").hidden = false; relayout(); }
@@ -1023,7 +1045,7 @@ $("ht-intro").onclick = (e) => {
 async function begin(mode) {
   render.sc = null;
   bgm(BOTS[mode] ? "cider" : "calm");
-  newGame(mode); render();
+  newGame(mode); logAdd(null); render();
   if (mode === "solo") await opening();
   else if (mode === "daily") await ask(`<h2 id="ht-h">每日挑戰 ${U.daily.slice(5).replace("-", "/")}</h2><p class="yan">今天大家拿到的牌序都一樣，完整規則，看你幾回合拿到 ${CFG.winScore} 分。</p><p class="note">${esc(CFG.disclaimerShort)}。</p>`, [{ t: "開始" }]);
   else await ask(`<h2 id="ht-h">對戰 ${esc(botName())}</h2><p class="yan">${esc(S.first === 0 ? "你先手。" : `${botName()} 先手。`)}市場和研究點兩人共用，成就先達成的人拿走。有人到 ${CFG.winScore} 分就把這一輪走完，分數高的贏。</p><p class="note">${esc(CFG.disclaimerShort)}。</p>`, [{ t: "開始" }]);

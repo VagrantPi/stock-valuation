@@ -1,50 +1,21 @@
 <!DOCTYPE html>
-<!-- 分享預覽圖（1200×630）。輸出：web/og-hunt.png，產法見 README「分享預覽圖」。只用諧音名；卡上的成本、分數要和 web/hunt/cards.json 一致。 -->
+<!-- 分享預覽圖（1200×630）。輸出：web/og-hunt.png，產法見 README「分享預覽圖」。右邊用入口海報（web/static/poster/chain-hunt.webp），左邊夜色底配標題。 -->
 <html lang="zh-Hant"><head><meta charset="utf-8"><style>
   * { box-sizing: border-box; }
-  body { margin: 0; width: 1200px; height: 630px; overflow: hidden; font-family: "PingFang TC", "Noto Sans TC", sans-serif; color: #1F2A44;
-    background-color: #FAF7F0; background-image: linear-gradient(#E4DED0 1px, transparent 1px), linear-gradient(90deg, #E4DED0 1px, transparent 1px); background-size: 30px 30px; }
-  .l { position: absolute; left: 72px; top: 92px; width: 560px; }
-  .tag { display: inline-block; font-size: 22px; font-weight: 700; color: #0E6B67; border: 2px solid #0E6B67; border-radius: 8px; padding: 4px 12px; background: #fff; }
-  h1 { font-size: 104px; line-height: 1.05; margin: 22px 0 16px; letter-spacing: 2px; }
-  p { font-size: 32px; line-height: 1.5; margin: 0; font-weight: 600; }
-  .toks { display: flex; gap: 14px; margin-top: 34px; }
-  .foot { position: absolute; left: 72px; bottom: 40px; font-size: 20px; color: #5A6378; }
-  .cards { position: absolute; right: 64px; top: 78px; width: 470px; height: 480px; }
-  .c { position: absolute; width: 270px; height: 250px; background: #fff; border: 3px solid #1F2A44; border-radius: 14px; box-shadow: 0 6px 0 #1F2A44; overflow: hidden; }
-  .c .hd { height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 14px; font-size: 20px; font-weight: 700; }
-  .c .nm { font-size: 46px; font-weight: 800; padding: 22px 16px 10px; }
-  .c .cost { display: flex; gap: 14px; padding: 0 16px; font-size: 28px; font-weight: 700; align-items: center; }
-  .c .cost span { display: flex; align-items: center; gap: 4px; }
-  .c .pt { position: absolute; right: 14px; bottom: 14px; border: 3px solid #1F2A44; border-radius: 10px; padding: 2px 12px; font-size: 30px; font-weight: 800; }
-  .c small { position: absolute; left: 16px; bottom: 18px; font-size: 16px; color: #5A6378; }
+  body { margin: 0; width: 1200px; height: 630px; overflow: hidden; position: relative; font-family: "PingFang TC", "Noto Sans TC", sans-serif; color: #F6EFDC; background: #101831; }
+  .bg { position: absolute; inset: -40px; background: url(../../../web/static/poster/chain-hunt.webp) center 30% / cover; filter: blur(30px) brightness(.45); }
+  .poster { position: absolute; right: 0; top: 0; width: 600px; height: 630px; background: url(../../../web/static/poster/chain-hunt.webp) center 18% / cover; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%); mask-image: linear-gradient(90deg, transparent, #000 22%); }
+  .l { position: absolute; left: 68px; top: 118px; width: 560px; }
+  .tag { display: inline-block; font-size: 22px; font-weight: 700; color: #16203B; border-radius: 999px; padding: 5px 16px; background: #F2C04F; }
+  h1 { font-size: 100px; line-height: 1.05; margin: 22px 0 16px; letter-spacing: 2px; text-shadow: 0 4px 30px rgba(0,0,0,.7); }
+  p { font-size: 31px; line-height: 1.5; margin: 0; font-weight: 600; color: #E6E0CF; text-shadow: 0 2px 14px rgba(0,0,0,.7); }
+  .foot { position: absolute; left: 68px; bottom: 40px; font-size: 20px; color: #FF8B7B; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
 </style></head><body>
+<div class="bg"></div><div class="poster"></div>
 <div class="l">
   <span class="tag">理財白話文・卡牌遊戲</span>
   <h1>產業鏈尋寶</h1>
   <p>收集研究點、買下台股公司，<br>越懂一個產業，買得越省力。</p>
-  <div class="toks" id="toks"></div>
 </div>
-<div class="cards" id="cards"></div>
 <div class="foot">教育用途，不構成投資建議；公司名稱為諧音改編</div>
-<script>
-const S = {
-  semi: '<path d="M12 2a10 10 0 0 1 8.66 15H3.34A10 10 0 0 1 12 2z"/>',
-  elec: '<path fill="none" d="M8 1.5v3.5M12 1.5v3.5M16 1.5v3.5M8 19v3.5M12 19v3.5M16 19v3.5M1.5 8h3.5M1.5 12h3.5M1.5 16h3.5M19 8h3.5M19 12h3.5M19 16h3.5"/><rect x="5" y="5" width="14" height="14" rx="1.5"/>',
-  fin: '<path d="M2 9.5 12 3l10 6.5zM4 11h16v8H4zM2 20h20v2H2z"/>',
-  mat: '<path d="M12 2.5 22.5 21h-21z"/>',
-  cons: '<path d="M1.5 6.5h15l6 5.5-6 5.5h-15z"/>',
-  bio: '<path d="M9 2.5h6V9h6.5v6H15v6.5H9V15H2.5V9H9z"/>',
-};
-const COL = { semi: "#1D4E9E", elec: "#62C0EC", fin: "#45AD80", mat: "#8A3B1C", cons: "#E8913A", bio: "#CC79A7" };
-const ic = (k, s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><g fill="${COL[k]}" stroke="#1F2A44" stroke-width="1.5" stroke-linejoin="round">${S[k]}</g></svg>`;
-document.getElementById("toks").innerHTML = Object.keys(S).map((k) => ic(k, 58)).join("");
-const band = (k) => `color-mix(in srgb, ${COL[k]} 18%, #fff)`;
-const card = (x, y, r, k, ind, tier, nm, cost, pt) => `<div class="c" style="left:${x}px;top:${y}px;transform:rotate(${r}deg)">
-  <div class="hd" style="background:${band(k)}">${ic(k, 26)}${ind}・${tier}</div><div class="nm">${nm}</div>
-  <div class="cost">${cost.map(([t, n]) => `<span>${ic(t, 30)}${n}</span>`).join("")}</div><small>諧音改編</small><div class="pt">${pt}分</div></div>`;
-document.getElementById("cards").innerHTML =
-  card(0, 20, -6, "fin", "金融", "一級", "玉杉金", [["elec", 1], ["cons", 1], ["bio", 1]], 0) +
-  card(190, 0, 5, "elec", "電子", "一級", "華說", [["semi", 1], ["mat", 1], ["bio", 1]], 0) +
-  card(80, 210, -2, "semi", "半導體", "三級", "台績電", [["semi", 6], ["elec", 2]], 2);
-</script></body></html>
+</body></html>

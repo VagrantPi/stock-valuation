@@ -37,7 +37,7 @@ export function mount3d(o) {
   // 桌墊：木框＋方格紙面，墊在市場和研究點下面
   const matTex = new THREE.CanvasTexture(document.createElement("canvas"));
   const board = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [
-    lam({ color: 0xb98a5e }), lam({ color: 0xb98a5e }), lam({ map: matTex }), lam({ color: 0x9c7049 }), lam({ color: 0xb98a5e }), lam({ color: 0xb98a5e }),
+    lam({ color: 0xb8862e }), lam({ color: 0xb8862e }), lam({ map: matTex }), lam({ color: 0x8a6420 }), lam({ color: 0xb8862e }), lam({ color: 0xb8862e }),
   ]);
   board.receiveShadow = true; scene.add(board);
 
@@ -156,7 +156,7 @@ export function mount3d(o) {
     g.scale(k, k); w /= k; h /= k;
     g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
     g.strokeStyle = INK; g.lineWidth = 1.5; g.strokeRect(0.75, 0.75, w - 1.5, h - 1.5);
-    if (!v.n) { g.globalAlpha = 0.28; drawIcon(g, v.k, w / 2 - 11, 4, 22, true); g.globalAlpha = 1; }  // 0 個：淡淡的圖示（有籌碼時籌碼疊在這裡）
+    if (!v.n) { g.globalAlpha = 0.5; drawIcon(g, v.k, w / 2 - 11, 4, 22, true); g.globalAlpha = 1; }  // 0 個：淡淡的圖示（有籌碼時籌碼疊在這裡）
     g.textAlign = "center"; g.fillStyle = INK; g.font = `800 17px ${FONT}`; g.textBaseline = "alphabetic"; g.fillText(String(v.n), w / 2, h - 5);
     if (v.d) {  // 折扣小徽章（右上角）：持有這產業幾家，買這產業就少付幾個
       const r = 8.5, x = w - r - 2, y = r + 2;
@@ -211,16 +211,16 @@ export function mount3d(o) {
 
   function matFace(w, h) {
     const [c, g] = canvasFor(w, h, Math.min(2, dpr));  // 桌機整片很大，解析度不用拉到 3
-    const F = 9;  // 木框寬
-    const wood = g.createLinearGradient(0, 0, w, h); wood.addColorStop(0, "#C89B6D"); wood.addColorStop(1, "#A8784C");
-    g.fillStyle = wood; g.fillRect(0, 0, w, h);
-    g.strokeStyle = "rgba(90,55,25,.18)"; g.lineWidth = 1;
-    for (let y = 2; y < h; y += 5) { g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + 2, w * 0.7, y - 2, w, y + 1); g.stroke(); }  // 木紋
-    g.fillStyle = "#FBF8F1"; g.fillRect(F, F, w - 2 * F, h - 2 * F);
-    g.strokeStyle = "#E4DED0";
-    for (let x = F + 12; x < w - F; x += 12) { g.beginPath(); g.moveTo(x, F); g.lineTo(x, h - F); g.stroke(); }
-    for (let y = F + 12; y < h - F; y += 12) { g.beginPath(); g.moveTo(F, y); g.lineTo(w - F, y); g.stroke(); }
-    g.strokeStyle = "rgba(60,35,15,.45)"; g.lineWidth = 1.5; g.strokeRect(F, F, w - 2 * F, h - 2 * F);
+    const F = 9;  // 金框寬
+    const rim = g.createLinearGradient(0, 0, w, h); rim.addColorStop(0, "#F0C768"); rim.addColorStop(0.5, "#B8862E"); rim.addColorStop(1, "#E3B450");
+    g.fillStyle = rim; g.fillRect(0, 0, w, h);
+    const felt = g.createRadialGradient(w / 2, h * 0.45, 20, w / 2, h / 2, Math.max(w, h) * 0.7); felt.addColorStop(0, "#2B4680"); felt.addColorStop(1, "#16254B");
+    g.fillStyle = felt; g.fillRect(F, F, w - 2 * F, h - 2 * F);
+    g.strokeStyle = "rgba(160,190,255,.07)"; g.lineWidth = 1;  // 淡淡的電路格線，呼應海報
+    for (let x = F + 24; x < w - F; x += 24) { g.beginPath(); g.moveTo(x, F); g.lineTo(x, h - F); g.stroke(); }
+    for (let y = F + 24; y < h - F; y += 24) { g.beginPath(); g.moveTo(F, y); g.lineTo(w - F, y); g.stroke(); }
+    g.strokeStyle = "rgba(255,226,150,.55)"; g.lineWidth = 1; g.strokeRect(F + 4.5, F + 4.5, w - 2 * F - 9, h - 2 * F - 9);
+    g.strokeStyle = "rgba(0,0,0,.5)"; g.lineWidth = 1.5; g.strokeRect(F, F, w - 2 * F, h - 2 * F);
     return c;
   }
 
@@ -264,9 +264,9 @@ export function mount3d(o) {
   // ── 對面的人：紙模型半身小人（桌機才有座位）。單位：身高約 1.7，sync 時依座位大小縮放 ──
   const LOOK = {  // 髮型、衣服、配件
     easy: { hair: 0x2B2B2B, style: "spiky", shirt: 0x9CCB8F, extra: "badge" },
-    normal: { hair: 0x4A3424, style: "part", shirt: 0x2F4A7A, extra: "tie", tie: 0x8FA3C7, glasses: true },
+    normal: { hair: 0x6B4A2E, style: "part", shirt: 0x7A3340, extra: "tie", tie: 0xE8D5A8, glasses: true },
     hard: { hair: 0x9A9A9A, style: "slick", shirt: 0x26282E, extra: "tie", tie: 0xB3261E, stache: true },
-    coach: { hair: 0x3B2A20, style: "pony", shirt: 0x1F6F6A, extra: "book" },
+    coach: { hair: 0x3A2A22, style: "messy", shirt: 0x24386B, extra: "book", glasses: true, blazer: true },  // 海報主角：眼鏡、深藍西裝外套、識別證
   };
   const flat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
   function faceTex() {
@@ -295,10 +295,17 @@ export function mount3d(o) {
     cap.rotation.x = -0.25; cap.position.y = 0.02; head.add(cap);
     if (L.style === "spiky") for (let i = 0; i < 7; i++) { const s = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 4), hairM); const a = (i / 7) * Math.PI * 2; s.position.set(Math.cos(a) * 0.17, 0.28, Math.sin(a) * 0.17 - 0.03); s.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6); head.add(s); }
     if (L.style === "part") { const p = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.3), flat(0xF2D2B6)); p.position.set(0.06, 0.3, 0.02); head.add(p); }
+    if (L.style === "messy") for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.11, 0), hairM); const a = -0.5 + i * 0.75; s.position.set(Math.sin(a * 1.1) * 0.2, 0.24 + (i % 2) * 0.04, 0.12 * Math.cos(a) + (i % 3) * 0.05 - 0.02); head.add(s); }
     if (L.style === "pony") { const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 0), hairM); p.position.set(0, 0.1, -0.33); head.add(p); }
     if (L.glasses) for (const x of [-0.1, 0.1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 4, 10), flat(0x1F2A44)); r.position.set(x, 0.0, 0.29); head.add(r); }
     if (L.stache) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.04), hairM); m.position.set(0, -0.07, 0.29); head.add(m); }
     if (L.extra === "tie") { const tie = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.03), flat(L.tie)); tie.position.set(0, 0.58, 0.215); body.add(tie); }
+    if (L.blazer) {  // 白襯衫 V 領＋掛繩識別證
+      const v = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.4, 3), flat(0xFFFFFF)); v.rotation.set(Math.PI, 0, 0); v.scale.z = 0.12; v.position.set(0, 0.62, 0.208); body.add(v);
+      for (const sx of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.4, 0.012), flat(0xC8372D)); l.position.set(sx * 0.055, 0.6, 0.222); l.rotation.z = sx * 0.14; body.add(l); }
+      const id = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.19, 0.02), flat(0xFFFDF7)); id.position.set(0, 0.34, 0.226); body.add(id);
+      const ph = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.022), flat(0xF2C04F)); ph.position.set(0, 0.37, 0.228); body.add(ph);
+    }
     if (L.extra === "badge") { const b = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.2, 0.02), flat(0xFFFFFF)); b.position.set(0.14, 0.52, 0.215); body.add(b); }
     const arms = [-1, 1].map((sx) => {
       const g = new THREE.Group(); g.position.set(sx * 0.47, 0.72, 0.02); body.add(g);
@@ -325,10 +332,10 @@ export function mount3d(o) {
   /** 擺姿勢：呼吸、輪到他時低頭小晃、反應動作（伸手／點頭／舉手／垂頭）。回傳是否還在動。 */
   function poseFigure(tn) {
     if (!fig?.root.visible) return false;
-    let moving = false, headX = -0.18, headZ = 0, lean = 0, aL = REST, aR = REST, breath = 1;
+    let moving = false, headX = -0.62, headZ = 0, lean = 0, aL = REST, aR = REST, breath = 1;
     const b = (tn - breathAt) / 1400;
     if (b >= 0 && b < 1) { breath = 1 + 0.03 * Math.sin(b * Math.PI); headZ = 0.04 * Math.sin(b * Math.PI * 2); moving = true; }
-    if (fig.active) { headX = 0.32; headZ += Math.sin(tn / 420) * 0.06; lean = 0.06; moving = true; }
+    if (fig.active) { headX = 0.1; headZ += Math.sin(tn / 420) * 0.06; lean = 0.06; moving = true; }
     if (figAct) {
       const x = (tn - figAct.t0) / figAct.dur;
       if (x >= 1) figAct = null;
@@ -561,6 +568,12 @@ export function mount3d(o) {
     },
     /** 新局：先把牌收起來，等 deal() 再發。 */
     /** 對面的人做一個動作：reach 伸手、nod 點頭、cheer 舉手、sad 垂頭 */
+    /** 對面那個人的頭在螢幕上的位置（台詞泡泡用）；沒有人時回傳 null */
+    headAt() {
+      if (!fig?.root.visible) return null;
+      const v = fig.head.getWorldPosition(new THREE.Vector3()).project(cam), r = o.canvas.getBoundingClientRect();
+      return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height, r: fig.root.scale.x * 0.34 * (r.width / W()) };
+    },
     react(k) { figAct = { k, t0: now(), dur: { reach: 700, nod: 900, cheer: 1600, sad: 1600 }[k] || 800 }; kick(); },
     reset() { dealt = false; hints.clear(); payTo = {}; for (const c of cards) { c.anim = null; c.mesh.visible = false; } kick(); },
     /** 發牌：依 DOM 順序（三級、二級、一級，每排由左到右）一張一張從桌框外飛進來翻開。 */

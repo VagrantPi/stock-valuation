@@ -17,7 +17,7 @@
 <meta property="og:locale" content="zh_TW">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#F0EBE1">
+<meta name="theme-color" content="#101831">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <script>
   // 資料網址帶發布版本號（publish_pages.sh 會把 __V__ 換掉；本機不帶版本、每次重抓）
@@ -248,7 +248,7 @@ html:has(body.ht-home), body.ht-home { overflow: hidden; }
 body.ht-home .hunt > :not(.ht-table) { visibility: hidden; }  /* 首頁時遊戲的頂欄、按鈕先藏起來，桌面留著當封面 */
 .ht-intro { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
 .ht-intro[hidden] { display: none; }
-.hi-front { pointer-events: auto; max-height: calc(100% - 64px); overflow: hidden auto; box-sizing: border-box; padding: 84px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, rgba(250,247,240,.9) 56px, var(--page) 104px); scrollbar-width: none; }
+.hi-front { pointer-events: auto; max-height: calc(100% - 64px); overflow: hidden auto; box-sizing: border-box; padding: 84px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, rgba(16,24,49,.88) 64px, var(--page) 120px); scrollbar-width: none; }
 .hi-front > * { max-width: 460px; margin-left: auto; margin-right: auto; }
 .hi-badge { display: table; padding: 3px 10px; border-radius: 999px; background: var(--brass); color: var(--on-brass); font-size: 12px; font-weight: 700; margin-left: 0; }
 .hi-title { display: block; margin: 8px 0 0; font-size: 38px; line-height: 1.1; font-weight: 900; letter-spacing: .02em; color: var(--ink); }
@@ -258,8 +258,8 @@ body.ht-home .hunt > :not(.ht-table) { visibility: hidden; }  /* 首頁時遊戲
 .hi-bots { margin-top: 8px; } .ht-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 8px 0 4px; } .ht-opts.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .hi-mode button, .hi-bots button, .ht-opts button { min-height: 54px; padding: 6px 10px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; text-align: left; line-height: 1.25; cursor: pointer; box-shadow: var(--paper); }
 .hi-mode small, .hi-bots small, .ht-opts small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 500; color: var(--ink-2); }
-.hi-mode [aria-pressed=true], .hi-bots [aria-pressed=true], .ht-opts [aria-pressed=true] { background: var(--ink); color: #fff; }
-.hi-mode [aria-pressed=true] small, .hi-bots [aria-pressed=true] small, .ht-opts [aria-pressed=true] small { color: rgba(255,255,255,.78); }
+.hi-mode [aria-pressed=true], .hi-bots [aria-pressed=true], .ht-opts [aria-pressed=true] { background: var(--brass); color: var(--on-brass); border-color: var(--brass); }
+.hi-mode [aria-pressed=true] small, .hi-bots [aria-pressed=true] small, .ht-opts [aria-pressed=true] small { color: inherit; opacity: .8; }
 .hi-mode button:disabled, .hi-bots button:disabled, .ht-opts button:disabled { cursor: default; opacity: .55; border-style: dashed; box-shadow: none; }
 .hi-go { display: block; width: 100%; min-height: 54px; margin-top: 14px; border: 0; border-radius: 14px; background: var(--brass); color: var(--on-brass); font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; }
 .hi-go.alt { min-height: 48px; margin-top: 8px; background: var(--raised); color: var(--ink); font-size: 15px; font-weight: 700; }
@@ -285,7 +285,7 @@ body.ht-home .hunt > :not(.ht-table) { visibility: hidden; }  /* 首頁時遊戲
 @media (max-height: 700px) { .hi-front { padding-top: 56px; } .hi-title { font-size: 32px; } .hi-yan { display: none; } .hi-mode, .hi-go { margin-top: 10px; } }
 @media (min-width: 1000px) {
   .ht-intro { left: auto; width: 540px; }
-  .hi-front { height: 100%; max-height: none; display: flex; flex-direction: column; justify-content: flex-end; padding: 40px 40px 36px 120px; background: linear-gradient(90deg, transparent, rgba(250,247,240,.9) 80px, var(--page) 130px); }
+  .hi-front { height: 100%; max-height: none; display: flex; flex-direction: column; justify-content: flex-end; padding: 40px 40px 36px 120px; background: linear-gradient(90deg, transparent, rgba(16,24,49,.9) 80px, var(--page) 130px); }
   .hi-front > * { width: 100%; max-width: none; } .hi-title { font-size: 48px; } .hi-badge { width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .ht-tip { animation: none; } .ht-top .sec.warn { animation: none; } }
@@ -312,6 +312,61 @@ body.ht-home .hunt > :not(.ht-table) { visibility: hidden; }  /* 首頁時遊戲
 @keyframes wv-rise { from { transform: translateY(100%); } }
 @keyframes wv-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes wv-lit { to { fill: #FFE58A; } }
+
+/* ───────── 夜色主題（12-24，對齊入口海報：深藍夜空＋金光）─────────
+   頁面、頂欄、按鈕列是深色；公司卡、研究點格子、抽屜、名牌、泡泡是「紙」，維持淺底深字，閱讀不受影響。 */
+body.pg-hunt { --page: #101831; --surface: #1B2547; --raised: #27335C; --ink: #F6EFDC; --ink-2: #BCC4DA; --ink-mut: #9AA4C0; --brass: #F2C04F; --brass-2: #F2C04F; --on-brass: #16203B;
+  --ok: #57C785; --bad: #FF8B7B; --alert: #FF8B7B; --amber: #FFB454; --grid: #26335C; --axis: #3B4875; --paper: 0 2px 0 rgba(0,0,0,.45); --scrim: rgba(4,8,20,.62);
+  background-image: radial-gradient(ellipse 120% 60% at 75% -10%, rgba(46,96,190,.42), transparent 60%), radial-gradient(ellipse 90% 50% at 5% 110%, rgba(242,192,79,.14), transparent 60%),
+    radial-gradient(1.2px 1.2px at 20px 30px, rgba(255,236,180,.55) 50%, transparent 51%), radial-gradient(1px 1px at 90px 110px, rgba(255,255,255,.35) 50%, transparent 51%);
+  background-size: 100% 100%, 100% 100%, 140px 140px, 180px 180px; background-attachment: fixed; }
+.ht-sheet, .ht-card, .ht-hand > div, .ht-foe .fh > div, .ht-mine .mc, .ht-foe .mc, .ht-foe .plate, .ht-say, .ht-achs button, .ht-opp, .ht-fly, .tut-say, .hunt .ht-tip {
+  --page: #FBF6EA; --surface: #FFFDF7; --raised: #F0E9D8; --ink: #1B2440; --ink-2: #56607A; --ink-mut: #56607A; --brass: #1B2440; --brass-2: #1B2440; --on-brass: #F6CB62;
+  --ok: #2E7D32; --bad: #B3261E; --alert: #B3261E; --amber: #9A5000; --grid: #E4DED0; --axis: #CFC6B4; --paper: 0 2px 0 rgba(0,0,0,.4); color: var(--ink); }
+body.pg-hunt :is(.ht-sheet, .ht-card, .ht-hand > div, .ht-foe .fh > div, .ht-mine .mc, .ht-foe .mc, .ht-foe .plate, .ht-say, .ht-achs button:not(.got), .ht-opp, .ht-fly, .tut-say) { color: var(--ink); }  /* 按鈕不會自己繼承紙上的字色 */
+body.pg-hunt .ht-card.empty { color: #9AA4C0; }
+.hunt .ht-tip { background: #FFFDF7; color: #1B2440; box-shadow: 0 6px 18px rgba(0,0,0,.45); } .ht-tip span::before { color: #8A5A00; }
+.ht-opp.on, .ht-foe .plate.on { box-shadow: inset 0 0 0 2px #E0A82E; }
+.ht-achs button:not(.got) { box-shadow: 0 2px 0 rgba(0,0,0,.45); }
+.ht-stars { color: #D99A1B; }
+.ht-toast { background: #FFFDF7; color: #1B2440; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+.ht-top .sec.warn, .ht-bar.warn i { color: var(--bad); }
+.hi-title { text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+.hi-go { box-shadow: 0 0 0 1px rgba(255,236,180,.5) inset, 0 6px 22px rgba(242,192,79,.28); }
+/* 首頁封面：入口那張海報。手機與平板鋪在上方，選單疊在下半；電腦海報完整放在左邊，兩側用同一張模糊補滿 */
+.ht-intro { background: var(--page) url(poster/chain-hunt.webp) center top / 100% auto no-repeat; }
+@media (min-width: 560px) and (max-width: 999px) { .ht-intro { background-size: auto 78%; background-color: #0B1226; } }
+@media (min-width: 1000px) {
+  .ht-intro { background: none; }
+  .ht-intro::before, .ht-intro::after { content: ""; position: fixed; left: 0; right: 540px; top: var(--hd); bottom: 0; }
+  .ht-intro::before { background: #0B1226 url(poster/chain-hunt.webp) center / cover no-repeat; filter: blur(28px) brightness(.55); transform: scale(1.12); z-index: -2; }
+  .ht-intro::after { background: url(poster/chain-hunt.webp) center / contain no-repeat; z-index: -1; filter: drop-shadow(0 12px 40px rgba(0,0,0,.6)); }
+  .ht-intro { overflow: visible; }
+}
+/* 台詞泡泡在頭旁邊時，尖角改指向左邊 */
+.ht-say.side::before { top: 12px; left: -7px; border-top: 0; border-bottom: 1.5px solid var(--ink); }
+.hi-links span { font-size: 12px; color: var(--ink-mut); align-self: center; }
+/* 最近動態：只有桌機右欄有空間 */
+.ht-log { display: none; }
+@media (min-width: 1000px) {
+  .ht-log:not([hidden]) { display: block; list-style: none; margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--surface); font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+  .ht-log::before { content: "最近動態"; display: block; font-size: 11px; color: var(--ink-mut); margin-bottom: 4px; letter-spacing: .08em; }
+  .ht-log li { padding: 2px 0 2px 14px; position: relative; } .ht-log li::before { content: ""; position: absolute; left: 0; top: .72em; width: 6px; height: 6px; border-radius: 50%; background: var(--brass); }
+  .ht-log li.opp::before { background: var(--ink-mut); } .ht-log li:last-child { color: var(--ink); font-weight: 600; }
+  .ht-sheet, .ht-sheet.full { max-height: calc(100dvh - var(--hd) - 12px); border-radius: 16px 16px 0 0; }  /* 抽屜不蓋到頁首 */
+  .ht-sheet.full { height: calc(100dvh - var(--hd) - 12px); }
+}
+/* 成就章與結算星星：金色光 */
+.ht-stamp { border-color: #C98A12; color: #A56A00; background: radial-gradient(circle, #FFF3C4, #F6CB62 70%); box-shadow: 0 0 0 4px rgba(242,192,79,.25), 0 0 26px rgba(242,192,79,.7); }
+.ht-stars { text-shadow: 0 0 14px rgba(242,192,79,.75); }
+/* AI 浪潮：海報的深藍夜空、電路紋浪花與金光 */
+.ht-wave { background: radial-gradient(ellipse 90% 60% at 50% 20%, #23479A, #0E1730 70%); }
+.ht-wave .wv { fill: #1F5FD0; filter: drop-shadow(0 -6px 18px rgba(96,170,255,.6)); }
+.ht-wave::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 34%; z-index: 0; opacity: .55; animation: wv-rise 1.2s .8s cubic-bezier(.2,.7,.3,1) both;
+  background: linear-gradient(90deg, transparent 23px, rgba(150,210,255,.7) 23px 24px, transparent 24px) 0 0 / 48px 100%, linear-gradient(0deg, transparent 15px, rgba(150,210,255,.5) 15px 16px, transparent 16px) 0 0 / 100% 32px,
+    radial-gradient(circle 3px at 24px 16px, #BFE4FF 98%, transparent) 0 0 / 48px 32px; -webkit-mask-image: linear-gradient(180deg, transparent, #000 45%); mask-image: linear-gradient(180deg, transparent, #000 45%); }
+.ht-wave .tag, .ht-wave button { background: #F2C04F; } .ht-wave .street .semi .hs { stroke: #F2C04F; filter: drop-shadow(0 0 6px rgba(242,192,79,.8)); }
+.ht-wave h2 { text-shadow: 0 0 22px rgba(242,192,79,.55); }
 /* 新手教學：暗色遮罩＋高亮元件抬到遮罩上面＋阿研對話框（在抽屜之上） */
 .tut-block { position: fixed; inset: 0; z-index: 8; }
 .tut-block.dim { background: rgba(20,26,40,.6); }
@@ -364,6 +419,7 @@ body:has(#tut-say:not([hidden])) .ht-sheet.on { padding-top: calc(var(--tut-h, 0
   <button type="button" class="ht-botbar" id="ht-botbar" hidden></button>
   <div class="ht-say" id="ht-say" hidden aria-live="polite"></div>
   <div class="ht-achs" id="ht-achs"></div>
+  <ol class="ht-log" id="ht-log" aria-label="最近動態" hidden></ol>
   <div class="ht-table" id="ht-table"><div class="ht-zoom" id="ht-zoom">
     <div class="ht-foe" id="ht-foe" aria-hidden="true"></div>
     <section class="ht-market" id="ht-market" aria-label="市場"></section>

@@ -39,7 +39,7 @@ node games/chain-hunt/scripts/check_data.mjs   # 改完資料檔必跑
 node --test games/chain-hunt/scripts/rules.test.mjs  # 改完規則必跑
 node games/chain-hunt/scripts/sim.mjs [局數]     # 平衡檢查，預設每格 3000 局（約 1 分鐘）
 node games/chain-hunt/scripts/duel.mjs [局數]    # 對戰勝率，預設每組 2000 局（約 20 秒）
-# 分享預覽圖：用 Playwright 開 scripts/og.html（1200×630 視窗）截圖存成 web/og-hunt.png
+# 分享預覽圖：用 Playwright 開 scripts/og.html（1200×630 視窗）截圖存成 web/og-hunt.png（模板會讀 web/static/poster/chain-hunt.webp）
 ```
 
 ## 資料來源
