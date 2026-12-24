@@ -115,9 +115,8 @@ async function feel() {
   await drag(s1, bx, by); need((await last()) === "s1", "空白處沒有開新組");
   // 拖曳途中：空白處看得到虛線空位；靠近一組時整組亮框、有插入線
   { const a = await box(tile(s3)), ev = (type, X, Y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: X, y: Y }] });
-    await ev("touchStart", a.x + 20, a.y + 20); await ev("touchMove", a.x + 20, a.y); await ev("touchMove", bx, by + 36); await page.waitForTimeout(120);
-    need(await page.locator(".yg.tgt").count() === 1 && await page.locator("#b-line").isVisible(), "併組沒有預覽"); await shot("feel-join");
-    const b = await box("#b-band"); await ev("touchMove", b.x + 40, b.y + 18 + 36); await page.waitForTimeout(120); need(await page.locator("#b-band.on").count(), "放置帶沒有亮"); await shot("feel-band"); await ev("touchEnd"); await page.waitForTimeout(250); }
+    await ev("touchStart", a.x + 20, a.y + 20); await ev("touchMove", a.x + 20, a.y); await ev("touchMove", bx, by + 36); await page.locator(".yg.tgt").waitFor({ timeout: 4000 }).catch(() => need(false, "併組沒有亮框")); await page.locator("#b-line").waitFor({ timeout: 4000 }).catch(() => need(false, "併組沒有插入線")); await shot("feel-join");
+    const b = await box("#b-band"); await ev("touchMove", b.x + 40, b.y + 18 + 36); await page.locator("#b-band.on").waitFor({ timeout: 4000 }).catch(() => need(false, "放置帶沒有亮")); await shot("feel-band"); await ev("touchEnd"); await page.waitForTimeout(250); }
   need((await groups()).slice(-2).join("|") === "s1|s3", "拖到放置帶沒有開新組：" + (await groups()));
   await drag(s2, bx, by); need((await groups()).length === 6, "兩組都接得上時應該開新組"); await press("#o-undo");
   await drag(s3, bx, by); need((await last()) === "s1 s3", "空白處沒有併進未完成的組：" + (await groups()));
