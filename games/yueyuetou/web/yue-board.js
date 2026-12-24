@@ -7,18 +7,21 @@ export const SUIT = {
   m: { full: "礦山鍛冶場", name: "礦山", ind: "傳產原物料", ch: "原", bg: "#8A3B1C" },
   c: { full: "市集食堂", name: "食堂", ind: "民生消費", ch: "通", bg: "#E8913A" },
 };
-// 代幣剪影和產業鏈尋寶相同，外面加一圈裝飾（定稿 07 §3.3）
+// 點陣圖形：四個公會的剪影（X 亮面、o 暗面）和 5×7 數字，都是自己畫的
 const SHAPE = {
-  s: ['<path d="M12 2a10 10 0 0 1 8.66 15H3.34A10 10 0 0 1 12 2z"/>', '<path d="M12-.6v1.6M3.6 3.4l1.1 1.1M20.4 3.4l-1.1 1.1M-.4 11h1.6M22.8 11h1.6M1 17l1.4-.6M23 17l-1.4-.6"/>', 12, 10.5],
-  f: ['<path d="M2 9.5 12 3l10 6.5zM4 11h16v8H4zM2 20h20v2H2z"/>', '<path d="M1 7.6 12 .6l11 7" stroke-dasharray="2.2 1.4"/>', 12, 15.5],
-  m: ['<path d="M12 2.5 22.5 21h-21z"/>', '<circle cx="12" cy="1" r=".9"/><circle cx="23.6" cy="22.4" r=".9"/><circle cx=".4" cy="22.4" r=".9"/>', 12, 15.5],
-  c: ['<path d="M1.5 6.5h15l6 5.5-6 5.5h-15z"/>', '<path d="M4 6.2C2.5 3.4 5 1.4 7.4 2.6"/>', 10, 12],
+  s: "...XXoXX...|.XXXXoXXXX.|.XXXXoXXXX.|XXXXXoXXXXX|ooooooooooo|XXXXXoXXXXX|XXXXXoXXXXX|ooooooooooo|.XXXXoXXXX.|..XXXoXXX..",
+  f: ".....X.....|...XXXXo...|.XXXXXXXXo.|XXXXXXXXXoo|...........|.XX.XXo.Xo.|.XX.XXo.Xo.|.XX.XXo.Xo.|...........|XXXXXXXXXoo",
+  m: "...........|.....X.....|....XXo....|....XXo....|...XXXoo...|..XXXXooo..|..XX.Xo.o..|.XX...o..o.|.XXXXXoooo.|XXXXXXooooo",
+  c: "...........|XXXXXXXo...|XXXXXXXXo..|XXXXXXX.Xo.|XXXXXX...Xo|XXXXXXX.Xo.|XXXXXXXXo..|ooooooooo..",
 };
-export function token(s, size = 16, text = size >= 15) {
-  if (s === "J") return `<svg class="tok" width="${size}" height="${size}" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M7.4 1h9.2L23 7.4v9.2L16.6 23H7.4L1 16.6V7.4z" fill="#FFF6C9" stroke="#1F2A44" stroke-width="1.5"/><path d="M8.6 4h6.8L20 8.6v6.8L15.4 20H8.6L4 15.4V8.6z" fill="none" stroke="#1F2A44" stroke-width=".8" stroke-dasharray="1.4 1.2"/><text x="12" y="12.4" fill="#1F2A44" font-size="10.5" font-weight="700" text-anchor="middle" dominant-baseline="central">萬</text></svg>`;
-  const [p, deco, x, y] = SHAPE[s];
-  return `<svg class="tok" width="${size}" height="${size}" viewBox="-1 -1 26 25" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round">${deco}</g><g fill="#fff" stroke="#1F2A44" stroke-width="1.5" stroke-linejoin="round">${p}</g>${text ? `<text x="${x}" y="${y}" fill="#1F2A44" font-size="9.5" font-weight="700" text-anchor="middle" dominant-baseline="central">${SUIT[s].ch}</text>` : ""}</svg>`;
+const DIGIT = ["01110 10001 10011 10101 11001 10001 01110", "00100 01100 00100 00100 00100 00100 01110", "01110 10001 00001 00110 01000 10000 11111", "11110 00001 00001 01110 00001 00001 11110", "00010 00110 01010 10010 11111 00010 00010", "11111 10000 11110 00001 00001 10001 01110", "00110 01000 10000 11110 10001 10001 01110", "11111 00001 00010 00100 01000 01000 01000", "01110 10001 10001 01110 10001 10001 01110", "01110 10001 10001 01111 00001 00010 01100"].map((d) => d.split(" "));
+const px = (rows, on, dx = 0) => rows.map((l, y) => [...l].map((k, x) => (on.includes(k) ? `M${x + dx} ${y}h1v1h-1z` : "")).join("")).join("");
+const ICON = Object.fromEntries(Object.entries(SHAPE).map(([k, v]) => { const g = v.split("|"), a = px(g, "Xo"); return [k, `<path d="${a}" fill="#2A1C24" stroke="#2A1C24" stroke-width="2"/><path d="${a}" fill="#FFF8E4"/><path d="${px(g, "o")}" fill="#C9A878"/>`]; }));
+export function token(s, size = 16) {
+  if (s === "J") return `<svg class="tok" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><g shape-rendering="crispEdges"><path d="M8 0h8v2h4v2h2v4h2v8h-2v4h-2v2h-4v2H8v-2H4v-2H2v-4H0V8h2V4h2V2h4z" fill="#2A1C24"/><path d="M8 2h8v2h4v4h2v8h-2v4h-4v2H8v-2H4v-4H2V8h2V4h4z" fill="#FFF0B0"/><path d="M8 20h8v-2h2v-2h2V8h2v8h-2v4h-4v2H8z" fill="#D79A2B"/></g><text x="12" y="12.4" fill="#2A1C24" font-size="12" font-weight="900" text-anchor="middle" dominant-baseline="central">萬</text></svg>`;
+  return `<svg class="tok" width="${size}" height="${size}" viewBox="-1 -1.5 13 13" shape-rendering="crispEdges" aria-hidden="true">${ICON[s]}</svg>`;
 }
+const num = (n) => { const d = String(n), w = d.length * 6 - 1; return `<svg class="num" viewBox="0 0 ${w} 7" style="aspect-ratio:${w}/7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${[...d].map((c, i) => px(DIGIT[c], "1", i * 6)).join("")}"/></svg>`; };
 /** 牌的說法：短的給狀態列，長的給報讀。as 是金幣代表的牌。 */
 export const shortName = (id) => (R.isJoker(id) ? "萬用金幣" : `${SUIT[R.suitOf(id)].name} ${R.numOf(id)}`);
 function label(id, as, mine) {
@@ -30,8 +33,8 @@ function label(id, as, mine) {
 export function tileHtml(id, { as, w = 40, mine, cls = "", tab = 0 } = {}) {
   const j = R.isJoker(id), s = R.suitOf(id), n = R.numOf(id), narrow = w < 32;
   const face = j
-    ? `<span class="band">${token("J", narrow ? 14 : 20)}</span><b class="${as ? "as" : ""}">${as ? as.n : ""}</b><small>${as ? (as.s ? "=" + SUIT[as.s].name : "=" + as.n) : "萬用"}</small>`
-    : `<span class="band">${token(s, narrow ? 11 : 17, !narrow)}</span><b>${n}</b><small>${SUIT[s].name}</small>${n === 13 ? '<i class="fest" aria-hidden="true">祭</i>' : ""}`;
+    ? `<span class="band">${token("J", narrow ? 14 : 20)}</span><b class="${as ? "as" : ""}">${as ? num(as.n) : ""}</b><small>${as ? (as.s ? "=" + SUIT[as.s].name : "=" + as.n) : "萬用"}</small>`
+    : `<span class="band">${token(s, narrow ? 14 : 19)}</span><b>${num(n)}</b><small>${SUIT[s].name}</small>${n === 13 ? '<i class="fest" aria-hidden="true">祭</i>' : ""}`;
   return `<button type="button" class="yt ${j ? "J" : s}${n === 13 ? " n13" : ""}${narrow ? " nar" : ""}${mine ? " mine" : ""} ${cls}" data-id="${id}" tabindex="${tab}" aria-label="${label(id, as, mine)}">${face}</button>`;
 }
 
@@ -94,7 +97,7 @@ export function createBoard(el, copy, opt) {
     el.root.classList.toggle("picking", sel.length > 0);
     const id = sel.length === 1 ? sel[0] : null;
     el.prev.hidden = !id;
-    if (id) { const j = R.isJoker(id), s = SUIT[R.suitOf(id)]; el.prev.className = "yprev " + (j ? "J" : R.suitOf(id)); el.prev.innerHTML = j ? `${token("J", 40)}<small>萬用金幣・可代替任何一張</small>` : `<b>${s.full}</b>${token(R.suitOf(id), 26)}<strong>${R.numOf(id)}</strong><small>${s.ind}</small>`; }
+    if (id) { const j = R.isJoker(id), s = SUIT[R.suitOf(id)]; el.prev.className = "yprev " + (j ? "J" : R.suitOf(id)); el.prev.innerHTML = j ? `${token("J", 40)}<small>萬用金幣・可代替任何一張</small>` : `<b>${s.full}</b>${token(R.suitOf(id), 26)}<strong>${num(R.numOf(id))}</strong><small>${s.ind}</small>`; }
     opt.onSelect?.(sel.length);
   }
   function select(ids) { sel = ids; closePop(); paintSel(); idle(); }

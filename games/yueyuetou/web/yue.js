@@ -60,29 +60,18 @@ const rules = () => ask(`<h2>${C.L01}</h2><p>${C.L02}<br><span class="sm">${C.L0
 document.addEventListener("click", (e) => { if (e.target.closest("[data-about]")) about(); });
 const DISC = `<p class="disc"><span>${C.C01}</span><button type="button" data-about aria-label="${C.C02}">ⓘ</button></p>`;
 
-// ───────── 佔位圖（正式美術之前先用幾何圖形）─────────
-const PIC = `<svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 10c6-3 12-2 16 1 4-3 10-4 16-1v23c-6-2-12-2-16 1-4-3-10-3-16-1z" fill="#8A5A2B" stroke="#1F2A44" stroke-width="1.6"/><path d="M7 12c5-2 9-1 13 2 4-3 8-4 13-2v18c-5-1-9-1-13 2-4-3-8-3-13-2z" fill="#FFF9E8" stroke="#1F2A44"/><circle cx="14" cy="20" r="1.8" fill="#1F2A44"/><circle cx="26" cy="20" r="1.8" fill="#1F2A44"/><path d="M16.500 24.500c2 2 5 2 7 0" fill="none" stroke="#1F2A44" stroke-width="1.6" stroke-linecap="round"/></svg>`;
-function scene(k) {
-  const man = (x, y, c, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" stroke="#1F2A44" stroke-width="2"><path d="M-13 44c0-22 26-22 26 0z" fill="${c}"/><circle cy="14" r="10" fill="#F3D3B5"/></g>`;
-  const fire = `<path d="M180 168c-16-10-8-26 0-38 8 12 16 28 0 38z" fill="#E8913A" stroke="#1F2A44" stroke-width="2"/><path d="M160 172h40" stroke="#5A3A1C" stroke-width="7" stroke-linecap="round"/>`;
-  const night = `<rect width="360" height="200" fill="#2B3A5E"/><path d="M0 150c80-30 150 10 220-10s100-10 140 0v60H0z" fill="#3F5247"/>`;
-  const town = `<rect width="360" height="200" fill="#CFE0E4"/><path d="M0 110 70 50l60 50 50-36 80 56 100-40v120H0z" fill="#9DB6A8"/><path d="M0 150h360v50H0z" fill="#D9C48F"/>${[[30, "#1D4E9E"], [110, "#45AD80"], [208, "#8A3B1C"], [288, "#E8913A"]].map(([x, c]) => `<g stroke="#1F2A44" stroke-width="2"><path d="M${x} 112h44v42h-44z" fill="#FFF9E8"/><path d="m${x - 6} 112 28-24 28 24z" fill="${c}"/><path d="M${x + 16} 130h12v24h-12z" fill="#8A5A2B"/></g>`).join("")}`;
-  const b = {
-    0: `<rect width="360" height="200" fill="#39415A"/><g fill="#F7DD5C" opacity=".8"><path d="M30 40h80v50H30zM140 40h80v50h-80zM250 40h80v50h-80z"/></g><path d="M0 140h360v60H0z" fill="#5C6A8C"/>${man(180, 104, "#5A6378", 1.3)}`,
-    1: `<rect width="360" height="200" fill="#F1E3C4"/><path d="M180 10 30 190h300z" fill="#D9B98A" stroke="#1F2A44" stroke-width="2"/><path d="M180 10v180" stroke="#1F2A44"/>${man(130, 110, "#5A6378", 1.3)}<g transform="translate(200 116) scale(1.5)">${PIC.replace(/<\/?svg[^>]*>/g, "")}</g>`,
-    2: night + fire + man(80, 104, "#B3261E", 1.2) + man(130, 110, "#6B4E9B") + man(280, 112, "#E9E4D6"), 3: night + fire + man(80, 104, "#B3261E", 1.2) + man(260, 100, "#5A6378", 1.3), 4: night + fire + man(120, 104, "#B3261E", 1.2) + man(300, 104, "#5A6378", 1.2),
-    5: town + `<g stroke="#1F2A44" stroke-width="2"><path d="M160 134h44v28h-44z" fill="#8A5A2B"/><path d="M166 139h14v9h-14zM184 141h14v14h-14z" fill="#FFF9E8"/></g>`,
-  }[k];
-  return `<svg class="art" viewBox="0 0 360 200" role="img" aria-label="${k === 5 ? "穗月鎮" : "劇情插圖（暫代）"}">${b}</svg>`;
-}
+// ───────── 場景圖（scripts/art 輸出的點陣場景）─────────
+const PIC = `<img class="yanpic" src="yue/yan.webp" width="40" height="36" alt="">`;
+const ART = ["train", "tent", "camp", "lead", "quiet", "town"], artUrl = (k) => `yue/art-${k}.webp`;
+const bg = (id, k) => $(id).style.setProperty("--art", `url("${new URL(artUrl(k), location.href)}")`);
 
 // ───────── 首頁、序章、地圖 ─────────
 const show = (s) => { document.body.dataset.scr = s; stopGuide(); };
 function home() {
-  G = null; show("home");
+  G = null; show("home"); bg("s-home", "town");
   const n = nextCh(), done = Object.keys(D.stars).length;
   $("s-home").innerHTML = `<div class="bar"><span style="flex:1"></span><button type="button" class="lk" id="h-rule">${C.C15}</button><button type="button" class="lk" id="h-set">${C.C16}</button></div>
-    <h1 class="logo">${C.H01}</h1><p class="tag">${C.H02}<b>試玩版</b></p>${scene(5)}
+    <h1 class="logo">${C.H01}</h1><p class="tag">${C.H02}<b>試玩版</b></p><div class="gap"></div>
     <label class="name"><span>${C.H03}</span><input id="h-name" maxlength="8" value="${esc(D.name)}" placeholder="${C.H05}" autocomplete="off"></label>
     <div class="stack"><button type="button" class="btn pri" id="h-go">${!D.pro ? C.H07 : n ? C.H08.replace("{n}", n) : C.H09}</button>${done && n ? `<button type="button" class="btn" id="h-map">${C.H09}</button>` : ""}
     <div class="two"><button type="button" class="btn" disabled>${C.H10}<small>${WIP}</small></button><button type="button" class="btn" disabled>${C.H12}<small>${WIP}</small></button></div></div>${DISC}`;
@@ -95,8 +84,8 @@ async function prologue() {
   show("pro");
   let i = 0;
   const draw = () => {
-    const s = ST.prologue[i];
-    $("s-pro").innerHTML = `<div class="bar"><h2>${i + 1}／${ST.prologue.length}</h2><button type="button" class="lk" id="pr-skip">${C.P03}</button></div><div id="pro-art">${scene(i)}</div>
+    const s = ST.prologue[i]; bg("s-pro", ART[i]); if (ART[i + 1]) new Image().src = artUrl(ART[i + 1]);
+    $("s-pro").innerHTML = `<div class="bar"><h2>${i + 1}／${ST.prologue.length}</h2><button type="button" class="lk" id="pr-skip">${C.P03}</button></div><div class="gap"></div>
       <button type="button" id="pro-box">${i ? "" : `<p class="act">${C.P01}</p>`}<p class="act">${esc(s.place)}</p>${s.lines.map((l) => (l.t ? `<p><b>${esc(l.who === "主角" ? me() : l.who)}${l.act ? `<span class="act">（${esc(l.act.replaceAll("主角", me()))}）</span>` : ""}</b>${esc(l.t)}</p>` : `<p class="act">${esc(l.act.replaceAll("主角", me()))}</p>`)).join("")}<span class="next">${C.P02} ▸</span></button>`;
     $("pro-box").onclick = () => (++i < ST.prologue.length ? draw() : end(false));
     $("pr-skip").onclick = () => end(true);
@@ -106,7 +95,7 @@ async function prologue() {
   draw();
 }
 function map() {
-  G = null; show("map");
+  G = null; show("map"); bg("s-map", "town-s");
   const cur = nextCh(), sum = Object.values(D.stars).reduce((a, b) => a + b, 0);
   $("s-map").innerHTML = `<div class="bar"><button type="button" class="ib" id="m-back" aria-label="${C.C11}">←</button><h2>${C.M01}</h2><span>${C.M02.replace("{n}", sum)}</span></div>
     <div class="nodes">${LV.map((l) => { const wip = l.n > LAST, off = wip || (l.n > 1 && !cleared(l.n - 1) && !cleared(l.n)); return `<button type="button" class="node ${off ? "off" : ""} ${l.n === cur ? "cur" : ""}" data-n="${l.n}" ${wip ? "disabled" : ""}><b>${C.M03.replace("{n}", l.n)}</b><small>${wip ? WIP : off ? C.M16 : l.topic}</small><i>${off ? "" : stars(D.stars[l.n] || 0)}</i></button>`; }).join("")}</div>${DISC}`;
@@ -119,7 +108,7 @@ function map() {
   }));
 }
 function labMenu() {
-  G = null; show("lab");
+  G = null; show("lab"); bg("s-lab", "town-s");
   $("s-lab").innerHTML = `<div class="bar"><h2>練習桌（試手感用）</h2><button type="button" class="lk" id="l-set">${C.C16}</button></div><p style="font-size:14px;margin:4px 0 10px">12 個盤面，不計時、不答題、不存進度。第 7 關起按「完成」才檢查；第 11 關可以換金幣。</p>
     <div class="nodes" style="flex:none">${LV.map((l) => `<button type="button" class="node" data-n="${l.n}"><b>第 ${l.n} 關</b><small>${l.topic}</small></button>`).join("")}</div>${DISC}`;
   $("l-set").onclick = settings;
@@ -186,7 +175,7 @@ function nudge() { if (still()) return; $("o-hint").classList.remove("nudge"); v
 
 async function play(n, lab = false, replay = false) {
   const lv = LV[n - 1], g = (G = { n, lv, lab, replay, P: R.newBoard(lv), limit: lab ? 0 : limitOf(lv), left: 0, run: false, playing: false, hinted: false, errs: {}, touched: Date.now(), okSet: new Set(lv.board.map((_, i) => i + 1)), step: null });
-  g.left = g.limit * 1000; show("play");
+  g.left = g.limit * 1000; show("play"); bg("s-play", n % 2 ? "town-s" : "eve-s");
   g.guide = !lab && n <= 4 && (replay || (D.tut && !cleared(n)));  // show() 會關掉教學，所以放在後面
   $("stamp").hidden = true; $("p-title").textContent = lab ? `第 ${n} 關・${lv.topic}` : C.Z01.replace("{n}", n).replace("{觀念}", lv.topic);
   board.clear(); board.enable(false); paint(); board.idle(); paintSec();

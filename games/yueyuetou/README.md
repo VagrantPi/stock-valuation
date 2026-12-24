@@ -30,3 +30,16 @@ node games/yueyuetou/scripts/smoke.mjs [網址] [截圖資料夾] [寬x高]   # 
 ```
 
 本機試玩：http://127.0.0.1:8788/yue.html ；練習桌（12 個盤面）：`yue.html?lab=1`。
+
+## 場景圖
+
+`web/yue/art-*.webp`、`yan.webp` 都是程式畫的：`scripts/art/kit.js` 用 Canvas 畫點陣貼圖和角色，`scenes.js` 用 three.js 搭場景、打光、加景深，再輸出成靜態圖（手機不用跑 3D）。在 repo 根目錄重跑：
+
+```bash
+NODE_PATH=~/.claude/skills/gstack/node_modules node games/yueyuetou/scripts/art/render.mjs games/yueyuetou/web/yue \
+  town:1080x1920:.84:art-town train:1080x1920:.84:art-train tent:1080x1920:.84:art-tent \
+  camp:1080x1920:.84:art-camp lead:1080x1920:.84:art-lead quiet:1080x1920:.84:art-quiet \
+  town:270x480:.8:art-town-s eve:270x480:.8:art-eve-s yan:20x18:1
+```
+
+`-s` 是牌桌、地圖用的小圖（本來就要糊）。公會圖形和數字是 `web/yue-board.js` 裡的點陣字串。
