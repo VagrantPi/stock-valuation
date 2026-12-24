@@ -137,3 +137,33 @@ export function poster(cv) {
   for (let x = 0; x < w; x++) set(G, x, 111, "w");
   trimTop(G, 0); trimLow(G, h - 7); weave(cv, G);
 }
+
+/* ── 封面與開場故事 ── */
+const SW = 100;  // 故事圖一列幾格
+function house(G, cx, gy, z = 1) {
+  for (let j = 0; j < 13 * z; j++) { const h = Math.round((6 + (j / z) * 1.35) * z); for (let x = -h; x <= h; x++) set(G, cx + x, gy - 26 * z + j, "o"); }
+  for (let j = 0; j < 13 * z; j++) for (let x = -17 * z; x <= 17 * z; x++) set(G, cx + x, gy - 13 * z + j, Math.abs(x) < 4 * z && j > 3 * z ? "K" : "w");
+}
+function ravenCard(G, y) {
+  for (let j = 0; j < 44; j++) for (let x = 0; x < 78; x++) set(G, 11 + x, y + j, j < 2 || j > 41 || x < 2 || x > 75 ? "y" : "w");
+  put(G, ART.raven.map((r) => r.replace("w", "y")), 17, y + 4, "k", 3);
+}
+/** n：0 封面、1 長屋、2 意外走四條路、3 糧窖、4 牛羊、5 渡鴉。icons＝[左邊、右邊的意外圖示]。大小照 canvas 現在的版面。 */
+export function scene(cv, n, icons) {
+  const h = Math.max(84, Math.floor(cv.clientHeight / (cv.clientWidth / SW))), G = grid(SW, h), gy = h - 14, mid = Math.round((7 + gy) / 2);
+  const sun = (x, y, r) => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.abs(a) + Math.abs(b) <= r) set(G, x + a, y + b, "y"); };
+  for (const [x, y] of [[8, 13], [47, 11], [92, 15]]) set(G, x, y, "w");
+  if (n === 0) { ravenCard(G, Math.max(10, Math.round((gy - 26 - 44) / 2) + 3)); house(G, 50, gy); }
+  if (n === 1) { for (let i = 0; i < 6; i++) { const cx = 4 + i * 19, H = 16 + ((i * 7) % 5) * 3; for (let j = 0; j < H; j++) for (let x = -j; x <= j; x++) set(G, cx + x, gy - 30 - H + j, j < 4 ? "w" : "d"); } if (gy > 90) sun(24, 26, 9); house(G, 50, gy, 2); }
+  if (n === 2) {
+    const top = 7, end = gy - 20;
+    ROUTES.forEach((r, i) => { for (let y = top; y <= end; y++) { const c = Math.round(14 + i * 24 + (38 + i * 8 - 14 - i * 24) * Math.max(0, (y - top) / (end - top) - 0.45) / 0.55); for (let u = -5; u <= 5; u++) set(G, c + u, y, Math.abs(u) === 5 ? "k" : BAND[i](u, y)); } });
+    house(G, 50, gy);
+    [[2, 0.52], [21, 0.08]].forEach(([x, k], i) => { const y = Math.round(top + (end - top) * k); for (let a = 0; a < 24; a++) for (let b = 0; b < 34; b++) set(G, x + b, y + a, a < 1 || a > 22 || b < 1 || b > 32 ? "k" : "w"); put(G, icons[i], x + 4, y + 3, "k", 2); });
+  }
+  if (n === 3) [4, 3, 2].forEach((c, row) => { for (let i = 0; i < c; i++) put(G, ART.sack, 50 - c * 11 + 2 + i * 22, gy - 21 * (row + 1), "y", 3); });
+  if (n === 4) { const face = ART.sheep.map((r) => r.replace("k", "o")); [[8, 1], [54, 1], [31, 2]].forEach(([x, row]) => put(G, face, x, gy - 25 * row + 4, "w", 3)); if (gy > 95) [[12, 3.1], [62, 3.1]].forEach(([x, row]) => put(G, face, x, Math.round(gy - 25 * row + 4), "w", 2)); }
+  if (n === 5) { ravenCard(G, Math.max(10, mid - 32)); const y0 = Math.min(gy - 12, mid + 20); for (let i = 0; i < 10; i++) for (let y = 0; y < 9; y++) for (let x = 0; x < 7; x++) set(G, 11 + i * 8 + x, y0 + y, yearCell("calm", x - 3, y - 4)); }
+  if (n < 5) for (let x = 0; x < SW; x++) set(G, x, gy, "w");
+  trimTop(G, 0); trimLow(G, h - 7); weave(cv, G);
+}

@@ -65,10 +65,24 @@ p { margin: 0; } [hidden] { display: none !important; }
 .ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .ctl .b { min-height: 44px; }
 
 /* 渡鴉說話：點畫面任何地方換下一句 */
-#talk { position: absolute; inset: 0; z-index: 5; border: 0; background: rgba(6,9,16,.55); cursor: pointer; } #talk.open { background: none; bottom: auto; }
-#talk .say { position: absolute; left: 12px; right: 12px; bottom: 270px; background: var(--wool); color: var(--night); border-left: 6px solid var(--gold); box-shadow: 0 0 0 3px var(--night); padding: 12px 14px; font-size: 17px; font-weight: 500; line-height: 1.55; }
-#talk.open .say { bottom: 10px; } #talk .nx { display: flex; align-items: center; min-height: 30px; } #talk small { margin-left: auto; color: #5E5144; font-size: 13px; }
-#talk .skip { min-height: 44px; margin: 0 0 -8px -6px; padding: 0 6px; border: 0; background: none; font-size: 14px; text-decoration: underline; }
+#talk { position: absolute; inset: 0; z-index: 5; background: rgba(6,9,16,.7); cursor: pointer; }
+#talk .say { position: absolute; left: 12px; right: 12px; bottom: 270px; background: var(--wool); color: var(--night); border-left: 6px solid var(--gold); padding: 12px 14px; font-size: 17px; font-weight: 500; line-height: 1.55; }
+.nx { display: flex; align-items: center; justify-content: space-between; min-height: 30px; } .nx small { margin-left: auto; font-size: 13px; }
+
+/* 封面與故事：上面織毯、下面一句話；底部的聲明一直看得到 */
+#intro { position: absolute; inset: 0 0 calc(env(safe-area-inset-bottom) + 28px); z-index: 6; display: flex; flex-direction: column; background: var(--night); } #intro:focus { outline: none; }
+#intro canvas { flex: 1; min-height: 0; width: 100%; display: block; } #intro .cap { flex: none; padding: 16px 20px 10px; }
+.story { cursor: pointer; } .story .cap p { font-size: 21px; font-weight: 700; line-height: 1.55; min-height: 98px; } .story .nx { color: var(--mute); } .story .nx i { display: inline-block; width: 18px; height: 5px; margin-right: 5px; background: var(--line); } .story .nx .on { background: var(--gold); }
+.story .skip { position: absolute; top: 34px; right: 12px; min-width: 64px; min-height: 44px; border: 0; background: var(--night); color: var(--wool); font-size: 15px; font-weight: 700; }
+#intro.cover { bottom: 0; } .cover .cap { display: grid; gap: 6px; text-align: center; } .cover h2 { margin: 0; font-size: 32px; letter-spacing: 2px; color: var(--gold); } .cover .warn { color: var(--coral); font-weight: 700; font-size: 14px; } .cover .fine { font-size: 13px; color: var(--mute); } .cover .go { margin-top: 6px; font-size: 18px; min-height: 52px; }
+
+/* 教學聚光燈：只亮要看的地方。.dark 用 clip-path 挖洞，洞裡照樣能按 */
+#spot { position: fixed; inset: 0; z-index: 8; pointer-events: none; } #spot > * { position: fixed; }
+#spot .dark { inset: 0; background: rgba(3,5,10,.82); pointer-events: auto; } #spot .ring { border: 3px solid var(--gold); animation: ring 1s infinite alternate; }
+#spot .tip { background: var(--gold); color: var(--night); padding: 14px 16px; font-size: 21px; font-weight: 800; line-height: 1.45; pointer-events: auto; cursor: pointer; } #spot .tip small { display: block; text-align: right; font-size: 13px; font-weight: 700; }
+#spot .arrow { width: 0; height: 0; border: 12px solid transparent; } #spot .arrow.down { border-top-color: var(--gold); border-bottom: 0; } #spot .arrow.up { border-bottom-color: var(--gold); border-top: 0; }
+#spot .pull { width: 96px; margin: -14px 0 0 -48px; display: flex; justify-content: space-between; font-size: 20px; line-height: 28px; color: var(--wool); text-shadow: 0 0 4px var(--night), 0 0 4px var(--night); animation: pull .7s infinite alternate ease-in-out; }
+@keyframes ring { to { box-shadow: 0 0 0 5px rgba(221,181,72,.45); } } @keyframes pull { from { transform: translateX(-9px); } to { transform: translateX(9px); } }
 
 /* 抽屜：上緣是織邊 */
 dialog { width: min(100vw, 430px); max-width: none; max-height: 88vh; margin: auto auto 0; padding: 38px 18px 0; border: 0; background: var(--trim) top / auto 21px repeat-x, var(--night); color: var(--wool); overflow-y: auto; }
@@ -87,7 +101,7 @@ dialog.loki { background: #030408; border-top: 3px solid var(--red); padding-top
 @keyframes fadein { from { opacity: 0; } }
 #turn { display: none; position: fixed; inset: 0; z-index: 9; place-content: center; background: var(--night); font-size: 20px; }
 @media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) { #turn { display: grid; } }
-@media (max-height: 700px) { #panel { height: 204px; gap: 4px; padding-block: 0 4px; } .b { min-height: 44px; } #talk .say { bottom: 250px; } }
+@media (max-height: 700px) { #panel { height: 204px; gap: 4px; padding-block: 0 4px; } .b { min-height: 44px; } #talk .say { bottom: 250px; } .story .cap p { font-size: 19px; min-height: 90px; } .cover h2 { font-size: 27px; } #intro .cap { padding-top: 10px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
 </head>

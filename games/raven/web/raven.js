@@ -8,8 +8,9 @@ const load = (n) => fetch(`raven/${n}.json${window.SV_Q}`, window.SV_OPT).then((
 const YEAR_MS = 12000, WALK = 0.22, NEAR_LIMIT = 0.7;
 // 準備檔裡沒有的句子，全部暫定，等使用者審（清單在 TODO.md）
 const DRAFT = {
-  legal1: "數字都是遊戲設定，不代表真實的投資或保單。", open: "意外會沿著四條路走向長屋。存夠糧，撐過十個冬天。",
-  y1: "第 1 年先看：意外來了，今年賺的錢會先付。", split: "拉一下，決定錢放哪裡。", lokiTip: "洛基勸你賣牛羊。聽不聽，你決定。",
+  legal1: "數字都是遊戲設定，不代表真實的投資或保單。", title: "渡鴉的預言", start: "開始", skip: "跳過", again: "再看一次故事",
+  story: ["老主人搬去南方了。從今天起，這座長屋歸你管。", "冬天總會出事：漁船破洞、斧頭崩口。修理都要花錢。", "把錢存進糧窖，出事時就有得用。", "也可以拿去養牛羊。會越生越多，也可能一夜變少。", "渡鴉說：「撐過十個冬天，存到夠過 {目標} 個月，就守住了。」"],
+  hit: "出事了！先用今年賺的錢付。", split: "拉拉看：左邊存糧，右邊養牛羊。", lokiTip: "洛基勸你賣牛羊。要聽嗎？",
   ask: "去年剩下 {金額}，放哪裡？", safe: "安全，隨時能用", risky: "會變多，也會變少", mix: "左邊放糧窖，右邊放牛羊群", none: "今年沒有剩下的錢可以分。",
   enough: "夠過 {月數} 個月", quiet: "第 {年} 年：{事}　{變化}", learned: "這一局學到什麼",
   order: "付款順序：今年的餘錢、糧窖、賣牛羊、向霜巨人借。",
@@ -31,7 +32,7 @@ const announce = (x) => { $("live").textContent = x; };
 /* ── 存檔與新局 ── */
 function fresh(table) {
   save.s = R.newGame(C, table ? { level: 2, seed: 1223, weather: save.tables[table] } : { level: 2, seed: (Math.random() * 2 ** 31) | 0 });
-  save.m = { table: table || null, at: new Date().toISOString(), coach: !save.coached, played: [], lokiAt: {}, years: [], notes: [] };
+  save.m = { table: table || null, at: new Date().toISOString(), played: [], lokiAt: {}, years: [], notes: [] };
 }
 const note = () => (m.years[s.year - 1] ||= { year: s.year, layoutMs: 0, toReserve: 0, toHerd: 0, fromReserve: 0, soldHerd: 0, lit: false, loki: null });
 
@@ -51,30 +52,73 @@ function sheet(html, { cls = "", cancel, focus } = {}) {
   });
 }
 const btn = (act, label, cls = "b") => `<button class="${cls}" data-act="${act}">${esc(label)}</button>`;
-let endTalk = null;
-/** 渡鴉說話，點任何地方換下一句。open＝只蓋住地圖，下面的按鈕照樣能按。 */
-function say(lines, { open = false, skip = false } = {}) {
-  endTalk?.(); hold++;
-  const el = document.createElement("div"); el.id = "talk"; el.className = open ? "open" : ""; el.tabIndex = 0; el.setAttribute("role", "button");
-  if (open) el.style.height = $("map").offsetTop + $("map").offsetHeight + "px";
-  $("rv").append(el);
+/** 渡鴉說話，點任何地方換下一句（只用在存檔、版本的提醒）。 */
+function say(lines) {
+  hold++;
+  const el = document.createElement("div"); el.id = "talk"; el.tabIndex = 0; el.setAttribute("role", "button"); $("rv").append(el);
   return new Promise((ok) => {
     let i = -1;
-    const done = () => { if (!endTalk) return; endTalk = null; el.remove(); hold--; ok(); };
-    const next = () => { if (++i >= lines.length) return done();
-      el.innerHTML = `<div class="say">${esc(lines[i])}<div class="nx">${skip ? `<button class="skip">${esc(T.TU90)}</button>` : ""}<small>${esc(DRAFT.tap)} ▸</small></div></div>`; announce(lines[i]); };
-    endTalk = done;
-    el.onclick = (e) => { if (e.target.closest(".skip")) { m.coach = false; save.coached = true; store(); done(); } else next(); };
-    el.onkeydown = (e) => { if (e.target === el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); next(); } };
-    next(); if (!open) el.focus({ preventScroll: true });
+    const next = () => { if (++i >= lines.length) { el.remove(); hold--; return ok(); }
+      el.innerHTML = `<div class="say">${esc(lines[i])}<div class="nx"><small>${esc(DRAFT.tap)} ▸</small></div></div>`; announce(lines[i]); };
+    el.onclick = next; el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); next(); } };
+    next(); el.focus({ preventScroll: true });
   });
 }
-/** 教學句：只在第一局、每句只講一次。 */
-function coach(ids, opt = {}) {
-  const key = ids.join();
-  if (!m.coach || m.notes.includes(key)) return Promise.resolve();
-  m.notes.push(key); store();
-  return say(ids.map((id) => DRAFT[id] || T[id]), { skip: true, ...opt });
+
+/* ── 封面與開場故事 ── */
+/** 蓋滿遊戲區的一頁；draw 重畫織毯（視窗大小變了也會叫）。 */
+function page(cls) {
+  hold++; const el = document.createElement("div"); el.id = "intro"; el.className = cls; $("rv").append(el);
+  let n = 0; const draw = () => { const cv = el.querySelector("canvas"); if (cv?.clientWidth) V.scene(cv, n, [U.ICON.漁船補破洞, U.ICON.斧頭崩口]); };
+  addEventListener("resize", draw);
+  return { el, show: (i, html) => { n = i; el.innerHTML = html; draw(); }, close: () => { removeEventListener("resize", draw); el.remove(); hold--; } };
+}
+function cover() {
+  const p = page("cover");
+  p.show(0, `<canvas aria-hidden="true"></canvas><div class="cap"><h2>${esc(DRAFT.title)}</h2><p class="warn">${esc(T.CM01.replace(" ⓘ", ""))}</p><p class="fine">${esc(DRAFT.legal1)}</p>${btn("go", DRAFT.start, "go")}${btn("more", T.CM02, "link")}</div>`);
+  p.el.querySelector(".go").focus({ preventScroll: true });
+  return new Promise((ok) => { p.el.onclick = (e) => { const act = e.target.closest("[data-act]")?.dataset.act; if (act === "more") legal(DRAFT.close); else if (act === "go") { p.close(); ok(); } }; });
+}
+/** 五格故事：點畫面任何地方換下一格，可以跳過。 */
+function story() {
+  const p = page("story"), lines = DRAFT.story.map((x) => fill(x, { 目標: C.levels[2].goal_months })); p.el.tabIndex = 0; p.el.setAttribute("role", "button");
+  return new Promise((ok) => {
+    let i = -1;
+    const done = () => { p.close(); ok(); };
+    const next = () => { if (++i >= lines.length) return done();
+      p.show(i + 1, `<canvas aria-hidden="true"></canvas><button class="skip">${esc(DRAFT.skip)}</button><div class="cap"><p>${esc(lines[i])}</p><div class="nx"><span aria-hidden="true">${lines.map((_, j) => `<i class="${j <= i ? "on" : ""}"></i>`).join("")}</span><small>${esc(DRAFT.tap)} ▸</small></div></div>`); announce(lines[i]); };
+    p.el.onclick = (e) => (e.target.closest(".skip") ? done() : next());
+    p.el.onkeydown = (e) => { if (e.key === "Escape") { e.stopPropagation(); done(); } else if (e.target === p.el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); next(); } };
+    next(); p.el.focus({ preventScroll: true });
+  });
+}
+
+/* ── 教學：聚光燈 ── */
+let endSpot = null;
+const houseBox = () => { const r = $("map").getBoundingClientRect(), x = r.left + 65.5 * cell, y = r.top + P.ground * cell; return { left: x - 24 * cell, right: x + 24 * cell, top: y - 27 * cell, bottom: y + cell }; };
+/** 每台裝置每一步只教一次：遊戲停住，只亮要看的地方。targets() 回傳元素或範圍；drag＝要真的拉過這條拉桿才過，其他點一下就過。 */
+function teach(id, targets, { drag } = {}) {
+  if (save.taught.includes(id)) return;
+  save.taught.push(id); store(); hold++;
+  const el = document.createElement("div"); el.id = "spot"; el.dataset.k = id;
+  el.innerHTML = `<div class="dark"></div><div class="ring"></div><div class="tip">${esc(DRAFT[id])}${drag ? "" : `<small>${esc(DRAFT.tap)} ▸</small>`}</div><i class="arrow"></i>${drag ? '<b class="pull" aria-hidden="true"><span>◀</span><span>▶</span></b>' : ""}`;
+  document.body.append(el); announce(DRAFT[id]);
+  const q = (x) => el.querySelector(x), px = (e, o) => { for (const k in o) e.style[k] = o[k] + "px"; };
+  const place = () => {
+    const rs = targets().filter(Boolean).map((x) => (x.getBoundingClientRect ? x.getBoundingClientRect() : x)), rv = $("rv").getBoundingClientRect(), pad = 6;
+    const l = Math.max(rv.left + 3, Math.min(...rs.map((r) => r.left)) - pad), r = Math.min(rv.right - 3, Math.max(...rs.map((r) => r.right)) + pad), t = Math.min(...rs.map((r) => r.top)) - pad, b = Math.max(...rs.map((r) => r.bottom)) + pad;
+    q(".dark").style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${l}px ${t}px, ${r}px ${t}px, ${r}px ${b}px, ${l}px ${b}px, ${l}px ${t}px)`;
+    px(q(".ring"), { left: l, top: t, width: r - l, height: b - t });
+    const tip = q(".tip"); px(tip, { left: rv.left + 16, width: rv.width - 32 });
+    const up = t - tip.offsetHeight - 20 > rv.top; px(tip, { top: up ? t - tip.offsetHeight - 18 : b + 18 });
+    q(".arrow").className = "arrow " + (up ? "down" : "up"); px(q(".arrow"), { left: Math.max(rv.left + 34, Math.min(rv.right - 34, (l + r) / 2)) - 12, top: up ? t - 19 : b + 5 });
+    if (drag) { const d = drag.getBoundingClientRect(); px(q(".pull"), { left: d.left + 15 + ((d.width - 30) * drag.value) / drag.max, top: d.top + d.height / 2 }); }
+  };
+  const key = (e) => { if (e.key === "Escape" || (!drag && (e.key === "Enter" || e.key === " "))) { e.preventDefault(); e.stopPropagation(); endSpot(); } };
+  const tap = () => endSpot();
+  endSpot = () => { endSpot = null; el.remove(); removeEventListener("resize", place); removeEventListener("keydown", key, true); removeEventListener("click", tap, true); drag?.removeEventListener("change", tap); hold--; };
+  place(); addEventListener("resize", place); addEventListener("keydown", key, true);
+  if (drag) { drag.addEventListener("change", tap); drag.focus({ preventScroll: true }); } else addEventListener("click", tap, true);
 }
 
 /* ── 固定區塊 ── */
@@ -115,7 +159,7 @@ function drawBars(k = 1) {
   $("year").textContent = t("YS01", { 年: s.year, 總年: R.years(s, C) });
   const goal = C.levels[2].goal_months;
   $("months").innerHTML = `${esc(d("enough", { 月數: U.mon(mon) }))} <small>／目標 ${goal}</small><i><i style="width:${Math.max(0, Math.min(1, mon / goal)) * 100}%"></i></i>`;
-  $("stat").innerHTML = `<div>糧窖<b>${U.wan(s.reserve)}</b></div><div>牛羊群<b>${U.wan(c ? R.herdValue(s, c.now) : R.herdValue(s))}</b></div>${s.debt > 0 ? `<div class="owe">欠霜巨人<b>${U.wan(s.debt)}</b></div>` : ""}`;
+  $("stat").innerHTML = `<div>糧窖<b>${U.wan(s.reserve)}</b></div>${s.units > 0 || s.log.some((y) => y.herdOpen > 0) ? `<div>牛羊群<b>${U.wan(c ? R.herdValue(s, c.now) : R.herdValue(s))}</b></div>` : ""}${s.debt > 0 ? `<div class="owe">欠霜巨人<b>${U.wan(s.debt)}</b></div>` : ""}`;
 }
 function showNote(text, bad) { const n = $("note"); n.textContent = text || ""; n.className = bad ? "bad" : ""; }
 
@@ -151,13 +195,13 @@ function layoutPhase() {
     };
     $("panel").onclick = (e) => {
       if (!e.target.closest('[data-act="go"]')) return;
-      endTalk?.(); if (!document.hidden) n.layoutMs += performance.now() - since;
+      endSpot?.(); if (!document.hidden) n.layoutMs += performance.now() - since;
       const h = part()[1]; n.pool = pool0; if (h > 0) n.toHerd += R.move(s, C, "toHerd", h); n.toReserve += s.pool; $("panel").onclick = null;
       R.startYear(s, C); store(); ok();
     };
     document.onvisibilitychange = () => { if (document.hidden) { n.layoutMs += performance.now() - since; } else since = performance.now(); };
     draw(); showNote(s.debt > 0 || s.year === R.years(s, C) ? preview() : toast || preview()); toast = ""; redraw = draw;
-    if (pool0) coach(["split"], { open: true });
+    if (pool0) teach("split", () => [$("panel").querySelector(".split"), $("mix")], { drag: $("mix") });
   });
 }
 let redraw = () => {};
@@ -169,8 +213,9 @@ function yearPhase() {
   // 牛瘟那年先聽到消息，洛基才開口
   const c = s.cur, n = note(), at = Math.max(R.lokiTime(C, c.path) ?? 2, c.events.find((e) => e.type === "crash")?.t ?? 0), hadHerd = s.units > 0; n.lit = c.lit;
   let k = 0, paused = false, prev = 0, loki = c.lit ? "wait" : "off", left = LOKI_MS, noteTill = 0, raf;
-  $("rv").classList.add("playing"); showNote(s.year === 1 ? DRAFT.y1 : "");
-  $("panel").innerHTML = `<div class="mk"><div class="ch"><span id="mk-t"></span><div id="mk-c"></div></div><button id="loki" hidden disabled></button></div>
+  $("rv").classList.add("playing"); showNote("");
+  // 沒養牛羊的年份不放行情圖（洛基也不會來）
+  $("panel").innerHTML = `${hadHerd ? `<div class="mk"><div class="ch"><span id="mk-t"></span><div id="mk-c"></div></div><button id="loki" hidden disabled></button></div>` : ""}
     <ul id="feed" aria-label="${esc(T.YR12)}"></ul>
     <div class="ctl"><button class="b" id="pause"></button><button class="b" id="fast"></button></div>`;
   const feed = (x, bad) => { $("feed").insertAdjacentHTML("afterbegin", `<li class="${bad ? "bad" : ""}">${esc(x)}</li>`); announce(x); };
@@ -178,14 +223,13 @@ function yearPhase() {
   const ctl = () => { $("pause").textContent = paused ? "▶ " + T.PS02 : T.YR21; $("fast").textContent = fast ? T.YR23 : "▶▶ 2倍"; $("fast").setAttribute("aria-pressed", fast); };
   const frame = () => {
     c.now = c.open * (1 + U_path(k)); drawMap(); drawBars(k);
-    $("mk-t").textContent = hadHerd ? `牛羊群行情 ${U.trend(U_path(k))}` : T.YR11;
-    $("mk-c").innerHTML = U.spark(c.path, k, m.lokiAt[s.year]);
+    if (hadHerd) { $("mk-t").textContent = `牛羊群行情 ${U.trend(U_path(k))}`; $("mk-c").innerHTML = U.spark(c.path, k, m.lokiAt[s.year]); }
     const g = $("rv-tokens"); let html = "";
     c.events.forEach((ev, i) => {
       if (i < c.landed || ev.t - k > WALK || !ev.route || ev.type === "crash") return;
       const i2 = V.ROUTES.findIndex((r) => r.name === ev.route); if (i2 < 0) return;
       const p = still.matches ? 0.5 : 1 - (ev.t - k) / WALK, pt = V.roadAt(i2, p, P);
-      html += `<g transform="translate(${(pt.x * cell).toFixed(1)} ${(pt.y * cell).toFixed(1)})">${U.token(ev.name, money(ev.amount))}</g>`;
+      html += `<g data-i="${i}" transform="translate(${(pt.x * cell).toFixed(1)} ${(pt.y * cell).toFixed(1)})">${U.token(ev.name, money(ev.amount))}</g>`;
     });
     g.innerHTML = html;
     if (noteTill && k > noteTill) { showNote(""); noteTill = 0; }
@@ -208,15 +252,17 @@ function yearPhase() {
       const dt = Math.min(100, now - (prev || now)); prev = now;
       if (hold || paused) return;
       k = Math.min(1, k + (dt / YEAR_MS) * (fast && loki !== "lit" ? 2 : 1));
+      // 第 1 年第一件意外快到長屋時，停下來講一句
+      if (s.year === 1 && !save.taught.includes("hit") && c.landed < c.events.length && c.events[c.landed].t - k < 0.02) { frame(); const i = c.landed; teach("hit", () => [$("rv-tokens").querySelector(`[data-i="${i}"]`), houseBox()]); return; }
       while (c.landed < c.events.length && c.events[c.landed].t <= k) arrive();
-      if (loki === "wait" && k >= at && !endTalk) { loki = "lit"; announce(t("LK12", { p: U.pct(U_path(k)) })); lokiBtn(); coach(["lokiTip"], { open: true }); }
+      if (loki === "wait" && k >= at) { loki = "lit"; announce(t("LK12", { p: U.pct(U_path(k)) })); lokiBtn(); teach("lokiTip", () => [$("loki")]); }
       else if (loki === "lit") { left -= dt; if (left <= 0) { loki = "off"; n.loki = "timeout"; lokiBtn(); } else $("loki").querySelector("i").style.transform = `scaleX(${left / LOKI_MS})`; }
       frame();
       if (k >= 1) finish();
     };
-    const finish = () => { if (loki === "lit") n.loki = "timeout"; setLoki(false); cancelAnimationFrame(raf); document.onkeydown = null; $("panel").onclick = null; pauseGame = null; redraw = () => {}; R.settleYear(s, C); n.months = s.log.at(-1).months; store(); ok(); };
+    const finish = () => { if (loki === "lit") n.loki = "timeout"; if (hadHerd) setLoki(false); cancelAnimationFrame(raf); document.onkeydown = null; $("panel").onclick = null; pauseGame = null; redraw = () => {}; R.settleYear(s, C); n.months = s.log.at(-1).months; store(); ok(); };
     const openLoki = async () => {
-      endTalk?.(); const rel = U_path(k), price = c.open * (1 + rel), v = s.units * price, net = 1 - C.mkt.sell_fee, t0 = performance.now();
+      const rel = U_path(k), price = c.open * (1 + rel), v = s.units * price, net = 1 - C.mkt.sell_fee, t0 = performance.now();
       const whisper = T["LK" + String(1 + ((Math.abs(s.seed) + s.year * 3) % 10)).padStart(2, "0")];
       const act = await sheet(`<h2>${esc(T.LK00)}</h2><p class="q">${esc(whisper)}</p><p class="big">${esc(t("LK14", { 金額: money(v), p: U.pct(rel) }))}</p>
         <div class="btns">${btn("half", t("LK16", { 金額: money(v * net / 2) }))}${btn("all", t("LK17", { 金額: money(v * net) }))}${btn("no", T.LK18)}</div>`, { cls: "loki", cancel: "no", focus: '[data-act="half"]' });
@@ -230,7 +276,7 @@ function yearPhase() {
     pauseGame = () => { paused = true; ctl(); };
     const toggle = (id) => { if (id === "pause") paused = !paused; else fast = !fast; ctl(); };
     $("panel").onclick = (e) => { const id = e.target.closest("button:not(:disabled)")?.id; if (id === "loki") openLoki(); else if (id) toggle(id); };
-    document.onkeydown = (e) => { if ($("dlg").open || endTalk) return; if (e.key === "Escape") toggle("pause"); else if (e.key.toLowerCase() === "f") toggle("fast"); };
+    document.onkeydown = (e) => { if (hold) return; if (e.key === "Escape") toggle("pause"); else if (e.key.toLowerCase() === "f") toggle("fast"); };
     document.onvisibilitychange = () => { if (document.hidden) pauseGame?.(); };
     redraw = frame; ctl(); frame(); raf = requestAnimationFrame(tick);
   });
@@ -315,7 +361,7 @@ async function yearEnd() {
 /* ── 關卡結束 ── */
 async function levelEnd() {
   const r = R.result(s, C), L = C.levels[2], ok = (x) => (x ? "✓" : "✗");
-  if (!m.done) { m.done = true; save.coached = true; save.records.push({ at: m.at, table: m.table, seed: s.seed, rules: cfg.version, months: r.months, stars: r.stars, years: m.years }); store(); }
+  if (!m.done) { m.done = true; save.records.push({ at: m.at, table: m.table, seed: s.seed, rules: cfg.version, months: r.months, stars: r.stars, years: m.years }); store(); }
   const avg = s.log.reduce((a, y) => a + y.ret, 0) / s.log.length;
   const luck = r.stars === 1 && !s.borrowedIn && !s.lossIn && R.reserveMonths(s, C) >= 3 && avg < C.mkt.mu;
   const why = [!r.one && t("LE12", { 年: s.year }), r.one && !r.two && t("LE11", { 月數: U.mon(Math.round((r.goal - r.months) * 10) / 10), 目標: r.goal }), s.borrowedIn && t("LE09", { 年: s.borrowedIn, 小額: money(s.log[s.borrowedIn - 1].paid.loan) }), s.lossIn && t("LE10", { 年: s.lossIn })].filter(Boolean);
@@ -346,12 +392,12 @@ async function exportLog() {
     note = await navigator.clipboard.writeText(data).then(() => DRAFT.copied, () => T.ER06);
   }
 }
-const hello = async () => { if ((await sheet(`<h2>${esc(T.CM03)}</h2><p class="warn">${esc(T.CM01.replace(" ⓘ", ""))}</p><p>${esc(DRAFT.legal1)}</p><div class="btns">${btn("x", T.CM19, "go")}${btn("more", T.CM02, "link")}</div>`)) === "more") await legal(T.CM19); };
 const legal = (label) => sheet(`<h2>${esc(T.CM03)}</h2>${["CM04", "CM05", "CM06", "CM07", "CM08", "CM09"].map((id) => `<p>${esc(T[id])}</p>`).join("")}<p class="warn">${esc(T.CM01.replace(" ⓘ", ""))}</p><div class="btns">${btn("x", label, "go")}</div>`, { cancel: label === DRAFT.close ? "x" : undefined });
 async function menu() {
   if ($("dlg").open) return;
-  const act = await sheet(`<h2>${esc(T.PS01)}</h2><div class="btns">${btn("x", T.PS02, "go")}${btn("rules", T.CM21)}${btn("legal", T.CM02)}${btn("export", T.CR07)}${btn("redo", T.PS03)}</div>`, { cancel: "x" });
+  const act = await sheet(`<h2>${esc(T.PS01)}</h2><div class="btns">${btn("x", T.PS02, "go")}${btn("story", DRAFT.again)}${btn("rules", T.CM21)}${btn("legal", T.CM02)}${btn("export", T.CR07)}${btn("redo", T.PS03)}</div>`, { cancel: "x" });
   if (act === "rules") await sheet(`<h2>${esc(T.QR01)}</h2><ul>${[T.QR02, DRAFT.order, T.QR05, T.QR07, T.QR08, T.QR09, T.QR10, T.QR12, T.QR06].map((x) => `<li>${esc(x)}</li>`).join("")}</ul><div class="btns">${btn("x", DRAFT.close, "go")}</div>`, { cancel: "x" });
+  if (act === "story") await story();
   if (act === "legal") await legal(DRAFT.close);
   if (act === "export") await exportLog();
   if (act === "redo" && (await sheet(`<h2>${esc(T.PS03)}</h2><p>${esc(T.PS05)}</p><div class="btns two">${btn("no", T.PS07)}${btn("yes", T.PS06)}</div>`, { cancel: "no" })) === "yes") restart();
@@ -363,7 +409,7 @@ async function main() {
   [cfg, copy, tables] = await Promise.all(["config", "copy", "tables"].map(load));
   T = copy.text; C = R.prepare(cfg);
   let old = null; try { old = JSON.parse(localStorage.getItem(KEY)); } catch { /* 壞掉的存檔當沒有 */ }
-  save = old && old.records ? old : { records: [] };
+  save = old && old.records ? old : { records: [] }; save.taught ||= [];
   const want = new URLSearchParams(location.search).get("table")?.toUpperCase(), table = want in tables ? want : null, first = [];
   Object.defineProperty(save, "tables", { value: tables, enumerable: false });
   if (!save.s || save.s.v !== R.VERSION) { if (save.s) first.push(T.ER04); fresh(table); }
@@ -373,9 +419,8 @@ async function main() {
   new ResizeObserver(() => redraw()).observe($("map"));
   document.documentElement.style.setProperty("--trim", `url(${V.trim()})`);
   drawMap(); drawBars(); $("panel").innerHTML = "";
-  if (!save.ack) { await hello(); save.ack = true; store(); }
+  if (!save.story) { await cover(); await story(); save.story = true; store(); }
   if (first.length) await say(first);
-  if (!save.opened) { await say([DRAFT.open]); save.opened = true; store(); }
   if (s.phase === "year") { R.settleYear(s, C); note().months = s.log.at(-1).months; m.resumed = true; store(); }
   for (;;) {
     if (s.phase === "layout") await layoutPhase();
