@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>渡鴉的預言（試玩版）｜理財白話文</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#232B36">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>
+  // 資料網址帶發布版本號（publish_pages.sh 會把 __V__ 換掉；本機不帶版本、每次重抓）
+  { const v = "__V__"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }
+</script>
+<style>
+:root { --wool: #F3ECDD; --birch: #FBF8F1; --ink: #2B2520; --walnut: #5E5144; --blue: #2D5A86; --navy: #1F3F60; --red: #A33A2A; --night: #232B36; --moss: #6A4C78; --pine: #3D5C48; --frost: #C9DCE6; --line: #DCCFB6;
+  --hd: calc(env(safe-area-inset-top) + 48px);
+  --sans: "Noto Sans TC", "PingFang TC", "Heiti TC", "Microsoft JhengHei", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--night); color: var(--ink); font-family: var(--sans); -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+p { margin: 0; } [hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* 網站細頂欄：保留回首頁、回學習頁的路 */
+.rv-site { position: fixed; top: 0; left: 0; right: 0; height: var(--hd); padding: env(safe-area-inset-top) 16px 0; display: flex; align-items: center; gap: 14px; background: var(--night); color: var(--birch); border-bottom: 1px solid #47525f; }
+.rv-site h1 { margin: 0; font-size: 16px; } .rv-site a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+.rv-site .st { margin-left: auto; font-size: 13px; padding: 2px 8px; border: 1px solid currentColor; border-radius: 4px; }
+.rv-site .exit { font-size: 14px; }
+
+/* 遊戲本體：fixed 上下貼齊，手機工具列伸縮時底部不會被切掉 */
+#rv { position: fixed; top: var(--hd); bottom: 0; left: 0; right: 0; max-width: 430px; margin: 0 auto; display: flex; flex-direction: column; background: var(--birch); overflow: hidden; user-select: none; -webkit-user-select: none; padding-bottom: env(safe-area-inset-bottom); }
+.top { flex: none; height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 2px; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.top button { width: 44px; height: 44px; border: 0; background: none; font-size: 20px; } .top .mo { margin-left: auto; } .top small { font-weight: 500; color: var(--walnut); font-size: 13px; }
+#map { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--wool); } #map > svg { display: block; width: 100%; height: 100%; }
+.route { position: absolute; transform: translateX(-50%); width: 24%; min-height: 44px; padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; }
+.route span { background: var(--birch); border: 1px solid var(--ink); border-radius: 4px; padding: 0 6px; line-height: 20px; white-space: nowrap; }
+.route b { background: var(--ink); color: var(--birch); border-radius: 12px; min-width: 24px; padding: 0 6px; line-height: 22px; font-size: 13px; }
+.playing .route b { visibility: hidden; }
+#note { position: absolute; left: 10px; right: 10px; top: 8px; padding: 8px 12px; background: var(--birch); border: 1.5px solid var(--ink); border-radius: 8px; font-size: 15px; line-height: 1.45; pointer-events: none; }
+#note.bad { background: var(--night); color: var(--birch); }
+.stat { flex: none; display: flex; border-block: 1px solid var(--line); background: var(--wool); font-variant-numeric: tabular-nums; }
+.stat div { flex: 1; padding: 4px 4px 5px; text-align: center; font-size: 12px; color: var(--walnut); } .stat div + div { border-left: 1px solid var(--line); }
+.stat b { display: block; font-size: 16px; line-height: 1.25; color: var(--ink); } .stat .owe b { color: var(--red); }
+#panel { flex: none; height: 226px; padding: 8px 12px; display: flex; flex-direction: column; gap: 7px; }
+.cm { flex: none; border: 0; background: var(--birch); color: var(--red); font-size: 12px; font-weight: 700; min-height: 30px; padding: 0 12px; border-top: 1px solid var(--line); }
+
+/* 布置 */
+.hd { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 17px; font-weight: 700; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 62px 58px 58px; gap: 6px; align-items: center; } .row p { font-size: 15px; font-weight: 700; line-height: 1.3; white-space: nowrap; } .row small { display: block; font-size: 12.5px; font-weight: 500; color: var(--walnut); }
+.b { min-height: 46px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--birch); font-weight: 700; font-size: 15px; padding: 0 4px; } .b:active:not(:disabled) { background: var(--wool); }
+.b:disabled { color: #8d8173; border-color: var(--line); cursor: default; }
+.go { min-height: 50px; width: 100%; border: 0; border-radius: 8px; background: var(--navy); color: var(--birch); font-weight: 700; font-size: 16px; }
+.mini { min-height: 44px; padding: 0 14px; }
+.wait { flex: 1; display: grid; place-content: center; text-align: center; font-size: 16px; line-height: 1.6; }
+
+/* 年度進行 */
+.mk { display: flex; gap: 10px; height: 82px; } .mk .ch { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; } .mk .ch svg { width: 100%; height: 58px; display: block; margin-top: 3px; }
+#loki { width: 108px; border-radius: 8px; border: 1.5px dashed var(--line); background: none; color: #8d8173; font-size: 13px; font-weight: 700; line-height: 1.35; }
+#loki.lit { border: 2px solid var(--red); background: var(--night); color: var(--birch); font-size: 14px; } #loki.lit em { display: block; font-style: normal; font-size: 12px; } #loki i { display: block; height: 3px; margin: 4px 10px 0; background: var(--birch); transform-origin: left; }
+.feed-h { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--walnut); }
+#feed { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; font-size: 13.5px; line-height: 1.5; } #feed li { border-bottom: 1px solid var(--line); padding: 1px 0; }
+.ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .ctl .b { min-height: 44px; }
+
+/* 渡鴉說話：點畫面任何地方換下一句 */
+#talk { position: absolute; inset: 0; z-index: 5; border: 0; background: rgba(35,43,54,.35); cursor: pointer; } #talk.open { background: none; bottom: auto; }
+#talk .say { position: absolute; left: 12px; right: 12px; bottom: 284px; background: var(--birch); border: 2px solid var(--ink); border-radius: 10px; padding: 12px 14px; font-size: 17px; line-height: 1.55; }
+#talk.open .say { bottom: 10px; } #talk .nx { display: flex; align-items: center; min-height: 30px; } #talk small { margin-left: auto; color: var(--walnut); font-size: 13px; }
+#talk .skip { min-height: 44px; margin: 0 0 -8px -6px; padding: 0 6px; border: 0; background: none; font-size: 14px; text-decoration: underline; }
+
+/* 抽屜 */
+dialog { width: min(100vw, 430px); max-width: none; max-height: 88vh; margin: auto auto 0; padding: 18px 18px 0; border: 0; border-top: 3px solid var(--ink); border-radius: 14px 14px 0 0; background: var(--birch); color: var(--ink); overflow-y: auto; }
+dialog::backdrop { background: rgba(35,43,54,.55); }
+dialog h2 { margin: 0 0 8px; font-size: 20px; } dialog p { font-size: 15px; line-height: 1.65; margin-bottom: 8px; } dialog .q { font-size: 16px; padding-left: 12px; border-left: 3px solid var(--blue); }
+dialog .big { font-size: 26px; font-weight: 800; line-height: 1.3; margin: 4px 0; } dialog .big small { font-size: 14px; font-weight: 500; color: var(--walnut); }
+dialog ul { margin: 0 0 10px; padding: 0; list-style: none; font-size: 14.5px; } dialog li { padding: 5px 0; border-bottom: 1px solid var(--line); line-height: 1.5; }
+dialog .fine { font-size: 12.5px; color: var(--walnut); } dialog .warn { color: var(--red); font-weight: 700; }
+.btns { display: grid; gap: 8px; margin-top: 10px; position: sticky; bottom: 0; background: var(--birch); padding: 6px 0 calc(env(safe-area-inset-bottom) + 14px); } .btns.two { grid-template-columns: 1fr 1fr; }
+dialog.loki { background: var(--night); color: var(--birch); border-top-color: #8A93A3; } dialog.loki .btns { background: var(--night); } dialog.loki .b { background: var(--night); border-color: var(--birch); min-height: 50px; } dialog.loki .b:focus-visible { outline-color: var(--frost); } dialog.loki .big small { color: var(--frost); }
+.wisp { vertical-align: middle; margin-right: 6px; }
+.stars { font-size: 34px; letter-spacing: 6px; line-height: 1.2; } .rp { width: 100%; height: auto; display: block; } .rp .after { animation: fadein 1.2s .5s both; }
+.card { background: var(--wool); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; } .card b { font-size: 15px; } .card p { font-size: 14px; margin: 4px 0 0; }
+@keyframes fadein { from { opacity: 0; } }
+#turn { display: none; position: fixed; inset: 0; z-index: 9; place-content: center; background: var(--night); color: var(--birch); font-size: 20px; }
+@media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) { #turn { display: grid; } }
+@media (max-height: 700px) { #panel { height: 212px; gap: 5px; padding-block: 4px; } .b { min-height: 44px; } .hd { min-height: 44px; } #talk .say { bottom: 262px; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<header class="rv-site"><h1><a href="./">理財白話文</a></h1><a class="exit" href="learn.html">← 學習</a><span class="st">試玩版</span></header>
+<main id="rv">
+  <div class="top"><button id="menu" aria-label="選單">☰</button><span id="year"></span><span class="mo" id="months"></span></div>
+  <div id="map"></div>
+  <div class="stat" id="stat"></div>
+  <div id="panel"><p class="wait">讀取中…</p></div>
+  <button class="cm" id="cm">教育用途，不構成投資或保險建議 ⓘ</button>
+</main>
+<dialog id="dlg"></dialog>
+<div id="live" class="sr" aria-live="polite"></div>
+<div id="turn">請把手機轉直</div>
+<script type="module">import(`./raven.js${window.SV_Q}`);</script>
+</body>
+</html>
