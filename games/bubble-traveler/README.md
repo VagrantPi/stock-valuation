@@ -15,6 +15,7 @@ web/bubble-table.js         牌桌：畫牌、倒數、同時亮出、崩盤演�
 web/bubble-rules.js         規則（純計算，瀏覽器、測試、模擬共用）
 web/bubble-bots.js          六個對手與三張桌子（純計算）
 web/bubble-tutorial.js      教學 5 關的牌序、對手出場時機、阿研的台詞順序
+web/bubble-new.js           定稿沒有、或試玩後改寫的句子（前情故事、基本練習，待審）
 web/bubble-settle.js        每波結算要講哪一句（純計算）
 web/bubble-art.js           佔位圖（正式美術之前先用）
 web/bubble/*.json           文案與內容：由 scripts/build_data.mjs 從 design/ 轉出，不要手改

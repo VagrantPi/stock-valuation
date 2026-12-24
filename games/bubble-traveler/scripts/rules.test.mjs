@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import * as R from "../web/bubble-rules.js";
 import { decide, AGENTS, TABLES } from "../web/bubble-bots.js";
 import { LESSONS, lessonOdds } from "../web/bubble-tutorial.js";
+import { verdict, concept } from "../web/bubble-settle.js";
 const B = (v) => ({ k: "b", v }), H = (v) => ({ k: "h", v }), Rl = (era) => ({ k: "r", v: R.RELICS[era], era });
 const eq = assert.deepEqual;
 /** 照劇本打一波：exits[i]＝第幾張後出場（null＝不出場）。 */
@@ -99,5 +100,13 @@ test("三桌各跑 200 局：分數不為負、每波都結束", () => {
     for (let w = 0; w < 5; w++) { R.startWave(G); while (!G.over) { R.flip(G); if (!G.over) R.resolve(G, G.inside.filter((i) => decide(G, i, AGENTS[who[i]], who[i] + i))); } }
     assert.equal(G.log.length, 5); assert.ok(G.bank.every((b) => b >= 0 && Number.isInteger(b)));
     G.log.forEach((w) => w.took.forEach((t, i) => assert.ok(t >= 0 && (w.exits[i] !== null || t === 0))));
+  }
+});
+
+test("結算挑句子：任何出場點都不會壞（帳面 0 點就出場時沒有觀念句）", () => {
+  const w = run([H(0), B(8), H(0)], [1, null, null, null]).log[0]; assert.equal(concept(w, 0, { used: [], terms: [], sign: "", relic: "" }), null);
+  for (let s = 0; s < 400; s++) for (const at of [1, 2, 3, 5, 8, null]) {
+    const G = R.startWave(R.newGame({ seed: "c" + s })); while (!G.over) { R.flip(G); if (!G.over) R.resolve(G, G.inside.filter((i) => (i ? G.flips >= i * 3 + (s % 4) : at === G.flips))); }
+    verdict(G.log[0], 0); const c = concept(G.log[0], 0, { used: [], terms: [], sign: "x", relic: "y" }); assert.ok(c === null || c.id);
   }
 });

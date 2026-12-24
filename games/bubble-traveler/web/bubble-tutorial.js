@@ -24,12 +24,10 @@ export function lessonOdds(L, i) {
  *  每一句是 [編號, 要高亮的區塊]。 */
 const none = () => [];
 export const SCRIPT = [
-  {
-    start: [["TS1-01", "seats"], ["TS1-02", "btns"]],
-    flip: { 1: { ask: ["TS1-03", "hold"] }, 2: { ask: ["TS1-05", "btns"] }, 3: { tap: [["TS1-06", "haz"]] }, 4: { ask: ["TS1-08"] } },
-    reveal: { 1: [["TS1-04", "gain", "TU23"]], 3: [["TS1-07", "seats"]], 4: [["TS1-08b", "seats"]] },
-    out: (n) => (n === 3 ? [["TS1-07", "seats"]] : []), crash: [["TS1-09a", "gain"]], peek: (n) => [["TS1-09b"], ...(n === 2 ? [["TS1-09c"]] : [])],
-    end: () => [["TS1-10", "replay"], ["TS1-11", "note"]],
+  {  // 基本練習（必學的只有這關）：只教續抱／出場、警訊第二張崩盤、出場才算收下。句子在 bubble-new.js
+    start: [["NL-1", "road"]],
+    flip: { 1: { ask: ["NL-2", "hold"] }, 2: { ask: ["NL-3", "gain"] }, 3: { ask: ["NL-4", "haz0"] }, 4: { ask: ["NL-5", "gain"] } },
+    reveal: {}, out: none, crash: [], peek: () => [["NL-6", "road"]], end: none,
   },
   {
     start: [["TS2-01", "haz", "TU24"]],

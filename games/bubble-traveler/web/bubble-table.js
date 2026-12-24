@@ -122,7 +122,6 @@ export function createTable({ $, T, X, set, still, sfx, buzz, isOpen, sheet, say
     $("t-road").dataset.era = o.era; $("t-seats").innerHTML = o.who.slice(1).map((id) => `<div class="seat" role="group">${face(id)}<b>${name(id)}</b><span class="st"></span><span class="bk"></span><span class="mk"></span></div>`).join("");
     tell(""); paint(); road(); buttons("wait"); paintTime();
     if (S) await talk(set().time === "off" && S.startOff?.length ? S.startOff : S.start);
-    if (!o.lesson && first) await hint("HT01");
     if (!o.lesson && G.wave > 0 && G.haz.some((c) => c < R.HAZ_COPIES)) await hint("HT12");
     while (!G.over) {
       const meIn = G.inside.includes(0), need = meIn && !fast && (o.lesson ? !!S && o.manual && !W.talked : set().flip === "tap");
@@ -136,11 +135,11 @@ export function createTable({ $, T, X, set, still, sfx, buzz, isOpen, sheet, say
       if (L?.tap) await talk(L.tap);
       if (!o.lesson) await hints(ev);
       const hitStop = R.stopHit(G, 0), bots = G.inside.filter((i) => i), outs = bots.filter((i) => botOut(i));
-      marks("think"); let ready = 0;
-      const marking = Promise.all(bots.map(async (i) => { await nap(300 + Math.random() * 1200); paintSeat(i, "done"); ready++; if (ready === 3 && choice && !choice.done && !o.lesson) hint("HT05"); }));
+      marks("think");
+      const marking = Promise.all(bots.map(async (i) => { await nap(300 + Math.random() * 1200); paintSeat(i, "done"); }));
       let mine;
       if (hitStop) { buttons("wait"); tell(`<b>${T("PL44")}</b>`); await nap(1100); mine = true; if (!o.lesson) await hint("HT16"); } else {
-        if (L?.ask) say(T(L.ask[0]), { spot: L.ask[1] });
+        if (L?.ask) say(T(L.ask[0]), { spot: L.ask[1], ask: true });
         const lock = o.lesson ? (o.lesson.stop ? "TU40" : G.flips === 1 ? "TU18" : null) : null, sec = o.timed ? { std: 8, slow: 20, off: 0 }[set().time] : 0;
         if (sec && !o.lesson) await hint("HT06", { 秒: sec });
         mine = await choose(lock, sec * 1000); hush();

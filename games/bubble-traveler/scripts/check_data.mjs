@@ -1,11 +1,15 @@
 // 資料檢查：程式用到的文案編號都存在、會看到的字沒有禁用詞、時代與名詞齊全。改資料或文案編號後必跑。
 import { readFileSync, readdirSync } from "node:fs";
 import { SCRIPT } from "../web/bubble-tutorial.js";
+import { NEW, OVER } from "../web/bubble-new.js";
 const at = (p) => new URL(p, import.meta.url), js = (f) => JSON.parse(readFileSync(at(`../web/bubble/${f}.json`), "utf8")), C = js("copy"), X = js("content"), bad = [];
 const src = readdirSync(at("../web/")).filter((f) => f.endsWith(".js")).map((f) => [f, readFileSync(at(`../web/${f}`), "utf8")]);
 let used = 0;
+for (const k of Object.keys(OVER)) if (!(k in C)) bad.push(`改寫的 ${k} 不在定稿裡`);
+for (const [f, t] of src) if (f !== "bubble-new.js") for (const [, id] of t.matchAll(/"(N[SLET]-[\w]+)"/g)) { used++; if (!(id in NEW)) bad.push(`${f} 用到不存在的句子 ${id}`); }
+for (const k of Object.keys(NEW)) if (/^N[SLET]-/.test(k) && !src.some(([f, t]) => f !== "bubble-new.js" && t.includes(`"${k}"`))) bad.push(`句子 ${k} 沒有用到`);
 for (const [f, t] of src) for (const [, id] of t.matchAll(/["'.](?=[A-Z]{2}(?:\d\d|\d-))((?:CM|FI|HM|PR|TB|WO|PL|EV|CR|TP|YN|LN|WS|GS|UN|ED|PA|RQ|CD|TU|TS|HT|ST|ER)\d[\w-]*)\b/g)) { used++; if (!(id in C)) bad.push(`${f} 用到不存在的文案 ${id}`); }
-for (const s of SCRIPT) for (let n = 1; n < 8; n++) for (const l of [...s.out(n), ...s.peek(n), ...s.crash, ...s.end({ solo: n % 2, took: n, best: 4 })]) { if (!(l[0] in C)) bad.push(`教學稿 ${l[0]} 不存在`); }
+for (const s of SCRIPT) for (let n = 1; n < 8; n++) for (const l of [...s.out(n), ...s.peek(n), ...s.crash, ...s.end({ solo: n % 2, took: n, best: 4 })]) { if (!(l[0] in C || l[0] in NEW)) bad.push(`教學稿 ${l[0]} 不存在`); }
 const all = [...Object.entries(C), ...X.eras.flatMap((e) => [...e.warn, ...e.bull, e.relic.name, e.relic.text].map((t, i) => [`${e.year}-${i}`, t])), ...X.terms.flatMap((t) => [[t.id, t.def], [t.id, t.ex]]), ...Object.entries(X.lines), ...src.flatMap(([f, t]) => [...t.matchAll(/`[^`]*`|"[^"\n]*"/g)].map((m) => [f, m[0]]))];
 const BAN = ["下注", "梭哈", "押", "明牌", "穩賺", "保證", "賭", "籌碼", "Diamant", "Incan", "印加", "鴻源", "自殺", "待審稿"];
 for (const [id, t] of all) for (const w of BAN) if (t.includes(w)) bad.push(`${id} 有禁用詞「${w}」：${t.slice(0, 40)}`);

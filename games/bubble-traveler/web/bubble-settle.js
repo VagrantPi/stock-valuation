@@ -33,6 +33,7 @@ export function concept(w, me, { used, terms, sign, relic }) {
   }
   if (lit > 1) C.push(["risk", 1], ["risk", 3], ["sign", 1], ["sign", 2]);
   if (w.lit[2]) C.push(["bubble", 1], ["bubble", 2]);
+  if (!C.length) return null;  // 帳面 0 點就出場、警訊不到兩種：沒有觀念可講
   const id = ([k, n]) => `L-${k}-${n}`, fresh = C.filter((c) => !used.includes(id(c))), pool = fresh.length ? fresh : C;
   const pickd = pool.find(([k]) => TERM[k] && !terms.includes(TERM[k])) || pool.find(([k]) => !used.some((u) => u.startsWith(`L-${k}-`))) || pool[0];
   return { key: pickd[0], id: id(pickd), v: { peak: w.peak[me], x: pickd[0] === "tp" ? ev.gains[0] : w.took[me], s, k: lit, 徵兆: sign, item: relic } };

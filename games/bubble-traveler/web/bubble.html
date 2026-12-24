@@ -17,7 +17,7 @@
 <style>
 /* 泡沫時光旅人：深色鐵板底、羊皮紙卡片、少量暖色燈光（2026-12-24 改，原本是旅行手帳風）。
    頁面底層的變數是「深底淺字」；卡片、彈窗這些淺色紙面在下面的「紙面」規則裡換回「淺底深字」。漲跌不用紅綠；警訊用外形、圖示、兩字名、顏色一起分 */
-body.pg-bb { --page: #14181B; --paper: #F4EFE3; --steel: #5F6B73; --surface: #F4EFE3; --raised: #DDD5C2; --ink: #E9E4D8; --ink-2: #B9C2C7; --ink-mut: #B9C2C7; --brass: #F2B84B; --bad: #FF8A7A; --alert: #B3261E; --amber: #F2B84B; --line: #3A454B; --focus: #9DD0FF; --hl: #FFE58A; --bull: #D9B45A; --relic: #E9DFC9;
+body.pg-bb { --page: #14181B; --paper: #F4EFE3; --steel: #5F6B73; --surface: #F4EFE3; --raised: #DDD5C2; --ink: #E9E4D8; --ink-2: #B9C2C7; --ink-mut: #B9C2C7; --brass: #F2B84B; --bad: #FF8A7A; --alert: #B3261E; --amber: #F2B84B; --line: #3A454B; --focus: #9DD0FF; --hl: #FFE58A; --cue: #5CF0FF; --bull: #D9B45A; --relic: #E9DFC9;
   margin: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); background: var(--page); color: var(--ink); font-family: var(--sans); -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
 :where(.pg-bb) button { font: inherit; color: inherit; cursor: pointer; }
 .pg-bb [hidden] { display: none !important; }
@@ -55,7 +55,7 @@ body[data-scr="home"] #s-home, body[data-scr="story"] #s-story, body[data-scr="t
 .name input { width: 100%; height: 44px; box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 8px; background: #fff; font: inherit; font-size: 16px; padding: 0 12px; color: var(--ink); } .name { margin-bottom: 12px; }
 
 /* 劇情 */
-#s-story .art { height: 34dvh; max-height: 260px; }
+#s-story .art { height: 34dvh; max-height: 260px; } #s-story .art.whole { height: auto; aspect-ratio: 2; }
 #y-box { flex: 1; min-height: 0; margin-top: 10px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--surface); padding: 14px; text-align: left; overflow-y: auto; font-size: 17px; line-height: 1.7; display: flex; flex-direction: column; }
 #y-box p { margin: 0 0 12px; } #y-box b { display: block; font-size: 13px; color: var(--brass); } #y-box .act { color: var(--ink-2); } #y-box .cap { font-weight: 700; color: var(--ink); border-left: 4px solid var(--hl); padding-left: 10px; } #y-box .sm { font-size: 12px; } .next { margin-top: auto; align-self: flex-end; text-align: right; display: block; font-size: 12px; color: var(--ink-2); }
 .fin { display: grid; gap: 12px; padding-top: 24px; text-align: center; } .fin h1 { margin: 8px 0; font: 700 26px "Noto Serif TC", serif; color: var(--ink); display: block; } .fin p { margin: 0; justify-content: center; } .fin .app { padding: 12px; background: var(--hl); border-radius: 6px; } .stamped { justify-self: center; border: 3px double var(--brass); color: var(--brass) !important; padding: 6px 18px; transform: rotate(-4deg); }
@@ -94,11 +94,18 @@ body[data-scr="home"] #s-home, body[data-scr="story"] #s-story, body[data-scr="t
 #t-btns .act { height: 58px; border: 1.5px solid var(--ink); border-radius: 10px; color: #fff; font-size: 19px; font-weight: 700; padding: 0; touch-action: manipulation; } #t-hold { background: var(--page); border: 2px solid #8A959B; } #t-btns #t-exit { background: #F2B84B; color: #1B1F22; border: 2px solid #7A4A10; } #t-btns .act small { display: block; font-size: 11px; font-weight: 400; } #t-btns .act:disabled { opacity: .42; } #t-btns .act.sel, #t-btns .act:disabled:has(small) { opacity: 1; } #t-btns .act:disabled:has(small) { background: var(--ink-2); } #t-btns .act.sel { box-shadow: 0 0 0 4px var(--hl); font-size: 16px; }
 #t-next { grid-column: 1 / 3; height: 58px; } #t-gone { grid-column: 1 / 3; height: 58px; display: grid; gap: 3px; align-content: center; text-align: center; font-size: 14px; } #t-gone p { margin: 0; } #t-gone .btn { min-height: 38px; font-size: 14px; padding: 4px; }
 
-/* 阿研 */
-.yan { position: absolute; z-index: 12; left: 10px; right: 10px; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 10px 6px 6px; border: 2px solid var(--ink); border-radius: 12px; background: #FFFDF6; box-shadow: 0 3px 10px #000a; } .yan svg { display: block; } .yan p { margin: 0; font-size: 15px; line-height: 1.5; } .yan.tap { cursor: pointer; } #yan-n { font-size: 11px; color: var(--ink-2); white-space: nowrap; align-self: flex-end; } .yan > div { flex: 1; }
+/* 阿研的說明框：畫面壓暗，只留正在講的地方；青色是主題裡沒有的顏色，專門用來標示（和月月投同一套） */
+.mask { position: absolute; inset: 0; z-index: 10; width: 100%; height: 100%; pointer-events: none; } .mask path { fill: #05080A; fill-opacity: .74; fill-rule: evenodd; }
+.mask path.ring { fill: none; stroke: var(--cue); stroke-width: 3.5; stroke-linejoin: round; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 7px var(--cue)); animation: bbring .7s ease-in-out infinite alternate; } @keyframes bbring { to { stroke-width: 6.5; } }
+.yan { position: absolute; z-index: 12; left: 8px; right: 8px; display: flex; align-items: flex-start; gap: 9px; padding: 9px 11px; border: 3px solid var(--cue); border-radius: 12px; background: #FFFDF6; box-shadow: 0 0 0 2px #fff, 0 0 18px 4px #5CF0FF99, 0 6px 16px #000c; animation: bbyan .3s ease-out; } @keyframes bbyan { from { box-shadow: 0 0 0 2px #fff, 0 0 30px 16px var(--cue), 0 6px 16px #000c; } }
+.disc { position: relative; z-index: 11; }
+.yan svg { display: block; } #yan-w { display: block; font-size: 12px; line-height: 16px; color: var(--brass); } .yan p { margin: 0; font-size: 17px; line-height: 1.45; font-weight: 700; } .yan.tap { cursor: pointer; } .yan > div { flex: 1; min-width: 0; }
+#yan-n { display: block; width: fit-content; margin: 5px 0 0 auto; padding: 3px 12px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; line-height: 20px; }
 #cover { position: absolute; inset: 0; z-index: 11; border: 0; background: none; padding: 0; } #cover:focus-visible { outline: none; }
-.spot { outline: 4px solid var(--hl) !important; outline-offset: 1px; box-shadow: 0 0 0 6px var(--ink); border-radius: 8px; position: relative; z-index: 10; } #t-sec.spot, #t-relic.spot { position: absolute; } #t-relic.spot { position: relative; }
-#tip { position: absolute; z-index: 13; background: var(--ink); color: #fff; font-size: 12px; line-height: 20px; padding: 0 8px; border-radius: 4px; white-space: nowrap; }
+#tip { position: absolute; z-index: 13; background: var(--cue); color: #06181C; font-weight: 700; font-size: 13px; line-height: 22px; padding: 0 9px; border-radius: 4px; white-space: nowrap; }
+/* 基本練習：還用不到的東西先收起來 */
+.lite #t-pot, .lite #t-deck, .lite #t-info, .lite #t-relic, .lite #t-info-b { display: none; } .lite .money .m3 { grid-template-columns: 1fr 1fr; } .lite #t-haz button:not(.lit):not(.bad) { visibility: hidden; }
+.prac h1 { font-size: 30px; } .three { margin: 0; padding: 12px 14px 12px 36px; border-radius: 8px; background: var(--paper); color: #1B1F22; text-align: left; font-size: 16px; line-height: 1.55; } .three li + li { margin-top: 6px; } .prac .lk { justify-self: center; }
 
 /* 結算 */
 .hd { margin: 0 0 6px; font-size: 15px; font-weight: 700; } .replay { display: flex; gap: 5px; overflow-x: auto; padding: 4px 2px 6px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--surface); position: relative; } .rp { position: relative; flex: 0 0 46px; display: flex; flex-direction: column; align-items: center; text-align: center; } .rp .bc { width: 44px; } .rp .bc b { font-size: 18px; } .rp .bc small { font-size: 9.5px; } .rp .bc svg { width: 24px; height: 24px; } .bh { height: 44px; width: 20px; display: flex; align-items: flex-end; margin-top: 4px; border-bottom: 1.5px solid var(--ink); } .bh i { width: 100%; background: var(--ink); min-height: 1px; } .rp > b { font-size: 13px; } .rp > small { font-size: 11px; color: var(--ink-2); } .rp em { font-style: normal; font-size: 11px; font-weight: 700; white-space: nowrap; background: var(--hl); border-radius: 3px; padding: 0 2px; margin-top: 2px; } .far .bc { opacity: .55; }
@@ -122,7 +129,7 @@ body[data-scr="home"] #s-home, body[data-scr="story"] #s-story, body[data-scr="t
 .set { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; border-bottom: 1px solid var(--line); font-size: 15px; } .set small { display: block; font-size: 12px; color: var(--ink-2); } .set input { width: 24px; height: 24px; accent-color: var(--brass); flex: none; } .set select { height: 44px; max-width: 60%; font: inherit; font-size: 16px; color: inherit; border: 1.5px solid var(--ink); border-radius: 8px; background: #fff; padding: 0 8px; }
 
 /* 大字模式：放大要讀的字，牌桌的格子不變 */
-.bigtext .yan p, .bigtext .vd p, .bigtext .bnote p, .bigtext #o-text, .bigtext .sheet > p, .bigtext .rq, .bigtext .gcard, .bigtext .got { font-size: 18px; } .bigtext #t-news { font-size: 16px; } .bigtext #y-box { font-size: 20px; } .bigtext .sm { font-size: 15px; } .bigtext .m2 { font-size: 13px; } .bigtext .money .m3 b { font-size: 25px; } .bigtext .bc.b b { font-size: 28px; } .bigtext #t-btns .act { font-size: 23px; }
+.bigtext .yan p { font-size: 20px; } .bigtext .vd p, .bigtext .bnote p, .bigtext #o-text, .bigtext .sheet > p, .bigtext .rq, .bigtext .gcard, .bigtext .got { font-size: 18px; } .bigtext #t-news { font-size: 16px; } .bigtext #y-box { font-size: 20px; } .bigtext .sm { font-size: 15px; } .bigtext .m2 { font-size: 13px; } .bigtext .money .m3 b { font-size: 25px; } .bigtext .bc.b b { font-size: 28px; } .bigtext #t-btns .act { font-size: 23px; }
 .still *, .still *::before { animation: none !important; transition: none !important; }
 @media (max-width: 374px) { #s-play { padding: 0 8px 4px; } .tb { margin: 0 -8px; } .seat { grid-template-columns: 28px 1fr; column-gap: 3px; padding: 2px 4px; } .seat svg { width: 28px; } .disc { font-size: 10.5px; } }
 .deskhd { display: none; } .deskhd a { color: var(--ink-2); }
@@ -155,7 +162,8 @@ body[data-scr="home"] #s-home, body[data-scr="story"] #s-story, body[data-scr="t
   <section class="scr" id="s-book" aria-label="圖鑑"></section>
   <button type="button" id="cover" hidden></button>
   <span id="tip" hidden></span>
-  <div class="yan" id="yan" hidden><span id="yan-pic"></span><div><p id="yan-t" aria-live="polite"></p></div><span id="yan-n"></span></div>
+  <svg class="mask" id="mask" hidden aria-hidden="true"><path/><path class="ring"/></svg>
+  <div class="yan" id="yan" hidden><span id="yan-pic"></span><div><b id="yan-w"></b><p id="yan-t" aria-live="polite"></p><span id="yan-n"></span></div></div>
 </main>
 <div class="sr" id="live" aria-live="assertive"></div>
 <div class="scrim" id="scrim" hidden><section class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"></section></div>
