@@ -43,7 +43,7 @@ function screen(html, cls = "") {
   return el;
 }
 const tap = (el) => new Promise((r) => el.addEventListener("click", r, { once: true }));
-function setBg(name) { if (name) $("nq-bg").style.backgroundImage = `url("quiz/img/${name.includes(".") ? name : name + ".svg"}")`; }
+function setBg(name) { if (name) $("nq-bg").style.backgroundImage = `url("quiz/img/${name.includes(".") ? name : name + ".jpg"}")`; }
 function portrait(who) {
   const el = $("nq-who");
   if (!who || who === "nobody") { el.hidden = true; return; }
@@ -279,7 +279,7 @@ async function ask(lv, q, i) {
 async function finalBoss(lv) {
   const s = S(), who = C.cast[lv.who].name;
   $("nq-panel").hidden = true;
-  await bossIntro(lv.who);
+  await bossIntro(lv.who); setBg(`boss-${lv.who}`);
   const order = R.shuffle(lv.qs.map((_, i) => i));
   let lives = C.bossLives;
   $("nq-boss").hidden = false; $("nq-panel").hidden = false; portrait(lv.who);
@@ -313,6 +313,7 @@ async function boss(lv) {
   $("nq-panel").hidden = true;
   await bossIntro(lv.who);
   for (;;) {
+    setBg(`boss-${lv.who}`);  // 頭目專屬背景（輸了重打也換回來）；下一關的開場對話會換回舞台
     const b = R.newBoss(C);
     let queue = lv.qs.map((_, i) => i), result = null;
     $("nq-boss").hidden = false;
