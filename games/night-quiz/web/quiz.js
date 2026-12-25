@@ -43,7 +43,7 @@ function screen(html, cls = "") {
   return el;
 }
 const tap = (el) => new Promise((r) => el.addEventListener("click", r, { once: true }));
-function setBg(name) { if (name) $("nq-bg").style.backgroundImage = `url("quiz/img/${name.includes(".") ? name : name + ".jpg"}")`; }
+function setBg(name) { if (name) $("nq-bg").style.backgroundImage = `url("${UI.pic(name)}")`; }
 function portrait(who) {
   const el = $("nq-who");
   if (!who || who === "nobody") { el.hidden = true; return; }
@@ -351,6 +351,59 @@ async function chapterData(n) {
   return CH[n];
 }
 
+/* ── 圖片預載：開場先載第一章要用的（有進度條），標題出現後在背景照章節順序一張張抓；每章開頭確認這章的圖到了 ── */
+const loaded = new Set(), loading = new Map();
+function fetchArt(f) {  // 單張：經過 service worker（會寫進快取）；失敗就略過，用到時再抓
+  if (loaded.has(f)) return Promise.resolve();
+  if (!loading.has(f)) loading.set(f, new Promise((ok) => {
+    const i = new Image();
+    i.onload = i.onerror = () => { loaded.add(f); loading.delete(f); ok(); };
+    i.src = UI.pic(f);
+  }));
+  return loading.get(f);
+}
+function storyArt(set, seg) {
+  if (!seg?.lines) return;
+  if (seg.bg) set.add(UI.artFile(seg.bg));
+  for (const [w, , bg2] of seg.lines) { if (w) set.add(UI.artFile(w)); if (bg2) set.add(UI.artFile(bg2)); }
+}
+/** 某一章要用的圖：章前劇情、各關背景與說話的人、出題角色、Boss 專屬背景、章後過場；最後一章再加尾聲、彩蛋、分享卡。 */
+function chapterArt(meta, d, { after = true } = {}) {
+  const set = new Set([UI.artFile("miao"), UI.artFile(d.boss)]);
+  if (meta.before) storyArt(set, STORY[meta.before]);
+  for (const lv of d.levels) {
+    if (lv.bg) set.add(UI.artFile(lv.bg));
+    if (lv.who) set.add(UI.artFile(lv.who));
+    if (lv.type === "boss" || lv.type === "final") set.add(UI.artFile(`boss-${lv.who}`));
+    for (const ls of [lv.intro, lv.outro, lv.win, lv.lose]) for (const [w] of ls || []) if (w) set.add(UI.artFile(w));
+  }
+  if (after && meta.after) storyArt(set, STORY[meta.after]);
+  if (after && meta.final) { for (const k of ["epilogueWin", "epilogueLose", "egg"]) storyArt(set, STORY[k]); set.add(UI.artFile("me-rookie")); }
+  return [...set].filter((f) => UI.artSize(f));
+}
+/** 等一批圖載完；300 ms 內沒好才顯示進度條（都在快取裡時不會閃一下）。 */
+async function ready(files, label) {
+  const todo = files.filter((f) => !loaded.has(f));
+  if (!todo.length) return;
+  const total = todo.reduce((a, f) => a + UI.artSize(f), 0) || 1;
+  let got = 0, el = null;
+  const draw = () => { if (el) { const pct = Math.round((got / total) * 100); el.querySelector("i").style.width = pct + "%"; el.querySelector("b").textContent = pct + "%"; } };
+  const t = setTimeout(() => { el = screen(`<div class="nq-box nq-load"><h2>${esc(label)}</h2><div class="nq-bar"><i></i></div><p><b>0%</b>　第一次比較久，之後會記在瀏覽器裡</p></div>`, "dark"); draw(); }, 300);
+  const queue = [...todo];  // 同時抓兩張：進度條才會一格一格走，不會全部最後一起到
+  await Promise.all([0, 1].map(async () => { for (let f; (f = queue.shift()); ) { await fetchArt(f); got += UI.artSize(f); draw(); } }));
+  clearTimeout(t);
+  if (el) { await sleep(150); screen(""); }
+}
+let prefetching = false;
+async function prefetchAll() {  // 背景預載：從目前這章開始照順序，一次只抓一張，不跟遊戲搶頻寬
+  if (prefetching) return;
+  prefetching = true;
+  const from = Math.max(1, S()?.ch || 1), order = [...C.chapters].sort((a, b) => ((a.n - from + 99) % 99) - ((b.n - from + 99) % 99));
+  for (const meta of order) {
+    try { for (const f of chapterArt(meta, await chapterData(meta.n))) await fetchArt(f); } catch { /* 斷線：用到時再抓 */ }
+  }
+}
+
 async function chapterCard(meta, d) {
   const el = screen(`<div class="nq-card"><small>CHAPTER ${meta.n}</small><h1>${esc(d.title)}</h1><p>${esc(meta.theme)}</p>
     <img src="${UI.pic(d.boss)}" alt=""></div>`, "card");
@@ -365,6 +418,7 @@ async function play() {
     const meta = C.chapters.find((c) => c.n === s.ch);
     if (!meta) return ending();
     const d = await chapterData(meta.n);
+    await ready(chapterArt(meta, d), `準備第 ${meta.n} 章`);
     if (s.lv === 0) await chapterCard(meta, d);
     let won = false, jump = false;
     while (s.lv < d.levels.length) {
@@ -600,12 +654,19 @@ function settings() {
 
 /* ── 啟動 ─────────────────────────────────────────────────── */
 async function init() {
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});  // 直接開遊戲網址時也要註冊，圖片才進得了快取
   save = load();
   if (save.run && save.run.v !== R.VERSION) save.run = null;  // 存檔格式改了就重來
   const pre = window.SV_PRE || {};
   const get = async (k) => (await (pre[k] || fetch(`quiz/${k}.json` + SVQ, OPT))).json();
   try { [C, STORY] = await Promise.all([get("config"), get("story")]); }
   catch { screen(`<div class="nq-box"><h2>載入失敗</h2><p>請檢查網路後重新整理。</p></div>`, "dark"); return; }
+  try { UI.setManifest(await get("img/manifest")); } catch { /* 沒有清單：圖照樣抓，只是不帶雜湊、不顯示進度 */ }
+  try {  // 開場包：標題圖＋目前這章要用的圖（不含章後過場）
+    const meta = C.chapters.find((c) => c.n === Math.min(S()?.ch || 1, C.chapters.at(-1).n));
+    await ready([UI.artFile("title.jpg"), ...chapterArt(meta, await chapterData(meta.n), { after: false })], "載入遊戲");
+  } catch { /* 載不到就直接進標題，圖用到時再抓 */ }
   title();
+  prefetchAll();
 }
 init();

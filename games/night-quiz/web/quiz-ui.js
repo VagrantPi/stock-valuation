@@ -2,9 +2,13 @@
 // 計分交給 quiz-rules.js；倒數、道具列、音效由 quiz.js 透過 ctx 提供：
 //   ctx.panel 題目區；ctx.timer(sec) → { done: Promise, stop(), add(n), left() }；ctx.itemBar({ 道具: 用法 })；ctx.sfx(名稱)；ctx.shuffle(陣列)
 // 鍵盤：數字鍵 1～4 選選項（是非：1＝對、2＝錯）。
-// 角色圖檔：正式美術（去背 webp）列在 ART，其他角色還用佔位 svg。
-const ART = new Set(["me", "me-rookie"]);
-export const pic = (who) => `quiz/img/${who}.${ART.has(who) ? "webp" : "svg"}`;
+// 圖檔：quiz/img/manifest.json（scripts/build_art.mjs 產生）記著每個檔的雜湊與大小。
+// 名稱不帶副檔名時依清單挑 webp → jpg → svg（正式美術優先，沒有就用佔位 svg）；網址帶 ?h=雜湊，讓 service worker 永久快取。
+let MF = {};
+export const setManifest = (m) => { MF = m || {}; };
+export const artSize = (f) => MF[f]?.size || 0;
+export const artFile = (name) => name.includes(".") ? name : [".webp", ".jpg", ".svg"].map((e) => name + e).find((f) => MF[f]) || name + ".svg";
+export const pic = (name) => { const f = artFile(name); return `quiz/img/${f}` + (MF[f] ? `?h=${MF[f].h}` : ""); };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 /** 只回答一次：第一個呼叫 finish 的結果算數，之後的忽略。 */

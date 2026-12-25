@@ -5,6 +5,8 @@
 - 規則有疑問以 `SPEC.md` 為準；改規則先改 `SPEC.md`。
 - 規則只寫在 `web/quiz-rules.js`：純計算、不碰 DOM。改了要跑 `node --test games/night-quiz/scripts/rules.test.mjs`。
 - 改 `web/quiz/*.json` 後跑 `node games/night-quiz/scripts/check_data.mjs`（repo 根目錄）。
+- 換或新增 `web/quiz/img/` 的圖後跑 `node games/night-quiz/scripts/build_art.mjs` 更新清單（網址帶雜湊才會重抓；`check_data` 會擋）。背景 jpg 品質約 45、立繪去背用 webp。
+  圖片由 `quiz.js` 分章預載（開場包有進度條、標題後背景預載、每章開頭 `ready()` 把關），新增會用到圖的劇情或關卡欄位時，記得加進 `chapterArt()`。
 - 每階段收尾前跑 `scripts/smoke.mjs`（至少 390 寬），並在 360×640、390、768、1440 四種寬度看截圖。
 - 檔名一律用 `quiz` 前綴（`quiz.html`、`quiz-*.js`、`quiz/`），不可和 `web/static/` 或其他遊戲撞名。新檔要加進 `web/static/sw.js` 的 `precache()`。
 - 題目與台詞以 Claude Docs 提案文件為來源；不要自己改寫題目，有錯先跟使用者確認。

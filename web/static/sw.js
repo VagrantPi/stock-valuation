@@ -15,7 +15,7 @@ async function precache() {
   const urls = ["./", "index.html", "fair.html", "stock.html", "calendar.html", "learn.html", "game.html", "hunt.html", "quiz.html", "privacy.html", "read.html", "read-compound.html", "read-inflation.html", "read-diversify.html", "read-dca.html", "read-hold.html", "read-emergency.html", "read-share.html", "read-eps.html", "read-pe.html", "read-yield.html", "read-growth.html", "read-ruler.html",
     ...["style.css", "glossary.js", "fav.js", "sync-google.js", "home.js", "overview.js", "engine.js", "cover.js", "app.js", "calendar.js", "settings.js", "mascot.js", "learn/questions.json", "games.js", "games.json", "read.js", "read.css", "game.js", "game-share.js", "game-scenes.js", "game-paper.js", "game-rules.js", "game/cards.json", "game/history.json", "game/icons.json",
       "hunt.js", "hunt-rules.js", "hunt-ai.js", "hunt-3d.js", "hunt/config.json", "hunt/cards.json", "hunt/questions.json", "hunt/terms.json", "hunt/tutorial.json",
-      "quiz.js", "quiz-rules.js", "quiz-ui.js", "quiz/config.json", "quiz/story.json", "quiz/ch1.json", "quiz/ch2.json", "quiz/ch3.json", "quiz/ch4.json", "quiz/ch5.json", "quiz/ch6.json", "quiz-share.js", "quiz/kline.json"].map((f) => f + q), "game/cover.webp", "game/cover-w.webp", "game/births.webp", "game/round.woff2", "poster/free-road.webp",  // three.js 不預抓：進學習頁才載入（vendor/ 用到才快取）
+      "quiz.js", "quiz-rules.js", "quiz-ui.js", "quiz/config.json", "quiz/story.json", "quiz/ch1.json", "quiz/ch2.json", "quiz/ch3.json", "quiz/ch4.json", "quiz/ch5.json", "quiz/ch6.json", "quiz-share.js", "quiz/kline.json", "quiz/img/manifest.json"].map((f) => f + q), "game/cover.webp", "game/cover-w.webp", "game/births.webp", "game/round.woff2", "poster/free-road.webp",  // three.js 不預抓：進學習頁才載入（vendor/ 用到才快取）
     "vendor/fonts/archivo-latin-wdth-normal.woff2", "vendor/fonts/noto-serif-tc-700.woff2", "vendor/fonts/noto-serif-tc-900.woff2", "vendor/echarts.min.js", "vendor/qrcode/qrcode.js",
     `data/summary.json${q}`, `data/events.json${q}`];
   try {
@@ -27,11 +27,24 @@ async function precache() {
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(precache()); });
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== CACHE && k !== ART) await caches.delete(k);
     await self.clients.claim();
   })());
 });
 
+// 猜謎王的圖片（quiz/img/*?h=內容雜湊）：另存在 sv-art，不跟著每天換版本清掉；同一張圖換了新雜湊就刪掉舊的
+const ART = "sv-art";
+async function artFirst(req) {
+  const cache = await caches.open(ART), hit = await cache.match(req);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok) {
+    const path = new URL(req.url).pathname;
+    for (const k of await cache.keys()) if (new URL(k.url).pathname === path) await cache.delete(k);
+    await cache.put(req, res.clone());
+  }
+  return res;
+}
 async function cacheFirst(req) {
   const hit = await caches.match(req);
   if (hit) return hit;
@@ -55,6 +68,7 @@ async function networkFirst(req) {
 self.addEventListener("fetch", (e) => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return;
+  if (url.pathname.includes("/quiz/img/") && url.searchParams.has("h")) return e.respondWith(artFirst(req));
   const immutable = url.searchParams.has("v") || url.pathname.includes("/vendor/");
   e.respondWith(immutable ? cacheFirst(req) : networkFirst(req));
 });

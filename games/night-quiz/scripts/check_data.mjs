@@ -1,5 +1,6 @@
 // 資料檢查：題數、答案在選項內、說話的人都在角色表、字數上限。用法（repo 根目錄）：node games/night-quiz/scripts/check_data.mjs
 import { readFileSync, existsSync } from 'node:fs';
+import { scan } from './build_art.mjs';
 
 const dir = new URL('../web/quiz/', import.meta.url);
 const load = (f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
@@ -9,7 +10,11 @@ const COUNT = { 1: 25, 2: 23, 3: 25, 4: 32, 5: 25, 6: 30 };  // SPEC：每章題
 const err = [];
 const who = (w, where) => { if (w && !C.cast[w]) err.push(`${where}：說話的人 ${w} 不在 config.cast`); };
 const lines = (ls, where) => (ls || []).forEach(([w, t], i) => { who(w, `${where}#${i}`); if (!t) err.push(`${where}#${i}：沒有台詞`); });
-const img = (b, where) => { if (b && !existsSync(new URL(`img/${b}.svg`, dir))) err.push(`${where}：缺圖 img/${b}.svg`); };
+// 圖片清單要跟實際檔案一致（換圖後忘了跑 build_art.mjs 會被擋）；背景名稱不帶副檔名，清單裡有 .webp/.jpg/.svg 任一個就算有
+const MF = load('img/manifest.json'), REAL = scan();
+for (const f of new Set([...Object.keys(MF), ...Object.keys(REAL)]))
+  if (MF[f]?.h !== REAL[f]?.h || MF[f]?.size !== REAL[f]?.size) err.push(`img/manifest.json 跟實際檔案不一致：${f}（換圖後要跑 node games/night-quiz/scripts/build_art.mjs）`);
+const img = (b, where) => { if (b && !['.webp', '.jpg', '.svg'].some((e) => MF[b + e])) err.push(`${where}：缺圖 img/${b}（清單裡沒有）`); };
 
 for (const [k, seg] of Object.entries(story)) {
   if (k.startsWith('_') || k === 'credits') continue;  // 製作名單是 [職稱, 名字]，不是台詞

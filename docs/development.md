@@ -56,6 +56,7 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 | Service worker | `web/static/sw.js` | 帶 `?v=` 的請求與 `vendor/`：**cache-first**；其餘（HTML、本機開發）：network-first，斷線退回快取 |
 | 預先快取 | `sw.js` 的 `precache()` | 安裝時抓本版的三頁 HTML、CSS/JS、字體、echarts、summary、events、**所有個股歷史 JSON 與 logo** |
 | 換版 | `publish_pages.sh` 換掉 `__V__` | HTML（network-first）帶新版本號 → 資料網址變了 → 自動抓新資料；新 SW 啟用時刪除舊版快取 |
+| 猜謎王圖片 | `games/night-quiz/web/quiz/img/`、`sw.js` 的 `artFirst()` | 網址帶內容雜湊 `?h=`（清單 `quiz/img/manifest.json` 由 `games/night-quiz/scripts/build_art.mjs` 產生）：cache-first，存在獨立的 `sv-art` 快取，**換版時不刪**；同一張圖換了新雜湊就刪掉舊的。不進 `precache()`（只逛其他頁的人不用下載約 2.4 MB 遊戲圖），由遊戲自己分章預載 |
 
 注意事項：
 - 新增 JS 檔或頁面時，要把檔名加進 `sw.js` 的 `precache()` 清單（不加也能用，只是不會預先快取）。
