@@ -8,6 +8,7 @@
 - 換或新增 `web/quiz/img/` 的圖後跑 `node games/night-quiz/scripts/build_art.mjs` 更新清單（網址帶雜湊才會重抓；`check_data` 會擋）。背景 jpg 品質約 45、立繪去背用 webp。
   圖片由 `quiz.js` 分章預載（開場包有進度條、標題後背景預載、每章開頭 `ready()` 把關），新增會用到圖的劇情或關卡欄位時，記得加進 `chapterArt()`。
 - 每階段收尾前跑 `scripts/smoke.mjs`（至少 390 寬），並在 360×640、390、768、1440 四種寬度看截圖。
+  電腦版（≥1000px）是另一套版面（左舞台、右 420px 操作欄，`quiz.html` 最後的 `@media (min-width: 1000px)`，JS 用 `WIDE` 判斷），動到版面要兩邊都看。
 - 檔名一律用 `quiz` 前綴（`quiz.html`、`quiz-*.js`、`quiz/`），不可和 `web/static/` 或其他遊戲撞名。新檔要加進 `web/static/sw.js` 的 `precache()`。
 - 題目與台詞以 Claude Docs 提案文件為來源；不要自己改寫題目，有錯先跟使用者確認。
   例外（使用者 2026-12-25 定）：加長的劇情、關卡開場小劇情、答題反應台詞（`config.json` 的 `react`）可以由 Claude 撰寫直接上線；題目、解說仍以提案文件為準。

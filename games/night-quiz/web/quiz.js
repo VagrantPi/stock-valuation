@@ -9,6 +9,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SVQ = window.SV_Q || "", OPT = window.SV_OPT || { cache: "no-cache" };
 const KEY = "sv.quiz";
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const WIDE = matchMedia("(min-width: 1000px)");  // 電腦版（左舞台、右操作欄），跟 quiz.html 的斷點一致
 const money = (n) => n.toLocaleString("en-US");
 
 let C = null, STORY = null, KLINE = null;
@@ -43,7 +44,12 @@ function screen(html, cls = "") {
   return el;
 }
 const tap = (el) => new Promise((r) => el.addEventListener("click", r, { once: true }));
-function setBg(name) { if (name) $("nq-bg").style.backgroundImage = `url("${UI.pic(name)}")`; }
+function setBg(name) {
+  if (!name) return;
+  const el = $("nq-bg"), url = `url("${UI.pic(name)}")`;
+  el.style.backgroundImage = url; el.style.setProperty("--bg", url);
+  el.classList.toggle("fit", name === "title.jpg");  // 電腦版：標題圖整張放進舞台，兩側用模糊的同一張圖補
+}
 function portrait(who, talk = false) {
   const el = $("nq-who");
   if (!who || who === "nobody") { el.hidden = true; return; }
@@ -385,7 +391,7 @@ async function boss(lv) {
       $("nq-panel").hidden = true;
       if (lv.qs[i].turn) await toast(lv.qs[i].turn);  // 第五章第 5 回合：反轉
       await talk([[lv.who, lv.qs[i].q]]);  // 每回合頭目先開口（對話立繪完整看得到），再出題
-      $("nq-panel").hidden = false; portrait(null);  // 作答時藏起頭目，題目不會蓋住臉
+      $("nq-panel").hidden = false; portrait(WIDE.matches ? lv.who : null);  // 手機作答時藏起頭目（題目會蓋住臉）；電腦版題目在右欄，頭目留在舞台
       const r = await UI.rebut(ctx, lv.qs[i], lv, who);
       R.answer(s, C, { id: `${lv.id}-${i}`, ok: r.ok, kind: "boss" });
       result = R.bossHit(b, r.ok);
