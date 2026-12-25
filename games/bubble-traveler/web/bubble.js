@@ -4,6 +4,7 @@ import * as R from "./bubble-rules.js";
 import { TABLES } from "./bubble-bots.js";
 import { LESSONS, SCRIPT, brief, mute, lessonOdds } from "./bubble-tutorial.js";
 import { verdict, concept, TERM } from "./bubble-settle.js";
+import { createStreet } from "./bubble-street-ui.js";
 import { createTale } from "./bubble-tale-ui.js";
 import { TALE } from "./bubble-1637.js";
 import { createTable } from "./bubble-table.js";
@@ -24,7 +25,7 @@ function T(id, v = {}) {
 
 // ───────── 存檔 ─────────
 const KEY = "sv.bubble";
-const FRESH = () => ({ v: 1, ok: false, name: "", story: false, tut: [0, 0, 0, 0, 0], skip: false, rec: {}, rank: {}, vs: {}, hard: false, fresh: false, terms: [], relics: [], eras: [], warns: [], hints: [], end: false, calm: 1, tale: null, stop: R.STOP.prefill,
+const FRESH = () => ({ v: 1, ok: false, name: "", story: false, tut: [0, 0, 0, 0, 0], skip: false, rec: {}, rank: {}, vs: {}, hard: false, fresh: false, terms: [], relics: [], eras: [], warns: [], hints: [], end: false, calm: 1, tale: null, street: null, stop: R.STOP.prefill,
   set: { time: "off", confirm: false, flip: "auto", show: "full", sfx: true, beep: true, buzz: true, still: null, big: false, hints: true } });
 let D = FRESH(), broken = false, noStore = false;  // calm：2026-12-25 起倒數預設關閉，沒有這個旗標的舊存檔也關一次
 try { const t = localStorage.getItem(KEY); if (t) { const o = JSON.parse(t); if (o?.v !== 1) throw 0; const f = FRESH(); D = { ...f, ...o, set: { ...f.set, ...o.set } }; if (!o.calm) D.set.time = "off"; } } catch { broken = true; }
@@ -168,8 +169,11 @@ async function ending(first = null) {
   await new Promise((r) => ($("y-home").onclick = r)); home();
 }
 
-// ───────── 故事版（2026-12-25 起的主玩法；舊牌桌只留在 ?old=1）─────────
-const OLD = new URLSearchParams(location.search).has("old");
+// ───────── 街上版（2026-12-26 起的主玩法；故事版在 ?tale=1、舊牌桌在 ?old=1）─────────
+const Q = new URLSearchParams(location.search), OLD = Q.has("old"), TOLD = Q.has("tale");
+const street = createStreet({ $, show, sfx, buzz, isOpen, disc: DISC, settings: () => settings(),
+  onEnd: ({ t, win }) => { D.street = { n: (D.street?.n || 0) + 1, best: Math.max(D.street?.best || 0, t), win: win || !!D.street?.win }; save(); },
+  about: () => ask(`<h2>${NEW["NA-real2"]}</h2>${TALE.real.map((x) => `<p>${x}</p>`).join("")}<p class="sm">${NEW["NK-note"]}</p>${srcList(TALE.src, "2026-12-25")}`, [[NEW["NA-ok"], 0]], 0) });
 const tale = createTale({ $, show, sfx, buzz, me: () => esc(me()), name, ask, srcList: (...a) => srcList(...a), disc: DISC, home: () => home(), onEnd: (r) => { D.tale = { n: (D.tale?.n || 0) + 1, ...r }; save(); } });
 const taleSeed = () => new URLSearchParams(location.search).get("seed") || `${Date.now()}-${Math.random()}`;
 async function front() {
@@ -187,7 +191,7 @@ async function front() {
 
 // ───────── 首頁 ─────────
 async function home() {
-  if (!OLD) return front();
+  if (!OLD) return TOLD ? front() : street.play(taleSeed());
   game = null; show("home"); const n = D.tut.slice(1).filter(Boolean).length, can = open();
   $("s-home").innerHTML = `<div class="bar"><span class="gap"></span><button type="button" class="lk" id="h-rule">${C.RQ01}</button><button type="button" class="lk" id="h-set">${C.CM14}</button></div>
     <h1 class="logo">${C.HM01}</h1><p class="btag">${C.HM02}<b>${NEW.trial}</b></p>${scene("home")}
@@ -415,4 +419,4 @@ if (!D.ok) {
   for (;;) { const v = await ask(`<h2>${C.FI01}</h2><p>${C.FI02}</p><p>${C.FI03}</p>`, [[C.FI05, 1], [C.FI04, 0, ""]]); if (v) break; await about(); }
   D.ok = true; save();
 }
-if (!OLD) { if (D.tale) home(); else tale.play(TALE, { seed: taleSeed(), first: true }); } else if (!D.story) { await prologue(); if (open()) home(); else lesson(0); } else home();
+if (!OLD) { if (D.tale || !TOLD) home(); else tale.play(TALE, { seed: taleSeed(), first: true }); } else if (!D.story) { await prologue(); if (open()) home(); else lesson(0); } else home();

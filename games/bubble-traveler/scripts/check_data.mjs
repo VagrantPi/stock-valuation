@@ -8,6 +8,7 @@ const src = readdirSync(at("../web/")).filter((f) => f.endsWith(".js")).map((f) 
 let used = 0;
 for (const k of Object.keys(OVER)) if (!(k in C)) bad.push(`改寫的 ${k} 不在定稿裡`);
 for (const [f, t] of src) if (f !== "bubble-new.js") for (const [, id] of t.matchAll(/"(N[A-Z]-[\w]+)"/g)) { used++; if (!(id in NEW)) bad.push(`${f} 用到不存在的句子 ${id}`); }
+for (const [k, t] of Object.entries(NEW)) if (/^NK-(?!note)/.test(k) && [...t.replace(/<[^>]+>|\{[^}]+\}/g, "")].length > 28) bad.push(`街上版 ${k} 超過 28 字`);
 for (const k of Object.keys(NEW)) if (/^N[A-Z]-/.test(k) && !src.some(([f, t]) => f !== "bubble-new.js" && t.includes(`"${k}"`))) bad.push(`句子 ${k} 沒有用到`);
 for (const [f, t] of src) for (const [, id] of t.matchAll(/["'.](?=[A-Z]{2}(?:\d\d|\d-))((?:CM|FI|HM|PR|TB|WO|PL|EV|CR|TP|YN|LN|WS|GS|UN|ED|PA|RQ|CD|TU|TS|HT|ST|ER)\d[\w-]*)\b/g)) { used++; if (!(id in C)) bad.push(`${f} 用到不存在的文案 ${id}`); }
 for (const s of SCRIPT) for (let n = 1; n < 8; n++) for (const l of [...s.out(n), ...s.peek(n), ...s.crash, ...s.end({ solo: n % 2, took: n, best: 4 })]) { if (!(l[0] in C || l[0] in NEW)) bad.push(`教學稿 ${l[0]} 不存在`); }

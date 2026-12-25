@@ -14,7 +14,7 @@ async function open(t, { save = null, q = "", big = false } = {}) {
   page = await ctx.newPage(); page.setDefaultTimeout(8000);
   page.on("pageerror", (e) => errors.push(`${tag}: ${e}`)); page.on("console", (c) => { if (c.type() === "error" && !/ERR_CONNECTION_RESET/.test(c.text())) errors.push(`${tag}: ${c.text()}`); });
   if (save) await page.addInitScript((s) => { if (!localStorage.getItem("sv.bubble")) localStorage.setItem("sv.bubble", s); }, JSON.stringify(save));
-  await page.goto(URL_ + q);
+  await page.goto(URL_ + (q.includes("old=1") ? q : q ? q + "&tale=1" : "?tale=1"));
   for (let i = 0; i < 3 && !(await page.waitForFunction(() => document.body.dataset.scr !== "load", null, { timeout: 4000 }).catch(() => 0)); i++) await page.reload();
 }
 const has = (s) => page.locator(s).isVisible(), data = () => page.evaluate(() => JSON.parse(localStorage.getItem("sv.bubble")));
