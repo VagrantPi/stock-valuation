@@ -1,6 +1,6 @@
 // 月月投的場景：穗月鎮（首頁、牌桌背景、序章最後一格）、營地、帳篷、車廂。?s=場景&w=寬&h=高
 import { T, PX, rnd, reseed, pick, range, cv, tex, dot, treeC, pineC, tuftC, wheatC, person, spirit, sprite, box, wood, house, lantern, wall, shoot } from "./kit.js";
-const P = new URLSearchParams(location.search), W = +(P.get("w") || 1080), H = +(P.get("h") || 1920);
+const P = new URLSearchParams(location.search), W = +(P.get("w") || 1080), H = +(P.get("h") || 1920), WIDE = W > H;  // 橫式給電腦版用，鏡頭另外擺
 const cam = (fov, p, t) => { const c = new T.PerspectiveCamera(fov, W / H, .1, 200); c.position.set(...p); c.lookAt(...t); return c; };
 const sky = (stops, stars = 0) => { const c = cv(270, 480, (g, w, h) => { const n = stops.length - 1, hx = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)); for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const t = Math.min(.9999, y / h + ((x / 2 + y / 2) % 2 ? .006 : -.006) + (rnd() - .5) * .008) * n, i = Math.max(0, t | 0), q = Math.round((t - i) * 5) / 5, a = hx(stops[i]), b = hx(stops[Math.min(n, i + 1)]); dot(g, x, y, `rgb(${a.map((v, k) => v + (b[k] - v) * q)})`, 2, 2); } for (let i = 0; i < stars; i++) dot(g, rnd() * w, rnd() * h * .55, pick(["#fff", "#CFE0FF", "#FFE9B8"]), rnd() < .12 ? 2 : 1, 1); }); const t = tex(c); return t; };
 const sun = (s, c, I, p, sz = 22) => { const l = new T.DirectionalLight(c, I); l.position.set(...p); l.castShadow = true; l.shadow.mapSize.set(4096, 4096); Object.assign(l.shadow.camera, { left: -sz, right: sz, top: sz, bottom: -sz, near: 1, far: 90 }); l.shadow.bias = -.0006; l.shadow.normalBias = .03; s.add(l); };
@@ -108,14 +108,15 @@ function train() {
   s.add(sprite(person({ h: "#4A342A", c: "#5A6378", w: "#fff", p: "#2E3446", item: "bag" }), 2.7, -.35, .32, -.7)); s.add(box(.26, .4, .06, -.52, .98, -.6, "#BFE4FF", { emissive: 0x9fd8ff, emissiveIntensity: 1.6 })); { const l = new T.PointLight(0x9fd8ff, .9, 3, 1.8); l.position.set(-.35, 2, .1); s.add(l); } s.add(sprite(person({ h: "#8A8A92", c: "#6A5648", p: "#3A3A44" }), 2.7, 2.75, .32, -.7)); s.add(sprite(person({ h: "#2A2630", c: "#8E4A5C", w: "#F2E6CC", p: "#4A4358" }), 2.7, -3.1, .32, -.7)); return s;
 }
 const TG = { morning: [["soft-light", "rgba(255,220,150,.32)", "rgba(40,60,110,.22)"]], eve: [["soft-light", "rgba(255,150,120,.3)", "rgba(50,40,120,.35)"]] };
-const NIGHT = [["soft-light", "rgba(60,80,190,.35)", "rgba(255,130,60,.14)"]], campCam = () => cam(35, [0, 8.6, 17.2], [0, .9, -1]);
+const NIGHT = [["soft-light", "rgba(60,80,190,.35)", "rgba(255,130,60,.14)"]], campCam = () => (WIDE ? cam(27, [0, 8.2, 17.4], [0, .1, 0]) : cam(35, [0, 8.6, 17.2], [0, .9, -1]));
 const campO = { focus: 17.6, near: 10, far: 26, blur: 10, bloom: .8, th: 160, exposure: 1.1, motes: { n: 46, y0: .2, y1: .62, c: "#FFB45A" }, grade: NIGHT, vig: .6 };
+const townCam = () => (WIDE ? cam(25, [-1.5, 11.6, 26], [-3.4, 1.6, -2]) : cam(37, [0, 12.4, 26], [0, 2.1, -1.5]));  // 橫式把鎮放在右半，左邊留給選單
 const S = {
   camp: () => shoot(camp(""), campCam(), W, H, campO), lead: () => shoot(camp("lead"), campCam(), W, H, campO), quiet: () => shoot(camp("quiet"), campCam(), W, H, { ...campO, bloom: .6, motes: { ...campO.motes, n: 14 } }),
-  tent: () => shoot(tent(), cam(44, [0, 5.4, 12.4], [0, 1.5, 0]), W, H, { focus: 12.2, near: 8, far: 16, blur: 9, bloom: .6, th: 190, exposure: .95, rays: [[.52, .2, .12, .7, .12, .3], [.6, .2, -.16, .6, .08, .22]], motes: { n: 70, y0: .2, y1: .8, c: "#FFF1C0" }, grade: TG.morning, vig: .6 }),
-  train: () => shoot(train(), cam(41, [0, 4.6, 11.4], [0, 1.6, 0]), W, H, { focus: 12.2, near: 8, far: 14, blur: 8, bloom: .5, th: 200, exposure: .9, grade: [["soft-light", "rgba(70,100,190,.35)", "rgba(30,30,90,.4)"]], vig: .68 }),
+  tent: () => shoot(tent(), WIDE ? cam(46, [0, 4, 8.6], [0, 1.1, 0]) : cam(44, [0, 5.4, 12.4], [0, 1.5, 0]), W, H, { focus: WIDE ? 8.6 : 12.2, near: 8, far: 16, blur: 9, bloom: .6, th: 190, exposure: .95, rays: [[.52, .2, .12, .7, .12, .3], [.6, .2, -.16, .6, .08, .22]], motes: { n: 70, y0: .2, y1: .8, c: "#FFF1C0" }, grade: TG.morning, vig: .6 }),
+  train: () => shoot(train(), WIDE ? cam(33, [0, 4.4, 11.4], [0, 1.5, 0]) : cam(41, [0, 4.6, 11.4], [0, 1.6, 0]), W, H, { focus: 12.2, near: 8, far: 14, blur: 8, bloom: .5, th: 200, exposure: .9, grade: [["soft-light", "rgba(70,100,190,.35)", "rgba(30,30,90,.4)"]], vig: .68 }),
   yan: () => spirit(),
-  town: () => shoot(town("morning"), cam(37, [0, 12.4, 26], [0, 2.1, -1.5]), W, H, { focus: 25.5, near: 14, far: 30, blur: 10, bloom: .5, th: 196, exposure: .96, rays: [[-.05, .02, -.5, .9, .1, .3], [.16, -.02, -.44, .8, .06, .22], [.42, -.04, -.4, .7, .05, .16]], motes: { n: 60, y0: .3, y1: .95, c: "#FFF1C0" }, grade: TG.morning, vig: .55 }),
-  eve: () => shoot(town("eve"), cam(37, [0, 12.4, 26], [0, 2.1, -1.5]), W, H, { focus: 25.5, near: 14, far: 30, blur: 10, bloom: .8, th: 165, exposure: 1.02, motes: { n: 50, y0: .35, y1: .9, c: "#FFD98A" }, grade: TG.eve, vig: .62 }),
+  town: () => shoot(town("morning"), townCam(), W, H, { focus: 25.5, near: 14, far: 30, blur: 10, bloom: .5, th: 196, exposure: .96, rays: [[-.05, .02, -.5, .9, .1, .3], [.16, -.02, -.44, .8, .06, .22], [.42, -.04, -.4, .7, .05, .16]], motes: { n: 60, y0: .3, y1: .95, c: "#FFF1C0" }, grade: TG.morning, vig: .55 }),
+  eve: () => shoot(town("eve"), townCam(), W, H, { focus: 25.5, near: 14, far: 30, blur: 10, bloom: .8, th: 165, exposure: 1.02, motes: { n: 50, y0: .35, y1: .9, c: "#FFD98A" }, grade: TG.eve, vig: .62 }),
 };
 export { S, W, H, T, cam, sky, sun, ground, fence, crate, barrel, mountain, TG };

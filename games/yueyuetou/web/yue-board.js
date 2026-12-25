@@ -29,12 +29,14 @@ function label(id, as, mine) {
   const t = R.isJoker(id) ? `萬用金幣${as ? `，代替${nm(as.s, as.n)}` : ""}` : `${SUIT[R.suitOf(id)].full}，${SUIT[R.suitOf(id)].ind}，${R.numOf(id) === 13 ? "13，豐收祭" : R.numOf(id) + " 月"}`;
   return t + (mine ? "，本回合放的" : "");
 }
+/** 目前版面的牌尺寸：t 桌面牌寬、th 高，h 手牌寬、hh 高；flow＝一列可以排多組。CSS 的 --tw/--th/--hw/--hh 要一致。 */
+export const dims = () => (innerWidth >= 1600 && innerHeight >= 880 ? { t: 76, th: 99, h: 84, hh: 112, flow: true } : innerWidth >= 1000 ? { t: 60, th: 78, h: 68, hh: 90, flow: true } : innerWidth > 720 && innerHeight >= 560 ? { t: 52, th: 68, h: 56, hh: 74, flow: true } : { t: 40, th: 52, h: 44, hh: 58, flow: false });
 /** 牌面。as：金幣代表的牌（放上桌、那組合法時）。 */
 export function tileHtml(id, { as, w = 40, mine, cls = "", tab = 0 } = {}) {
-  const j = R.isJoker(id), s = R.suitOf(id), n = R.numOf(id), narrow = w < 32;
+  const j = R.isJoker(id), s = R.suitOf(id), n = R.numOf(id), narrow = w < 32, k = w >= 50 ? w * 0.46 : 19;
   const face = j
-    ? `<span class="band">${token("J", narrow ? 14 : 20)}</span><b class="${as ? "as" : ""}">${as ? num(as.n) : ""}</b><small>${as ? (as.s ? "=" + SUIT[as.s].name : "=" + as.n) : "萬用"}</small>`
-    : `<span class="band">${token(s, narrow ? 14 : 19)}</span><b>${num(n)}</b><small>${SUIT[s].name}</small>${n === 13 ? '<i class="fest" aria-hidden="true">祭</i>' : ""}`;
+    ? `<span class="band">${token("J", narrow ? 14 : k + 1)}</span><b class="${as ? "as" : ""}">${as ? num(as.n) : ""}</b><small>${as ? (as.s ? "=" + SUIT[as.s].name : "=" + as.n) : "萬用"}</small>`
+    : `<span class="band">${token(s, narrow ? 14 : k)}</span><b>${num(n)}</b><small>${SUIT[s].name}</small>${n === 13 ? '<i class="fest" aria-hidden="true">祭</i>' : ""}`;
   return `<button type="button" class="yt ${j ? "J" : s}${n === 13 ? " n13" : ""}${narrow ? " nar" : ""}${mine ? " mine" : ""} ${cls}" data-id="${id}" tabindex="${tab}" aria-label="${label(id, as, mine)}">${face}</button>`;
 }
 
@@ -52,7 +54,15 @@ export function createBoard(el, copy, opt) {
 
   // ───────── 畫面 ─────────
   function rows() {
-    const W = el.table.clientWidth - 8, out = [], b = P.board;  // 左右各留 4 給外框
+    const d = dims(), W = el.table.clientWidth - (d.flow ? 40 : 8), out = [], b = P.board;  // 左右各留 4 給外框；寬版另扣桌面內距 16×2
+    if (d.flow) {  // 寬版：一列放得下幾組就放幾組
+      const max = opt.big() ? Math.round(d.t * 1.12) : d.t; let x = 0;
+      for (const g of b) {
+        const n = g.t.length, w = Math.min(max, Math.floor((W - (n - 1) * 3) / n)), need = n * w + (n - 1) * 3, r = out[out.length - 1];
+        if (r && w === max && r.w === max && x + 26 + need <= W) { r.gs.push(g); x += 26 + need; } else { out.push({ gs: [g], w, g: 3 }); x = need; }
+      }
+      return out;
+    }
     for (let i = 0; i < b.length; i++) {
       const n = b[i].t.length, m = b[i + 1]?.t.length;
       if (!opt.big() && n <= 4 && m <= 4) { out.push({ gs: [b[i], b[i + 1]], w: Math.min(40, Math.floor((W - 14 - (n + m - 2) * 3) / Math.max(n + m, 7))), g: 3 }); i++; } else {
@@ -70,7 +80,7 @@ export function createBoard(el, copy, opt) {
     const focus = document.activeElement?.dataset?.id;
     P = p; mode = m; sel = sel.filter((id) => P.hand.includes(id) || P.hold.includes(id) || R.groupOf(P, id));
     el.table.innerHTML = rows().map((r) => `<div class="yrow">${r.gs.map((g) => groupHtml(g, r)).join('<span class="cut" aria-hidden="true"></span>')}</div>`).join("") + '<div class="yend"></div>';
-    el.hand.innerHTML = P.hold.map((id) => `<span class="hold">${tileHtml(id, { w: 44 })}<em>${copy.Z18}</em></span>`).join("") + P.hand.map((id) => tileHtml(id, { w: 44 })).join("") + (P.hand.length + P.hold.length ? "" : `<span class="none" aria-hidden="true">✓</span>`);
+    el.hand.innerHTML = P.hold.map((id) => `<span class="hold">${tileHtml(id, { w: dims().h })}<em>${copy.Z18}</em></span>`).join("") + P.hand.map((id) => tileHtml(id, { w: dims().h })).join("") + (P.hand.length + P.hold.length ? "" : `<span class="none" aria-hidden="true">✓</span>`);
     paintSel(); paintHint(); more();
     if (focus) $t(focus)?.focus({ preventScroll: true });
     if (old.size && !opt.still()) el.root.querySelectorAll(".yt[data-id]").forEach((t) => {
@@ -97,7 +107,7 @@ export function createBoard(el, copy, opt) {
     el.root.classList.toggle("picking", sel.length > 0);
     const id = sel.length === 1 ? sel[0] : null;
     el.prev.hidden = !id;
-    if (id) { const j = R.isJoker(id), s = SUIT[R.suitOf(id)]; el.prev.className = "yprev " + (j ? "J" : R.suitOf(id)); el.prev.innerHTML = j ? `${token("J", 40)}<small>萬用金幣・可代替任何一張</small>` : `<b>${s.full}</b>${token(R.suitOf(id), 26)}<strong>${num(R.numOf(id))}</strong><small>${s.ind}</small>`; }
+    if (id) { const j = R.isJoker(id), s = SUIT[R.suitOf(id)]; el.prev.className = "yprev " + (j ? "J" : R.suitOf(id)); el.prev.innerHTML = j ? `${token("J", 40)}<small>萬用金幣・可代替任何一張</small>` : `<b>${s.full}</b>${token(R.suitOf(id), dims().flow ? 40 : 26)}<strong>${num(R.numOf(id))}</strong><small>${s.ind}</small>`; }
     opt.onSelect?.(sel.length);
   }
   function select(ids) { sel = ids; closePop(); paintSel(); idle(); }
@@ -186,7 +196,7 @@ export function createBoard(el, copy, opt) {
     drag.ids = sel.includes(id) && sel.every((x) => !R.groupOf(P, x)) ? [...sel] : [id];
     drag.live = true; drag.r = drag.t.getBoundingClientRect();
     try { el.root.setPointerCapture(drag.pid); } catch {}
-    el.ghost.innerHTML = tileHtml(id, { w: 44, tab: -1 }) + (drag.ids.length > 1 ? `<span class="cnt">${drag.ids.length}</span>` : "");
+    drag.d = dims(); el.ghost.innerHTML = tileHtml(id, { w: drag.d.h, tab: -1 }) + (drag.ids.length > 1 ? `<span class="cnt">${drag.ids.length}</span>` : "");
     el.ghost.querySelector(".yt").removeAttribute("data-id"); el.ghost.hidden = false;
     for (const x of drag.ids) $t(x)?.classList.add("away");
     el.root.classList.add("dragging"); say(drag.ids.length > 1 ? `已選 ${drag.ids.length} 張` : `已選：${shortName(id)}`);
@@ -197,7 +207,7 @@ export function createBoard(el, copy, opt) {
   }
   function moveDrag() {
     const x = drag.x, y = drag.y - drag.lift;
-    el.ghost.style.transform = `translate(${x - 22}px,${y - 29}px)`;
+    el.ghost.style.transform = `translate(${x - drag.d.h / 2}px,${y - drag.d.hh / 2}px)`;
     drag.to = target(x, y); paintTarget(drag.to);
     const r = el.table.getBoundingClientRect(), dir = x < r.left || x > r.right ? 0 : y < r.top + 18 && y > r.top - 30 ? -1 : y > r.bottom - 18 && y < r.bottom + 6 ? 1 : 0;
     if (dir !== drag.dir) { drag.dir = dir; clearInterval(scrollT); if (dir) scrollT = setInterval(() => { el.table.scrollBy({ top: dir * 58, behavior: opt.still() ? "auto" : "smooth" }); }, 500); }
@@ -211,7 +221,7 @@ export function createBoard(el, copy, opt) {
     for (const g of el.table.querySelectorAll(".yg")) {
       const ts = [...g.querySelectorAll(".yt")]; if (ts.every((t) => drag.ids.includes(t.dataset.id))) continue;
       const r = g.querySelector(".tiles").getBoundingClientRect(), dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
-      if (dx > 40 || dy > 30) continue;
+      if (dx > drag.d.t || dy > drag.d.t * 0.75) continue;
       const d = Math.hypot(dx, dy * 2); if (!best || d < best.d) best = { d, ts };
     }
     if (!best) { const g = buddy(); return g ? slot([...el.table.querySelectorAll(`.yg[data-g="${g.id}"] .yt`)], x) : { fresh: true }; }
@@ -243,9 +253,9 @@ export function createBoard(el, copy, opt) {
     const free = to?.fresh && !to.band; el.slot.hidden = !free;
     if (free) {  // 新組會出現的位置：最後一列還放得下就接在右邊，否則另起一列
       const tb = el.table.getBoundingClientRect(), row = [...el.table.querySelectorAll(".yrow")].pop(), gs = row ? [...row.querySelectorAll(".yg")].filter((g) => [...g.querySelectorAll(".yt")].some((t) => !drag.ids.includes(t.dataset.id))) : [];
-      const r = gs.length === 1 && gs[0].querySelectorAll(".yt").length <= 4 && !opt.big() ? gs[0].querySelector(".tiles").getBoundingClientRect() : null, rr = row?.getBoundingClientRect();
+      const r = (drag.d.flow ? gs.length && gs[gs.length - 1].getBoundingClientRect().right + 24 + drag.d.t <= tb.right - 4 : gs.length === 1 && gs[0].querySelectorAll(".yt").length <= 4 && !opt.big()) ? gs[gs.length - 1].querySelector(".tiles").getBoundingClientRect() : null, rr = row?.getBoundingClientRect();
       const x = r ? r.right + 16 : tb.left + 12, y = r ? r.top : rr ? rr.bottom + 6 : tb.top + 8;
-      if (y + 52 > tb.bottom) el.slot.hidden = true; else el.slot.style.cssText = `left:${x}px;top:${y}px`;
+      if (y + drag.d.th > tb.bottom) el.slot.hidden = true; else el.slot.style.cssText = `left:${x}px;top:${y}px`;
     }
     el.table.querySelectorAll(".yt.swap").forEach((t) => t.classList.remove("swap"));
     if (to?.swap) to.t.classList.add("swap");

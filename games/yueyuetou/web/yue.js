@@ -1,7 +1,7 @@
 // 月月投的畫面與流程：首頁、序章、地圖、殘局、教學引導、答題、設定、存檔。規則在 yue-rules.js，牌桌操作在 yue-board.js。
 import * as R from "./yue-rules.js";
 import { solve, planMoves, applyStep, solutionSig } from "./yue-solver.js";
-import { createBoard, shortName, tileHtml, SUIT } from "./yue-board.js";
+import { createBoard, shortName, tileHtml, dims, SUIT } from "./yue-board.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -64,8 +64,10 @@ const DISC = `<p class="disc"><span>${C.C01}</span><button type="button" data-ab
 
 // ───────── 場景圖（scripts/art 輸出的點陣場景）─────────
 const PIC = `<img class="yanpic" src="yue/yan.webp" width="40" height="36" alt="">`;
-const ART = ["train", "tent", "camp", "lead", "quiet", "town"], artUrl = (k) => `yue/art-${k}.webp`;
-const bg = (id, k) => $(id).style.setProperty("--art", `url("${new URL(artUrl(k), location.href)}")`);
+const ART = ["train", "tent", "camp", "lead", "quiet", "town"], wide = () => innerWidth >= 1000, artUrl = (k) => `yue/art-${k}${wide() ? "-w" : ""}.webp`;
+let bgNow = null, wasWide = wide();
+const bg = (id, k) => { bgNow = [id, k]; $(id).style.setProperty("--art", `url("${new URL(artUrl(k), location.href)}")`); };
+addEventListener("resize", () => { if (wide() !== wasWide) { wasWide = wide(); if (bgNow) bg(...bgNow); } });  // 跨過電腦版分界時換直式／橫式圖
 
 // ───────── 首頁、序章、地圖 ─────────
 const show = (s) => { document.body.dataset.scr = s; stopGuide(); };
@@ -381,8 +383,8 @@ function fingerPlay() {
   const s = G?.step; fingerStop(); if (!s?.finger || still() || isOpen()) return;
   const [id, to, right] = s.finger(), a = id && board.tile(id); if (!a || !to) return;
   const f = $("finger"), ra = a.getBoundingClientRect(), rb = to.getBoundingClientRect();
-  const p = (x, y) => `translate(${x - 20}px,${y - 26}px)`, A = p(ra.left + ra.width / 2, ra.top + ra.height / 2), B = right ? p(rb.right + 16, rb.top + rb.height / 2) : p(rb.left + rb.width / 2, rb.top + Math.min(rb.height / 2, 150));
-  f.innerHTML = tileHtml(id, { w: 40, tab: -1 }); f.firstChild.removeAttribute("data-id"); f.hidden = false;
+  const d = dims(), p = (x, y) => `translate(${x - d.t / 2}px,${y - d.th / 2}px)`, A = p(ra.left + ra.width / 2, ra.top + ra.height / 2), B = right ? p(rb.right + d.t * 0.4, rb.top + rb.height / 2) : p(rb.left + rb.width / 2, rb.top + Math.min(rb.height / 2, 150));
+  f.innerHTML = tileHtml(id, { w: d.t, tab: -1 }); f.firstChild.removeAttribute("data-id"); f.hidden = false;
   fingerA = f.animate([{ transform: A, opacity: 0 }, { transform: A, opacity: 1, offset: 0.15 }, { transform: B, opacity: 1, offset: 0.7 }, { transform: B, opacity: 1, offset: 0.85 }, { transform: B, opacity: 0 }], { duration: 2000, iterations: Infinity, easing: "ease-in-out" });
 }
 $("p-skip").onclick = async () => {

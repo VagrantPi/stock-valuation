@@ -99,7 +99,7 @@ async function story(m, opt) {
 }
 /** 練習桌：12 個盤面照解題器的步驟打完。 */
 async function lab(m) {
-  await open(m, { url: URL_ + "?lab=1", save: { v: 1, ok: true } }); await page.locator("#s-lab .node").first().waitFor(); await shot(`${m}-lab`);
+  await open(m, { ...(m === "mouse" ? { w: 1440, h: 900 } : {}), url: URL_ + "?lab=1", save: { v: 1, ok: true } }); await page.locator("#s-lab .node").first().waitFor(); await shot(`${m}-lab`);
   for (const l of LV) {
     tag = `${m} 練習桌 ${l.n}`; await press(`#s-lab [data-n="${l.n}"]`); await fits(); if (m !== "tap") await shot(`${m}-lab${l.n}`);
     for (const s of planMoves(l, solve(l).solutions[0].groups)) await step(s);
@@ -142,6 +142,22 @@ async function fixed() {
   await swipe(b.x + b.width - 70, b.y + b.height - 40, b.x + b.width - 70, b.y - 60); need(await page.evaluate(() => document.getElementById("b-table").scrollTop > 0), "桌面超出時不能捲"); await still0("捲桌面");
   await page.context().close(); console.log("✓ 講解中拖牌、固定畫面");
 }
+/** 電腦版：操作欄在右不重疊、不溢出、牌不被切；滑鼠自動擺放；玩到一半縮放視窗進度不變。 */
+async function desk() {
+  const look = (n) => page.evaluate((n) => { const b = (e) => document.querySelector(e).getBoundingClientRect(), t = b("#b-table"), bad = [];
+    if (document.documentElement.scrollWidth > innerWidth) bad.push("橫向捲動"); if (b(".board").right > b(".ops").left + 1) bad.push("操作欄蓋到牌桌"); if (b(".ops").left < innerWidth - 341) bad.push("操作欄不在右邊");
+    for (const e of ["#p-menu", ".ops", "#s-play .disc", "#b-hand"]) { const r = b(e); if (r.left < 0 || r.right > innerWidth || r.bottom > innerHeight + 1) bad.push(e + " 超出畫面"); }
+    for (const y of document.querySelectorAll("#b-table .yt")) if (y.getBoundingClientRect().right > t.right) { bad.push("牌被切掉"); break; } const f = document.querySelector("#b-table .yt").getBoundingClientRect(), hd = document.querySelector("#b-hand .yt").getBoundingClientRect(), cs = getComputedStyle(document.body); if (Math.abs(f.height - parseFloat(cs.getPropertyValue("--th"))) > 1 || Math.abs(hd.width - parseFloat(cs.getPropertyValue("--hw"))) > 1) bad.push("牌尺寸和樣式不一致"); return bad.map((x) => n + "：" + x); }, n);
+  for (const [w, h] of [[1000, 700], [1280, 720], [1440, 900], [1920, 1080]]) for (const n of [9, 12]) {
+    await open("mouse", { w, h, url: URL_ + "?lab=1", save: { v: 1, ok: true } }); tag = `電腦版 ${w}×${h} 第 ${n} 關`; await press(`#s-lab [data-n="${n}"]`); await page.waitForTimeout(150); await shot(`desk-${w}-${n}`); const r = await look(tag); need(!r.length, r.join("、")); await page.context().close(); }
+  await open("mouse", { w: 1440, h: 900, url: URL_ + "?lab=1", save: { v: 1, ok: true } }); tag = "電腦版自動擺放"; await press('#s-lab [data-n="1"]');
+  const groups = () => page.evaluate(() => [...document.querySelectorAll("#b-table .yg")].map((g) => [...g.querySelectorAll(".yt")].map((t) => t.dataset.id.slice(0, -1)).join(" ")).join("|")), tb = await box("#b-table"), bx = tb.x + tb.width / 2, by = tb.y + tb.height * 0.6;
+  await drag(id(1, "s3"), bx, by); await drag(id(1, "s1"), bx, by); need((await groups()).endsWith("|s1 s3"), "空白處沒有併組：" + (await groups()));
+  const g = await box(`#b-table .yg:has(.yt[data-id="${id(1, "s1")}"]) .tiles`), was = await groups();
+  for (const [w, h] of [[800, 900], [390, 844], [1440, 900]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250); need((await groups()) === was, `縮到 ${w} 後牌局變了`); await fits(); }
+  await drag(id(1, "s2"), g.x + g.width + 50, g.y + g.height + 36); need((await groups()).endsWith("|s1 s2 s3"), "偏離一點沒有吸進去：" + (await groups()));
+  await press("#o-done"); await seal(); await page.context().close(); console.log("✓ 電腦版面");
+}
 /** 時間到、提示、選單暫停、略過說明。 */
 async function timeout(still) {
   const done = { v: 1, ok: true, name: "", pro: true, stars: { 1: 3, 2: 3, 3: 3 }, tut: false };
@@ -155,7 +171,7 @@ async function timeout(still) {
 try {
   const only = process.env.ONLY?.split(","), run = async (k, f) => { if (!only || only.includes(k)) await f(); };
   await run("feel", feel);
-  await run("fixed", fixed);
+  await run("fixed", fixed); await run("desk", desk);
   await run("lab", () => lab("touch")); await run("lab", () => lab("tap")); await run("lab", () => lab("mouse"));
   await run("story", () => story("touch")); await run("story", () => story("tap")); await run("mouse", () => story("mouse", { w: 1440, h: 900 }));
   await run("time", () => timeout(false)); await run("time", () => timeout(true));

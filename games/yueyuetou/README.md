@@ -42,4 +42,13 @@ NODE_PATH=~/.claude/skills/gstack/node_modules node games/yueyuetou/scripts/art/
   town:270x480:.8:art-town-s eve:270x480:.8:art-eve-s yan:20x18:1
 ```
 
+電腦版（≥1000px）用橫式圖，檔名多 `-w`；寬大於高時場景會自動換橫式鏡頭：
+
+```bash
+NODE_PATH=~/.claude/skills/gstack/node_modules node games/yueyuetou/scripts/art/render.mjs games/yueyuetou/web/yue \
+  town:1920x1080:.8:art-town-w train:1920x1080:.8:art-train-w tent:1920x1080:.8:art-tent-w \
+  camp:1920x1080:.8:art-camp-w lead:1920x1080:.8:art-lead-w quiet:1920x1080:.8:art-quiet-w \
+  town:640x360:.8:art-town-s-w eve:640x360:.8:art-eve-s-w
+```
+
 `-s` 是牌桌、地圖用的小圖（本來就要糊）。公會圖形和數字是 `web/yue-board.js` 裡的點陣字串。
