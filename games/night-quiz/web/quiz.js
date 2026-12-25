@@ -44,10 +44,12 @@ function screen(html, cls = "") {
 }
 const tap = (el) => new Promise((r) => el.addEventListener("click", r, { once: true }));
 function setBg(name) { if (name) $("nq-bg").style.backgroundImage = `url("${UI.pic(name)}")`; }
-function portrait(who) {
+function portrait(who, talk = false) {
   const el = $("nq-who");
   if (!who || who === "nobody") { el.hidden = true; return; }
   el.hidden = false;
+  // 對話時立繪站在對話框旁：主角在左、其他角色在右；出題時站在上半部中間
+  el.className = talk ? (who === "me" ? "talk left" : "talk") : "";
   el.src = UI.pic(who);
 }
 
@@ -144,7 +146,8 @@ async function talk(lines, { bg } = {}) {
   for (const [who, text, bg2] of lines) {
     if (skipped) break;
     if (bg2) setBg(bg2);
-    portrait(who);
+    portrait(who, true);
+    box.classList.toggle("r", !!who && who !== "me");  // 名牌跟著說話的人那一側
     const name = who ? C.cast[who].name : "";
     box.innerHTML = `${name ? `<b class="nq-name">${esc(name)}</b>` : ""}<p class="${who ? "" : "nar"}">${esc(text)}</p><i class="nq-more">▼</i>`;
     sfx("click");
