@@ -636,7 +636,7 @@ async function start() {
     await tap(el.querySelector("button"));
     save.seen = true; store(); screen("");
   }
-  if (!S()) {
+  if (!S() || S().ch === 0) {  // 序章看到一半離開也存了 ch:0 的進度：重看序章，不然會掉進「第 0 章製作中」
     save.run = R.newRun(C); store();
     await talk(STORY.prologue.lines, { bg: STORY.prologue.bg });
     R.enterChapter(S(), C, 1); store();
