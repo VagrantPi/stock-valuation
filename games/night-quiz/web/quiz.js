@@ -439,7 +439,7 @@ function chapterArt(meta, d, { after = true } = {}) {
   }
   if (after && meta.after) storyArt(set, STORY[meta.after]);
   if (after) set.add(UI.artFile(`badge-${meta.n}`));  // 章末結算的通關徽章
-  if (after && meta.final) { for (const k of ["epilogueWin", "epilogueLose", "egg"]) storyArt(set, STORY[k]); for (const k of ["me-rookie", "share-bg", ...TITLE_ICON]) set.add(UI.artFile(k)); }
+  if (after && meta.final) { for (const k of ["epilogueWin", "epilogueLose", "egg"]) storyArt(set, STORY[k]); for (const k of ["me-rookie", "miao-calm", "share-bg", ...TITLE_ICON]) set.add(UI.artFile(k)); }
   return [...set].filter((f) => UI.artSize(f));
 }
 /** 等一批圖載完；300 ms 內沒好才顯示進度條（都在快取裡時不會閃一下）。 */
@@ -585,7 +585,7 @@ async function resultCard() {
 }
 function shareFinal() {
   const s = S(), t = R.title(s, C), pct = Math.round(R.accuracy(s) * 100);
-  const who = t === C.titles[0].name ? "miao-boss" : t === C.titles[1].name ? "miao" : "me-rookie";
+  const who = t === C.titles[0].name ? "miao-boss" : t === C.titles[1].name ? "miao-calm" : "me-rookie";
   return shareCard({ who, icon: titleIcon(t), title: t, line: `正確率 ${pct}%｜${s.cleared.length} 章全破`, text: fill(t === C.titles[0].name ? C.share.king : C.share.done, { title: t, pct }) });
 }
 

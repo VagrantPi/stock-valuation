@@ -1,7 +1,7 @@
 {
- "auntie.svg": {
-  "h": "f4d543b0",
-  "size": 1015
+ "auntie.webp": {
+  "h": "19b294f4",
+  "size": 62862
  },
  "badge-1.webp": {
   "h": "88e0ac8a",
@@ -87,25 +87,29 @@
   "h": "602780d8",
   "size": 1154
  },
- "miao.svg": {
-  "h": "7abc55db",
-  "size": 1152
+ "miao-calm.webp": {
+  "h": "154a69d9",
+  "size": 56638
  },
- "moon.svg": {
-  "h": "8ca0bcda",
-  "size": 1015
+ "miao.webp": {
+  "h": "2f78b74d",
+  "size": 74764
  },
- "panic.svg": {
-  "h": "02290fe5",
-  "size": 1015
+ "moon.webp": {
+  "h": "249ef3c6",
+  "size": 63524
+ },
+ "panic.webp": {
+  "h": "9d08ba50",
+  "size": 65012
  },
  "share-bg.jpg": {
   "h": "e67a8bf4",
   "size": 125578
  },
- "suoha.svg": {
-  "h": "f6cda647",
-  "size": 1015
+ "suoha.webp": {
+  "h": "0a5735bf",
+  "size": 61328
  },
  "title-calm.webp": {
   "h": "17e3f3c6",
@@ -123,8 +127,8 @@
   "h": "5a4c830d",
   "size": 223294
  },
- "wang.svg": {
-  "h": "48d3c508",
-  "size": 1015
+ "wang.webp": {
+  "h": "145f1ab0",
+  "size": 50990
  }
 }
