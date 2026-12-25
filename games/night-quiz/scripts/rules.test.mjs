@@ -52,6 +52,18 @@ test('K 線題不扣本金也不算進答對率，只計連擊', () => {
   assert.equal(s.cash, 100000); assert.equal(Object.keys(s.res).length, 0); assert.equal(s.streak, 0);
 });
 
+test('喵董連發：血量等於題數，要全部答對過才贏；錯 3 次輸', () => {
+  let b = R.newBoss(C, 10);
+  assert.equal(b.max, 10);
+  for (let i = 0; i < 9; i++) assert.equal(R.bossHit(b, true), null);
+  R.bossHit(b, false); R.bossHit(b, false);  // 錯兩題：不扣喵董的血，題目放回去再出
+  assert.equal(b.hp, 1);
+  assert.equal(R.bossHit(b, true), 'win');
+  b = R.newBoss(C, 10);
+  R.bossHit(b, false); R.bossHit(b, false);
+  assert.equal(R.bossHit(b, false), 'lose');
+});
+
 test('Boss：5 格血答對扣一格，錯 3 次輸', () => {
   let b = R.newBoss(C);
   for (let i = 0; i < 4; i++) assert.equal(R.bossHit(b, true), null);

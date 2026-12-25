@@ -75,6 +75,59 @@ function streak() {
   el.textContent = `${n} 連擊`;
 }
 
+/* ── 角色反應、血條、打擊感 ──────────────────────────────── */
+let reactor = "miao";  // 現在台上會回嘴的人：一般關是主持人（或該關的出題人），Boss 戰是頭目
+const lastLine = {};
+/** 答完一題，台上的角色講一句（不擋操作，1.6 秒自己消失）。 */
+function react(kind) {
+  const set = C.react?.[reactor];
+  const pool = set?.[kind]?.length ? set[kind] : set?.[kind === "streak" ? "ok" : "no"];
+  if (!pool?.length) return;
+  let line = pool[Math.floor(Math.random() * pool.length)];
+  if (pool.length > 1 && line === lastLine[reactor]) line = pool[(pool.indexOf(line) + 1) % pool.length];
+  lastLine[reactor] = line;
+  const el = $("nq-react");
+  el.innerHTML = `<b>${esc(C.cast[reactor].name)}</b>${esc(line)}`;
+  el.hidden = false; el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+  clearTimeout(react.t); react.t = setTimeout(() => (el.hidden = true), 1600);
+}
+/** 立繪動作：hurt 被打（抖＋閃白）、gloat 得意（跳一下）、ko 倒下。 */
+function act(cls) {
+  const el = $("nq-who");
+  if (el.hidden || calm) return;
+  el.classList.remove("hurt", "gloat", "ko"); void el.offsetWidth; el.classList.add(cls);
+}
+/** 血條：第一次畫出整條，之後只改寬度，扣血才有動畫。 */
+function bossBar(name, b, final = false) {
+  const el = $("nq-boss");
+  if (el.dataset.name !== name) {
+    el.dataset.name = name; el.classList.toggle("final", final);
+    el.innerHTML = `<span>${esc(name)}</span><div class="nq-hp"><i></i><small></small></div><em></em>`;
+  }
+  el.querySelector(".nq-hp i").style.width = `${(b.hp / b.max) * 100}%`;
+  el.querySelector(".nq-hp small").textContent = `${b.hp} / ${b.max}`;
+  el.querySelector("em").innerHTML = "♥".repeat(b.lives) + `<s>${"♥".repeat(C.bossLives - b.lives)}</s>`;
+  el.hidden = false;
+}
+function clearBar() { const el = $("nq-boss"); el.hidden = true; el.dataset.name = ""; }
+/** 打中頭目：立繪被打、飄傷害數字、血條抖；被頭目打：心碎、頭目得意。 */
+function strike(ok, b) {
+  if (ok) {
+    act("hurt"); sfx("hit");
+    const d = $("nq-dmg"); d.textContent = b.hp <= 0 ? "致命一擊！" : "−1"; d.classList.remove("go"); void d.offsetWidth; d.classList.add("go");
+  } else {
+    act("gloat");
+    const h = $("nq-boss"); h.classList.remove("hit"); void h.offsetWidth; h.classList.add("hit");
+  }
+}
+async function knockout() {
+  act("ko");
+  const el = screen(`<div class="nq-ko">K.O.</div>`, "ko");
+  sfx("coin");
+  await sleep(calm ? 500 : 1200);
+  el.hidden = true;
+}
+
 /** 倒數：最後 redSec 秒變紅並跳動，歸零時畫面閃紅。 */
 function timer(sec) {
   const ring = $("nq-timer"), num = $("nq-sec");
@@ -161,7 +214,8 @@ async function talk(lines, { bg } = {}) {
 /** 答完一題：特效、解說一行（點一下或 2.4 秒後繼續）。 */
 async function reveal(r, why, extra = "") {
   if (r.ok) { flash("nq-right"); sfx("right"); } else { flash("nq-wrong"); sfx("wrong"); navigator.vibrate?.(60); }
-  hud(); streak();
+  hud(); streak(); react(r.timeout ? "late" : !r.ok ? "no" : S().streak >= C.streakFx && S().streak % C.streakFx === 0 ? "streak" : "ok");
+  if (!r.ok && lvNow?.type !== "boss") act("gloat");  // 答錯：台上的人得意一下（Boss 戰由 strike() 處理）
   const w = $("nq-why");
   const loss = r.delta < 0 ? `<em>本金 −${money(-r.delta)}</em>` : r.delta > 0 ? `<em class="gain">本金 +${money(r.delta)}</em>` : "";
   w.innerHTML = `<b>${r.timeout ? "時間到" : r.ok ? "答對" : "答錯"}</b>${loss}<p>${esc(why)}</p>${extra}`;
@@ -187,6 +241,7 @@ async function level(lv) {
   await talk(lv.intro, { bg: lv.bg });
   const P = $("nq-panel");
   ctx.panel = P; P.hidden = false;
+  reactor = lv.who || "miao";
   portrait(lv.who || "miao");  // 答題時上半部站著主持人；Boss 戰與最終章換成出題的頭目
   if (lv.grant?.cut2) await toast(`獲得道具「${C.items.cut2.name}」：${C.items.cut2.desc}；這一章只有一次喵。`);
 
@@ -283,26 +338,26 @@ async function finalBoss(lv) {
   const s = S(), who = C.cast[lv.who].name;
   $("nq-panel").hidden = true;
   await bossIntro(lv.who); setBg(`boss-${lv.who}`);
-  const order = R.shuffle(lv.qs.map((_, i) => i));
-  let lives = C.bossLives;
-  $("nq-boss").hidden = false; $("nq-panel").hidden = false; portrait(lv.who);
-  for (let k = 0; k < order.length; k++) {
-    const i = order[k], q = lv.qs[i];
-    $("nq-boss").innerHTML = `<span>${esc(who)}</span><b>${k + 1} / ${order.length}</b><em>${"♥".repeat(lives)}${"♡".repeat(C.bossLives - lives)}</em>`;
+  const queue = R.shuffle(lv.qs.map((_, i) => i)), b = R.newBoss(C, lv.qs.length);  // 喵董的血 = 題數；答錯的題目放回隊尾再出
+  clearBar(); bossBar(who, b, true);
+  $("nq-panel").hidden = false; portrait(lv.who);
+  for (let k = 0; ; k++) {
+    const i = queue.shift(), q = lv.qs[i];
     const r = await UI.tf(ctx, q, { ...lv, sec: R.rapidSec(C, k) });
     R.answer(s, C, { id: `${lv.id}-${i}`, ok: r.ok, kind: "boss" });
-    if (!r.ok) lives--;
+    const result = R.bossHit(b, r.ok);
+    if (!r.ok) queue.push(i);
     store();
+    bossBar(who, b, true); strike(r.ok, b);
     await blink(r, q.why);
-    if (lives <= 0) { $("nq-boss").hidden = true; $("nq-panel").hidden = true; return "lose"; }
+    if (result === "lose") { clearBar(); $("nq-panel").hidden = true; return "lose"; }
+    if (result === "win") { $("nq-panel").hidden = true; await knockout(); clearBar(); return "win"; }
   }
-  $("nq-boss").hidden = true; $("nq-panel").hidden = true;
-  return "win";
 }
 /** 連發用：特效＋一行解說，不等點擊（保持節奏）。 */
 async function blink(r, why) {
   if (r.ok) { flash("nq-right"); sfx("right"); } else { flash("nq-wrong"); sfx("wrong"); }
-  hud(); streak();
+  hud(); streak(); react(r.timeout ? "late" : r.ok ? "ok" : "no");
   const w = $("nq-why");
   w.innerHTML = `<b>${r.timeout ? "時間到" : r.ok ? "答對" : "答錯"}</b><p>${esc(why)}</p>`;
   w.hidden = false; w.className = "nq-why quick " + (r.ok ? "ok" : "no");
@@ -319,10 +374,9 @@ async function boss(lv) {
     setBg(`boss-${lv.who}`);  // 頭目專屬背景（輸了重打也換回來）；下一關的開場對話會換回舞台
     const b = R.newBoss(C);
     let queue = lv.qs.map((_, i) => i), result = null;
-    $("nq-boss").hidden = false;
+    clearBar(); bossBar(who, b);
     while (!result) {
       const i = queue.shift();
-      $("nq-boss").innerHTML = `<span>${esc(who)}</span><b>${"■".repeat(b.hp)}${"□".repeat(C.bossHp - b.hp)}</b><em>${"♥".repeat(b.lives)}${"♡".repeat(C.bossLives - b.lives)}</em>`;
       $("nq-panel").hidden = false;
       portrait(lv.who);
       if (lv.qs[i].turn) await toast(lv.qs[i].turn);  // 第五章第 5 回合：反轉
@@ -331,9 +385,12 @@ async function boss(lv) {
       result = R.bossHit(b, r.ok);
       if (!r.ok) queue.push(i);
       store();
+      bossBar(who, b); strike(r.ok, b);
       await reveal({ ...r, delta: 0 }, lv.qs[i].why);
     }
-    $("nq-boss").hidden = true; $("nq-panel").hidden = true;
+    $("nq-panel").hidden = true;
+    if (result === "win") await knockout();
+    clearBar();
     if (result === "win") { await talk(lv.win, { bg: lv.bg }); return "next"; }
     await talk(lv.lose, { bg: lv.bg });
   }

@@ -74,7 +74,30 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #nq-who[src$=".webp"] { -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 97%), linear-gradient(90deg, #000 86%, transparent 99%); -webkit-mask-composite: source-in; mask-image: linear-gradient(180deg, #000 72%, transparent 97%), linear-gradient(90deg, #000 86%, transparent 99%); mask-composite: intersect; }  /* 正式立繪是半身裁切，下緣與右緣淡出，不留硬邊 */
 #nq-boss { position: absolute; top: 110px; left: 12px; right: 12px; z-index: 4; display: flex; align-items: center; gap: 10px; padding: 6px 14px;
   background: var(--red); border: 3px solid var(--ink); transform: skewX(-8deg); box-shadow: 5px 5px 0 var(--ink); font-weight: 900; }
-#nq-boss > * { transform: skewX(8deg); } #nq-boss b { letter-spacing: 2px; } #nq-boss em { margin-left: auto; font-style: normal; color: var(--paper); }
+#nq-boss > * { transform: skewX(8deg); } #nq-boss > span { flex: none; max-width: 30%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#nq-boss em { flex: none; font-style: normal; color: var(--paper); letter-spacing: 1px; } #nq-boss em s { text-decoration: none; opacity: .3; }
+#nq-boss.final { background: var(--ink); border-color: var(--gold); box-shadow: 5px 5px 0 var(--gold); } #nq-boss.final > span { color: var(--gold); }
+#nq-boss.hit { animation: nq-shake .4s; }
+/* 血條：黑底斜切，紅（喵董是金）色會隨扣血縮短 */
+.nq-hp { position: relative; flex: 1; height: 18px; background: var(--ink); border: 2px solid var(--paper); transform: skewX(0); }
+.nq-hp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #ff5a5f, var(--red) 60%, #8d0b10); transition: width .45s cubic-bezier(.3,1.6,.5,1); }
+.final .nq-hp i { background: linear-gradient(180deg, #ffe27a, var(--gold) 60%, #a07a10); }
+.nq-hp small { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font: 700 11px var(--num); color: var(--paper); text-shadow: 1px 1px 0 var(--ink); }
+/* 立繪動作 */
+#nq-who.hurt { animation: nq-hurt .45s; } #nq-who.gloat { animation: nq-gloat .5s; } #nq-who.ko { animation: nq-down .9s forwards; }
+@keyframes nq-hurt { 0% { filter: brightness(3) drop-shadow(6px 6px 0 rgba(0,0,0,.6)); translate: 0 0; } 20% { translate: -14px 4px; } 40% { translate: 12px -2px; } 60% { translate: -8px 0; } 80% { translate: 4px 0; } }
+@keyframes nq-gloat { 30% { translate: 0 -16px; } 55% { translate: 0 0; } 70% { translate: 0 -6px; } }
+@keyframes nq-down { 30% { translate: 0 -10px; rotate: -4deg; } 100% { translate: 0 45%; rotate: 8deg; opacity: 0; filter: grayscale(1); } }
+/* 傷害數字、反應泡泡、K.O. */
+#nq-dmg { position: absolute; left: 50%; top: 26%; z-index: 9; font: 900 42px var(--num); color: var(--paper); -webkit-text-stroke: 2px var(--ink); text-shadow: 4px 4px 0 var(--red); pointer-events: none; opacity: 0; white-space: nowrap; }
+#nq-dmg.go { animation: nq-dmg .9s ease-out; }
+@keyframes nq-dmg { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.6); } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.25); } 100% { opacity: 0; transform: translate(-50%, -60px) scale(1); } }
+#nq-react { position: absolute; left: 12px; top: 168px; z-index: 8; max-width: 62%; padding: 8px 14px; background: var(--paper); color: var(--ink); font-size: 16px; font-weight: 900; line-height: 1.45;
+  border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--red); transform: skewX(-8deg); pointer-events: none; }
+#nq-react b { display: block; font-size: 11px; color: var(--red); }
+#nq-react.go { animation: nq-pop .25s; }
+.nq-screen.ko { display: grid; place-items: center; background: rgba(17,17,17,.35); }
+.nq-ko { font: 900 clamp(72px, 26vw, 120px) var(--num); color: var(--red); -webkit-text-stroke: 4px var(--paper); text-shadow: 8px 8px 0 var(--ink); transform: rotate(-10deg); animation: nq-slam .35s; }
 
 /* 對話時：立繪站在對話框旁、下半身被對話框蓋住（主角在左並翻面朝向中間） */
 #nq-who.talk { left: auto; right: -4%; top: auto; bottom: calc(env(safe-area-inset-bottom) + 96px); width: auto; height: 60%; max-width: 78%; transform: none; animation: nq-side .25s ease-out; }
@@ -293,6 +316,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
     <span id="nq-streak" hidden></span>
   </div>
   <div id="nq-boss" hidden></div>
+  <div id="nq-react" hidden aria-live="polite"></div>
+  <div id="nq-dmg" aria-hidden="true"></div>
   <button type="button" id="nq-skip" hidden>跳過 ≫</button>
   <div class="nq-dlg" id="nq-dlg" hidden aria-live="polite"></div>
   <section class="nq-panel" id="nq-panel" hidden aria-live="polite"></section>

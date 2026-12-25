@@ -78,7 +78,7 @@ export const sortOk = (order, items) => order.length === items.length && order.e
 export const seconds = (C, sec) => Math.max(C.minSec, sec);
 
 /* ── Boss 反駁戰 ─────────────────────────────────────────── */
-export const newBoss = (C) => ({ hp: C.bossHp, lives: C.bossLives, i: 0 });
+export const newBoss = (C, hp = C.bossHp) => ({ hp, max: hp, lives: C.bossLives, i: 0 });  // 喵董連發：hp = 題數
 /** 一回合結果；回傳 "win"／"lose"／null（繼續）。 */
 export function bossHit(b, ok) {
   if (ok) b.hp--; else b.lives--;

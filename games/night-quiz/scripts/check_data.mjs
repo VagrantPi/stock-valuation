@@ -9,7 +9,15 @@ const KL = existsSync(new URL('kline.json', dir)) ? load('kline.json') : null;
 const COUNT = { 1: 25, 2: 23, 3: 25, 4: 32, 5: 25, 6: 30 };  // SPEC：每章題數（配對每組算一題、Boss 每回合算一題）
 const err = [];
 const who = (w, where) => { if (w && !C.cast[w]) err.push(`${where}：說話的人 ${w} 不在 config.cast`); };
-const lines = (ls, where) => (ls || []).forEach(([w, t], i) => { who(w, `${where}#${i}`); if (!t) err.push(`${where}#${i}：沒有台詞`); });
+const MAXLEN = 30;  // SPEC：每格約 30 字以內（手機一行半），超過要拆成兩格
+const lines = (ls, where) => (ls || []).forEach(([w, t], i) => { who(w, `${where}#${i}`); if (!t) err.push(`${where}#${i}：沒有台詞`); else if ([...t].length > MAXLEN) err.push(`${where}#${i}：超過 ${MAXLEN} 字（${[...t].length}）`); });
+// 答題反應：角色要在角色表、ok／no 至少 2 句、每句不超過上限
+for (const [k, set] of Object.entries(C.react || {})) {
+  if (k.startsWith('_')) continue;
+  if (!C.cast[k]) err.push(`react：${k} 不在 config.cast`);
+  for (const kind of ['ok', 'no']) if (!(set[kind]?.length >= 2)) err.push(`react.${k}.${kind}：至少要 2 句`);
+  for (const [kind, ls] of Object.entries(set)) ls.forEach((t, i) => [...t].length > MAXLEN && err.push(`react.${k}.${kind}#${i}：超過 ${MAXLEN} 字`));
+}
 // 圖片清單要跟實際檔案一致（換圖後忘了跑 build_art.mjs 會被擋）；背景名稱不帶副檔名，清單裡有 .webp/.jpg/.svg 任一個就算有
 const MF = load('img/manifest.json'), REAL = scan();
 for (const f of new Set([...Object.keys(MF), ...Object.keys(REAL)]))
