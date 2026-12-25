@@ -15,14 +15,15 @@ const W = {
   role: { granary: "修好附近的意外，存糧會用完", ranch: `每年生 ${C.ranch.pay} 萬，不會修意外`, insure: `一年接住一次大意外，每年付 ${C.insure.fee} 萬` },
   up: "擴建", upRole: "修得快一倍，存糧多一倍", sell: "拆掉", sellRole: "空出這塊地", noMoney: "錢不夠",
   teach: { slot: "點這塊空地。", granary: "蓋糧倉，擋住今年的意外。", ranch: "新開放：牧場！每年會生錢。", insure: "會來一個大意外。新開放的保險塔能接住它。", up: "糧倉可以擴建了，點它看看。" },
-  pick: "點地圖上的空地來蓋", go: "開始這一年", pause: "暫停", resume: "繼續", fast: "2 倍",
+  pick: "點地圖上的空地來蓋", go: "開始這一年", pause: "暫停", resume: "繼續", speed: "{n} 倍",
   first: "意外會從這四條路走過來。", hp: "糧倉拉住意外，數字歸零就修好了。", plague: "牛瘟來了，牧場今年不生錢。", unsure: "明年會補回多少，沒人知道。",
   back: { 1: "牧場恢復了，但去年少賺的沒補回來。", 2: "牧場恢復了，去年少賺的也補回來。", 3: "牧場大豐收，比去年少賺的還多。" }, noPromise: "真實投資不保證漲回來。",
   loki: "洛基的耳語", whisper: "牛羊都病了，還留著牧場做什麼？拆了換錢吧！", lokiYes: "全部拆掉，拿回 {n} 萬", lokiNo: "留著牧場",
   win: "你守住了長屋！", lose: "長屋沒守住", loseAt: "撐到第 {年} 年", again: "再玩一次", life: "現實中", pace: "遊戲裡的牧場賺得比真實投資快很多。",
 };
 
-let T, save, s, hold = 0, sel = -1, fast = false, paused = false, floats = [], hov = -1, cell = 3, cols = V.COLS, P = null, mapKey = "";
+let T, save, s, hold = 0, sel = -1, speed = 1, paused = false, floats = [], hov = -1, cell = 3, cols = V.COLS, P = null, mapKey = "";
+const faster = () => { speed = (speed % 5) + 1; };  // 1→2→3→4→5 倍，再點回 1 倍
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 存不了就只玩這一次 */ } };
 const announce = (x) => { $("live").textContent = x; };
 const say = (x, bad) => { const n = $("note"); n.textContent = x || ""; n.className = bad ? "bad" : ""; if (x) announce(x); };
@@ -126,9 +127,9 @@ function drawFx() {
 const float = (x, y, t, c) => floats.push({ x, y, t, c, till: performance.now() + 1100 });
 function drawPanel() {
   $("year").textContent = `第 ${s.year} 年／${C.years}`;
-  const run = s.phase !== "plan", key = [s.money, s.house, run, paused, fast].join(); if ($("panel").dataset.k === key) return; $("panel").dataset.k = key;
+  const run = s.phase !== "plan", key = [s.money, s.house, run, paused, speed].join(); if ($("panel").dataset.k === key) return; $("panel").dataset.k = key;
   $("panel").innerHTML = `<div class="bar"><span>錢<b id="money">${s.money} 萬</b></span><span class="${s.house < C.house / 2 ? "low" : ""}" role="img" aria-label="長屋還有 ${s.house} 格，共 ${C.house} 格">長屋<span class="pips">${Array.from({ length: C.house }, (_, i) => `<i class="${i < s.house ? "" : "off"}"></i>`).join("")}</span></span></div>
-    ${run ? `<div class="ctl"><button class="b" data-act="pause">${paused ? "▶ " + W.resume : "⏸ " + W.pause}</button><button class="b" data-act="fast" aria-pressed="${fast}">▶▶ ${W.fast}${fast ? " 開" : ""}</button></div>` : btn("go", W.go, "go")}`;
+    ${run ? `<div class="ctl"><button class="b" data-act="pause">${paused ? "▶ " + W.resume : "⏸ " + W.pause}</button><button class="b" data-act="fast" aria-label="速度 ${speed} 倍，點一下換下一段">▶▶ ${fill(W.speed, { n: speed })}</button></div>` : btn("go", W.go, "go")}`;
 }
 const draw = () => { drawMap(); drawRoads(); drawFx(); drawPanel(); };
 
@@ -166,7 +167,7 @@ const runYear = () => new Promise((ok) => {
   R.start(s); paused = false; say(s.year === 1 && s.had.granary ? W.hp : ""); draw(); let prev = 0, acc = 0;
   const tick = (now) => {
     const dt = Math.min(100, now - (prev || now)) / 1000; prev = now;
-    if (!hold && !paused) acc += dt * (fast ? 2 : 1);
+    if (!hold && !paused) acc += dt * speed;
     while (acc >= 0.05 && s.phase === "run") { acc -= 0.05; for (const e of R.step(s, 0.05)) happen(e); }
     drawRoads(); drawFx(); drawPanel(); if (s.phase === "run") requestAnimationFrame(tick); else { closePop(); setTimeout(ok, 700); }
   };
@@ -216,8 +217,8 @@ async function main() {
   save = old?.records && old.taught ? old : { records: [], taught: [] };
   if (save.s?.v === R.VERSION && save.s.phase === "plan" && seedArg == null) s = save.s; else fresh();
   $("shop").firstElementChild.textContent = W.pick; $("menu").onclick = menu; $("cm").onclick = () => { if (!$("dlg").open) legal(); }; document.documentElement.style.setProperty("--trim", `url(${V.trim()})`);
-  let go = null; $("panel").onclick = (e) => { const act = e.target.closest("[data-act]")?.dataset.act; if (act === "go") { closePop(); if (!hold) go?.(); } if (act === "pause") paused = !paused; if (act === "fast") fast = !fast; drawPanel(); };
-  document.onkeydown = (e) => { if ($("dlg").open || $("intro") || $("spot")) return; if (e.key === "Escape") { if (sel >= 0) closePop(); else if (s.phase === "run") paused = !paused; } else if (e.key.toLowerCase() === "f") fast = !fast; else return; drawPanel(); };
+  let go = null; $("panel").onclick = (e) => { const act = e.target.closest("[data-act]")?.dataset.act; if (act === "go") { closePop(); if (!hold) go?.(); } if (act === "pause") paused = !paused; if (act === "fast") faster(); drawPanel(); };
+  document.onkeydown = (e) => { if ($("dlg").open || $("intro") || $("spot")) return; if (e.key === "Escape") { if (sel >= 0) closePop(); else if (s.phase === "run") paused = !paused; } else if (e.key.toLowerCase() === "f") faster(); else return; drawPanel(); };
   document.onvisibilitychange = () => { if (document.hidden && s.phase === "run") { paused = true; drawPanel(); } };
   new ResizeObserver(() => { const i = sel; closePop(); draw(); if (i >= 0) openPop(i); }).observe($("map"));
   draw(); if (!save.story) { await cover(); await story(); save.story = true; store(); }

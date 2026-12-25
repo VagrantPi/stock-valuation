@@ -30,7 +30,7 @@ let taps = 0, chars = 0, first = null; const spots = [], read = new Set(), readi
 const click = (sel) => { taps++; return page.locator(sel).first().click({ timeout: 3000 }); };
 const FROM = { ranch: 2, insure: 3, up: 4 };
 async function game(name, list, reload) {
-  let reloaded = false; list = [...list];
+  let reloaded = false, sped = false; list = [...list];
   for (let i = 0; i < 6000; i++) {
     const x = await st(); reading(x.dlg.replace(/^[^|]*\|/, "")); reading(x.intro); reading(x.tip);
     if (x.dlg) {
@@ -53,7 +53,7 @@ async function game(name, list, reload) {
       if (name === "贏") { await page.clock.runFor(4000); await shot("run" + x.year); }
       if (await page.locator(".yarn").count()) await shot("yarn" + x.year);
       if (reload && !reloaded && x.year === 3) { reloaded = true; const m = x.save.s.money; await page.reload(); await page.waitForSelector(".slot"); const y = await st(); if (y.year !== 3 || y.run || y.money !== m) errors.push("重新整理沒有回到第 3 年年初"); continue; }
-      if (name === "輸" && x.year === 1 && (await page.locator('[aria-pressed="false"]').count())) await click('[data-act="fast"]');
+      if (name === "輸" && !sped) { sped = true; const seen = []; for (let j = 0; j < 9; j++) { await click('[data-act="fast"]'); seen.push(parseInt((await page.locator('[data-act="fast"]').innerText()).replace(/\D/g, ""))); } if (seen.join() !== "2,3,4,5,1,2,3,4,5") errors.push("加速順序不對：" + seen); await shot("speed5"); }
       for (let j = 0; j < 10; j++) await page.clock.fastForward(100); continue;
     }
     // 年初：照清單蓋，錢不夠就等明年
