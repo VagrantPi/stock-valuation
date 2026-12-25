@@ -382,14 +382,16 @@ async function boss(lv) {
     clearBar(); bossBar(who, b);
     while (!result) {
       const i = queue.shift();
-      $("nq-panel").hidden = false;
-      portrait(lv.who);
+      $("nq-panel").hidden = true;
       if (lv.qs[i].turn) await toast(lv.qs[i].turn);  // 第五章第 5 回合：反轉
+      await talk([[lv.who, lv.qs[i].q]]);  // 每回合頭目先開口（對話立繪完整看得到），再出題
+      $("nq-panel").hidden = false; portrait(null);  // 作答時藏起頭目，題目不會蓋住臉
       const r = await UI.rebut(ctx, lv.qs[i], lv, who);
       R.answer(s, C, { id: `${lv.id}-${i}`, ok: r.ok, kind: "boss" });
       result = R.bossHit(b, r.ok);
       if (!r.ok) queue.push(i);
       store();
+      $("nq-panel").hidden = true; portrait(lv.who, true);  // 答完頭目站回對話位置（臉不會被血條蓋住）挨打或嘲諷
       bossBar(who, b); strike(r.ok, b);
       await reveal({ ...r, delta: 0 }, lv.qs[i].why);
     }
