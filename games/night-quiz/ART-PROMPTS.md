@@ -26,9 +26,9 @@ Negative prompt: text, letters, chinese characters, watermark, logo, brand names
 
 **主角**（全身四視角，淺灰底）
 ```
-original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, androgynous young adult in their early twenties, short messy jet-black hair, tired but curious eyes, open black blazer over an oversized white button-up shirt, black slacks, plain red sneakers with no logos or swoosh marks, holding a smartphone, character turnaround sheet, the same character shown four times in a row: front view, three-quarter view, side profile view, back view, full body, neutral standing pose, consistent outfit and colors in every view, plain light gray background
+original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, androgynous young adult in their early twenties, short spiky messy jet-black hair with loose strands over the forehead, tired but curious eyes, open black blazer with sleeves pushed up over an oversized white button-up shirt, black lanyard with a blank white ID badge, black slacks, plain red sneakers with no logos or swoosh marks, holding a smartphone, character turnaround sheet, the same character shown four times in a row: front view, three-quarter view, side profile view, back view, full body, neutral standing pose, consistent outfit and colors in every view, plain light gray background
 
-Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair
+Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair, curly hair, wavy hair, brown jacket, soft painterly shading, realistic face
 ```
 
 **喵董**（全身四視角，淺灰底）
@@ -81,9 +81,9 @@ Negative prompt: text, letters, chinese characters, watermark, logo, brand names
 
 **主角（me）・平常**（半身、去背）
 ```
-original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, half-body portrait of an androgynous young adult in their early twenties, short messy jet-black hair, open black blazer over an oversized white button-up shirt, holding a smartphone, facing three-quarter to the left, neutral calm expression, eyes on the viewer, plain light gray background, same character design as the reference image
+original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, vertical 2:3 framing, half-body portrait of an androgynous young adult in their early twenties, short spiky messy jet-black hair with loose strands over the forehead, open black blazer with sleeves pushed up over an oversized white button-up shirt, black lanyard with a blank white ID badge, holding a smartphone, facing three-quarter to the left, neutral calm expression, eyes on the viewer, plain light gray background, same character design as the reference image
 
-Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair
+Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair, curly hair, wavy hair, brown jacket, soft painterly shading, realistic face
 ```
 
 **喵董（miao）・主持笑**（半身、去背）
@@ -238,7 +238,7 @@ Negative prompt: text, letters, chinese characters, watermark, logo, brand names
 
 分享卡角色要去背，背景已改成 transparent。
 
-**分享卡底圖**（1200×630）
+**分享卡底圖**（1200×630） ✅ 已交件
 ```
 original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, wide banner background, crimson red and ink black split by a sharp diagonal cut from lower left to upper right, large halftone dot gradient on the red side, thin gold stripe along the cut, scattered angular shards and a faint rising candlestick chart silhouette in the black area, empty center for overlay, no characters, 1200x630
 
@@ -261,9 +261,9 @@ Negative prompt: text, letters, chinese characters, watermark, logo, brand names
 
 **分享卡角色：猜謎見習生（主角自信＋新手徽章）**（去背）
 ```
-original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, half-body portrait of an androgynous young adult in their early twenties, short messy jet-black hair, open black blazer over an oversized white button-up shirt, holding a smartphone, facing three-quarter to the left, confident small smile, sharp eyes, chin slightly raised, transparent background, same character design as the reference image, holding a red beginner badge
+original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, vertical 2:3 framing, half-body portrait of an androgynous young adult in their early twenties, short spiky messy jet-black hair with loose strands over the forehead, open black blazer with sleeves pushed up over an oversized white button-up shirt, black lanyard with a blank white ID badge, holding a smartphone, facing three-quarter to the left, confident small smile, sharp eyes, chin slightly raised, transparent background, same character design as the reference image, holding a red beginner badge
 
-Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair
+Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair, curly hair, wavy hair, brown jacket, soft painterly shading, realistic face
 ```
 
 **單章通關卡：梭哈哥・釋然**（去背）
@@ -322,63 +322,63 @@ original stylish anime game art, high-contrast palette limited to crimson red #D
 Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh
 ```
 
-**稱號：股海猜謎王**（512×512）
+**稱號：股海猜謎王**（512×512） ✅ 已交件
 ```
 original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, game achievement badge icon, golden crown on top of a red badge, white lucky cat paw holding a microphone, gold sparkles, angular cut-out badge shape tilted about 10 degrees, thick black outline, hard cel shadow, centered, plain light gray background, square 512x512
 
 Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh
 ```
 
-**稱號：冷靜投資人**（512×512）
+**稱號：冷靜投資人**（512×512） ✅ 已交件
 ```
 original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, game achievement badge icon, red badge with a calm white crescent moon and a steady horizontal line chart, small gold star, angular cut-out badge shape tilted about 10 degrees, thick black outline, hard cel shadow, centered, plain light gray background, square 512x512
 
 Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh
 ```
 
-**稱號：猜謎見習生**（512×512）
+**稱號：猜謎見習生**（512×512） ✅ 已交件
 ```
 original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, game achievement badge icon, white badge with a red question mark and a small sprout, simple and friendly, angular cut-out badge shape tilted about 10 degrees, thick black outline, hard cel shadow, centered, plain light gray background, square 512x512
 
 Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh
 ```
 
-**徽章：不梭哈**（512×512）
+**徽章：不梭哈**（512×512） ✅ 已交件
 ```
 original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, game achievement badge icon, a pile of plain unmarked casino chips cut in half by a red slash, small padlock, angular cut-out badge shape tilted about 10 degrees, thick black outline, hard cel shadow, centered, plain light gray background, square 512x512
 
 Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh
 ```
 
-**徽章：不慌**（512×512）
+**徽章：不慌**（512×512） ✅ 已交件
 ```
 original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, game achievement badge icon, a cracked red down arrow wrapped in a calm white bandage, angular cut-out badge shape tilted about 10 degrees, thick black outline, hard cel shadow, centered, plain light gray background, square 512x512
 
 Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh
 ```
 
-**徽章：不聽明牌**（512×512）
+**徽章：不聽明牌**（512×512） ✅ 已交件
 ```
 original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, game achievement badge icon, a smartphone chat bubble with a red cross mark over it, angular cut-out badge shape tilted about 10 degrees, thick black outline, hard cel shadow, centered, plain light gray background, square 512x512
 
 Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh
 ```
 
-**徽章：不月光**（512×512）
+**徽章：不月光**（512×512） ✅ 已交件
 ```
 original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, game achievement badge icon, a blank credit card locked inside a piggy bank silhouette, gold coin, angular cut-out badge shape tilted about 10 degrees, thick black outline, hard cel shadow, centered, plain light gray background, square 512x512
 
 Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh
 ```
 
-**徽章：不只定存**（512×512）
+**徽章：不只定存**（512×512） ✅ 已交件
 ```
 original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, game achievement badge icon, an old bankbook beside a small pie chart with three slices, angular cut-out badge shape tilted about 10 degrees, thick black outline, hard cel shadow, centered, plain light gray background, square 512x512
 
 Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh
 ```
 
-**徽章：喵董認證**（512×512）
+**徽章：喵董認證**（512×512） ✅ 已交件
 ```
 original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, game achievement badge icon, golden lucky cat paw print stamp, crown and crescent moon, angular cut-out badge shape tilted about 10 degrees, thick black outline, hard cel shadow, centered, plain light gray background, square 512x512
 
@@ -391,51 +391,51 @@ Negative prompt: text, letters, chinese characters, watermark, logo, brand names
 
 **主角・平常**（半身、淺灰底）
 ```
-original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, half-body portrait of an androgynous young adult in their early twenties, short messy jet-black hair, open black blazer over an oversized white button-up shirt, holding a smartphone, facing three-quarter to the left, neutral calm expression, eyes on the viewer, plain light gray background, same character design as the reference image
+original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, vertical 2:3 framing, half-body portrait of an androgynous young adult in their early twenties, short spiky messy jet-black hair with loose strands over the forehead, open black blazer with sleeves pushed up over an oversized white button-up shirt, black lanyard with a blank white ID badge, holding a smartphone, facing three-quarter to the left, neutral calm expression, eyes on the viewer, plain light gray background, same character design as the reference image
 
-Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair
+Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair, curly hair, wavy hair, brown jacket, soft painterly shading, realistic face
 ```
 
 **主角・疲倦猶豫**（半身、淺灰底）
 ```
-original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, half-body portrait of an androgynous young adult in their early twenties, short messy jet-black hair, open black blazer over an oversized white button-up shirt, holding a smartphone, facing three-quarter to the left, tired eyes, slight frown, staring at the phone, hesitant, plain light gray background, same character design as the reference image
+original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, vertical 2:3 framing, half-body portrait of an androgynous young adult in their early twenties, short spiky messy jet-black hair with loose strands over the forehead, open black blazer with sleeves pushed up over an oversized white button-up shirt, black lanyard with a blank white ID badge, holding a smartphone, facing three-quarter to the left, tired eyes, slight frown, staring at the phone, hesitant, plain light gray background, same character design as the reference image
 
-Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair
+Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair, curly hair, wavy hair, brown jacket, soft painterly shading, realistic face
 ```
 
 **主角・驚訝**（半身、淺灰底）
 ```
-original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, half-body portrait of an androgynous young adult in their early twenties, short messy jet-black hair, open black blazer over an oversized white button-up shirt, holding a smartphone, facing three-quarter to the left, wide eyes, eyebrows raised, mouth slightly open, leaning back, plain light gray background, same character design as the reference image
+original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, vertical 2:3 framing, half-body portrait of an androgynous young adult in their early twenties, short spiky messy jet-black hair with loose strands over the forehead, open black blazer with sleeves pushed up over an oversized white button-up shirt, black lanyard with a blank white ID badge, holding a smartphone, facing three-quarter to the left, wide eyes, eyebrows raised, mouth slightly open, leaning back, plain light gray background, same character design as the reference image
 
-Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair
+Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair, curly hair, wavy hair, brown jacket, soft painterly shading, realistic face
 ```
 
 **主角・思考**（半身、淺灰底）
 ```
-original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, half-body portrait of an androgynous young adult in their early twenties, short messy jet-black hair, open black blazer over an oversized white button-up shirt, holding a smartphone, facing three-quarter to the left, one hand on chin, eyes looking up and to the side, focused, plain light gray background, same character design as the reference image
+original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, vertical 2:3 framing, half-body portrait of an androgynous young adult in their early twenties, short spiky messy jet-black hair with loose strands over the forehead, open black blazer with sleeves pushed up over an oversized white button-up shirt, black lanyard with a blank white ID badge, holding a smartphone, facing three-quarter to the left, one hand on chin, eyes looking up and to the side, focused, plain light gray background, same character design as the reference image
 
-Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair
+Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair, curly hair, wavy hair, brown jacket, soft painterly shading, realistic face
 ```
 
 **主角・慌張**（半身、淺灰底）
 ```
-original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, half-body portrait of an androgynous young adult in their early twenties, short messy jet-black hair, open black blazer over an oversized white button-up shirt, holding a smartphone, facing three-quarter to the left, sweat drop on temple, gritted teeth, eyes darting, plain light gray background, same character design as the reference image
+original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, vertical 2:3 framing, half-body portrait of an androgynous young adult in their early twenties, short spiky messy jet-black hair with loose strands over the forehead, open black blazer with sleeves pushed up over an oversized white button-up shirt, black lanyard with a blank white ID badge, holding a smartphone, facing three-quarter to the left, sweat drop on temple, gritted teeth, eyes darting, plain light gray background, same character design as the reference image
 
-Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair
+Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair, curly hair, wavy hair, brown jacket, soft painterly shading, realistic face
 ```
 
 **主角・自信**（半身、淺灰底）
 ```
-original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, half-body portrait of an androgynous young adult in their early twenties, short messy jet-black hair, open black blazer over an oversized white button-up shirt, holding a smartphone, facing three-quarter to the left, confident small smile, sharp eyes, chin slightly raised, plain light gray background, same character design as the reference image
+original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, vertical 2:3 framing, half-body portrait of an androgynous young adult in their early twenties, short spiky messy jet-black hair with loose strands over the forehead, open black blazer with sleeves pushed up over an oversized white button-up shirt, black lanyard with a blank white ID badge, holding a smartphone, facing three-quarter to the left, confident small smile, sharp eyes, chin slightly raised, plain light gray background, same character design as the reference image
 
-Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair
+Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair, curly hair, wavy hair, brown jacket, soft painterly shading, realistic face
 ```
 
 **主角・安心**（半身、淺灰底）
 ```
-original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, half-body portrait of an androgynous young adult in their early twenties, short messy jet-black hair, open black blazer over an oversized white button-up shirt, holding a smartphone, facing three-quarter to the left, soft relieved smile, eyes half closed, shoulders relaxed, plain light gray background, same character design as the reference image
+original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, vertical 2:3 framing, half-body portrait of an androgynous young adult in their early twenties, short spiky messy jet-black hair with loose strands over the forehead, open black blazer with sleeves pushed up over an oversized white button-up shirt, black lanyard with a blank white ID badge, holding a smartphone, facing three-quarter to the left, soft relieved smile, eyes half closed, shoulders relaxed, plain light gray background, same character design as the reference image
 
-Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair
+Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, nike, brown hair, curly hair, wavy hair, brown jacket, soft painterly shading, realistic face
 ```
 
 **喵董・主持笑**（半身、淺灰底）

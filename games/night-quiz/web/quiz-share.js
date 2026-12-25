@@ -24,7 +24,7 @@ function slab(g, text, x, y, size, { fg = PAPER, bg = INK, shadow = RED, align =
   return w;
 }
 
-export async function drawCard({ who = "miao", title, line, dare, url, disc, size = "square" }) {
+export async function drawCard({ who = "miao", icon, bg, title, line, dare, url, disc, size = "square" }) {
   const W = size === "og" ? 1200 : 1080, H = size === "og" ? 630 : 1080;
   const cv = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = cv.getContext("2d");
   // 底：黑底＋斜切紅帶＋網點
@@ -36,6 +36,12 @@ export async function drawCard({ who = "miao", title, line, dare, url, disc, siz
   for (let y = 0; y < H; y += 18) for (let x = (y / 18) % 2 ? 9 : 0; x < W; x += 18) { g.beginPath(); g.arc(x, y, 3.2, 0, Math.PI * 2); g.fill(); }
   g.restore();
   g.strokeStyle = GOLD; g.lineWidth = 5; g.beginPath(); g.moveTo(0, H * 0.62); g.lineTo(W, H * 0.18); g.stroke();
+  // 底圖（有的話蓋掉上面的程式底，等比裁切填滿；壓暗一點讓字清楚）
+  if (bg) try {
+    const b = await img(pic(bg)), k = Math.max(W / b.width, H / b.height);
+    g.drawImage(b, (W - b.width * k) / 2, (H - b.height * k) / 2, b.width * k, b.height * k);
+    g.fillStyle = "rgba(17,17,17,.35)"; g.fillRect(0, 0, W, H);
+  } catch { /* 載不到就用程式畫的底 */ }
 
   // 角色
   try {
@@ -44,6 +50,12 @@ export async function drawCard({ who = "miao", title, line, dare, url, disc, siz
     const cx = size === "og" ? W / 2 - 150 : W / 2;
     g.drawImage(p, cx - cw / 2, size === "og" ? H - ch : 90, cw, ch);
   } catch { /* 圖載不到就只放字 */ }
+
+  // 稱號圖示／通關徽章（左上角）
+  if (icon) try {
+    const b = await img(pic(icon)), s = size === "og" ? 190 : 230;
+    g.drawImage(b, 28, 24, s, s);
+  } catch { /* 沒有就不放 */ }
 
   // 字標（右上角）
   g.font = `900 30px ${SANS}`; g.textAlign = "right"; g.textBaseline = "top";

@@ -438,7 +438,8 @@ function chapterArt(meta, d, { after = true } = {}) {
     for (const ls of [lv.intro, lv.outro, lv.win, lv.lose]) for (const [w] of ls || []) if (w) set.add(UI.artFile(w));
   }
   if (after && meta.after) storyArt(set, STORY[meta.after]);
-  if (after && meta.final) { for (const k of ["epilogueWin", "epilogueLose", "egg"]) storyArt(set, STORY[k]); set.add(UI.artFile("me-rookie")); }
+  if (after) set.add(UI.artFile(`badge-${meta.n}`));  // 章末結算的通關徽章
+  if (after && meta.final) { for (const k of ["epilogueWin", "epilogueLose", "egg"]) storyArt(set, STORY[k]); for (const k of ["me-rookie", "share-bg", ...TITLE_ICON]) set.add(UI.artFile(k)); }
   return [...set].filter((f) => UI.artSize(f));
 }
 /** 等一批圖載完；300 ms 內沒好才顯示進度條（都在快取裡時不會閃一下）。 */
@@ -528,15 +529,18 @@ async function bust() {
   shownCash = S().cash; store();
 }
 
+const TITLE_ICON = ["title-king", "title-calm", "title-rookie"];  // 跟 config.titles 同順序
+const titleIcon = (t) => TITLE_ICON[C.titles.findIndex((x) => x.name === t)] || TITLE_ICON.at(-1);
+
 async function chapterResult(meta) {
   hud(false);
   const s = S(), pct = Math.round(R.accuracy(s) * 100);
-  const el = screen(`<div class="nq-box"><small>第 ${meta.n} 章 通關</small><h2>打倒 ${esc(C.cast[meta.boss].name)}！</h2>
+  const el = screen(`<div class="nq-box"><img class="nq-badge" src="${UI.pic(`badge-${meta.n}`)}" alt="通關徽章「${esc(C.badges[meta.n])}」"><small>第 ${meta.n} 章 通關</small><h2>打倒 ${esc(C.cast[meta.boss].name)}！</h2>
     <dl><dt>本金</dt><dd>${money(s.cash)}</dd><dt>目前答對率</dt><dd>${pct}%</dd><dt>最高連擊</dt><dd>${s.best}</dd></dl>
     <button type="button" class="nq-btn">繼續</button><button type="button" class="nq-btn ghost" data-share>分享通關徽章「${esc(C.badges[meta.n])}」</button>
     <p class="nq-disc">※ ${esc(C.disclaimer.short)}</p></div>`, "dark");
   sfx("coin");
-  el.querySelector("[data-share]").addEventListener("click", () => shareCard({ who: meta.boss, title: `打贏${C.cast[meta.boss].name}`, line: `通關徽章「${C.badges[meta.n]}」`,
+  el.querySelector("[data-share]").addEventListener("click", () => shareCard({ who: meta.boss, icon: `badge-${meta.n}`, title: `打贏${C.cast[meta.boss].name}`, line: `通關徽章「${C.badges[meta.n]}」`,
     text: fill(C.share.chapter, { boss: C.cast[meta.boss].name, badge: C.badges[meta.n] }) }));
   await tap(el.querySelector(".nq-btn")); el.hidden = true;
 }
@@ -571,7 +575,7 @@ async function finale() {
 async function resultCard() {
   hud(false);
   const s = S(), t = R.title(s, C), pct = Math.round(R.accuracy(s) * 100);
-  const el = screen(`<div class="nq-box nq-final"><small>全系列答對率 ${pct}%</small><h2 class="nq-crown">${esc(t)}</h2>
+  const el = screen(`<div class="nq-box nq-final"><img class="nq-badge" src="${UI.pic(titleIcon(t))}" alt=""><small>全系列答對率 ${pct}%</small><h2 class="nq-crown">${esc(t)}</h2>
     <p>六章全破！最高連擊 ${s.best}。</p>
     <button type="button" class="nq-btn" data-share>分享到 LINE</button><button type="button" class="nq-btn ghost" data-go>繼續</button>
     <p class="nq-disc">※ ${esc(C.disclaimer.short)}</p></div>`, "dark");
@@ -582,7 +586,7 @@ async function resultCard() {
 function shareFinal() {
   const s = S(), t = R.title(s, C), pct = Math.round(R.accuracy(s) * 100);
   const who = t === C.titles[0].name ? "miao-boss" : t === C.titles[1].name ? "miao" : "me-rookie";
-  return shareCard({ who, title: t, line: `正確率 ${pct}%｜${s.cleared.length} 章全破`, text: fill(t === C.titles[0].name ? C.share.king : C.share.done, { title: t, pct }) });
+  return shareCard({ who, icon: titleIcon(t), title: t, line: `正確率 ${pct}%｜${s.cleared.length} 章全破`, text: fill(t === C.titles[0].name ? C.share.king : C.share.done, { title: t, pct }) });
 }
 
 async function credits() {
@@ -629,14 +633,14 @@ async function review({ lose = null, done = false } = {}) {
 /* ── 分享 ─────────────────────────────────────────────────── */
 const fill = (tpl, v) => tpl.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? (k === "url" ? C.share.url : ""));
 /** 產生 1080×1080 分享圖，能用系統分享就連圖帶文字分享，不行就下載圖片並複製文字。 */
-async function shareCard({ who, title: t, line, text }) {
+async function shareCard({ who, icon, title: t, line, text }) {
   const box = $("nq-share");
   box.hidden = false;
   box.innerHTML = `<div class="nq-box"><h2>分享</h2><p class="nq-dim">產生圖片中…</p></div>`;
   let file = null;
   try {
     const { drawCard } = await import("./quiz-share.js" + SVQ);
-    const blob = await drawCard({ who, title: t, line, dare: C.share.dare, url: C.share.url, disc: C.disclaimer.short });
+    const blob = await drawCard({ who, icon, bg: "share-bg", title: t, line, dare: C.share.dare, url: C.share.url, disc: C.disclaimer.short });
     file = new File([blob], "night-quiz.png", { type: "image/png" });
   } catch (e) { console.warn("分享圖產生失敗", e); }
   const src = file && URL.createObjectURL(file), canFile = !!(file && navigator.canShare?.({ files: [file] }));
