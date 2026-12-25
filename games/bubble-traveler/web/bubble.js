@@ -276,7 +276,7 @@ function goal(G, who) {
 /** 離站：收下多少、判斷回顧、真實的結局。長條圖與事後最佳收在「看細節」。 */
 function station(w, who, g) {
   show("settle"); w.note = noteOf(w, g); const i = w.wave, S = STOPS[i], r = (w.review = R.review(w, 0)), f = (x) => String(Math.round(x * 10) / 10), a = w.exits[0], c = R.crashAt(w.order);
-  const V = { good: "NR-good", lucky: "NR-lucky", early: "NR-early", even: "NR-even", unlucky: "NR-unlucky", paid: "NR-paid", evenbad: "NR-evenbad" }[r.kind];
+  const V = { good: "NR-good", lucky: "NR-lucky", early: "NR-early", dodge: "NR-dodge", even: "NR-even", unlucky: "NR-unlucky", paid: "NR-paid", evenbad: "NR-evenbad" }[r.kind];
   $("s-settle").innerHTML = `<div class="bar"><h2>${T("WS01", { n: i + 1, 時代短: ERA_S[i] })}</h2><button type="button" class="lk" id="w-all">${NEW["NR-all"]}</button></div>
     <h1 class="gotn">${a === null ? NEW["NR-zero"] : T("NR-got", { x: w.took[0] })}${a !== null && c ? `<small>${T("NR-next", { k: c - a })}</small>` : ""}</h1>
     <section class="card2" id="w-review"><h3>${NEW["NR-title"]}</h3><p class="vt">${NEW[V]}</p><p>${T(r.out ? "NR-out" : "NR-hold", { n: r.at, left: r.n, c: r.crash, x: r.x })}${T("NR-why", { u: f(r.up), d: f(r.down) })}</p><p class="sm">${NEW["NR-note"]}</p></section>

@@ -123,7 +123,7 @@ export function outlook(left, seen) {
 
 /** 判斷回顧：這波每次決定時，「再看一張」平均多拿 up、平均失去 down（只看下一張的簡化算法）。
  *  lean：1 留著划算、-1 走比較划算、0 差不多。kind：
- *  出場 → lucky 前面冒過險但沒事／good 走得有理／early 走早了／even 都說得通；崩盤 → paid 冒險／unlucky 判斷合理／evenbad 都說得通。 */
+ *  出場 → lucky 前面冒過險但沒事／good 走得有理／early 走早了／dodge 走得保守但剛好躲過／even 都說得通；崩盤 → paid 冒險／unlucky 判斷合理／evenbad 都說得通。 */
 export function review(w, me) {
   const A = w.asks.filter((a) => a.inside.includes(me)).map((a) => {
     const seen = {}; for (const c of w.order.slice(0, a.n)) if (c.k === "h") seen[c.v] = (seen[c.v] || 0) + 1;
@@ -134,7 +134,8 @@ export function review(w, me) {
   const risky = A.filter((a) => !a.out && a.lean < 0), last = A.at(-1);
   if (w.exits[me] === null) return { ...last, kind: { 1: "unlucky", 0: "evenbad", "-1": "paid" }[last.lean], risky: risky.length };
   if (risky.length) return { ...risky.reduce((p, q) => (q.down - q.up > p.down - p.up ? q : p)), kind: "lucky", risky: risky.length };
-  return { ...last, kind: { 1: last.out ? "early" : "good", 0: "even", "-1": "good" }[last.lean], risky: 0 };
+  const dodge = w.exits[me] + 1 === crashAt(w.order);  // 走了之後下一張就崩盤：不說「走早了」
+  return { ...last, kind: { 1: !last.out ? "good" : dodge ? "dodge" : "early", 0: "even", "-1": "good" }[last.lean], risky: 0 };
 }
 
 /** 下一張崩盤的機率。 */

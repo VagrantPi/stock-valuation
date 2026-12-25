@@ -39,6 +39,7 @@ test("判斷回顧：每種評語", () => {
   assert.equal(kind([B(40), H(0), H(0), ...F], [null, null, null, null]), "paid");
   assert.equal(kind([B(4), H(0), H(0), B(40), B(40)], [null, null, null, null]), "unlucky");
   assert.equal(kind([B(4), H(0), B(40), H(0), B(40)], [2, 2, 2, 2]), "early");
+  assert.equal(kind([B(4), H(0), H(0), B(40), B(40)], [2, 2, 2, 2]), "dodge");
   assert.equal(kind([B(40), H(0), H(0), B(40)], [2, 2, 2, 2]), "even");              // 平均多 5、平均失去 5
   assert.equal(kind([B(40), H(0), H(0), B(40)], [null, null, null, null]), "evenbad");
   for (let s = 0; s < 300; s++) { const G = R.startWave(R.newGame({ seed: "rv" + s })); while (!G.over) { R.flip(G); if (!G.over) R.resolve(G, G.inside.filter((i) => G.flips === 1 + ((s + i * 5) % 12))); } const r = R.review(G.log[0], 0); assert.ok(r.kind && r.n > 0 && Number.isFinite(r.up)); }
