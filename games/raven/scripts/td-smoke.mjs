@@ -17,6 +17,9 @@ const shot = async (n) => {
     const s = [...document.querySelectorAll(".slot")].map(b), hit = (a, c) => a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1;
     s.forEach((a, i) => { s.slice(i + 1).forEach((c) => { if (hit(a, c)) out.push("空地重疊 " + i); }); for (const r of document.querySelectorAll(".road")) if (hit(a, b(r))) out.push("路牌壓到空地 " + i); });
     const pop = document.getElementById("pop"), sel = document.querySelector(".slot.sel"); if (pop && hit(b(pop), b(sel))) out.push("選單蓋住選到的空地");
+    // 桌面（1000px 以上）：地圖佔滿左邊、右欄 400px，選單不蓋住地圖、不用捲動
+    if (innerWidth >= 1000 && !document.getElementById("intro")) { const m = b(document.getElementById("map")), h = document.getElementById("shop"), x = b(document.querySelector(".rv-site")); if (Math.abs(m.width - (innerWidth - 400)) > 2 || Math.abs(m.bottom - innerHeight) > 2 || Math.abs(m.top - x.bottom) > 2) out.push(`地圖沒佔滿左邊 ${m.width}×${m.height}`);
+      if (pop && hit(b(pop), m)) out.push("選單蓋住地圖"); if (h.scrollHeight > h.clientHeight + 1) out.push("右欄要捲動"); if (dlg && (b(dlg).left < m.right - 2 || dlg.scrollHeight > dlg.clientHeight + 1)) out.push("抽屜不在右欄或要捲動"); }
     return out; });
   if (p.length) bad.push(`${n}：${p.join("；")}`);
   if (SHOT) await page.screenshot({ path: `${SHOT}/${W}-${n}.png` });
@@ -34,7 +37,7 @@ async function game(name, list, reload) {
       if (x.dlg.startsWith("loki")) { await shot("loki"); await click('#dlg [data-act="no"]'); continue; }
       const g = x.save.records.at(-1); await shot("end-" + name); await click('#dlg [data-act="again"]'); return g;
     }
-    if (x.intro) { const n = await page.locator("#intro .on").count(); if (await page.evaluate(() => getComputedStyle(document.getElementById("intro")).opacity !== "1")) bad.push(`開場 ${n}：半透明，後面的畫面透出來`); await shot("intro" + n); await click(n ? "#intro .cap" : "#intro .go"); continue; }
+    if (x.intro) { const n = await page.locator("#intro .on").count(); if (await page.evaluate(() => getComputedStyle(document.getElementById("intro")).opacity !== "1")) bad.push(`開場 ${n}：半透明，後面的畫面透出來`); if (W >= 1000 && await page.evaluate(() => { const c = document.querySelector("#intro canvas"); return Math.abs(c.clientWidth - (innerWidth - 400)) > 5 || Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) > 0.03; })) bad.push(`開場 ${n}：大圖沒佔滿左邊或變形`); await shot("intro" + n); await click(n ? "#intro .cap" : "#intro .go"); continue; }
     if (x.spot) {
       spots.push(x.spot); await shot("spot-" + x.spot);
       const w = await page.evaluate(() => { const b = (e) => e.getBoundingClientRect(), g = b(document.querySelector("#spot .ring")), t = b(document.querySelector("#spot .tip")), out = [];

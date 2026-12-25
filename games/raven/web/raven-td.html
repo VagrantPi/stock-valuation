@@ -26,7 +26,7 @@ p { margin: 0; } [hidden] { display: none !important; }
 /* 網站細頂欄：保留回首頁、回學習頁的路 */
 .rv-site { position: fixed; top: 0; left: 0; right: 0; height: var(--hd); padding: env(safe-area-inset-top) 16px 0; display: flex; align-items: center; gap: 14px; background: var(--night); }
 .rv-site h1 { margin: 0; font-size: 16px; } .rv-site a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
-.rv-site .st { margin-left: auto; font-size: 13px; padding: 2px 8px; border: 1px solid var(--mute); } .rv-site .exit { font-size: 14px; }
+.rv-site .st { margin-left: auto; font-size: 13px; padding: 2px 8px; border: 1px solid var(--mute); } .rv-site .exit { font-size: 14px; } .rv-site nav, #shop { display: none; }
 
 /* 遊戲本體：fixed 上下貼齊，手機工具列伸縮時底部不會被切掉 */
 #rv { position: fixed; top: var(--hd); bottom: 0; left: 0; right: 0; max-width: 430px; margin: 0 auto; display: flex; flex-direction: column; background: var(--night); overflow: hidden; user-select: none; -webkit-user-select: none; padding-bottom: env(safe-area-inset-bottom); }
@@ -85,15 +85,36 @@ dialog.loki { background: #030408; border-top: 3px solid var(--red); padding-top
 #turn { display: none; position: fixed; inset: 0; z-index: 9; place-content: center; background: var(--night); font-size: 20px; }
 @media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) { #turn { display: grid; } }
 @media (max-height: 700px) { .story .cap p { font-size: 19px; min-height: 90px; } .cover h2 { font-size: 27px; } #intro .cap { padding-top: 10px; } }
+/* 桌面：左邊整片地圖，右邊 400px 操作欄（和產業鏈尋寶、自由之路同一個寬度門檻） */
+@media (min-width: 1000px) {
+  .rv-site { padding: 0 28px; } .rv-site .exit { display: none; } .rv-site .st { margin-left: 0; }
+  .rv-site nav { display: flex; gap: 4px; margin-left: auto; } .rv-site nav a { padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--mute); } .rv-site nav a:hover, .rv-site nav .on { color: var(--wool); } .rv-site nav .on { box-shadow: inset 0 -3px 0 var(--gold); }
+  #rv { max-width: none; display: grid; grid-template: 52px auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr) 400px; } #rv > *, #panel > * { grid-column: 2; }
+  #rv > #map { grid-column: 1; grid-row: 1 / -1; border-right: 3px solid var(--line); }
+  .top { height: 52px; padding: 0 20px 0 10px; font-size: 20px; } #note { height: auto; min-height: 58px; padding: 8px 18px; font-size: 17px; line-height: 1.4; }
+  #panel { display: contents; } .bar { padding: 18px 20px 14px; font-size: 15px; } .bar b { font-size: 32px; } .pips i { width: 13px; height: 20px; } .wait { grid-row: 4; }
+  #shop { display: block; grid-row: 4; padding: 4px 20px; overflow-y: auto; } #shop > p { display: grid; place-items: center; min-height: 110px; border: 2px dashed var(--line); color: var(--mute); font-size: 17px; font-weight: 700; } #shop:has(#pop) > p { display: none; }
+  #pop { position: static; width: auto; } #pop button { min-height: 68px; padding: 9px 16px; font-size: 18px; } #pop small { font-size: 15px; margin-top: 2px; } #pop button:hover:not(:disabled) { background: var(--cloth); }
+  #panel > .go, #panel > .ctl { grid-row: 5; width: auto; margin: 10px 20px 6px; } #panel .go { min-height: 60px; font-size: 20px; } .ctl .b { min-height: 56px; font-size: 17px; } .go:hover { filter: brightness(1.08); } .b:hover { background: #2c3a55; }
+  .cm { grid-row: 6; min-height: 40px; font-size: 13px; }
+  .road { font-size: 17px; } .road span, .road b { line-height: 26px; padding: 0 9px; } .float { font-size: 24px; } .reach { stroke-width: 16px; } .yarn { stroke-width: 5px; } .slot:hover { outline: 3px solid var(--wool); outline-offset: 1px; } .slot.sel { outline-color: var(--gold); }
+  /* 封面與故事：左邊大圖，右邊文字 */
+  #rv > #intro { inset: 0; grid-area: 1 / 1 / -1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 400px; } #intro.cover { z-index: 8; } .cm { position: relative; z-index: 7; }
+  #intro canvas { height: 100%; border-right: 3px solid var(--line); } #intro .cap { align-self: end; padding: 24px 24px 56px; } .cover .cap { gap: 12px; } .cover h2 { font-size: 46px; } .cover .fine { font-size: 15px; } .cover .warn { font-size: 16px; }
+  .story .cap p { font-size: 26px; min-height: 164px; } .story .skip { top: 16px; right: 16px; min-width: 76px; } .story .skip:hover, .link:hover { color: var(--gold); }
+  dialog { width: 400px; margin: auto 0 0 auto; max-height: calc(100dvh - var(--hd)); } dialog::backdrop { background: rgba(6,9,16,.45); }
+}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
 </head>
 <body>
-<header class="rv-site"><h1><a href="./">理財白話文</a></h1><a class="exit" href="learn.html">← 學習</a><span class="st">試玩版</span></header>
+<header class="rv-site"><h1><a href="./">理財白話文</a></h1><a class="exit" href="learn.html">← 學習</a><span class="st">試玩版</span>
+  <nav aria-label="頁面"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html" class="on">學習</a></nav></header>
 <main id="rv">
   <div class="top"><button id="menu" aria-label="選單">☰</button><span id="year"></span></div>
   <p id="note"></p>
   <div id="map"></div>
+  <div id="shop"><p></p></div>
   <div id="panel"><p class="wait">讀取中…</p></div>
   <button class="cm" id="cm">教育用途，不構成投資或保險建議 ⓘ</button>
 </main>

@@ -4,7 +4,7 @@ import * as U from "./raven-ui.js";
 import * as V from "./raven-weave.js";
 
 const { esc } = U, C = R.CFG, $ = (id) => document.getElementById(id), KEY = "sv.raven-td", ROAD_C = ["b", "g", "f", "r"];
-const still = matchMedia("(prefers-reduced-motion: reduce)"), fill = (str, v = {}) => str.replace(/\{([^}]+)\}/g, (a, k) => (k in v ? v[k] : a));
+const still = matchMedia("(prefers-reduced-motion: reduce)"), wide = matchMedia("(min-width: 1000px)"), fill = (str, v = {}) => str.replace(/\{([^}]+)\}/g, (a, k) => (k in v ? v[k] : a));
 // 全部是新寫的句子，暫定，等使用者審（清單在 TODO.md）
 const W = {
   title: "渡鴉的預言", start: "開始", skip: "跳過", tap: "點一下繼續", close: "關閉",
@@ -15,14 +15,14 @@ const W = {
   role: { granary: "修好附近的意外，存糧會用完", ranch: `每年生 ${C.ranch.pay} 萬，不會修意外`, insure: `一年接住一次大意外，每年付 ${C.insure.fee} 萬` },
   up: "擴建", upRole: "修得快一倍，存糧多一倍", sell: "拆掉", sellRole: "空出這塊地", noMoney: "錢不夠",
   teach: { slot: "點這塊空地。", granary: "蓋糧倉，擋住今年的意外。", ranch: "新開放：牧場！每年會生錢。", insure: "會來一個大意外。新開放的保險塔能接住它。", up: "糧倉可以擴建了，點它看看。" },
-  go: "開始這一年", pause: "暫停", resume: "繼續", fast: "2 倍",
+  pick: "點地圖上的空地來蓋", go: "開始這一年", pause: "暫停", resume: "繼續", fast: "2 倍",
   first: "意外會從這四條路走過來。", hp: "糧倉拉住意外，數字歸零就修好了。", plague: "牛瘟來了，牧場今年不生錢。", unsure: "明年會補回多少，沒人知道。",
   back: { 1: "牧場恢復了，但去年少賺的沒補回來。", 2: "牧場恢復了，去年少賺的也補回來。", 3: "牧場大豐收，比去年少賺的還多。" }, noPromise: "真實投資不保證漲回來。",
   loki: "洛基的耳語", whisper: "牛羊都病了，還留著牧場做什麼？拆了換錢吧！", lokiYes: "全部拆掉，拿回 {n} 萬", lokiNo: "留著牧場",
   win: "你守住了長屋！", lose: "長屋沒守住", loseAt: "撐到第 {年} 年", again: "再玩一次", life: "現實中", pace: "遊戲裡的牧場賺得比真實投資快很多。",
 };
 
-let T, save, s, hold = 0, sel = -1, fast = false, paused = false, floats = [], cell = 3, P = null, mapKey = "";
+let T, save, s, hold = 0, sel = -1, fast = false, paused = false, floats = [], hov = -1, cell = 3, cols = V.COLS, P = null, mapKey = "";
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 存不了就只玩這一次 */ } };
 const announce = (x) => { $("live").textContent = x; };
 const say = (x, bad) => { const n = $("note"); n.textContent = x || ""; n.className = bad ? "bad" : ""; if (x) announce(x); };
@@ -44,7 +44,7 @@ const legal = () => sheet(`<h2>${esc(T.CM03)}</h2>${[T.CM04, W.legal2, T.CM07, T
 /* ── 封面與故事 ── */
 function page(cls) {
   hold++; const el = document.createElement("div"); el.id = "intro"; el.className = cls; $("rv").append(el);
-  let n = 0; const draw = () => { const cv = el.querySelector("canvas"); if (cv?.clientWidth) V.scene(cv, n, [U.ICON.漁船補破洞, U.ICON.斧頭崩口], C.years); };
+  let n = 0; const draw = () => { const cv = el.querySelector("canvas"); if (cv?.clientWidth) V.scene(cv, n, [U.ICON.漁船補破洞, U.ICON.斧頭崩口], C.years, wide.matches ? Math.max(100, Math.floor((cv.clientWidth / cv.clientHeight) * 108)) : undefined); };
   addEventListener("resize", draw);
   return { el, show: (i, html) => { n = i; el.innerHTML = html; draw(); }, close: () => { removeEventListener("resize", draw); el.remove(); hold--; } };
 }
@@ -77,7 +77,7 @@ function teach(id, target, must) {
   const place = () => {
     const x = target(); if (!x) return; const g = x.getBoundingClientRect(), rv = $("rv").getBoundingClientRect(), l = g.left - 5, r = g.right + 5, t = g.top - 5, b = g.bottom + 5;
     q(".dark").style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${l}px ${t}px, ${r}px ${t}px, ${r}px ${b}px, ${l}px ${b}px, ${l}px ${t}px)`;
-    px(q(".ring"), { left: l, top: t, width: r - l, height: b - t }); const tip = q(".tip"); px(tip, { left: rv.left + 16, width: rv.width - 32 });
+    px(q(".ring"), { left: l, top: t, width: r - l, height: b - t }); const tip = q(".tip"), w = Math.min(398, rv.width - 32); px(tip, { left: Math.max(rv.left + 16, Math.min(rv.right - 16 - w, (l + r - w) / 2)), width: w });
     const up = t - tip.offsetHeight - 20 > rv.top; px(tip, { top: up ? t - tip.offsetHeight - 18 : b + 18 });
     q(".arrow").className = "arrow " + (up ? "down" : "up"); px(q(".arrow"), { left: Math.max(rv.left + 34, Math.min(rv.right - 34, (l + r) / 2)) - 12, top: up ? t - 19 : b + 5 });
   };
@@ -90,17 +90,20 @@ function teach(id, target, must) {
 }
 
 /* ── 地圖 ── */
-const pt = (r, y) => [(R.roadX(r, y) + 0.5) * cell, V.tdY(y, P) * cell], at = (i) => [(R.SLOTS[i][0]) * cell, V.tdY(R.SLOTS[i][1], P) * cell];
+const pt = (r, y) => [(R.roadX(r, y) * cols / V.COLS + 0.5) * cell, V.tdY(y, P) * cell], at = (i) => [Math.round(R.SLOTS[i][0] * cols / V.COLS) * cell, V.tdY(R.SLOTS[i][1], P) * cell];
 const seen = (i) => R.ROADS.filter((_, r) => { for (let y = 0; y < 100; y += 4) if (R.covers(i, r, y, C.granary.range)) return true; }).map((r) => r.name);
 function drawMap() {
-  const el = $("map"); cell = el.clientWidth / V.COLS; const rows = Math.floor(el.clientHeight / cell), sick = R.plagued(s);
+  const el = $("map"), W0 = el.clientWidth;
+  // 桌面：格子放大到直的約 130 列，橫的多出來的格子讓路攤開
+  cols = wide.matches ? Math.max(V.COLS, Math.floor(W0 / (el.clientHeight / 130))) : V.COLS; cell = W0 / cols; const rows = Math.floor(el.clientHeight / cell), sick = R.plagued(s);
   if (!el.firstChild) {
     el.innerHTML = `<canvas role="img" aria-label="四條路通到長屋，路邊有八塊空地"></canvas><svg id="fx" aria-hidden="true"></svg>${R.ROADS.map((r, i) => `<div class="road" data-r="${i}" style="left:${((r.pts[0][0] + 0.5) / V.COLS) * 100}%"></div>`).join("")}${R.SLOTS.map((_, i) => `<button class="slot" data-i="${i}"></button>`).join("")}`;
     el.onclick = (e) => { const b = e.target.closest(".slot"); if (e.target.closest("#pop")) return; if (b && +b.dataset.i !== sel) openPop(+b.dataset.i); else closePop(); };
+    el.onpointerover = el.onpointerout = (e) => { if (e.pointerType !== "mouse") return; const b = e.type === "pointerover" && e.target.closest(".slot"); hov = b ? +b.dataset.i : -1; drawFx(); };
   }
-  const key = [el.clientWidth, rows, sick, s.slots.map((b) => (b ? b.type + b.big : "")).join()].join();
+  const key = [W0, cols, rows, sick, s.slots.map((b) => (b ? b.type + b.big : "")).join()].join();
   if (key !== mapKey) {
-    mapKey = key; P = V.tdPlan(rows); V.weave(el.querySelector("canvas"), V.tdMap(rows, { roads: R.roadX, slots: R.SLOTS, built: s.slots, sick }));
+    mapKey = key; P = V.tdPlan(rows); V.weave(el.querySelector("canvas"), V.tdMap(rows, { roads: R.roadX, slots: R.SLOTS, built: s.slots, sick }, cols)); el.querySelectorAll(".road").forEach((b) => { b.style.top = wide.matches ? 7 * cell + 4 + "px" : ""; });
     el.querySelectorAll(".slot").forEach((b, i) => { const [x, y] = at(i), w = Math.max(44, 16 * cell), o = s.slots[i]; Object.assign(b.style, { left: x - w / 2 + "px", top: y - w / 2 + "px", width: w + "px", height: w + "px" });
       b.setAttribute("aria-label", `${o ? (o.big ? "擴建的" : "") + W.name[o.type] : "空地"} ${i + 1}，顧得到${seen(i).join("、")}`); });
   }
@@ -111,12 +114,12 @@ function drawRoads() {
     const h = `<span style="border-bottom:3px solid ${V.YARN[ROAD_C[r]]}">${R.ROADS[r].name}</span><div>${n ? `<b>${n} 件</b>` : ""}${big ? `<b class="big">大 ${big}</b>` : ""}</div>`; if (el.innerHTML !== h && el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } });
 }
 function drawFx() {
-  let h = "";
-  if (sel >= 0) for (let r = 0; r < 4; r++) { let seg = []; for (let y = 0; y <= 100; y += 2) { const on = R.covers(sel, r, y, C.granary.range); if (on) seg.push(pt(r, y).map((v) => v.toFixed(1)).join(" ")); if ((!on || y === 100) && seg.length > 1) h += `<path class="reach" d="M${seg.join("L")}"/>`; if (!on) seg = []; } }
+  let h = ""; const look = sel >= 0 ? sel : hov, z = wide.matches ? Math.max(1, cell / 3.6) : 1;  // z：桌面的格子大，意外也跟著放大
+  if (look >= 0) for (let r = 0; r < 4; r++) { let seg = []; for (let y = 0; y <= 100; y += 2) { const on = R.covers(look, r, y, C.granary.range); if (on) seg.push(pt(r, y).map((v) => v.toFixed(1)).join(" ")); if ((!on || y === 100) && seg.length > 1) h += `<path class="reach" d="M${seg.join("L")}"/>`; if (!on) seg = []; } }
   s.slots.forEach((b, i) => { if (!b || b.type === "ranch") return; const [x, y] = at(i), w = 15 * cell, k = b.type === "granary" ? b.stock / R.full(b) : b.ready ? 1 : 0;
     h += `<path d="M${x - w / 2} ${y + 9.5 * cell}h${w}" stroke="#0B101B" stroke-width="7"/><path d="M${x - w / 2} ${y + 9.5 * cell}h${w * k}" stroke="${b.type === "granary" ? V.YARN.y : V.YARN.b}" stroke-width="5"/>`;
     if (b.on >= 0 && s.phase === "run" && s.foes[b.on]?.state === "walk") { const f = s.foes[b.on], [a, c] = pt(f.road, f.y), t = still.matches ? 0 : Math.sin(performance.now() / 90) * 8; h += `<path class="yarn" d="M${x} ${y}Q${(x + a) / 2 + t} ${(y + c) / 2 - 12 + t} ${a} ${c}"/>`; } });
-  s.foes.forEach((f, i) => { if (f.state !== "walk") return; const [x, y] = pt(f.road, f.y); h += `<g data-f="${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${f.big ? 1.15 : 0.78})">${f.big ? `<path d="M-24 -22H24V22H-24Z" fill="${V.YARN.r}"/>` : ""}${U.token(R.ROADS[f.road].small, (f.big ? "大 " : "") + Math.ceil(f.hp))}</g>`; });
+  s.foes.forEach((f, i) => { if (f.state !== "walk") return; const [x, y] = pt(f.road, f.y); h += `<g data-f="${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${((f.big ? 1.15 : 0.78) * z).toFixed(2)})">${f.big ? `<path d="M-24 -22H24V22H-24Z" fill="${V.YARN.r}"/>` : ""}${U.token(R.ROADS[f.road].small, (f.big ? "大 " : "") + Math.ceil(f.hp))}</g>`; });
   const now = performance.now(); floats = floats.filter((f) => f.till > now); for (const f of floats) { const k = (f.till - now) / 1100; h += `<text class="float" x="${Math.max(44, Math.min($("map").clientWidth - 44, f.x))}" y="${f.y - (still.matches ? 14 : (1 - k) * 28)}" fill="${f.c}" opacity="${Math.min(1, k * 2)}">${esc(f.t)}</text>`; }
   $("fx").innerHTML = h;
 }
@@ -137,8 +140,8 @@ function openPop(i) {
   const el = document.createElement("div"); el.id = "pop";
   el.innerHTML = b ? (b.type === "granary" && !b.big && s.year >= C.up.from ? row("up", W.up, C.up.cost + " 萬", W.upRole, R.canUp(s, i)) : "") + row("sell", `${W.sell}${W.name[b.type]}`, `+${R.refund(s, i)} 萬`, W.sellRole, true)
     : ["granary", "ranch", "insure"].filter((t) => s.year >= C[t].from).map((t) => row(t, `${W.name[t]}（${W.real[t]}）`, C[t].cost + " 萬", W.role[t], R.canBuild(s, i, t))).join("");
-  $("map").append(el); const [x, y] = at(i), m = $("map"), r = Math.max(22, 8 * cell) + 14, up = y - r > m.clientHeight - y - r;
-  el.style.left = Math.max(4, Math.min(m.clientWidth - el.offsetWidth - 4, x - el.offsetWidth / 2)) + "px"; el.style.top = Math.max(2, Math.min(m.clientHeight - el.offsetHeight - 2, up ? y - r - el.offsetHeight : y + r)) + "px";
+  $(wide.matches ? "shop" : "map").append(el); const [x, y] = at(i), m = $("map"), r = Math.max(22, 8 * cell) + 14, up = y - r > m.clientHeight - y - r;
+  if (!wide.matches) { el.style.left = Math.max(4, Math.min(m.clientWidth - el.offsetWidth - 4, x - el.offsetWidth / 2)) + "px"; el.style.top = Math.max(2, Math.min(m.clientHeight - el.offsetHeight - 2, up ? y - r - el.offsetHeight : y + r)) + "px"; }
   document.querySelector(`.slot[data-i="${i}"]`).classList.add("sel"); el.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
   el.onclick = (e) => { const act = e.target.closest("button:not(:disabled)")?.dataset.b; if (!act) return;
     if (act === "sell") R.sell(s, i); else if (act === "up") R.upgrade(s, i); else R.build(s, i, act); if (s.phase === "plan") store(); closePop(); };
@@ -212,7 +215,7 @@ async function main() {
   let old = null; try { old = JSON.parse(localStorage.getItem(KEY)); } catch { /* 壞掉的存檔當沒有 */ }
   save = old?.records && old.taught ? old : { records: [], taught: [] };
   if (save.s?.v === R.VERSION && save.s.phase === "plan" && seedArg == null) s = save.s; else fresh();
-  $("menu").onclick = menu; $("cm").onclick = () => { if (!$("dlg").open) legal(); }; document.documentElement.style.setProperty("--trim", `url(${V.trim()})`);
+  $("shop").firstElementChild.textContent = W.pick; $("menu").onclick = menu; $("cm").onclick = () => { if (!$("dlg").open) legal(); }; document.documentElement.style.setProperty("--trim", `url(${V.trim()})`);
   let go = null; $("panel").onclick = (e) => { const act = e.target.closest("[data-act]")?.dataset.act; if (act === "go") { closePop(); if (!hold) go?.(); } if (act === "pause") paused = !paused; if (act === "fast") fast = !fast; drawPanel(); };
   document.onkeydown = (e) => { if ($("dlg").open || $("intro") || $("spot")) return; if (e.key === "Escape") { if (sel >= 0) closePop(); else if (s.phase === "run") paused = !paused; } else if (e.key.toLowerCase() === "f") fast = !fast; else return; drawPanel(); };
   document.onvisibilitychange = () => { if (document.hidden && s.phase === "run") { paused = true; drawPanel(); } };
