@@ -269,7 +269,7 @@ export function createBoard(el, copy, opt) {
     const t = $t(hint.id); t?.classList.add("hint"); if (hint.to === "new") el.band.classList.add("hint"); else if (hint.to) $t(hint.to)?.classList.add("hint", "to");
   }
   function showHint(id, to) { hint = { id, to }; paintHint(); $t(id)?.scrollIntoView({ block: "nearest" }); const h = hint; setTimeout(() => { if (hint === h) { hint = null; paintHint(); } }, 3000); }
-  function more() { const over = el.table.scrollHeight > el.table.clientHeight + 4; el.up.hidden = el.down.hidden = !over; el.up.disabled = el.table.scrollTop < 4; el.down.disabled = el.table.scrollTop > el.table.scrollHeight - el.table.clientHeight - 4; }
+  function more() { const over = el.table.scrollHeight > el.table.clientHeight + 4; el.table.classList.toggle("over", over); el.up.hidden = el.down.hidden = !over; el.up.disabled = el.table.scrollTop < 4; el.down.disabled = el.table.scrollTop > el.table.scrollHeight - el.table.clientHeight - 4; }
   el.table.addEventListener("scroll", () => { closePop(); more(); }, { passive: true });
   el.up.onclick = () => el.table.scrollBy({ top: -58, behavior: "smooth" }); el.down.onclick = () => el.table.scrollBy({ top: 58, behavior: "smooth" });
   addEventListener("resize", () => { if (P && el.root.getClientRects().length && !drag) render(); });
@@ -279,5 +279,11 @@ export function createBoard(el, copy, opt) {
     enable(v) { on = v; if (!v) { if (drag) cancelDrag(); closePop(); sel = []; if (P) paintSel(); } },
     clear() { if (drag) cancelDrag(); select([]); },
     tile: $t,
+    /** 教學講解中從手牌滑起來：直接接手這次拖曳。x0、y0 是手指按下的地方。 */
+    grab(id, e, x0, y0) {
+      const t = $t(id); if (!on || drag || !t) return;
+      drag = { id, t, x0, y0, pid: e.pointerId, lift: e.pointerType === "mouse" ? 0 : 36, live: false };
+      if (startDrag()) { drag.x = e.clientX; drag.y = e.clientY; moveDrag(); }
+    },
   };
 }

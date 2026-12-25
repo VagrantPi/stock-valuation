@@ -56,7 +56,9 @@ const ask = (html, btns, escV) => new Promise((res) => {
   $("sheet").querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => end(btns[+b.dataset.i][1])));
 });
 const about = () => ask(`<h2>${C.C03}</h2>${[C.C04, C.C05, C.C06, C.C07, C.C08].map((t, i) => `<p>${i + 1}. ${esc(t)}</p>`).join("")}`, [[C.C09, 0]], 0);
-const rules = () => ask(`<h2>${C.L01}</h2><p>${C.L02}<br><span class="sm">${C.L03}</span></p><p>${C.L04}<br><span class="sm">${C.L05}</span></p>${[C.L06, C.L07, C.L08, C.L09, C.L10, C.L12, C.L13].map((t) => `<p>${esc(t)}</p>`).join("")}`, [[C.L18, 0]], 0);
+/** 公會對照卡：定稿沒有這段，文字經使用者 2026-12-25 核准。 */
+const LEGEND = `<div class="legend"><h3>四種顏色，是四個公會</h3><ul>${["s", "f", "m", "c"].map((k) => `<li><span aria-hidden="true">${tileHtml(k + "1a", { w: 40, tab: -1 }).replace(/ data-id="[^"]*"/, "").replace(/^<button type="button"/, "<div").replace(/<\/button>$/, "</div>")}</span><b>${SUIT[k].full}<small>${SUIT[k].ind}</small></b></li>`).join("")}</ul><p>牌上的數字是月份。先記住：同一種顏色、月份連著排，就是一組。</p><p class="sm">產業只用來練習分散，不代表哪個比較值得投資。</p></div>`;
+const rules = () => ask(`<h2>${C.L01}</h2>${LEGEND}<p>${C.L02}<br><span class="sm">${C.L03}</span></p><p>${C.L04}<br><span class="sm">${C.L05}</span></p>${[C.L06, C.L07, C.L08, C.L09, C.L10, C.L12, C.L13].map((t) => `<p>${esc(t)}</p>`).join("")}`, [[C.L18, 0]], 0);
 document.addEventListener("click", (e) => { if (e.target.closest("[data-about]")) about(); });
 const DISC = `<p class="disc"><span>${C.C01}</span><button type="button" data-about aria-label="${C.C02}">ⓘ</button></p>`;
 
@@ -264,6 +266,7 @@ async function pass() {
   w.focus({ preventScroll: true });
   await new Promise((r) => (w.onclick = r)); if (G !== g) return;
   if (g.lab) { w.hidden = true; const v = await ask(`<h2>${C.Z47}</h2><p>走了 ${g.P.hist.length} 步。</p>`, [...(g.n < 12 ? [["下一關", 1]] : []), [C.Z44, 2], ["回選單", 0]]); return v === 1 ? play(g.n + 1, true) : v ? again() : labMenu(); }
+  if (g.guide && g.n === 1 && !g.legend) { g.skip = false; w.hidden = true; await legend(g); if (G !== g) return; }  // 剛才直接動手、沒看到對照卡的人補看
   if (g.guide) for (const t of { 1: [ST.tut["1-7"].say], 2: [ST.tut["2-4"].say], 3: [ST.tut["3-9"].say], 4: [ST.tut["4-7"].say.split("！")[0] + "！"] }[g.n]) { yanSay(t, 0, false, null, null, C.P02); await tapAll(); yanHide(); if (G !== g) return; }
   w.hidden = true;
   const k = D.asked[g.n] || 0, q = QS.filter((x) => x.lv === g.n)[k % 2]; D.asked[g.n] = k + 1; save();
@@ -298,8 +301,18 @@ function yanSay(t, ms = 0, err = false, btn = null, onBtn = null, small = "") {
 }
 function yanHide() { clearTimeout(yanT); $("yan").hidden = true; $("yan").classList.remove("err"); }
 let tapEnd = null;
-const tapAll = () => new Promise((r) => { const b = $("tapall"); b.hidden = false; b.focus({ preventScroll: true }); tapEnd = () => { b.hidden = true; tapEnd = null; r(); }; b.onclick = tapEnd; });
-function stopGuide() { yanHide(); $("tapall").hidden = true; litEls = []; $("mask").toggleAttribute("hidden", true); fingerStop(); document.querySelectorAll(".glow").forEach((e) => e.classList.remove("glow")); if (G) { G.guide = false; G.step = null; } }
+const tapAll = () => new Promise((r) => { const b = $("tapall"); b.hidden = false; b.focus({ preventScroll: true }); tapEnd = () => { b.hidden = true; tapEnd = null; r(); }; b.onclick = () => tapEnd?.(); });
+/** 講解時也能滑：從手牌滑起來就跳到「動手」那一步，這次滑動直接變成拖牌；滑別的地方等於點一下。 */
+{ let s = null;
+  $("tapall").addEventListener("pointerdown", (e) => { const t = document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.matches("#b-hand .yt[data-id]")); s = { id: t?.dataset.id, x: e.clientX, y: e.clientY, pid: e.pointerId, moved: false }; });
+  addEventListener("pointermove", (e) => {
+    if (!s || e.pointerId !== s.pid || Math.hypot(e.clientX - s.x, e.clientY - s.y) <= 6) return;
+    s.moved = true; if (!s.id || !G?.guide || !G.playing) return;
+    const d = s, g = G; s = null; g.skip = true; tapEnd?.(); setTimeout(() => { if (G === g && g.step) board.grab(d.id, e, d.x, d.y); });
+  });
+  addEventListener("pointerup", (e) => { if (s?.pid === e.pointerId) { if (s.moved) tapEnd?.(); s = null; } });
+  addEventListener("pointercancel", () => (s = null)); }
+function stopGuide() { yanHide(); $("legend").hidden = true; $("tapall").hidden = true; litEls = []; $("mask").toggleAttribute("hidden", true); fingerStop(); document.querySelectorAll(".glow").forEach((e) => e.classList.remove("glow")); if (G) { G.guide = false; G.step = null; } }
 /** 遮罩：只挖空這一步要碰的地方。落位動畫播完再量一次，免得量到動畫途中的位置。 */
 let maskT = 0, litEls = [];
 const maskOf = () => G?.step?.mask || (litEls.length ? () => litEls : null);  // 要做的步驟挖它指定的地方；只是講解的步驟挖阿研在講的東西
@@ -320,7 +333,7 @@ const grpEl = (id) => board.tile(id)?.closest(".yg");
 const inOk = (fs) => { const g = R.groupOf(G.P, id1(fs[0])); return !!g && fs.every((f) => g.t.includes(id1(f))) && g.t.length === fs.length && R.checkGroup(g.t).ok; };
 const STEPS = {
   1: [
-    { k: "1-1" }, { k: "1-2", glow: () => [el.hand, el.table] }, { k: "1-3", glow: () => [grpEl(G.lv.board[0][0])] },
+    { k: "1-1" }, { k: "1-2", glow: () => [el.hand, el.table] }, { legend: true }, { k: "1-3", glow: () => [grpEl(G.lv.board[0][0])] },
     { k: "1-4", mask: () => [board.tile(id1("s1")), el.table, el.band], finger: () => [id1("s1"), el.table], guard: (a, ids, to) => (a !== "place" || !ids.includes(id1("s1")) ? ST.tut["1-4"].say : to.near ? ST.tut.err.suit1 : null), done: () => !!R.groupOf(G.P, id1("s1")), noDone: true, noUndo: true },
     { k: "1-5", mask: () => [board.tile(id1("s2")), board.tile(id1("s3")), grpEl(id1("s1"))], finger: () => [["s2", "s3"].map(id1).find((t) => G.P.hand.includes(t)), grpEl(id1("s1")), true], guard: (a, ids, to) => (a !== "place" ? ST.tut["1-5"].say : to.fresh ? ST.tut.err.apart : R.groupOf(G.P, to.near) !== R.groupOf(G.P, id1("s1")) ? ST.tut.err.suit1 : null), done: () => inOk(["s1", "s2", "s3"]), quiet: true, noDone: true, noUndo: true },
     { k: "1-6", mask: () => [$("o-done"), grpEl(id1("s1"))], guard: () => ST.tut["1-6"].say, done: (e) => e === "pass", noUndo: true },
@@ -338,11 +351,17 @@ const STEPS = {
     { k: "4-5", start: true }, { k: "4-6", free: true, done: (e) => { const x = R.icePts(G.P); if (x > 0 && x < 30 && !G.said) { G.said = true; yanSay(ST.tut["4-6"].say.replace("18", 30 - x), 3500); } return e === "pass"; } },
   ],
 };
+async function legend(g) {
+  const b = $("legend"); b.innerHTML = LEGEND + `<span class="go">${C.P02}</span>`; b.hidden = false; litEls = [b]; paintMask();
+  await tapAll(); if (!g.skip) g.legend = true; b.hidden = true; litEls = []; paintMask();
+}
 async function guide(n) {
   const g = G;
   for (const s of STEPS[n]) {
     if (G !== g || !g.guide) return;
-    const T = ST.tut[s.say || s.k], tap = T.kind === "tap" && !s.done, say = s.free ? null : ST.tut[s.say || s.k].say;
+    const T = ST.tut[s.say || s.k], tap = s.legend || (T.kind === "tap" && !s.done), say = s.free || s.legend ? null : T.say;
+    if (tap && g.skip) continue; g.skip = false;
+    if (s.legend) { await legend(g); continue; }
     const lit = (s.glow?.() || []).filter(Boolean);
     if (s.start) { if (g.limit) { board.enable(false); yanSay(say, 0, false, C.Z04, () => g.go()); await new Promise((r) => (g.go = r)); if (G !== g || !g.guide) return; board.enable(true); yanHide(); } g.run = g.limit > 0; g.touched = Date.now(); continue; }
     if (tap) { litEls = lit; paintMask(); yanSay(say, 0, false, null, null, C.P02); await tapAll(); yanHide(); litEls = []; paintMask(); } else {
@@ -372,6 +391,14 @@ $("p-skip").onclick = async () => {
   if (g.playing) { board.enable(true); paint(); g.run = g.limit > 0; } else $("p-skip").hidden = true;
 };
 addEventListener("resize", paintMask);
+
+// ───────── 固定畫面：只有內容真的超出的框能捲，其他滑動都不讓瀏覽器拉動整頁 ─────────
+document.addEventListener("touchmove", (e) => {
+  if (e.touches.length > 1 || !e.cancelable) return;
+  const box = e.target.closest?.("#s-home, .nodes, #pro-box, #s-lab, #b-table, .sheet");
+  if (!box || box.scrollHeight <= box.clientHeight + 1) e.preventDefault();
+}, { passive: false });
+addEventListener("focusout", () => setTimeout(() => scrollTo(0, 0), 60));  // 收鍵盤後回原位
 
 // ───────── 開始 ─────────
 applySet();

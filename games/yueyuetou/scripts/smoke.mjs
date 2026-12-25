@@ -77,7 +77,7 @@ async function story(m, opt) {
   for (let i = 0; i < 6; i++) { if (i < 2 || i === 5) await shot(`${m}-03-pro${i}`); await press("#pro-box"); }
   // 第 1 章
   await page.locator("#sheet .story").waitFor(); await shot(`${m}-10-open`); await press("#sheet .btn"); await fits();
-  await shot(`${m}-11-tut`); await tapOn(); await tapOn(); await shot(`${m}-12-tut3`); await tapOn(); await page.locator("#mask:not([hidden])").waitFor(); await shot(`${m}-13-mask`);
+  await shot(`${m}-11-tut`); await tapOn(); await tapOn(); need(await page.locator("#legend .yt").count() === 4, "沒有公會對照卡"); await shot(`${m}-12-legend`); await tapOn(); await shot(`${m}-12-tut3`); await tapOn(); await page.locator("#mask:not([hidden])").waitFor(); await shot(`${m}-13-mask`);
   const s1 = line(1, ["s1", "s2", "s3"]); await step(s1[0]); await page.waitForTimeout(150); await shot(`${m}-14-mask2`); await step(s1[1]); await step(s1[2]); await page.waitForTimeout(150); await shot(`${m}-15-done`);
   await press("#o-done"); await page.locator("#stamp").waitFor(); await shot(`${m}-16-stamp`); await seal(); await tapOn(); await page.locator("#q-ok").waitFor(); await shot(`${m}-17-quiz`); await answer(false); await shot(`${m}-18-explain`); await btn("下一章");
   // 第 2 章：故意放錯一次
@@ -125,6 +125,23 @@ async function feel() {
   await press("#o-undo"); await drag(s2, g.x + 4, g.y + 26); need((await last()) === "s1 s2 s3", "放在左邊沒有自動排到中間"); await shot("feel-done");
   await press("#o-done"); await seal(); await page.context().close(); console.log("✓ 拖曳自動擺放");
 }
+/** 講解中直接從手牌滑起來；滑哪裡頁面都不動；牌組超出桌面時桌面仍可捲。 */
+async function fixed() {
+  await open("touch", { save: { v: 1, ok: true, name: "", pro: true, stars: {}, tut: true } }); tag = "固定畫面"; await press("#h-go"); await press("#sheet .btn"); await page.locator("#tapall").waitFor();
+  const ev = (type, X, Y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: X, y: Y }] });
+  const swipe = async (x, y, x2, y2) => { await ev("touchStart", x, y); for (let i = 1; i <= 8; i++) { await ev("touchMove", x + ((x2 - x) * i) / 8, y + ((y2 - y) * i) / 8); await page.waitForTimeout(16); } await ev("touchEnd"); await page.waitForTimeout(250); };
+  const still0 = async (w) => { const v = await page.evaluate(() => [scrollX, scrollY, document.body.scrollTop, document.documentElement.scrollTop, visualViewport.offsetTop, document.getElementById("yue").getBoundingClientRect().top]); need(v.every((x) => x === 0), w + " 時頁面被拉動：" + v); };
+  const t = await page.locator("#b-table").boundingBox(), a = await page.locator(tile(id(1, "s1"))).boundingBox();
+  await swipe(a.x + 20, a.y + 25, t.x + t.width / 2, t.y + t.height * 0.55 + 36); await still0("講解中拖牌");
+  need(await page.locator(`#b-table .yt[data-id="${id(1, "s1")}"]`).count(), "講解中從手牌滑上去沒有放到桌上"); await next("再把2和3");
+  const h = await page.locator("#b-hand").boundingBox(); for (const [w, x, y] of [["滑手牌空隙", h.x + 8, h.y + 30], ["滑按鈕", 60, h.y + h.height + 30], ["滑桌面背景", t.x + t.width - 20, t.y + t.height * 0.6]]) { await swipe(x, y, x, y - 160); await still0(w); await swipe(x, y - 100, x, y + 60); await still0(w); }
+  for (const f of ["s2", "s3"]) await step({ ids: [id(1, f)], to: { near: id(1, "s1"), side: "R" } });
+  await press("#o-done"); await seal(); await page.locator("#legend:visible").waitFor(); await tapOn(); await tapOn(); await page.locator("#q-ok").waitFor(); await page.context().close();
+  // 橫放的矮畫面：桌面一定放不下，要能在框內捲
+  await open("touch", { w: 640, h: 400, url: URL_ + "?lab=1", save: { v: 1, ok: true } }); await press('#s-lab [data-n="9"]'); await page.locator("#b-table.over").waitFor(); const b = await page.locator("#b-table").boundingBox();
+  await swipe(b.x + b.width - 70, b.y + b.height - 40, b.x + b.width - 70, b.y - 60); need(await page.evaluate(() => document.getElementById("b-table").scrollTop > 0), "桌面超出時不能捲"); await still0("捲桌面");
+  await page.context().close(); console.log("✓ 講解中拖牌、固定畫面");
+}
 /** 時間到、提示、選單暫停、略過說明。 */
 async function timeout(still) {
   const done = { v: 1, ok: true, name: "", pro: true, stars: { 1: 3, 2: 3, 3: 3 }, tut: false };
@@ -138,6 +155,7 @@ async function timeout(still) {
 try {
   const only = process.env.ONLY?.split(","), run = async (k, f) => { if (!only || only.includes(k)) await f(); };
   await run("feel", feel);
+  await run("fixed", fixed);
   await run("lab", () => lab("touch")); await run("lab", () => lab("tap")); await run("lab", () => lab("mouse"));
   await run("story", () => story("touch")); await run("story", () => story("tap")); await run("mouse", () => story("mouse", { w: 1440, h: 900 }));
   await run("time", () => timeout(false)); await run("time", () => timeout(true));
