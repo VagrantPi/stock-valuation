@@ -34,7 +34,7 @@ async function game(name, list, reload) {
       if (x.dlg.startsWith("loki")) { await shot("loki"); await click('#dlg [data-act="no"]'); continue; }
       const g = x.save.records.at(-1); await shot("end-" + name); await click('#dlg [data-act="again"]'); return g;
     }
-    if (x.intro) { const n = await page.locator("#intro .on").count(); await shot("intro" + n); await click(n ? "#intro .cap" : "#intro .go"); continue; }
+    if (x.intro) { const n = await page.locator("#intro .on").count(); if (await page.evaluate(() => getComputedStyle(document.getElementById("intro")).opacity !== "1")) bad.push(`開場 ${n}：半透明，後面的畫面透出來`); await shot("intro" + n); await click(n ? "#intro .cap" : "#intro .go"); continue; }
     if (x.spot) {
       spots.push(x.spot); await shot("spot-" + x.spot);
       const w = await page.evaluate(() => { const b = (e) => e.getBoundingClientRect(), g = b(document.querySelector("#spot .ring")), t = b(document.querySelector("#spot .tip")), out = [];

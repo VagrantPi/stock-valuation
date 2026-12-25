@@ -112,7 +112,7 @@ function drawRoads() {
 }
 function drawFx() {
   let h = "";
-  if (sel >= 0) for (let r = 0; r < 4; r++) { let seg = []; for (let y = 0; y <= 100; y += 2) { const on = R.covers(sel, r, y, C.granary.range); if (on) seg.push(pt(r, y).map((v) => v.toFixed(1)).join(" ")); if ((!on || y === 100) && seg.length > 1) h += `<path class="cover" d="M${seg.join("L")}"/>`; if (!on) seg = []; } }
+  if (sel >= 0) for (let r = 0; r < 4; r++) { let seg = []; for (let y = 0; y <= 100; y += 2) { const on = R.covers(sel, r, y, C.granary.range); if (on) seg.push(pt(r, y).map((v) => v.toFixed(1)).join(" ")); if ((!on || y === 100) && seg.length > 1) h += `<path class="reach" d="M${seg.join("L")}"/>`; if (!on) seg = []; } }
   s.slots.forEach((b, i) => { if (!b || b.type === "ranch") return; const [x, y] = at(i), w = 15 * cell, k = b.type === "granary" ? b.stock / R.full(b) : b.ready ? 1 : 0;
     h += `<path d="M${x - w / 2} ${y + 9.5 * cell}h${w}" stroke="#0B101B" stroke-width="7"/><path d="M${x - w / 2} ${y + 9.5 * cell}h${w * k}" stroke="${b.type === "granary" ? V.YARN.y : V.YARN.b}" stroke-width="5"/>`;
     if (b.on >= 0 && s.phase === "run" && s.foes[b.on]?.state === "walk") { const f = s.foes[b.on], [a, c] = pt(f.road, f.y), t = still.matches ? 0 : Math.sin(performance.now() / 90) * 8; h += `<path class="yarn" d="M${x} ${y}Q${(x + a) / 2 + t} ${(y + c) / 2 - 12 + t} ${a} ${c}"/>`; } });
