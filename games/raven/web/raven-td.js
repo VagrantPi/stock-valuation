@@ -11,16 +11,16 @@ const W = {
   warn: "教育用途，不構成投資或保險建議", legal1: "數字都是遊戲設定，不代表真實的投資或保單。", legalMore: "看完整說明",
   legal2: "錢、收益、保費和理賠都是為了好玩設定的數字，不是真實投資的報酬預測，也不是真實保單的條件。真實投資可能賺也可能賠。",
   story: ["老主人搬去南方了。從今天起，這座長屋歸你管。", "冬天總會出事：漁船破洞、斧頭崩口，沿著四條路找上門。", "在路邊蓋糧倉，就能把意外修好。可是存糧會用完。", "蓋牧場不會修意外，但是每年會生錢。", "渡鴉說：「空地和錢都不夠。先蓋什麼，你決定。撐過六個冬天！」"],
-  name: { granary: "糧倉", ranch: "牧場", insure: "保險塔" },
+  name: { granary: "糧倉", ranch: "牧場", insure: "保險塔" }, real: { granary: "緊急預備金", ranch: "投資", insure: "保險" },
   role: { granary: "修好附近的意外，存糧會用完", ranch: `每年生 ${C.ranch.pay} 萬，不會修意外`, insure: `一年接住一次大意外，每年付 ${C.insure.fee} 萬` },
   up: "擴建", upRole: "修得快一倍，存糧多一倍", sell: "拆掉", sellRole: "空出這塊地", noMoney: "錢不夠",
   teach: { slot: "點這塊空地。", granary: "蓋糧倉，擋住今年的意外。", ranch: "新開放：牧場！每年會生錢。", insure: "會來一個大意外。新開放的保險塔能接住它。", up: "糧倉可以擴建了，點它看看。" },
   go: "開始這一年", pause: "暫停", resume: "繼續", fast: "2 倍",
-  first: "意外會從這四條路走過來。", hp: "糧倉拉住意外，數字歸零就修好了。", plague: "牛瘟來了，牧場今年不生錢。", back: "牛瘟過去，牧場補回去年的份。",
+  first: "意外會從這四條路走過來。", hp: "糧倉拉住意外，數字歸零就修好了。", plague: "牛瘟來了，牧場今年不生錢。", unsure: "明年會補回多少，沒人知道。",
+  back: { 1: "牧場恢復了，但去年少賺的沒補回來。", 2: "牧場恢復了，去年少賺的也補回來。", 3: "牧場大豐收，比去年少賺的還多。" }, noPromise: "真實投資不保證漲回來。",
   loki: "洛基的耳語", whisper: "牛羊都病了，還留著牧場做什麼？拆了換錢吧！", lokiYes: "全部拆掉，拿回 {n} 萬", lokiNo: "留著牧場",
-  win: "你守住了長屋！", lose: "長屋沒守住", loseAt: "撐到第 {年} 年", again: "再玩一次", learned: "這一局學到什麼",
+  win: "你守住了長屋！", lose: "長屋沒守住", loseAt: "撐到第 {年} 年", again: "再玩一次", life: "現實中", pace: "遊戲裡的牧場賺得比真實投資快很多。",
 };
-const LEARN = [["糧倉", "緊急預備金", "平常先存好，出事時馬上能用。用掉了要補回來。"], ["牧場", "投資", "平常幫你生錢，但出事時擋不了，遇到壞年頭還會停擺。"], ["保險塔", "保險", "每年付一點，換一次扛不起的大意外有人接。小意外不用靠它。"], ["洛基的耳語", "恐慌賣出", "壞年頭急著拆，只拿回一半，之後恢復也沒你的份。"]];
 
 let T, save, s, hold = 0, sel = -1, fast = false, paused = false, floats = [], cell = 3, P = null, mapKey = "";
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 存不了就只玩這一次 */ } };
@@ -136,7 +136,7 @@ function openPop(i) {
   const b = s.slots[i], row = (act, name, price, role, on) => `<button data-b="${act}" ${on ? "" : "disabled"}><span>${esc(name)}</span><em>${esc(price)}</em><small>${esc(on || act === "sell" ? role : W.noMoney)}</small></button>`;
   const el = document.createElement("div"); el.id = "pop";
   el.innerHTML = b ? (b.type === "granary" && !b.big && s.year >= C.up.from ? row("up", W.up, C.up.cost + " 萬", W.upRole, R.canUp(s, i)) : "") + row("sell", `${W.sell}${W.name[b.type]}`, `+${R.refund(s, i)} 萬`, W.sellRole, true)
-    : ["granary", "ranch", "insure"].filter((t) => s.year >= C[t].from).map((t) => row(t, W.name[t], C[t].cost + " 萬", W.role[t], R.canBuild(s, i, t))).join("");
+    : ["granary", "ranch", "insure"].filter((t) => s.year >= C[t].from).map((t) => row(t, `${W.name[t]}（${W.real[t]}）`, C[t].cost + " 萬", W.role[t], R.canBuild(s, i, t))).join("");
   $("map").append(el); const [x, y] = at(i), m = $("map"), r = Math.max(22, 8 * cell) + 14, up = y - r > m.clientHeight - y - r;
   el.style.left = Math.max(4, Math.min(m.clientWidth - el.offsetWidth - 4, x - el.offsetWidth / 2)) + "px"; el.style.top = Math.max(2, Math.min(m.clientHeight - el.offsetHeight - 2, up ? y - r - el.offsetHeight : y + r)) + "px";
   document.querySelector(`.slot[data-i="${i}"]`).classList.add("sel"); el.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
@@ -149,7 +149,7 @@ async function planYear() {
   floats = []; draw(); if (s.year === 1) say(W.first);
   if (R.plagued(s) && R.ranches(s).length && !s.asked) {
     s.asked = true; const n = R.ranches(s).reduce((a, i) => a + R.refund(s, i), 0);
-    const act = await sheet(`<h2>${esc(W.loki)}</h2><p>${esc(W.plague)}</p><p class="q">「${esc(W.whisper)}」</p><div class="btns">${btn("yes", fill(W.lokiYes, { n }))}${btn("no", W.lokiNo)}</div>`, { cls: "loki" });
+    const act = await sheet(`<h2>${esc(W.loki)}</h2><p>${esc(W.plague + W.unsure)}</p><p class="q">「${esc(W.whisper)}」</p><div class="btns">${btn("yes", fill(W.lokiYes, { n }))}${btn("no", W.lokiNo)}</div>`, { cls: "loki" });
     if (act === "yes") R.lokiSell(s); store(); draw();
   }
   const slot = (i) => () => document.querySelector(`.slot[data-i="${i}"]`), empty = s.slots.indexOf(null), gran = s.slots.findIndex((b) => b?.type === "granary" && !b.big);
@@ -177,20 +177,25 @@ function happen(e) {
   if (e.k === "empty") { const [x, y] = at(e.n); float(x, y - 20, "存糧用完", "#F08A72"); }
 }
 
-/* ── 結束 ── */
-function why() {
-  const a = s.stats, out = [];
-  if (!s.had.granary) out.push("沒有糧倉，意外一路走進長屋。");
-  else if (a.lostBig > a.lostSmall) out.push(s.had.insure ? "漏進來的多半是大意外。保險塔要蓋在它會經過的路邊，一年只接一次。" : "漏進來的多半是大意外。保險塔能接住它。");
-  else if (!s.had.ranch && s.year > 2) out.push("沒有牧場生錢，後面的錢不夠蓋。");
-  else if (a.lostSmall) out.push(a.empty ? "糧倉的存糧不夠用。多蓋一座，或是擴建。" : "有些路糧倉顧不到。換個位置試試。");
-  if (s.loki && s.sold) out.push(`第 ${C.plague} 年拆了 ${s.sold} 座牧場，${s.year > C.plague ? `第 ${C.plague + 1} 年少拿 ${s.sold * C.ranch.pay * 2} 萬` : "只拿回一半"}。`);
-  return out;
+/* ── 結束：[這一局發生什麼, 現實中怎麼做]，只講最要緊的一件 ── */
+function lesson() {
+  const a = s.stats, h = s.had, win = R.stars(s) > 0, n = (t) => s.slots.filter((b) => b?.type === t).length;
+  const save = "先存幾個月的生活費，再拿多的錢投資。", big = "自己扛不起的大事，才交給保險。小事用預備金付。";
+  const good = ["存糧、牛羊、保險塔，你三樣都有準備。", "預備金應付小事，保險扛大事，多的錢再投資。"];
+  if (R.stars(s) === 3 && h.granary && h.ranch && h.insure && !s.sold) return good;
+  if (!h.granary) return [h.ranch ? "你先投資，沒留預備金，一出事就撐不住。" : "你什麼都沒準備，一出事就撐不住。", save];
+  if (!win && n("ranch") >= n("granary")) return ["你把錢多半拿去投資，預備金不夠，一出事就撐不住。", save];
+  if (s.sold) return [`牛瘟時你把牧場全拆了${s.year > C.plague ? `，隔年少拿 ${s.sold * C.ranch.pay * s.rebound} 萬` : "，只拿回一半的錢"}。`, "跌的時候最想賣。先留好預備金，才不會被逼著賣。"];
+  if (a.lostBig && !h.insure) return ["大意外一次就讓長屋少 3 格，你沒有保險塔。", big];
+  if (!h.ranch) return ["你只存錢、沒投資，後面的錢不夠用。", "預備金存夠了，多的錢可以慢慢投資。"];
+  if (a.lostBig > a.lostSmall) return ["大意外比保險塔接得住的還多，或是走了別條路。", "保險不會什麼都賠。買之前先看清楚賠什麼、賠幾次。"];
+  if (a.lostSmall) return a.empty ? ["糧倉的存糧用完了，後面的意外擋不住。", "預備金用掉了，要記得補回來。"] : ["有些路糧倉顧不到，意外就溜進來。", "預備金要放在出事時馬上拿得到的地方。"];
+  return good;
 }
 async function finish() {
-  const n = R.stars(s); if (!s.logged) { s.logged = true; save.records.push({ at: new Date().toISOString(), stars: n, year: s.year, house: s.house, had: s.had, loki: s.loki, stats: s.stats }); store(); }
+  const n = R.stars(s), [what, life] = lesson(); if (!s.logged) { s.logged = true; save.records.push({ at: new Date().toISOString(), stars: n, year: s.year, house: s.house, had: s.had, loki: s.loki, stats: s.stats }); store(); }
   await sheet(`<h2>${esc(n ? W.win : W.lose)}</h2><p class="stars" role="img" aria-label="${n} 顆星">${"★".repeat(n)}${"☆".repeat(3 - n)}</p><p class="big">${esc(n ? `長屋剩 ${s.house} 格` : fill(W.loseAt, { 年: s.year }))}</p>
-    ${why().map((x) => `<p class="q">${esc(x)}</p>`).join("")}<details><summary>${esc(W.learned)}</summary>${LEARN.map(([g, r, x]) => `<div class="card"><b>${esc(g)}＝${esc(r)}</b><p>${esc(x)}</p></div>`).join("")}<p class="fine">${esc(W.legal1)}</p></details>
+    <p class="q">${esc(what)}</p><div class="card"><b>${esc(W.life)}</b><p>${esc(life)}</p></div><p class="fine">${esc(W.pace + W.noPromise)}</p>
     <div class="btns">${btn("again", W.again, "go")}</div>`);
   fresh();
 }
@@ -217,7 +222,7 @@ async function main() {
     const wait = new Promise((ok) => { go = ok; }); await planYear(); await wait; go = null; await runYear();
     if (s.phase === "over") { await finish(); continue; }
     const a = R.nextYear(s); store();
-    say(R.plagued(s) ? W.plague : `薪水 +${a.salary}${a.ranch ? `、牧場 +${a.ranch}` : ""}${a.fee ? `、保費 −${a.fee}` : ""} 萬${a.back ? "。" + W.back : ""}`, R.plagued(s));
+    say(R.plagued(s) ? W.plague : a.back ? W.back[s.rebound] + W.noPromise : `薪水 +${a.salary}${a.ranch ? `、牧場 +${a.ranch}` : ""}${a.fee ? `、保費 −${a.fee}` : ""} 萬`, R.plagued(s));
   }
 }
 main().catch((e) => { console.error(e); $("panel").innerHTML = `<p class="wait">畫面沒有載入成功。</p><button class="go" onclick="location.reload()">再試一次</button>`; });

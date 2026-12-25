@@ -1,15 +1,15 @@
 // 「渡鴉的預言」塔防版的規則：純計算、不碰 DOM，狀態可以直接存成 JSON。數值都在 CFG（scripts/td-sim.mjs 的門檻要過）。
 // 座標是抽象的棋盤：x 0～130、y 0（路口）～100（長屋門口），畫面大小怎麼變都不影響規則。
-export const VERSION = 1;
+export const VERSION = 2;
 export const CFG = {
   years: 6, house: 10, start: 9, salary: 6, plague: 5,
   // 糧倉：rate 每秒修多少、stock 一年的存糧、range 顧得到多遠；牧場：pay 每年生多少；保險：fee 每年保費；back 拆掉拿回幾成
   granary: { cost: 6, from: 1, rate: 6, stock: 60, range: 30, back: 0.5 },
-  ranch: { cost: 4, from: 2, pay: 5, back: 1 },
+  ranch: { cost: 4, from: 2, pay: 5, back: 1 }, rebound: [1, 2, 3],  // 牛瘟隔年牧場的收入是平常的幾倍，抽一個：去年少賺的不保證補回來
   insure: { cost: 3, from: 3, fee: 1, range: 30, back: 0.5 },
-  up: { cost: 11, from: 4, mul: 2 },  // 擴建糧倉：修得快、存糧多，都乘 mul
+  up: { cost: 10, from: 4, mul: 2 },  // 擴建糧倉：修得快、存糧多，都乘 mul
   small: { hp: 11, grow: 1.025, speed: 9.7, dmg: 1 }, big: { hp: 88, grow: 1.075, speed: 4.2, dmg: 3 },
-  waves: [[3, 0], [5, 0], [6, 1], [8, 1], [9, 1], [11, 3]],  // 每年 [小意外, 大意外]
+  waves: [[3, 0], [5, 0], [6, 1], [8, 1], [9, 1], [10, 3]],  // 每年 [小意外, 大意外]
   gap: 1.3,  // 兩件意外隔幾秒
 };
 export const ROADS = [
@@ -91,7 +91,8 @@ export function step(s, dt) {
 export function nextYear(s) {
   if (s.phase !== "done") return null;
   s.year++; const n = ranches(s).length, back = s.year === CFG.plague + 1;
-  const ranch = plagued(s) ? 0 : n * CFG.ranch.pay * (back ? 2 : 1); let fee = 0;  // 牛瘟過後第一年補回停掉的那一份
+  if (back) s.rebound = CFG.rebound[Math.floor(rng(s) * CFG.rebound.length)];
+  const ranch = plagued(s) ? 0 : n * CFG.ranch.pay * (back ? s.rebound : 1); let fee = 0;
   s.money += CFG.salary + ranch;
   s.slots.forEach((b) => {
     if (b?.type === "granary") b.stock = full(b);

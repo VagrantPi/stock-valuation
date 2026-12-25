@@ -26,10 +26,11 @@ test("保險塔一年只接一次大意外，不管小意外；隔年付得起�
   const m = s.money, a = R.nextYear(s); assert.equal(a.fee, C.insure.fee); assert.equal(s.money, m + C.salary - C.insure.fee); assert.ok(s.slots[0].ready);
   const t = foe(at(3), 0, false); R.build(t, 0, "insure"); assert.ok(run(t).some((e) => e.k === "leak")); assert.ok(t.slots[0].ready);
 });
-test("牛瘟那年牧場沒收入、拆掉只拿一半；隔年補回來", () => {
+test("牛瘟那年牧場沒收入、拆掉只拿一半；隔年拿平常的 1～3 倍", () => {
   const s = foe(at(C.plague - 1), 0, false); R.build(s, 7, "ranch"); assert.equal(R.refund(s, 7), C.ranch.cost); run(s);
   assert.equal(R.nextYear(s).ranch, 0); assert.ok(R.plagued(s)); assert.equal(R.refund(s, 7), Math.floor(C.ranch.cost / 2));
-  foe(s, 0, false); run(s); const a = R.nextYear(s); assert.equal(a.ranch, C.ranch.pay * 2); assert.ok(a.back);
+  foe(s, 0, false); run(s); const a = R.nextYear(s); assert.equal(a.ranch, C.ranch.pay * s.rebound); assert.ok(a.back);
+  const seen = new Set(); for (let k = 0; k < 200; k++) seen.add(play(k * 7919, PLANS["搭配、位置好"]).rebound); assert.deepEqual([...seen].sort(), C.rebound);
 });
 test("聽洛基：牧場全拆，隔年沒有收入", () => {
   const s = at(C.plague); s.year = 4; R.build(s, 6, "ranch"); R.build(s, 7, "ranch"); s.year = 5; s.money = 0;

@@ -22,7 +22,7 @@ const place = (types, d, w) => { d = [...d]; w = [...w]; const out = [], gs = []
 const MIX = [G, H, H, G, I, G, U, U, U, G, G], ONLY = [G, G, G, G, U, U, G, U, U, G, G, G], NICE = [5, 0, 2, 3, 4, 1], EDGE = [6, 7];
 export const PLANS = {
   "什麼都不蓋": () => {}, "隨便亂蓋": random, "只蓋糧倉": place(ONLY, NICE, EDGE), "不蓋牧場": place([G, G, G, I, U, U, G, U, U, G, G, G], NICE, EDGE),
-  "先全蓋牧場": place([H, H, H, H, H, G, G, G], NICE, EDGE), "搭配、位置好": place(MIX, NICE, EDGE), "搭配、位置差": place(MIX, [6, 7, 2, 0, 4, 3], [5, 1]),
+  "不買保險": place(MIX.filter((t) => t !== I), NICE, EDGE), "先全蓋牧場": place([H, H, H, H, H, G, G, G], NICE, EDGE), "搭配、位置好": place(MIX, NICE, EDGE), "搭配、位置差": place(MIX, [6, 7, 2, 0, 4, 3], [5, 1]),
 };
 const rate = (plan, loki) => { let win = 0, three = 0; r = 7; for (let k = 0; k < N; k++) { const s = play(1000 + k * 7919, plan, loki), n = R.stars(s); win += n > 0; three += n === 3; } return { win: pct(win), three: pct(three) }; };
 if (process.argv[1].endsWith("td-sim.mjs")) {

@@ -32,7 +32,7 @@ async function game(name, list, reload) {
     const x = await st(); reading(x.dlg.replace(/^[^|]*\|/, "")); reading(x.intro); reading(x.tip);
     if (x.dlg) {
       if (x.dlg.startsWith("loki")) { await shot("loki"); await click('#dlg [data-act="no"]'); continue; }
-      const g = x.save.records.at(-1); await page.locator("#dlg summary").click(); await page.locator("#dlg summary").click(); await shot("end-" + name); await click('#dlg [data-act="again"]'); return g;
+      const g = x.save.records.at(-1); await shot("end-" + name); await click('#dlg [data-act="again"]'); return g;
     }
     if (x.intro) { const n = await page.locator("#intro .on").count(); await shot("intro" + n); await click(n ? "#intro .cap" : "#intro .go"); continue; }
     if (x.spot) {
