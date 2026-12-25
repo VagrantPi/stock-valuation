@@ -100,7 +100,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .nq-ko { font: 900 clamp(72px, 26vw, 120px) var(--num); color: var(--red); -webkit-text-stroke: 4px var(--paper); text-shadow: 8px 8px 0 var(--ink); transform: rotate(-10deg); animation: nq-slam .35s; }
 
 /* 對話時：立繪站在對話框旁、下半身被對話框蓋住（主角在左並翻面朝向中間） */
-#nq-who.talk { left: auto; right: -4%; top: auto; bottom: calc(env(safe-area-inset-bottom) + 96px); width: auto; height: 60%; max-width: 78%; transform: none; animation: nq-side .25s ease-out; }
+#nq-who.talk { left: auto; right: -4%; top: auto; bottom: calc(env(safe-area-inset-bottom) + 96px); width: auto; height: 60%; max-width: 78%; object-fit: contain; object-position: right bottom; transform: none; animation: nq-side .25s ease-out; }
 #nq-who.talk.left { right: auto; left: -4%; transform: scaleX(-1); animation-name: nq-side-l; }
 @keyframes nq-side { from { opacity: 0; translate: 30px 0; } }
 @keyframes nq-side-l { from { opacity: 0; translate: -30px 0; } }
@@ -178,7 +178,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .nq-shareimg { display: block; width: 100%; max-width: min(320px, 34vh); margin: 0 auto 10px; border: 3px solid var(--paper); }
 .nq-sharetext { padding: 8px 10px; background: #1b1b1b; font-size: 13px; line-height: 1.6; user-select: text; }
 .nq-box > .nq-btn + .nq-btn { margin-top: 10px; }
-.nq-why.quick { cursor: default; padding: 8px 14px; } .nq-why.quick b { font-size: 16px; margin-right: 8px; } .nq-why.quick p { display: inline; margin: 0; }
+.nq-why.quick { padding: 8px 14px; } .nq-why.quick b { font-size: 16px; margin-right: 8px; } .nq-why.quick p { display: inline; margin: 0; }
 .nq-crown { font-size: 40px !important; color: var(--gold); text-shadow: 4px 4px 0 var(--red); }
 .nq-review { max-height: 100%; overflow-y: auto; } .nq-review section { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 2px dashed #444; }
 .nq-review h3 { margin: 0 0 4px; font-size: 17px; color: var(--paper); }

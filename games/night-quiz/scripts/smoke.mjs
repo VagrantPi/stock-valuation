@@ -96,7 +96,7 @@ for (let step = 0; step < 6000; step++) {
   }
   if (st.why) {  // 喵董連發的一行解說會自己消失，不用點
     await shot('why');
-    if (!(await page.$('#nq-why.quick'))) await page.click('#nq-why', { timeout: 3000 }).catch(() => {});
+    await page.click('#nq-why', { timeout: 3000 }).catch(() => {});
     await page.waitForTimeout(80); continue;
   }
   if (st.dlg) {

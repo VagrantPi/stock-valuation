@@ -179,20 +179,16 @@ function flash(cls, ms = 600) {
 const ctx = { panel: null, timer, itemBar, sfx, shuffle: (a) => R.shuffle(a) };
 let lvNow = null;
 
-/* ── 劇情對話：點一下下一格，長按快轉；可以跳過 ─────────── */
+/* ── 劇情對話：點一下下一格；可以跳過（不做長按快轉，免得按著不小心跳過劇情）── */
 async function talk(lines, { bg } = {}) {
   if (!lines?.length) return;
   setBg(bg);
   const box = $("nq-dlg"), skip = $("nq-skip"), area = $("nq");  // 點畫面任何地方都換下一句
   box.hidden = false; skip.hidden = lines.length < 4;
   $("nq-panel").hidden = true;
-  let skipped = false, fast = false, press = 0;
+  let skipped = false;
   const onSkip = () => { skipped = true; area.click(); };
   skip.onclick = (e) => { e.stopPropagation(); onSkip(); };
-  skip.onpointerdown = (e) => e.stopPropagation();  // 按跳過鈕不要觸發長按快轉
-  const down = () => { press = setTimeout(() => { fast = true; area.click(); }, 450); };
-  const up = () => { clearTimeout(press); fast = false; };
-  area.addEventListener("pointerdown", down); area.addEventListener("pointerup", up); area.addEventListener("pointercancel", up);
   const key = (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); area.click(); } };
   addEventListener("keydown", key);
   await sleep(0);  // 讓觸發這段劇情的那一下點擊先冒泡完，不然第一句會被直接跳過
@@ -204,24 +200,34 @@ async function talk(lines, { bg } = {}) {
     const name = who ? C.cast[who].name : "";
     box.innerHTML = `${name ? `<b class="nq-name">${esc(name)}</b>` : ""}<p class="${who ? "" : "nar"}">${esc(text)}</p><i class="nq-more">▼</i>`;
     sfx("click");
-    if (fast) await sleep(120); else await tap(area);
+    await tap(area);
   }
   removeEventListener("keydown", key);
-  area.removeEventListener("pointerdown", down); area.removeEventListener("pointerup", up); area.removeEventListener("pointercancel", up);
   box.hidden = true; skip.hidden = true; portrait(null);
 }
 
-/** 答完一題：特效、解說一行（點一下或 2.4 秒後繼續）。 */
+/** 解說框：一定要玩家點一下（畫面任何地方或 Enter／空白鍵）才關，不會時間到自己消失。 */
+async function dismiss(w) {
+  const area = $("nq");
+  await sleep(0);  // 讓答題那一下點擊先冒泡完，不然解說會被同一下直接關掉
+  await new Promise((r) => {
+    const key = (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); done(); } };
+    const done = () => { area.removeEventListener("click", done); removeEventListener("keydown", key); r(); };
+    area.addEventListener("click", done); addEventListener("keydown", key);
+  });
+  w.hidden = true;
+}
+
+/** 答完一題：特效、解說，點一下才繼續。 */
 async function reveal(r, why, extra = "") {
   if (r.ok) { flash("nq-right"); sfx("right"); } else { flash("nq-wrong"); sfx("wrong"); navigator.vibrate?.(60); }
   hud(); streak(); react(r.timeout ? "late" : !r.ok ? "no" : S().streak >= C.streakFx && S().streak % C.streakFx === 0 ? "streak" : "ok");
   if (!r.ok && lvNow?.type !== "boss") act("gloat");  // 答錯：台上的人得意一下（Boss 戰由 strike() 處理）
   const w = $("nq-why");
   const loss = r.delta < 0 ? `<em>本金 −${money(-r.delta)}</em>` : r.delta > 0 ? `<em class="gain">本金 +${money(r.delta)}</em>` : "";
-  w.innerHTML = `<b>${r.timeout ? "時間到" : r.ok ? "答對" : "答錯"}</b>${loss}<p>${esc(why)}</p>${extra}`;
+  w.innerHTML = `<b>${r.timeout ? "時間到" : r.ok ? "答對" : "答錯"}</b>${loss}<p>${esc(why)}</p>${extra}<small>點一下繼續</small>`;
   w.hidden = false; w.className = "nq-why " + (r.ok ? "ok" : "no");
-  await Promise.race([tap(w), sleep(r.ok ? 2200 : 3200)]);
-  w.hidden = true;
+  await dismiss(w);
 }
 
 /* ── 關卡 ─────────────────────────────────────────────────── */
@@ -354,15 +360,14 @@ async function finalBoss(lv) {
     if (result === "win") { $("nq-panel").hidden = true; await knockout(); clearBar(); return "win"; }
   }
 }
-/** 連發用：特效＋一行解說，不等點擊（保持節奏）。 */
+/** 連發用：特效＋精簡解說，一樣點一下才繼續（下一題的倒數等關掉才開始）。 */
 async function blink(r, why) {
   if (r.ok) { flash("nq-right"); sfx("right"); } else { flash("nq-wrong"); sfx("wrong"); }
   hud(); streak(); react(r.timeout ? "late" : r.ok ? "ok" : "no");
   const w = $("nq-why");
-  w.innerHTML = `<b>${r.timeout ? "時間到" : r.ok ? "答對" : "答錯"}</b><p>${esc(why)}</p>`;
+  w.innerHTML = `<b>${r.timeout ? "時間到" : r.ok ? "答對" : "答錯"}</b><p>${esc(why)}</p><small>點一下繼續</small>`;
   w.hidden = false; w.className = "nq-why quick " + (r.ok ? "ok" : "no");
-  await sleep(r.ok ? 900 : 1500);
-  w.hidden = true;
+  await dismiss(w);
 }
 
 /** 反駁戰：答對扣頭目一格血；錯 3 次重打這場（不扣本金）。題目用完就從答錯的再來。 */
