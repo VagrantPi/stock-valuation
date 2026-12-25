@@ -28,9 +28,9 @@
         <label><input type="radio" name="md" value="pro"><span>專業</span></label></div>
         <p class="muted" style="margin:-8px 0 16px">白話：用生活用語講重點。專業：顯示原始數字、美債殖利率和合理價的變化。</p></fieldset>` : ""}
       ${root.dataset.bird ? `<fieldset class="st-theme st-bird"><legend>山雀小幫手</legend><div class="seg" role="radiogroup" aria-label="山雀小幫手">
+        <label><input type="radio" name="bd" value="shimaenaga"><span>長尾</span></label>
         <label><input type="radio" name="bd" value="shijukara"><span>白頰</span></label>
         <label><input type="radio" name="bd" value="yamagara"><span>赤腹</span></label>
-        <label><input type="radio" name="bd" value="shimaenaga"><span>長尾</span></label>
         <label><input type="radio" name="bd" value="off"><span>不顯示</span></label></div>
         <p class="muted" style="margin:-8px 0 16px">右下角的小鳥：點牠會說話，拖走牠會躲到右邊，點頭探出來、往左拖就回來。</p></fieldset>` : ""}
       <fieldset><legend>安裝成 App</legend><div class="st-install" id="st-install"></div></fieldset>

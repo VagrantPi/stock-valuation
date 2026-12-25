@@ -1,96 +1,94 @@
 // 山雀小幫手：網站吉祥物（只放主網站頁面；學習頁與遊戲頁不載入）
 // - 平常坐在右下角（手機在底部分頁列上方），點一下說一句話：白話小知識／推薦入門文章／啾／依頁面說話，隨機出現
 // - 拖走＝趕走：小跑步到放開那個高度的視窗右緣躲起來，只露出頭；點頭會探出來，把頭往左拖出來就回到右下角
-// - 存 localStorage：sv.bird（shijukara 白頰山雀／yamagara 赤腹山雀／shimaenaga 銀喉長尾山雀／off 不顯示）、
+// - 存 localStorage：sv.bird（shimaenaga 銀喉長尾山雀，預設／shijukara 白頰山雀／yamagara 赤腹山雀／off 不顯示）、
 //   sv.mascot（{ h: 1 躲著, y: 躲的高度佔視窗高度的比例 }）
 // - <html data-bird> 讓 settings.js 在設定面板加「山雀小幫手」；設定改了會發 sv:bird 事件
 (() => {
   const root = document.documentElement;
-  const BIRDS = ["shijukara", "yamagara", "shimaenaga"];
+  const BIRDS = ["shimaenaga", "shijukara", "yamagara"];
   const get = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
   const put = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
-  root.dataset.bird = BIRDS.includes(get("sv.bird")) || get("sv.bird") === "off" ? get("sv.bird") : "shijukara";
+  root.dataset.bird = BIRDS.includes(get("sv.bird")) || get("sv.bird") === "off" ? get("sv.bird") : BIRDS[0];
 
-  // 三種鳥共用一副骨架，只換顏色（頭朝左，方便躲在右緣只露出頭）
+  // 三種鳥共用一個輪廓（頭窄肚子寬的雞蛋形，微微側身朝左看向頁面），平塗、沒有外框線；只換花色
+  const BODY = "M45 10 C63 10 74 21 80 38 C85 51 92 57 91 70 C90 86 74 92 50 92 C25 92 10 86 10 68 C10 56 15 48 18 36 C22 20 30 10 45 10 Z";
+  const CAP = `<path d="M0 0 H100 V25 Q72 18 50 21 Q32 24 10 34 V0 Z" fill="#2a2a2d"/>`;
+  const SHORT = "M76 74 Q90 78 98 88 Q86 88 72 82 Z", LONG = "M74 72 Q96 76 112 92 Q92 88 70 80 Z";
   const PAL = {
-    shijukara: { cap: "#1f2124", face: "#f8f6f0", bib: "#1f2124", belly: "#eceae2", back: "#8f9b52", wing: "#6c7782", bar: "#f1f1ea", tail: "#3d434a", tie: 1, nape: "#f8f6f0" },
-    yamagara: { cap: "#1f2124", face: "#f2e2bd", bib: "#1f2124", belly: "#c4692f", back: "#7d8996", wing: "#68727d", bar: "", tail: "#5a636d", nape: "#f2e2bd" },
-    shimaenaga: { cap: "#fbfaf6", face: "#fbfaf6", bib: "", belly: "#f6f3ee", back: "#2b2a2c", wing: "#2b2a2c", bar: "#e8e3dc", tail: "#2b2a2c", long: 1, scap: "#c99a94" },
+    shimaenaga: { body: "#fffdf9", wing: "#3b3533", tail: "#3b3533", td: LONG,
+      mark: `<ellipse cx="79" cy="52" rx="5" ry="2.8" transform="rotate(38 79 52)" fill="#dcaaa2"/>` },
+    shijukara: { body: "#fffdf9", wing: "#7b8794", tail: "#4d555e", td: SHORT,
+      mark: `<ellipse cx="90" cy="54" rx="17" ry="12" fill="#a8b162"/>${CAP}<path d="M39.5 45 Q45 43 50.5 44.5 Q48.5 56 47.5 93 L43.5 93 Q43 56 39.5 45 Z" fill="#2a2a2d"/>` },
+    yamagara: { body: "#f8ecd3", wing: "#76828f", tail: "#5a636d", td: SHORT,
+      mark: `<ellipse cx="50" cy="80" rx="50" ry="29" fill="#d27d3c"/>${CAP}<ellipse cx="42" cy="20" rx="5" ry="3.4" fill="#f8ecd3"/><ellipse cx="45" cy="46" rx="5" ry="2.8" fill="#2a2a2d"/>` },
   };
-  // 圓圓胖胖：頭和身體幾乎是同一顆球，腳很短，尾巴只露一小截
   const svg = (b) => {
-    const p = PAL[b];
-    const tail = p.long
-      ? `<path d="M86 62 L119 73 L117 78.5 L84 71 Z" fill="${p.tail}"/><path d="M88 66 L118 75.5" stroke="#f3efe8" stroke-width="1.2"/>`
-      : `<path d="M86 62 L104 68 L101 74.5 L84 71 Z" fill="${p.tail}"/>`;
-    return `<svg viewBox="0 0 120 100" aria-hidden="true" focusable="false">
-      <defs><clipPath id="svb-c"><ellipse cx="57" cy="58" rx="33" ry="31"/></clipPath></defs>
-      <ellipse class="sh" cx="57" cy="96" rx="29" ry="3.4"/>
-      <g class="t">${tail}</g>
-      <g class="lg" stroke="#7a736c" stroke-width="2.8" stroke-linecap="round" fill="none">
-        <g class="l1"><path d="M48 86 L47.5 93.5 M47.5 93.5 L43 95 M47.5 93.5 L52 95"/></g>
-        <g class="l2"><path d="M61 86 L61.5 93.5 M61.5 93.5 L57 95 M61.5 93.5 L66 95"/></g>
-      </g>
-      <g class="b">
-        <ellipse cx="57" cy="58" rx="33" ry="31" fill="${p.belly}"/>
-        <g clip-path="url(#svb-c)">
-          <ellipse cx="78" cy="38" rx="32" ry="21" fill="${p.back}"/>
-          ${p.scap ? `<ellipse cx="78" cy="57" rx="13" ry="6.5" fill="${p.scap}"/>` : ""}
-          ${p.tie ? `<path d="M35 56 Q46 68 49 92 L57 92 Q55 67 45 54 Z" fill="${p.bib}"/>` : ""}
-          <ellipse cx="46" cy="78" rx="18" ry="8" fill="#fff" opacity=".08"/>
+    const p = PAL[b], wing = `<path d="M0 0 C9 2 13 13 9 25 C1 21 -4 10 0 0 Z" fill="${p.wing}"/>`;
+    const foot = (x, y) => `<path d="M${x} ${y} v5 m-3 1.6 l3 -1.6 l3 1.6" fill="none" stroke="#B08636" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    return `<svg viewBox="-6 0 124 102" aria-hidden="true" focusable="false">
+      <defs><clipPath id="svb-c"><path d="${BODY}"/></clipPath></defs>
+      <ellipse class="sh" cx="50" cy="98.5" rx="28" ry="2.4"/>
+      <g class="bd">
+        <g class="lg"><g class="l1">${foot(40, 90)}</g><g class="l2">${foot(57, 91)}</g></g>
+        <g class="br">
+          <path d="${p.td}" fill="${p.tail}"/>
+          <g class="wl"><g transform="translate(15 59) rotate(24) scale(-.62 .62)">${wing}</g></g>
+          <path d="${BODY}" fill="${p.body}"/>
+          <g clip-path="url(#svb-c)">${p.mark}</g>
+          <g class="wr"><g transform="translate(74 56) rotate(-10)">${wing}</g></g>
+          <g class="f1"><g class="e"><circle cx="33" cy="35" r="2.9" fill="#2b2725"/><circle cx="55" cy="33" r="2.9" fill="#2b2725"/></g><path d="M41.5 37 L47 36.2 L44 41 Z" fill="#4a4541"/></g>
+          <g class="f2"><path d="M30 35 Q33 31.5 36 35 M52 33 Q55 29.5 58 33" fill="none" stroke="#2b2725" stroke-width="2.3" stroke-linecap="round"/><path d="M41 36.5 L47.5 35.5 L44.5 38.5 Z M42 40 L47 39.3 L44.5 43 Z" fill="#4a4541"/></g>
+          <ellipse cx="26" cy="42" rx="4" ry="2.4" fill="#f6b3ae" opacity=".7"/><ellipse cx="62" cy="40" rx="4" ry="2.4" fill="#f6b3ae" opacity=".7"/>
         </g>
-      </g>
-      <g class="w">
-        <path d="M58 55 Q74 46 88 60 Q80 72 62 70 Q53 64 58 55 Z" fill="${p.wing}"/>
-        ${p.bar ? `<path d="M62 58 Q72 54 82 60" stroke="${p.bar}" stroke-width="2.2" fill="none" stroke-linecap="round"/>` : ""}
-        <path d="M73 67 Q80 65 86 61.5 M69 69 Q76 68.5 82 66" stroke="rgba(0,0,0,.22)" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-      </g>
-      <g class="h">
-        <ellipse cx="40" cy="40" rx="23" ry="21" fill="${p.cap}"/>
-        ${b === "yamagara" ? `<ellipse cx="31" cy="42" rx="12.5" ry="11.5" fill="${p.face}"/><ellipse cx="43" cy="50" rx="13" ry="7.5" fill="${p.face}"/>`
-          : b === "shijukara" ? `<ellipse cx="40" cy="47" rx="16" ry="10" fill="${p.face}"/>` : ""}
-        ${p.nape ? `<ellipse cx="56" cy="30" rx="3.8" ry="2.8" fill="${p.nape}"/>` : ""}
-        ${p.bib ? `<ellipse cx="33" cy="59" rx="10" ry="5.5" fill="${p.bib}"/>` : ""}
-        <g class="e"><circle cx="29" cy="41" r="${p.long ? 3.9 : 3.4}" fill="#121212"/><circle cx="27.8" cy="39.7" r="1.15" fill="#fff"/></g>
-        <path d="${p.long ? "M18 44 L13.5 45.5 L18 47 Z" : "M18.5 42.5 L11.5 45 L18.5 47.5 Z"}" fill="#2b2622"/>
-        <ellipse class="ck" cx="35" cy="51" rx="4" ry="2.4" fill="#f2a7a0" opacity=".55"/>
       </g>
     </svg>`;
   };
 
   const css = `
-.svb { position: fixed; z-index: 45; right: 18px; bottom: 18px; width: 84px; height: 70px; padding: 0; margin: 0; border: 0; background: none;
+.svb { position: fixed; z-index: 45; right: 18px; bottom: 18px; width: 96px; height: 79px; padding: 0; margin: 0; border: 0; background: none;
   cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .svb:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; border-radius: 12px; }
 .svb.free { right: auto; bottom: auto; }
 .svb.drag { cursor: grabbing; }
 .svb .fl { width: 100%; height: 100%; transition: transform .15s; }
 .svb.face-r .fl { transform: scaleX(-1); }
-.svb svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(40,30,20,.18)); }
+.svb svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 1px rgba(60,45,30,.4)) drop-shadow(0 1px 2px rgba(60,45,30,.16)); }
 :root[data-theme="dark"] .svb svg { filter: drop-shadow(0 0 1.2px rgba(255,255,255,.35)) drop-shadow(0 1px 2px rgba(0,0,0,.4)); }
 .svb .sh { fill: rgba(40,30,20,.13); }
 .svb.free .sh { opacity: 0; }
 .svb .e { transform-box: fill-box; transform-origin: center; animation: svb-blink 4.8s infinite; }
-.svb .h { transform-box: view-box; transform-origin: 48px 60px; transition: transform .3s; }
-.svb .w { transform-box: view-box; transform-origin: 60px 60px; }
-.svb .l1 { transform-box: view-box; transform-origin: 48px 86px; }
-.svb .l2 { transform-box: view-box; transform-origin: 61px 86px; }
-.svb.hid .h { transform: rotate(-10deg); }
-.svb.tilt .h { animation: svb-tilt .9s ease; }
+.svb .bd { transform-box: view-box; transform-origin: 56px 92px; transition: transform .3s; }
+.svb .br { transform-box: view-box; transform-origin: 56px 92px; animation: svb-breath 3.6s infinite ease-in-out; }
+.svb .wl, .svb .wr { transform-box: view-box; transition: transform .18s; }
+.svb .wl { transform-origin: 15px 59px; }
+.svb .wr { transform-origin: 74px 56px; }
+.svb .l1 { transform-box: view-box; transform-origin: 46px 90px; }
+.svb .l2 { transform-box: view-box; transform-origin: 63px 91px; }
+.svb .f2, .svb.joy .f1 { display: none; }
+.svb.joy .f2 { display: inline; }
+.svb.joy .wl { transform: rotate(104deg); }
+.svb.joy .wr { transform: rotate(-108deg); }
+.svb.hid .bd { transform: rotate(-9deg); }
+.svb.run .bd { transform: rotate(-9deg); }
+.svb.tilt .bd { animation: svb-tilt .9s ease; }
 .svb.hop .fl { animation: svb-hop .5s ease; }
 .svb.run .fl { animation: svb-bob .2s infinite alternate ease-in-out; }
 .svb.run .l1 { animation: svb-leg .2s infinite alternate ease-in-out; }
 .svb.run .l2 { animation: svb-leg .2s infinite alternate-reverse ease-in-out; }
-.svb.drag .w { animation: svb-flap .14s infinite alternate ease-in-out; }
+.svb.drag .wl { animation: svb-flap-l .14s infinite alternate ease-in-out; }
+.svb.drag .wr { animation: svb-flap-r .14s infinite alternate ease-in-out; }
 .svb.drag .lg { transform: translateY(-2px); }
 .svb.slide { transition: left .35s cubic-bezier(.3,.7,.3,1); }
 @keyframes svb-blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.12); } }
-@keyframes svb-tilt { 0% { transform: none; } 30%, 70% { transform: rotate(-16deg); } 100% { transform: none; } }
+@keyframes svb-tilt { 0% { transform: none; } 30%, 70% { transform: rotate(-11deg); } 100% { transform: none; } }
 @keyframes svb-hop { 0%, 100% { translate: 0 0; } 40% { translate: 0 -14px; } 70% { translate: 0 0; } 82% { translate: 0 -3px; } }
 @keyframes svb-bob { from { translate: 0 0; } to { translate: 0 -4px; } }
 @keyframes svb-leg { from { transform: rotate(-28deg); } to { transform: rotate(24deg); } }
-@keyframes svb-flap { from { transform: rotate(0); } to { transform: rotate(-24deg); } }
+@keyframes svb-flap-l { from { transform: rotate(50deg); } to { transform: rotate(110deg); } }
+@keyframes svb-flap-r { from { transform: rotate(-50deg); } to { transform: rotate(-115deg); } }
+@keyframes svb-breath { 0%, 100% { transform: none; } 50% { transform: scale(1.012, .982); } }
 .svb-say { position: fixed; z-index: 46; max-width: min(280px, calc(100vw - 32px)); padding: 12px 14px; border-radius: 14px 14px 4px 14px;
   background: var(--raised); color: var(--ink); box-shadow: var(--shadow-md), inset 0 0 0 1px var(--ring);
   font-size: 14px; line-height: 1.55; opacity: 0; transform: translateY(6px) scale(.97); transform-origin: bottom right;
@@ -103,10 +101,10 @@
   color: var(--brass-2); cursor: pointer; text-decoration: none; }
 .svb-say .go:hover { text-decoration: underline; }
 .svb-say.chirp { font-family: var(--serif); font-size: 18px; padding: 8px 16px; }
-@media (max-width: 720px) { .svb { right: 12px; bottom: calc(70px + env(safe-area-inset-bottom)); width: 72px; height: 60px; } }
+@media (max-width: 720px) { .svb { right: 12px; bottom: calc(70px + env(safe-area-inset-bottom)); width: 82px; height: 67px; } }
 @media (prefers-reduced-motion: reduce) {
-  .svb .e, .svb.tilt .h, .svb.hop .fl, .svb.run .fl, .svb.run .l1, .svb.run .l2, .svb.drag .w { animation: none; }
-  .svb.slide, .svb .h, .svb-say { transition: none; }
+  .svb .e, .svb .br, .svb.tilt .bd, .svb.hop .fl, .svb.run .fl, .svb.run .l1, .svb.run .l2, .svb.drag .wl, .svb.drag .wr { animation: none; }
+  .svb.slide, .svb .bd, .svb .wl, .svb .wr, .svb-say { transition: none; }
 }
 @media print { .svb, .svb-say { display: none !important; } }`;
   document.head.insertAdjacentHTML("beforeend", `<style id="svb-css">${css}</style>`);
@@ -123,7 +121,7 @@
 
   const NAME = { shijukara: "白頰山雀", yamagara: "赤腹山雀", shimaenaga: "銀喉長尾山雀" };
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const PEEK = () => (el.offsetWidth * 0.42), OUT = () => (el.offsetWidth * 0.8);
+  const PEEK = () => (el.offsetWidth * 0.52), OUT = () => (el.offsetWidth * 0.8);
   let st = { h: 0, y: 0.5 };
   try { st = { ...st, ...JSON.parse(get("sv.mascot", "{}")) }; } catch {}
   const save = () => put("sv.mascot", JSON.stringify({ h: st.h ? 1 : 0, y: +st.y.toFixed(3) }));
@@ -174,12 +172,19 @@
   const comeBack = () => { st.h = 0; save(); runTo(placeSit, () => anim("hop")); draw(); };
   const anim = (c) => { if (still.matches) return; el.classList.remove(c); void el.offsetWidth; el.classList.add(c); setTimeout(() => el.classList.remove(c), 950); };
 
+  // 說話時：瞇眼張嘴、舉翅膀跳一下，一會兒就放下
+  let joyT = 0;
+  const joy = () => { el.classList.add("joy"); clearTimeout(joyT); joyT = setTimeout(() => el.classList.remove("joy"), 1500); anim("hop"); };
+  // 坐著沒事時偶爾歪一下
+  setInterval(() => { if (!st.h && !down && !document.hidden && !el.hidden && !/run|hop|joy/.test(el.className)) anim("tilt"); }, 11000);
+
   // ── 說話 ──
   let sayT = 0;
   function closeSay() { say.classList.remove("on"); clearTimeout(sayT); }
   function show(html, cls = "") {
     say.className = "svb-say " + cls;
     say.innerHTML = html;
+    if (!st.h) joy();
     const r = el.getBoundingClientRect();
     say.style.right = Math.max(12, innerWidth - r.right + 4) + "px";
     say.style.bottom = innerHeight - r.top + 6 + "px";
@@ -227,8 +232,8 @@
     if (left.length) show(`<span class="k">今天讀一篇？</span><p>${read && Object.keys(read).length ? "接著讀這篇" : "先從這篇開始"}，大約兩分鐘：</p><a class="go" href="${left[0].href}">〈${left[0].t}〉→</a>`);
     else show(`<span class="k">讀完了！</span><p>入門文章你都讀過了，好厲害。要不要複習一篇？</p><a class="go" href="${pick(list).href}">隨便挑一篇 →</a>`);
   }
-  const sayChirp = () => { anim("hop"); show(pick(["啾！", "啾啾～", "啾？", "（歪頭）"]), "chirp"); };
-  const sayPage = () => { const k = pageKey(); if (!k) throw 0; anim("tilt"); show(`<p>${pick(PAGE[k])}</p>`); };
+  const sayChirp = () => { show(pick(["啾！", "啾啾～", "啾？", "（歪頭）"]), "chirp"); };
+  const sayPage = () => { const k = pageKey(); if (!k) throw 0; show(`<p>${pick(PAGE[k])}</p>`); };
   let last = "";
   async function speak() {
     if (say.classList.contains("on")) { closeSay(); return; }
@@ -267,7 +272,7 @@
     if (!drag && Math.hypot(dx, dy) < 6) return;
     if (!drag) {
       drag = true;
-      clearTimeout(peekT); closeSay();
+      clearTimeout(peekT); closeSay(); el.classList.remove("joy");
       el.classList.remove("slide", "hid");
       el.classList.add("free", "drag");
     }
@@ -292,7 +297,7 @@
 
   addEventListener("resize", () => { if (st.h && !drag) placeHidden(false); });
   addEventListener("sv:bird", draw);
-  addEventListener("storage", (e) => { if (e.key === "sv.bird") { root.dataset.bird = e.newValue || "shijukara"; draw(); } });
+  addEventListener("storage", (e) => { if (e.key === "sv.bird") { root.dataset.bird = e.newValue || BIRDS[0]; draw(); } });
 
   draw();
   if (st.h) placeHidden(false);
