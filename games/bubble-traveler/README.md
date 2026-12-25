@@ -1,6 +1,8 @@
 # 泡沫時光旅人（副標：熱錢行情）
 
-四人桌的推運氣遊戲：五波行情＝五場歷史泡沫（1637 鬱金香、1720 南海公司、1929 美股、1990 台股、2000 網路）。翻一張牌，大家同時選「續抱」或「出場」；同一種警訊出現第二張就崩盤，還在場的人這波帳面歸零。每站結束講判斷回顧與真實的結局。教帳面與落袋、風險累積、從眾、停利單。
+故事主導的泡沫體驗（2026-12-25 起的主玩法，目前只有 1637 一站）：手上有一張鬱金香合約，每天聽一個人說話，決定賣掉或再等一天，在崩盤前湊到 200 點買船票回家。規則在 `SPEC.md` 第 0 節。
+
+舊玩法（網址加 `?old=1` 才進得去，新玩法確認後會移除）是四人桌的推運氣遊戲：五波行情＝五場歷史泡沫（1637 鬱金香、1720 南海公司、1929 美股、1990 台股、2000 網路）。翻一張牌，大家同時選「續抱」或「出場」；同一種警訊出現第二張就崩盤，還在場的人這波帳面歸零。每站結束講判斷回顧與真實的結局。教帳面與落袋、風險累積、從眾、停利單。
 
 - 規則與數值：**`SPEC.md`**；進度與待辦：**`TODO.md`**
 - 目前是**試玩版**：入口只在 `learn.html?dev=1`。
@@ -11,6 +13,9 @@
 design/                     使用者提供的定稿（含法務筆記，不進 git）
 web/bubble.html             頁面與樣式
 web/bubble.js               流程：同意頁、首頁、劇情、教學、選桌、波開場、結算、圖鑑、設定、存檔（localStorage 的 sv.bubble）
+web/bubble-tale.js          故事版規則（純計算）：價錢、崩盤日、線索、結局
+web/bubble-1637.js          1637 這一站的劇情、線索、出處（純資料；其他站照同一格式）
+web/bubble-tale-ui.js       故事版畫面：一次只出現一句話或一個選擇
 web/bubble-table.js         牌桌：畫牌、倒數、同時亮出、崩盤演出，把一波打完
 web/bubble-rules.js         規則（純計算，瀏覽器、測試、模擬共用）
 web/bubble-bots.js          六個對手與三張桌子（純計算）
@@ -23,18 +28,23 @@ scripts/build_data.mjs      轉資料
 scripts/check_data.mjs      資料檢查（文案編號、禁用詞）
 scripts/rules.test.mjs      規則測試＋教學 5 關逐格核對
 scripts/sim.mjs             勝率模擬，和定稿的數字比對
-scripts/smoke.mjs           冒煙測試（Playwright）
+scripts/tale.test.mjs       故事版規則測試
+scripts/tale_sim.mjs        故事版各種玩法的結果模擬（沒達標會失敗）
+scripts/smoke_tale.mjs      故事版冒煙測試（四種結局、略過、離開、大字）
+scripts/smoke.mjs           舊牌桌冒煙測試（Playwright）
 ```
 
 ## 常用指令（repo 根目錄）
 
 ```bash
+node --test games/bubble-traveler/scripts/tale.test.mjs    # 改故事版規則必跑
+node games/bubble-traveler/scripts/tale_sim.mjs            # 同上
 node --test games/bubble-traveler/scripts/rules.test.mjs   # 改規則、教學牌序必跑
 node games/bubble-traveler/scripts/sim.mjs                 # 改對手必跑（約 25 秒）
 node games/bubble-traveler/scripts/build_data.mjs          # 定稿改了才跑（需要 design/）
 node games/bubble-traveler/scripts/check_data.mjs          # 改資料或文案編號必跑
 python3 web/server.py 8793 &                               # 冒煙測試用的本機伺服器
-NODE_PATH=<playwright 所在的 node_modules> node games/bubble-traveler/scripts/smoke.mjs [網址] [截圖資料夾] [寬x高]
+NODE_PATH=<playwright 所在的 node_modules> node games/bubble-traveler/scripts/smoke_tale.mjs [網址] [截圖資料夾] [寬x高]
 ```
 
 本機試玩：http://127.0.0.1:8788/bubble.html 。網址加 `?seed=任意字` 可以固定牌序。

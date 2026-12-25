@@ -1,4 +1,4 @@
-// 冒煙測試：同意頁 → 前情故事 → 基本練習 → 上桌打完第一局 → 結局 → 圖鑑 → 進階練習 4 關 → 普通桌、高手桌，另測停利單、超時、暫停、鍵盤、減少動態；console 不能有錯誤。
+// 舊牌桌（?old=1）的冒煙測試：同意頁 → 前情故事 → 基本練習 → 上桌打完第一局 → 結局 → 圖鑑 → 進階練習 4 關 → 普通桌、高手桌，另測停利單、超時、暫停、鍵盤、減少動態；console 不能有錯誤。
 // 用法（repo 根目錄；先開 python3 web/server.py 8793。playwright 不在本專案，用 NODE_PATH 指過去）：
 //   NODE_PATH=~/.claude/skills/gstack/node_modules node games/bubble-traveler/scripts/smoke.mjs [網址] [截圖資料夾] [寬x高]
 import { createRequire } from "node:module";
@@ -21,7 +21,7 @@ async function open(t, { save = null, speed = 8, still = false, q = "", w = VW, 
     const now = performance.now.bind(performance), iv = window.setInterval, to = window.setTimeout;
     performance.now = () => now() * k; window.setInterval = (f, ms) => iv(f, ms / k); window.setTimeout = (f, ms) => to(f, ms / k);
   }, [save && JSON.stringify(save), speed]);
-  await page.goto(URL_ + q);
+  await page.goto(URL_ + (q ? q + "&old=1" : "?old=1"));
   for (let i = 0; i < 3 && !(await page.waitForFunction(() => document.body.dataset.scr !== "load", null, { timeout: 4000 }).catch(() => 0)); i++) await page.reload();  // 本機的小伺服器偶爾會斷線，重載就好
 }
 const SEEN = (o = {}) => ({ v: 1, ok: true, pro: true, story: true, tut: [1, 1, 1, 1, 1], hints: Array.from({ length: 20 }, (_, i) => "HT" + String(i + 1).padStart(2, "0")).concat("HT20b"), end: true, calm: 1, ...o });

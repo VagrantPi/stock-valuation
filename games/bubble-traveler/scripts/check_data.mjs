@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { SCRIPT } from "../web/bubble-tutorial.js";
 import { NEW, OVER, STOPS, TRAIT } from "../web/bubble-new.js";
+import { TALE } from "../web/bubble-1637.js";
 const at = (p) => new URL(p, import.meta.url), js = (f) => JSON.parse(readFileSync(at(`../web/bubble/${f}.json`), "utf8")), C = js("copy"), X = js("content"), bad = [];
 const src = readdirSync(at("../web/")).filter((f) => f.endsWith(".js")).map((f) => [f, readFileSync(at(`../web/${f}`), "utf8")]);
 let used = 0;
@@ -16,6 +17,11 @@ const len = (t) => [...t.replace(/<[^>]+>/g, "").replace(/\{[^}]+\}/g, "00")].le
 STOPS.forEach((x, i) => { if (len(x.open) > 60) bad.push(`第 ${i + 1} 站進站 ${len(x.open)} 字`); if (len(x.end + x.take) > 60) bad.push(`第 ${i + 1} 站結局 ${len(x.end + x.take)} 字`); if (!x.src.length || x.src.some((q) => !/^https:/.test(q.u))) bad.push(`第 ${i + 1} 站沒有出處`); });
 for (const k of ["NR-hold", "NR-out"]) if (len(NEW[k] + NEW["NR-why"]) > 60) bad.push(`判斷回顧 ${k} 太長：${len(NEW[k] + NEW["NR-why"])}`);
 if (STOPS.length !== 5 || Object.values(TRAIT).some((t) => t.length > 6)) bad.push("五站或對手個性不齊");
+// 故事版：每句 32 字以內、線索每人好壞各 3 句、出處要有連結
+const TL = [], walk = (v, k) => (typeof v === "string" ? TL.push([k, v]) : v && typeof v === "object" && Object.entries(v).forEach(([q, x]) => walk(x, `${k}.${q}`))); walk(TALE, "1637"); all.push(...TL);
+for (const [k, t] of TL) if (!/\.(src|real|note)\b/.test(k.replace(/clues.*note$/, "")) && len(t) > 32) bad.push(`${k} 有 ${len(t)} 字：${t}`);
+for (const w of ["k", "an", "heng"]) for (const g of ["good", "weak"]) if (TALE.clues[w]?.[g]?.length !== 3 || TALE.clues[w][g].some((c) => !c.lines.length || !c.note)) bad.push(`${w} 的 ${g} 線索不齊`);
+if (TALE.days.length !== 7 || TALE.dates.length !== 8 || TALE.asks.length !== 3 || !TALE.src.length || TALE.src.some((q) => !/^https:/.test(q.u))) bad.push("1637 劇情資料不齊");
 const BAN = ["下注", "梭哈", "押", "明牌", "穩賺", "保證", "賭", "籌碼", "Diamant", "Incan", "印加", "鴻源", "自殺", "待審稿"];
 for (const [id, t] of all) for (const w of BAN) if (t.includes(w)) bad.push(`${id} 有禁用詞「${w}」：${t.slice(0, 40)}`);
 if (X.eras.length !== 5 || X.eras.some((e) => e.warn.length !== 5 || e.bull.length !== 6 || !e.relic.name || !e.src.length || e.src.some((s) => !/^https?:/.test(s.u)))) bad.push("時代資料不齊");

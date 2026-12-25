@@ -29,7 +29,7 @@ body.pg-bb { --page: #14181B; --paper: #F4EFE3; --steel: #5F6B73; --surface: #F4
 .bb { box-sizing: border-box; max-width: 430px; margin: 0 auto; padding: 0; height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); position: relative; overflow: hidden; overflow: clip; }
 #load { padding: 40vh 20px 0; text-align: center; }
 .scr { display: none; height: 100%; flex-direction: column; box-sizing: border-box; padding: 0 12px 8px; overflow-y: auto; }
-body[data-scr="home"] #s-home, body[data-scr="story"] #s-story, body[data-scr="tutor"] #s-tutor, body[data-scr="tables"] #s-tables, body[data-scr="open"] #s-open, body[data-scr="play"] #s-play, body[data-scr="settle"] #s-settle, body[data-scr="result"] #s-result, body[data-scr="book"] #s-book { display: flex; }
+body[data-scr="home"] #s-home, body[data-scr="story"] #s-story, body[data-scr="tale"] #s-tale, body[data-scr="tutor"] #s-tutor, body[data-scr="tables"] #s-tables, body[data-scr="open"] #s-open, body[data-scr="play"] #s-play, body[data-scr="settle"] #s-settle, body[data-scr="result"] #s-result, body[data-scr="book"] #s-book { display: flex; }
 .scr > * { flex: none; }
 .sr { position: absolute; bottom: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .pg-bb .btn { display: block; box-sizing: border-box; width: 100%; margin: 0; min-height: 48px; border: 1.5px solid var(--ink); border-radius: 8px; box-shadow: 0 2px 0 var(--ink); background: var(--surface); color: var(--ink); font-weight: 700; font-size: 16px; padding: 8px 14px; text-align: center; text-decoration: none; }
@@ -59,6 +59,17 @@ body[data-scr="home"] #s-home, body[data-scr="story"] #s-story, body[data-scr="t
 #y-box { flex: 1; min-height: 0; margin-top: 10px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--surface); padding: 14px; text-align: left; overflow-y: auto; font-size: 17px; line-height: 1.7; display: flex; flex-direction: column; }
 #y-box p { margin: 0 0 12px; } #y-box b { display: block; font-size: 13px; color: var(--brass); } #y-box .act { color: var(--ink-2); } #y-box .cap { font-weight: 700; color: var(--ink); border-left: 4px solid var(--hl); padding-left: 10px; } #y-box .sm { font-size: 12px; } .next { margin-top: auto; align-self: flex-end; text-align: right; display: block; font-size: 12px; color: var(--ink-2); }
 .fin { display: grid; gap: 12px; padding-top: 24px; text-align: center; } .fin h1 { margin: 8px 0; font: 700 26px "Noto Serif TC", serif; color: var(--ink); display: block; } .fin p { margin: 0; justify-content: center; } .fin .app { padding: 12px; background: var(--hl); border-radius: 6px; } .stamped { justify-self: center; border: 3px double var(--brass); color: var(--brass) !important; padding: 6px 18px; transform: rotate(-4deg); }
+
+/* 故事版：目標、場景與說話的人、一句話、按鈕 */
+#s-tale .bar { margin: 0 -4px; } #a-goal { font-size: 17px; color: var(--amber); } .astage { position: relative; flex: 1 1 130px; min-height: 120px; max-height: 460px; } #s-tale .astage .art { display: block; width: 100%; height: 100%; min-height: 0; max-height: none; }
+.aface { position: absolute; left: 10px; bottom: -2px; width: 104px; height: 104px; } .aface svg { display: block; background: #F4EFE3; border: 2px solid var(--steel); border-radius: 12px; box-sizing: border-box; }
+.abody { margin-top: 12px; } .abody { flex: none; } .abody.say { height: 172px; display: flex; } .bigtext .abody.say { height: 200px; } .abody p { margin: 0 0 8px; font-size: 17px; line-height: 1.6; } .abody p.sm { font-size: 14px; margin-bottom: 4px; }
+#a-say { flex: 1; width: 100%; display: flex; flex-direction: column; border: 1.5px solid var(--ink); border-radius: 10px; background: #F4EFE3; color: #1B1F22; padding: 14px 16px; margin-bottom: 8px; text-align: left; } #a-say b { font-size: 15px; color: #8E3F22; } #a-say b i { margin-left: 8px; font-style: normal; font-weight: 400; font-size: 13px; color: #4A5560; } #a-say span { margin-top: 4px; font-size: 21px; line-height: 1.55; font-weight: 600; } #a-say.act span { font-weight: 400; } #a-say em { margin-top: auto; align-self: flex-end; font-style: normal; font-size: 13px; color: #4A5560; }
+.aday { display: block; margin: 0 0 6px; font: 700 22px/1.35 "Noto Serif TC", serif; color: var(--ink); } .aprice b { font-size: 26px; color: var(--amber); } .aline { display: block; width: 100%; max-height: 130px; } .aline .ln { fill: none; stroke: var(--amber); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; } .aline circle { fill: #fff; } .aline .tk { stroke: #9DD0FF; stroke-width: 1.5; stroke-dasharray: 5 5; } .aline text { font-size: 12px; fill: #9DD0FF; } .aline .fall { fill: none; stroke: var(--bad); stroke-width: 4; stroke-linecap: round; } .aline .ft { fill: var(--bad); font-weight: 700; }
+.awho { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; } .awho button { display: grid; justify-items: center; align-content: start; gap: 3px; padding: 10px 6px; border: 1.5px solid var(--ink); border-radius: 10px; background: #F4EFE3; color: #1B1F22; } .awho b { font-size: 17px; } .awho small { font-size: 13px; line-height: 1.4; color: #4A5560; }
+.anote { list-style: none; margin: 0; padding: 8px 12px; border-radius: 8px; background: #F4EFE3; color: #1B1F22; font-size: 16px; line-height: 1.5; } .anote li + li { margin-top: 5px; } .anote i { font-style: normal; font-size: 13px; color: #4A5560; margin-right: 8px; }
+.aasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .aasks li { display: flex; gap: 10px; padding: 9px 11px; border-radius: 8px; background: #F4EFE3; color: #1B1F22; } .aasks svg { flex: none; } .aasks b { font-size: 17px; line-height: 1.4; } .aasks p { margin: 2px 0 0; font-size: 14.5px; line-height: 1.5; color: #3A444D; }
+#s-tale .btns, .awho { margin-bottom: 10px; } #s-tale:has(.long) .astage { flex: none; height: 17dvh; min-height: 84px; }
 
 /* 列表：教學、選桌 */
 .rows { display: grid; gap: 10px; margin: 4px 0 14px; }
@@ -154,6 +165,7 @@ body[data-scr="home"] #s-home, body[data-scr="story"] #s-story, body[data-scr="t
   <p id="load">讀取中…</p>
   <section class="scr" id="s-home" aria-label="泡沫時光旅人首頁"></section>
   <section class="scr" id="s-story" aria-label="劇情"></section>
+  <section class="scr" id="s-tale" aria-label="故事"></section>
   <section class="scr" id="s-tutor" aria-label="新手教學"></section>
   <section class="scr" id="s-tables" aria-label="選桌"></section>
   <section class="scr" id="s-open" aria-label="波開場"></section>

@@ -4,6 +4,8 @@ import * as R from "./bubble-rules.js";
 import { TABLES } from "./bubble-bots.js";
 import { LESSONS, SCRIPT, brief, mute, lessonOdds } from "./bubble-tutorial.js";
 import { verdict, concept, TERM } from "./bubble-settle.js";
+import { createTale } from "./bubble-tale-ui.js";
+import { TALE } from "./bubble-1637.js";
 import { createTable } from "./bubble-table.js";
 import { scene, face, hazIcon, relicArt } from "./bubble-art.js";
 import { NEW, OVER, STOPS } from "./bubble-new.js";
@@ -22,7 +24,7 @@ function T(id, v = {}) {
 
 // ───────── 存檔 ─────────
 const KEY = "sv.bubble";
-const FRESH = () => ({ v: 1, ok: false, name: "", story: false, tut: [0, 0, 0, 0, 0], skip: false, rec: {}, rank: {}, vs: {}, hard: false, fresh: false, terms: [], relics: [], eras: [], warns: [], hints: [], end: false, calm: 1, stop: R.STOP.prefill,
+const FRESH = () => ({ v: 1, ok: false, name: "", story: false, tut: [0, 0, 0, 0, 0], skip: false, rec: {}, rank: {}, vs: {}, hard: false, fresh: false, terms: [], relics: [], eras: [], warns: [], hints: [], end: false, calm: 1, tale: null, stop: R.STOP.prefill,
   set: { time: "off", confirm: false, flip: "auto", show: "full", sfx: true, beep: true, buzz: true, still: null, big: false, hints: true } });
 let D = FRESH(), broken = false, noStore = false;  // calm：2026-12-25 起倒數預設關閉，沒有這個旗標的舊存檔也關一次
 try { const t = localStorage.getItem(KEY); if (t) { const o = JSON.parse(t); if (o?.v !== 1) throw 0; const f = FRESH(); D = { ...f, ...o, set: { ...f.set, ...o.set } }; if (!o.calm) D.set.time = "off"; } } catch { broken = true; }
@@ -67,7 +69,7 @@ const ask = (html, btns, escV) => new Promise((res) => {
   $("sheet").querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => end(btns[+b.dataset.i][1])));
 });
 sheet.ask = ask;
-const about = () => ask(`<h2>${C.CM03}</h2>${["CM04", "CM05", "CM06", "CM07", "CM08", "CM09", "CM10"].map((k) => `<p>${C[k]}</p>`).join("")}<p><a href="privacy.html" target="_blank" rel="noopener">${C.CM16}</a></p>`, [[C.CM11, 0]], 0);
+const about = () => ask(`<h2>${C.CM03}</h2>${(OLD ? ["CM04", "CM05", "CM06", "CM07", "CM08", "CM09", "CM10"].map((k) => C[k]) : [C.CM04, NEW["NH-ab5"], NEW["NH-ab6"], NEW["NH-ab7"], C.CM10]).map((t) => `<p>${t}</p>`).join("")}<p><a href="privacy.html" target="_blank" rel="noopener">${C.CM16}</a></p>`, [[C.CM11, 0]], 0);
 const rules = () => ask(`<h2>${C.RQ01}</h2><ol class="rq">${["RQ02", "RQ03", "RQ04", "RQ05", "RQ06", "RQ07", "RQ08"].map((k) => `<li>${C[k]}</li>`).join("")}</ol>`, [[C.CM11, 0]], 0);
 document.addEventListener("click", (e) => { if (e.target.closest("[data-about]")) about(); });
 const DISC = `<p class="disc"><span>${C.CM01.replace(" ⓘ", "")}</span><button type="button" data-about aria-label="${C.CM02}">ⓘ</button></p>`;
@@ -166,8 +168,26 @@ async function ending(first = null) {
   await new Promise((r) => ($("y-home").onclick = r)); home();
 }
 
+// ───────── 故事版（2026-12-25 起的主玩法；舊牌桌只留在 ?old=1）─────────
+const OLD = new URLSearchParams(location.search).has("old");
+const tale = createTale({ $, show, sfx, buzz, me: () => esc(me()), name, ask, srcList: (...a) => srcList(...a), disc: DISC, home: () => home(), onEnd: (r) => { D.tale = { n: (D.tale?.n || 0) + 1, ...r }; save(); } });
+const taleSeed = () => new URLSearchParams(location.search).get("seed") || `${Date.now()}-${Math.random()}`;
+async function front() {
+  game = null; show("home"); const t = D.tale;
+  $("s-home").innerHTML = `<div class="bar"><span class="gap"></span><button type="button" class="lk" id="h-set">${C.CM14}</button></div>
+    <h1 class="logo">${C.HM01}</h1><p class="btag">${NEW["NH-tag"]}<b>${NEW.trial}</b></p>${scene("home")}
+    <label class="name" style="margin-top:12px"><span class="sr">${C.HM04}</span><input id="h-name" maxlength="8" value="${esc(D.name)}" placeholder="${C.HM04}" autocomplete="off"></label>
+    <div class="stack"><button type="button" class="btn pri" id="h-tale">${NEW["NH-go"]}<small>${t ? NEW["NH-again"] : NEW["NH-min"]}</small></button>${t ? `<button type="button" class="btn" id="h-full">${NEW["NH-story"]}</button>` : ""}</div>
+    ${t ? `<p class="sm mid" id="h-last">${T("NH-best", { t: T(t.gave ? "NH-gave" : { crash: "NH-crash", early: "NH-early", ticket: "NH-ticket", extra: "NH-extra" }[t.end], { x: t.x }) })}</p>` : ""}<p class="sm mid">${NEW["NH-next"]}</p>${noStore ? `<p class="sm">${C.ER07}</p>` : ""}${DISC}`;
+  $("h-name").onchange = (e) => { D.name = e.target.value.trim().slice(0, 8); save(); };
+  $("h-tale").onclick = () => (t ? tale.replay(TALE) : tale.play(TALE, { seed: taleSeed(), first: true })); if (t) $("h-full").onclick = () => tale.play(TALE, { seed: taleSeed(), first: false });
+  $("h-set").onclick = async () => { await settings(); if (document.body.dataset.scr === "home") home(); };
+  if (broken) { broken = false; await ask(`<p>${C.ER08}</p>`, [[C.CM11, 0]], 0); }
+}
+
 // ───────── 首頁 ─────────
 async function home() {
+  if (!OLD) return front();
   game = null; show("home"); const n = D.tut.slice(1).filter(Boolean).length, can = open();
   $("s-home").innerHTML = `<div class="bar"><span class="gap"></span><button type="button" class="lk" id="h-rule">${C.RQ01}</button><button type="button" class="lk" id="h-set">${C.CM14}</button></div>
     <h1 class="logo">${C.HM01}</h1><p class="btag">${C.HM02}<b>${NEW.trial}</b></p>${scene("home")}
@@ -187,6 +207,12 @@ function settings() {
   const chk = (k, id, small = "", off = false) => `<label class="set"><span>${C[id]}${small ? `<small>${small}</small>` : ""}</span><input type="checkbox" data-k="${k}" ${S[k] ? "checked" : ""} ${off ? "disabled" : ""}></label>`;
   return new Promise((res) => {
     const end = () => { closeSheet(); applySet(); res(); }, go = (f) => async () => { closeSheet(); res(); if (game) { table.abort(); game = null; } await f(); };
+    if (!OLD) {
+      sheet(`<h2>${C.CM14}</h2>${chk("sfx", "ST14", C.ST27)}${chk("buzz", "ST16", navigator.vibrate ? "" : C.ST17, !navigator.vibrate)}${sel("still", "ST18", [["null", "ST19"], ["true", "ST06"], ["false", "ST07"]])}${chk("big", "ST20")}
+        <div class="btns"><button type="button" class="btn pri" id="st-x">${C.CM11}</button><button type="button" class="lk" id="st-ab">${C.CM15}</button></div>`, end);
+      $("sheet").querySelectorAll("[data-k]").forEach((i) => (i.onchange = () => { const k = i.dataset.k; S[k] = i.type === "checkbox" ? i.checked : JSON.parse(i.value); save(); applySet(); }));
+      $("st-x").onclick = end; $("st-ab").onclick = async () => { await about(); await settings(); res(); }; return;
+    }
     sheet(`<h2>${C.CM14}</h2>${sel("time", "ST01", [["std", "ST02"], ["slow", "ST03"], ["off", "ST04"]])}${chk("confirm", "ST05")}${sel("flip", "ST08", [["auto", "ST09"], ["tap", "ST10"]])}${sel("show", "ST11", [["full", "ST12"], ["short", "ST13"]])}
       ${chk("sfx", "ST14", C.ST27)}${chk("beep", "ST38")}${chk("buzz", "ST16", navigator.vibrate ? "" : C.ST17, !navigator.vibrate)}${sel("still", "ST18", [["null", "ST19"], ["true", "ST06"], ["false", "ST07"]])}${chk("big", "ST20")}${chk("hints", "ST22")}
       <div class="btns"><button type="button" class="btn pri" id="st-x">${C.CM11}</button><button type="button" class="btn" id="st-hint">${C.ST23}</button>${game ? "" : `${D.story ? `<button type="button" class="btn" id="st-pro">${C.ST24}</button>` : ""}<button type="button" class="btn" id="st-tut">${C.ST25}</button>${D.end ? `<button type="button" class="btn" id="st-end">${C.ST26}</button>` : ""}<button type="button" class="btn danger" id="st-clr">${C.ST29}</button>`}<button type="button" class="lk" id="st-ab">${C.CM15}</button></div>`, end);
@@ -389,4 +415,4 @@ if (!D.ok) {
   for (;;) { const v = await ask(`<h2>${C.FI01}</h2><p>${C.FI02}</p><p>${C.FI03}</p>`, [[C.FI05, 1], [C.FI04, 0, ""]]); if (v) break; await about(); }
   D.ok = true; save();
 }
-if (!D.story) { await prologue(); if (open()) home(); else lesson(0); } else home();
+if (!OLD) { if (D.tale) home(); else tale.play(TALE, { seed: taleSeed(), first: true }); } else if (!D.story) { await prologue(); if (open()) home(); else lesson(0); } else home();

@@ -20,8 +20,8 @@
     "desc": "把數字牌排成順子或同數群，一章一個殘局。學定期定額、分批投入、分散投資與緊急預備金。",
     "kind": "數字牌解謎", "minutes": null, "players": "單人", "labels": ["定期定額", "分散投資"], "tone": "#1D1824",
     "poster": null, "wide": null, "shots": [], "show": false, "dev": true },
-  { "id": "bubble-traveler", "href": "bubble.html", "name": "泡沫時光旅人", "hook": "試玩版", "tag": "帳面不算數，落袋才算",
-    "desc": "回到五場歷史泡沫，和三個對手同桌翻牌：續抱還是出場？同一種警訊出現兩次就崩盤。學帳面與落袋、風險累積、從眾和停利單。",
-    "kind": "推運氣牌局", "minutes": null, "players": "單人／對戰電腦", "labels": ["泡沫", "停利"], "tone": "#1F2A44",
+  { "id": "bubble-traveler", "href": "bubble.html", "name": "泡沫時光旅人", "hook": "試玩版", "tag": "崩盤前，賣還是等？",
+    "desc": "回到 1637 年的荷蘭，手上有一張鬱金香合約。每天找一個人聊聊，再決定賣掉還是再等一天，在崩盤前湊到船票回家。",
+    "kind": "故事選擇", "minutes": 5, "players": "單人", "labels": ["泡沫", "從眾"], "tone": "#1F2A44",
     "poster": null, "wide": null, "shots": [], "show": false, "dev": true }
 ]
