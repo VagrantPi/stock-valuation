@@ -1,12 +1,13 @@
-// 檢查資料檔：程式用到的文案編號都存在、沒有沒填的 {變數} 名稱打錯、年表長度與格式正確、檔名不和別的遊戲或網站撞名。
-// 用法：node scripts/check_data.mjs
+// 檢查劇本：每格的圖都存在、字數沒超過、五關都有、沒有禁用的字；檔名不和別的遊戲或網站撞名。用法：node scripts/check_data.mjs
 import { readFileSync, readdirSync, existsSync } from "node:fs";
-const root = new URL("../", import.meta.url), read = (f) => readFileSync(new URL(f, root), "utf8"), bad = [];
-const copy = JSON.parse(read("web/raven/copy.json")), cfg = JSON.parse(read("web/raven/config.json")), tables = JSON.parse(read("web/raven/tables.json")), js = read("web/raven.js");
-const ids = new Set(js.match(/\b(?:CM|OP|YS|PV|YR|LK|YE|RP|LE|PS|QR|TF|ER|SR|CR)\d+b?\b|\bTU2-\d+\b|\bTU90\b/g));
-for (const id of ids) if (!(id in copy.text)) bad.push("沒有這條文案：" + id);
-for (const [, id, vars] of js.matchAll(/\bt\("([A-Z]+[\d-]+b?)", \{([^}]*)\}/g)) for (const [, v] of copy.text[id]?.matchAll(/\{([^}]+)\}/g) || []) if (!new RegExp(`(^|[ ,])${v}([ ,:]|$)`).test(vars) && id !== "YE38") bad.push(`${id} 少填 {${v}}`);
-for (const [k, w] of Object.entries(tables)) if (w.length !== cfg.levels[1].years || w.some((y) => typeof y.ret !== "number")) bad.push("年表 " + k + " 格式不對");
-for (const a of cfg.recurring_accidents) if (!copy.accidents[a.name]) bad.push("意外沒有說明：" + a.name);
+import * as T from "../web/raven-td-story.js";
+import { LEVELS, newGame } from "../web/raven-td-rules.js";
+const root = new URL("../", import.meta.url), bad = [], weave = readFileSync(new URL("web/raven-weave.js", root), "utf8"), scenes = new Set([...weave.slice(weave.indexOf("const SCENES"), weave.indexOf("const FACE")).matchAll(/^  (\w+)\(G/gm)].map((m) => m[1]));
+const panels = [...T.PROLOGUE, ...T.LEVELS.flatMap((l) => [...l.open, ...l.done]), ...T.WINTER.flat(), ...[1, 2, 3].flatMap(T.ending)];
+for (const [who, text, pic] of panels) { if (!scenes.has(pic)) bad.push(`沒有這張圖 ${pic}：${text}`); if (text.length > 42) bad.push(`太長 ${text.length} 字：${text}`); if ((text.match(/[。？！]/g) || []).length > 3) bad.push("超過三句：" + text); if (typeof who !== "string") bad.push("沒寫誰說的：" + text); }
+if (T.LEVELS.length !== LEVELS.length) bad.push("劇本和規則的關數不同");
+LEVELS.forEach((l, i) => { for (let y = 1; y <= l.years; y++) { const s = Object.assign(newGame(i, y), { year: y }); if (T.raven(s).length > 24) bad.push("渡鴉的話太長：" + T.raven(s)); } });
+const all = ["raven-td-story.js", "raven-td.js"].map((f) => readFileSync(new URL("web/" + f, root), "utf8")).join("\n").replace(/^\s*\/\/.*$/gm, "");
+for (const w of ["諸神黃昏", "Ragnar", "免費", "擊敗", "打倒", "保證獲利"]) if (all.includes(w)) bad.push("禁用的字：" + w);
 for (const f of readdirSync(new URL("web/", root), { recursive: true }).filter((f) => f.includes("."))) for (const d of ["../../web/static/", ...readdirSync(new URL("../", root)).filter((g) => g !== "raven" && !g.includes(".")).map((g) => `../${g}/web/`)]) if (existsSync(new URL(d + f, root))) bad.push(`檔名重複：${d}${f}`);
-console.log(bad.length ? bad.join("\n") : `通過：用到 ${ids.size} 條文案`); process.exit(bad.length ? 1 : 0);
+console.log(bad.length ? bad.join("\n") : `通過：${panels.length} 格故事、${T.CODEX.length} 則圖鑑`); process.exit(bad.length ? 1 : 0);

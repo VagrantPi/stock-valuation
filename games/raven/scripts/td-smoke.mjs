@@ -1,6 +1,8 @@
-// 塔防版冒煙測試：Playwright＋假時鐘，照清單蓋東西玩一局贏（第一次玩，含故事與教學），再什麼都不蓋輸一局。
+// 塔防版冒煙測試：Playwright＋假時鐘，第一次玩，從封面、序章、教學一路打贏五關到結局；再輸一局、續玩、舊存檔升級、圖鑑、設定。
 // 用法：node td-smoke.mjs [網址] [截圖資料夾] [寬x高]；網址預設 http://127.0.0.1:8797/raven-td.html
 import { chromium } from "playwright";
+import { PLANS, play, order } from "./td-sim.mjs";
+import { LEVELS, stars as starsOf } from "../web/raven-td-rules.js";
 const URL_ = process.argv[2] || "http://127.0.0.1:8797/raven-td.html", SHOT = process.argv[3], [W, H] = (process.argv[4] || "390x844").split("x").map(Number);
 const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: W, height: H } });
 const errors = [], bad = []; page.on("pageerror", (e) => errors.push(String(e))); page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -16,62 +18,80 @@ const shot = async (n) => {
     const note = document.getElementById("note"); if (note.scrollWidth > note.clientWidth + 1 || note.scrollHeight > note.clientHeight + 1) out.push("提示被切 " + note.innerText);
     const s = [...document.querySelectorAll(".slot")].map(b), hit = (a, c) => a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1;
     s.forEach((a, i) => { s.slice(i + 1).forEach((c) => { if (hit(a, c)) out.push("空地重疊 " + i); }); for (const r of document.querySelectorAll(".road")) if (hit(a, b(r))) out.push("路牌壓到空地 " + i); });
-    const pop = document.getElementById("pop"), sel = document.querySelector(".slot.sel"); if (pop && hit(b(pop), b(sel))) out.push("選單蓋住選到的空地");
+    const pop = document.getElementById("pop"), sel = document.querySelector(".slot.sel"); const nodes = [...document.querySelectorAll(".node")].map(b), cap = document.querySelector("#intro .cap"); nodes.forEach((a, i) => nodes.slice(i + 1).forEach((c) => { if (hit(a, c)) out.push("關卡節點重疊 " + i); })); if (cap && (b(cap).bottom > innerHeight + 1 || cap.scrollHeight > cap.clientHeight + 1)) out.push("說明文字超出畫面"); const pic = document.querySelector("#intro canvas"); if (pic && b(pic).height < 150) out.push("圖太矮 " + b(pic).height);
+    if (pop && hit(b(pop), b(sel))) out.push("選單蓋住選到的空地");
     // 桌面（1000px 以上）：地圖佔滿左邊、右欄 400px，選單不蓋住地圖、不用捲動
     if (innerWidth >= 1000 && !document.getElementById("intro")) { const m = b(document.getElementById("map")), h = document.getElementById("shop"), x = b(document.querySelector(".rv-site")); if (Math.abs(m.width - (innerWidth - 400)) > 2 || Math.abs(m.bottom - innerHeight) > 2 || Math.abs(m.top - x.bottom) > 2) out.push(`地圖沒佔滿左邊 ${m.width}×${m.height}`);
-      if (pop && hit(b(pop), m)) out.push("選單蓋住地圖"); if (h.scrollHeight > h.clientHeight + 1) out.push("右欄要捲動"); if (dlg && (b(dlg).left < m.right - 2 || dlg.scrollHeight > dlg.clientHeight + 1)) out.push("抽屜不在右欄或要捲動"); }
+      if (pop && hit(b(pop), m)) out.push("選單蓋住地圖"); if (h.scrollHeight > h.clientHeight + 1) out.push("右欄要捲動"); if (dlg && (b(dlg).left < m.right - 2 || (dlg.className !== "codex" && dlg.scrollHeight > dlg.clientHeight + 1))) out.push("抽屜不在右欄或要捲動"); }
     return out; });
   if (p.length) bad.push(`${n}：${p.join("；")}`);
   if (SHOT) await page.screenshot({ path: `${SHOT}/${W}-${n}.png` });
 };
 const st = () => page.evaluate(() => { const q = (x) => document.querySelector(x), g = q("#dlg"), save = JSON.parse(localStorage.getItem("sv.raven-td") || "null");
-  return { dlg: g.open ? g.className + "|" + g.innerText : "", intro: q("#intro .cap")?.innerText || "", spot: q("#spot")?.dataset.k || "", tip: q("#spot .tip")?.innerText || "", run: !!q("[data-act=pause]"), year: parseInt(q("#year").textContent.slice(2)) || 0, money: parseInt(q("#money")?.textContent), save }; });
-let taps = 0, chars = 0, first = null; const spots = [], read = new Set(), reading = (x) => { if (x && !read.has(x)) { read.add(x); chars += x.replace(/\s/g, "").length; } };
-const click = (sel) => { taps++; return page.locator(sel).first().click({ timeout: 3000 }); };
-const FROM = { ranch: 2, insure: 3, up: 4 };
-async function game(name, list, reload) {
-  let reloaded = false, sped = false; list = [...list];
-  for (let i = 0; i < 6000; i++) {
-    const x = await st(); reading(x.dlg.replace(/^[^|]*\|/, "")); reading(x.intro); reading(x.tip);
+  return { dlg: g.open ? g.className + "|" + g.innerText : "", intro: q("#intro")?.className || "", cap: q("#intro .cap")?.innerText || "", spot: q("#spot")?.dataset.k || "", tip: q("#spot .tip")?.innerText || "", run: !!q("[data-act=pause]"), year: parseInt(q("#year").textContent.slice(2)) || 0, money: parseInt(q("#money")?.textContent), save }; });
+let taps = 0, chars = 0, first = null, speedOk = false; const spots = [], told = [], read = new Set(), reading = (x) => { if (x && !read.has(x)) { read.add(x); chars += x.replace(/\s/g, "").length; } };
+const click = (sel) => { taps++; return page.locator(sel).first().click({ timeout: 3000 }); }, tick = () => page.waitForTimeout(60);
+const introOk = async (n) => { if (await page.evaluate(() => getComputedStyle(document.getElementById("intro")).opacity !== "1")) bad.push(`開場 ${n}：半透明，後面的畫面透出來`);
+  if (W >= 1000 && await page.evaluate(() => { const c = document.querySelector("#intro canvas"); return Math.abs(c.clientWidth - (innerWidth - 400)) > 5 || Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) > 0.03; })) bad.push(`開場 ${n}：大圖沒佔滿左邊或變形`); };
+/** 一路玩到回地圖（或 stop 說停）。lv 只用來取截圖名字。 */
+async function game(lv, list, { stop, name = "L" + (lv + 1), then = "map" } = {}) {
+  list = list.map((x) => [...x]); let rec = null, n = 0;
+  for (let i = 0; i < 9000; i++) {
+    const x = await st(); if (stop?.(x)) return rec; reading(x.dlg.replace(/^[^|]*\|/, "")); if (x.intro !== "world") reading(x.cap); reading(x.tip);
     if (x.dlg) {
-      if (x.dlg.startsWith("loki")) { await shot("loki"); await click('#dlg [data-act="no"]'); continue; }
-      const g = x.save.records.at(-1); await shot("end-" + name); await click('#dlg [data-act="again"]'); return g;
+      if (x.dlg.startsWith("loki")) { await shot(name + "-loki"); await click('#dlg [data-act="no"]'); continue; }
+      rec = x.save.records.at(-1); await shot(name + "-end" + (rec.stars ? "" : "-lose")); await click(`#dlg [data-act="${then}"]`); await tick(); if (then === "again") return rec; continue;
     }
-    if (x.intro) { const n = await page.locator("#intro .on").count(); if (await page.evaluate(() => getComputedStyle(document.getElementById("intro")).opacity !== "1")) bad.push(`開場 ${n}：半透明，後面的畫面透出來`); if (W >= 1000 && await page.evaluate(() => { const c = document.querySelector("#intro canvas"); return Math.abs(c.clientWidth - (innerWidth - 400)) > 5 || Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) > 0.03; })) bad.push(`開場 ${n}：大圖沒佔滿左邊或變形`); await shot("intro" + n); await click(n ? "#intro .cap" : "#intro .go"); continue; }
+    if (x.intro === "world") return rec;
+    if (x.intro) { await introOk(name + n); const id = x.intro === "cover" ? "cover" : "s" + String(told.length).padStart(2, "0") + "-" + (await page.locator("#intro .cap").getAttribute("data-pic")); if (x.intro === "story") told.push(x.cap); await shot(id); n++; await click(x.intro === "cover" ? "#intro .go" : "#intro .cap"); continue; }
     if (x.spot) {
       spots.push(x.spot); await shot("spot-" + x.spot);
       const w = await page.evaluate(() => { const b = (e) => e.getBoundingClientRect(), g = b(document.querySelector("#spot .ring")), t = b(document.querySelector("#spot .tip")), out = [];
         if (t.bottom > g.top && t.top < g.bottom) out.push("說明蓋住亮的地方"); if (t.top < 0 || t.bottom > innerHeight || t.left < 0 || t.right > innerWidth) out.push("說明超出畫面"); if (g.width < 20) out.push("亮的地方太小"); return out; });
       if (w.length) bad.push(`聚光燈 ${x.spot}：${w.join("；")}`);
       const r = await page.locator("#spot .ring").boundingBox();
-      if (["slot", "granary", "up"].includes(x.spot)) { taps++; await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); if (x.spot === "granary") list.shift(); if (x.spot === "up") { await shot("pop-up"); await page.keyboard.press("Escape"); } } else await click("#spot .tip");
-      await page.waitForTimeout(80);
-      continue;
+      if (["slot", "granary", "up"].includes(x.spot)) { taps++; await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); if (x.spot === "up") { await shot("pop-up"); await page.keyboard.press("Escape"); } } else await click("#spot .tip");
+      await tick(); continue;
     }
     if (x.run) {
       if (!first) first = { 點幾下: taps, 讀幾個字: chars };
-      if (name === "贏") { await page.clock.runFor(4000); await shot("run" + x.year); }
-      if (await page.locator(".yarn").count()) await shot("yarn" + x.year);
-      if (reload && !reloaded && x.year === 3) { reloaded = true; const m = x.save.s.money; await page.reload(); await page.waitForSelector(".slot"); const y = await st(); if (y.year !== 3 || y.run || y.money !== m) errors.push("重新整理沒有回到第 3 年年初"); continue; }
-      if (name === "輸" && !sped) { sped = true; const seen = []; for (let j = 0; j < 9; j++) { await click('[data-act="fast"]'); seen.push(parseInt((await page.locator('[data-act="fast"]').innerText()).replace(/\D/g, ""))); } if (seen.join() !== "2,3,4,5,1,2,3,4,5") errors.push("加速順序不對：" + seen); await shot("speed5"); }
+      if (!speedOk) { speedOk = true; const seen = []; for (let j = 0; j < 9; j++) { await click('[data-act="fast"]'); seen.push(parseInt((await page.locator('[data-act="fast"]').innerText()).replace(/\D/g, ""))); } if (seen.join() !== "2,3,4,5,1,2,3,4,5") errors.push("加速順序不對：" + seen); taps -= 9; }
+      if (await page.locator(".yarn").count()) await shot(`${name}-run${x.year}`);
       for (let j = 0; j < 10; j++) await page.clock.fastForward(100); continue;
     }
     // 年初：照清單蓋，錢不夠就等明年
-    await shot("plan" + x.year); let k = 0;
-    while (k < list.length) {
-      const [t, slot] = list[k]; if (x.year < (FROM[t] || 1)) { k++; continue; }
-      await click(`.slot[data-i="${slot}"]`); await shot(`pop${x.year}`); const b = page.locator(`#pop [data-b="${t}"]`); if (await b.isDisabled()) { await page.keyboard.press("Escape"); break; } await b.click(); taps++; list.splice(k, 1);
+    await shot(`${name}-plan${x.year}`);
+    for (let k = 0; k < list.length;) {
+      const [t, slot] = list[k], b = page.locator(`#pop [data-b="${t}"]`), now = (await st()).save.s.slots[slot];
+      if (now && t !== "up") { list.splice(k, 1); continue; } if (x.year < LEVELS[lv].from[t]) { k++; continue; }
+      await click(`.slot[data-i="${slot}"]`); await shot(`${name}-pop${x.year}`); if (["pact", "comp", "charm"].includes(t)) { if (await page.locator('#pop [data-b="insure"]').isDisabled()) { await page.keyboard.press("Escape"); break; } await click('#pop [data-b="insure"]'); await shot(`${name}-insure`); }
+      if (!(await b.count()) || await b.isDisabled()) { await page.keyboard.press("Escape"); break; } await b.click(); taps++; list.splice(k, 1);
     }
-    await shot("ready" + x.year); await click('#panel [data-act="go"]');
+    await click('#panel [data-act="go"]');
   }
   throw new Error(name + " 沒玩完");
 }
-await page.goto(URL_ + "?seed=" + (process.argv[5] || 5)); await page.waitForSelector("#intro");
-const win = await game("贏", [["granary", 5], ["ranch", 7], ["ranch", 6], ["granary", 0], ["insure", 2], ["granary", 3], ["up", 5], ["up", 0], ["up", 3], ["granary", 4]]);
-const winTaps = taps, lose = await game("輸", []);
-await page.goto(URL_); await page.waitForSelector(".slot"); await game("續玩", [["granary", 5], ["granary", 0], ["granary", 2], ["granary", 3]], true);
-if (!win.stars) errors.push("照好的打法沒有贏"); if (lose.stars) errors.push("什麼都不蓋居然贏");
-if (spots.join() !== "slot,granary,ranch,insure,up") errors.push("教學順序不對：" + spots);
-console.log({ 贏: [win.stars, win.house], 輸在第幾年: lose.year, 開始前: first, 整局點幾下: winTaps }); await browser.close();
+const seed = +(process.argv[5] || 5), stars = [], got = {};
+await page.goto(URL_ + "?seed=" + seed); await page.waitForSelector("#intro");
+// 每關先用規則算好這個種子最好的打法，畫面上玩出來的星星要一樣
+const PLAN = PLANS.map((p, i) => p.好.map((l) => [starsOf(play(i, seed, order(l))), l]).sort((a, b) => b[0] - a[0])[0]);
+for (let lv = 0; lv < 5; lv++) {
+  if (lv) { await shot("map" + lv); if (!(await page.locator("#intro .go").innerText()).includes(`第 ${lv + 1} 關`)) errors.push("地圖沒有預選新開的關卡"); await click("#intro .go"); }
+  got[lv + 1] = [stars[lv] = (await game(lv, PLAN[lv][1])).stars, taps]; if (stars[lv] !== PLAN[lv][0]) errors.push(`第 ${lv + 1} 關：畫面 ${stars[lv]} 星、規則算 ${PLAN[lv][0]} 星`);
+}
+await shot("map-spring"); if (stars.some((n) => !n)) errors.push("照好的打法沒有贏：" + stars);
+// 圖鑑、設定
+await click('#intro [data-act="codex"]'); await page.locator("#dlg summary").first().click(); await shot("codex"); if (await page.locator("#dlg .lockd").count()) errors.push("五關都過了，圖鑑還有鎖"); await click('#dlg [data-act="x"]'); await tick();
+await click('#intro [data-act="set"]'); await shot("settings"); await click('#dlg [data-act="sound"]'); await tick(); if ((await st()).save.sound !== false) errors.push("聲音關不掉"); await click('#dlg [data-act="x"]'); await tick();
+// 輸一局再重來；選單回地圖、接著玩、重新整理
+await click('.node[data-n="1"]'); await click("#intro .go"); const lose = await game(1, [], { then: "again", name: "lose" }); if (lose.stars) errors.push("什麼都不蓋居然贏");
+await game(1, PLAN[1][1], { name: "re", stop: (x) => x.year === 3 && !x.run && !x.intro && !x.dlg }); const m = (await st()).save.s;
+await page.reload(); await page.waitForSelector(".slot"); await tick(); let y = await st(); if (y.year !== 3 || y.run || y.save.s.year !== m.year || y.save.s.money !== m.money) errors.push("重新整理沒有回到第 3 年年初");
+await click("#menu"); await shot("menu"); await click('#dlg [data-act="home"]'); await page.waitForSelector(".world"); await tick(); await shot("map-mid"); if (!(await page.locator("#intro .go").innerText()).includes("第 3 年")) errors.push("地圖沒有接著玩"); await click("#intro .go"); await tick(); y = await st(); if (y.year !== 3) errors.push("接著玩不是第 3 年");
+await click("#menu"); await click('#dlg [data-act="redo"]'); await page.waitForSelector(".slot"); await tick(); y = await st(); if (y.year !== 1 || y.save.s.level !== 1) errors.push("重來沒有回到這一關第 1 年");
+// 舊存檔升級：紀錄留著，從封面重來
+await page.evaluate(() => localStorage.setItem("sv.raven-td", JSON.stringify({ records: [{ stars: 2 }], taught: ["slot"], story: true, s: { v: 2, phase: "plan" } }))); await page.goto(URL_); await page.waitForSelector(".cover"); await click("#intro .go"); await click(".skip"); await page.waitForSelector(".story"); await click(".skip"); await page.waitForSelector("#spot"); y = await st(); if (y.save.records.length !== 1 || y.save.s.level !== 0) errors.push("舊存檔沒有升級好");
+if (spots.join() !== "slot,granary,up,ranch,insure,price") errors.push("教學順序不對：" + spots);
+console.log({ "每關 [星, 累計點幾下]": JSON.stringify(got), 故事幾格: told.length, 開始前: first, 輸在第幾年: lose.year }); await browser.close();
 if (bad.length) console.log("版面問題：\n" + bad.join("\n")); if (errors.length) console.log("錯誤：\n" + errors.join("\n"));
 if (errors.length || bad.length) process.exit(1); console.log("通過");

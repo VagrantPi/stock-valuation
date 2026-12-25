@@ -1,7 +1,7 @@
-// 「渡鴉的預言」的織毯：把畫面當成一格一格的織目（每格一種毛線色），畫到 canvas。地圖、年輪邊、關卡結束的毯子、海報共用。
+// 「渡鴉的預言」的織毯：把畫面當成一格一格的織目（每格一種毛線色），畫到 canvas。地圖、故事、海報共用。
 // 風格依據與界線見 SPEC §8。圖案都是自己畫的點陣，不照描文物；不畫牛角盔、符文字母、盾牌、錢幣，洛基只是一縷黑影。
 export const YARN = { n: "#182134", w: "#EFE4CC", r: "#C4513A", b: "#6C9CC4", y: "#DDB548", g: "#6E9A72", d: "#33507A", o: "#8E5A3C", k: "#0B101B", K: "#030408", f: "#BFD6E2" };
-const WARP = "#7d7768", PX = 8;  // PX：canvas 裡一格織目的像素
+const PX = 8;  // PX：canvas 裡一格織目的像素
 export const COLS = 130;
 
 /* ── 圖案（# ＝主色，.＝透空；其他字母＝指定毛線色）。動物一律朝左 ── */
@@ -33,158 +33,124 @@ function stitches() {
   return atlas;
 }
 const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-/** 畫到 canvas。"_"＝還沒織到、只有經線。loose：{ x, y, r }＝以這裡為中心織線鬆脫。 */
-export function weave(cv, G, loose) {
+/** 畫到 canvas。 */
+export function weave(cv, G) {
   const A = stitches(), w = G[0].length, h = G.length, g = cv.getContext("2d");
   cv.width = w * PX; cv.height = h * PX; g.fillStyle = "#0E1523"; g.fillRect(0, 0, cv.width, cv.height);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const c = G[y][x], r = hash(x, y); let px = x * PX, py = y * PX;
-    if (c === "_") { g.fillStyle = WARP; g.fillRect(px + 3, py, 2, PX); continue; }
-    if (loose && c !== "K" && y > loose.y - loose.r && y < loose.y1) {
-      const lo = 1 - Math.hypot(x - loose.x, (y - loose.y) * 1.15) / loose.r;
-      if (lo > 0) { if (r < lo * 0.6) { g.fillStyle = "#5d594f"; g.fillRect(px + 3, py, 2, PX); continue; } px += (hash(y, x) - 0.5) * lo * 34; py += (hash(x + 7, y) - 0.3) * lo * 34; }
-    }
-    g.drawImage(A[c][(y % 2) * 3 + ((r * 3) | 0)], px - 3, py - 3);
-  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) g.drawImage(A[G[y][x]][(y % 2) * 3 + ((hash(x, y) * 3) | 0)], x * PX - 3, y * PX - 3);
 }
 
-/* ── 花邊與年輪 ── */
-// 兩色的單一鋸齒：畫面其他地方要素，花紋只留給年輪
+/* ── 花邊與共用的形狀 ── */
+// 兩色的單一鋸齒：畫面其他地方要素
 const trimTop = (G, y) => { for (let x = 0; x < G[0].length; x++) for (let k = 0; k < 7; k++) set(G, x, y + k, k === 0 || k === 6 ? "w" : k - 1 === Math.abs((x % 8) - 4) ? "y" : "n"); };
-const trimLow = trimTop;
-/** 一年織一段，花色記下那年發生的事（顏色和花紋都不同）。 */
-export const YEARS = {
-  calm: ["g", (u, v) => Math.abs(u) + Math.abs(v) < 3], store: ["y", (u, v) => (v + 60) % 4 < 1], held: ["b", (u, v) => (v + Math.abs(u) + 60) % 5 < 2],
-  loss: ["r", (u, v) => Math.abs(Math.abs(u) - Math.abs(v)) < 1], loan: ["f", (u, v) => (u + v + 60) % 4 < 2],
-};
-/** y＝規則引擎的一年紀錄。 */
-export const yearKind = (y) => (y.paid.loan > 0 ? "loan" : y.forced?.loss || y.loki?.loss ? "loss" : y.paid.reserve > 0 ? "store" : y.ret < 0 && y.herdOpen > 0 ? "held" : "calm");
-const yearCell = (kind, u, v) => (YEARS[kind][1](u, v) ? (kind === "loan" ? "d" : "w") : YEARS[kind][0]);
-/** 關卡結束的毯子：十年由左到右，沒撐到的只有經線。 */
-export function cloth(cv, kinds, total) {
-  const w = 12, G = grid(total * w, 29, "_"); trimTop(G, 0); trimLow(G, 22);
-  kinds.forEach((kind, n) => { for (let y = 7; y < 22; y++) for (let x = 0; x < w; x++) set(G, n * w + x, y, x === 0 ? "k" : yearCell(kind, x - 6, y - 14)); });
-  weave(cv, G);
-}
-export function swatch(cv, kind) { const G = grid(11, 9); for (let y = 0; y < 9; y++) for (let x = 0; x < 11; x++) set(G, x, y, yearCell(kind, x - 5, y - 4)); weave(cv, G); }
 let trimUrl = "";
 /** 抽屜上緣的花邊（可左右接續）。 */
 export function trim() { if (!trimUrl) { const G = grid(24, 7); trimTop(G, 0); const c = document.createElement("canvas"); weave(c, G); trimUrl = c.toDataURL(); } return trimUrl; }
-
-/* ── 地圖 ── */
-export const ROUTES = [{ name: "峽灣海面", x: 21, end: 52, c: "b" }, { name: "森林", x: 50, end: 61, c: "g" }, { name: "雪原", x: 80, end: 69, c: "f" }, { name: "山路", x: 109, end: 78, c: "r" }];
-// 每條路一個顏色，中間一排小點當織紋
-const BAND = ROUTES.map((r) => (u, v) => (u === 0 && v % 4 === 0 ? "w" : r.c));
-/** 各部位在第幾列。矮螢幕（列數少）把山拿掉、天空縮小。 */
-export function plan(rows) {
-  const tall = rows >= 118, ground = rows - (tall ? 17 : 9);
-  return { rows, tall, ground, sky: tall ? 39 : 23, roadEnd: ground - 19 };
+export const ROAD_C = { sea: "b", wood: "g", snow: "f", hill: "r" };  // 每條路一個顏色
+const band = (G, c, y, col) => { for (let u = -5; u <= 5; u++) if (Math.abs(u) < 5 || G[y]?.[c + u] === "n") set(G, c + u, y, Math.abs(u) === 5 ? "k" : u === 0 && y % 4 === 0 ? "w" : col); };
+const rect = (G, x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(G, x + i, y + j, c); };
+const gem = (G, x, y, r, c) => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.abs(a) + Math.abs(b) <= r) set(G, x + a, y + b, c); };
+/** 長屋。snow＝屋頂積雪。 */
+function house(G, cx, gy, z = 1, snow = false, wall = snow ? "f" : "w") {
+  for (let j = 0; j < 13 * z; j++) { const h = Math.round((6 + (j / z) * 1.35) * z); for (let x = -h; x <= h; x++) set(G, cx + x, gy - 26 * z + j, snow && j < 5 * z ? "w" : "o"); }
+  for (let j = 0; j < 13 * z; j++) for (let x = -17 * z; x <= 17 * z; x++) set(G, cx + x, gy - 13 * z + j, Math.abs(x) < 4 * z && j > 3 * z ? "K" : wall);
 }
-/** 路線 i 在第 y 列的中心欄。 */
-const roadX = (i, y, P) => { const r = ROUTES[i], bend = P.sky + (P.roadEnd - P.sky) * 0.45, t = Math.min(1, Math.max(0, (y - bend) / (P.roadEnd - bend))); return r.x + (r.end - r.x) * t; };
-/** 走到 p（0～1）的位置，單位是格。 */
-export const roadAt = (i, p, P) => { const y = P.sky + (P.roadEnd - P.sky) * p; return { x: roadX(i, y, P) + 0.5, y }; };
-
-/** 整張地圖。o：{ wolf 0～1 離太陽多近, sheep, sacks, kinds 已織好的年, total, loki } */
-export function mapGrid(rows, o) {
-  const P = plan(rows), G = grid(COLS, rows), { ground: gy, sky } = P, side = 7;
-  // 天空：狼追太陽
-  const sr = P.tall ? 7 : 5, sy = P.tall ? 16 : 14, sx = 34;
-  for (const [x, y] of [[13, 12], [50, 10], [113, 11]]) if (y < sky - 4) { set(G, x, y, "w"); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) set(G, x + a, y + b, "d"); }
-  if (P.tall) for (let i = 0; i < 9; i++) { const cx = 8 + Math.round(i * 14.5), h = 9 + ((i * 7) % 5) * 2; for (let j = 0; j < h; j++) for (let x = -j; x <= j; x++) set(G, cx + x, sky - h + j, j < 3 ? "w" : "d"); }
-  for (let a = -sr; a <= sr; a++) for (let b = -sr; b <= sr; b++) { const k = Math.abs(a) + Math.abs(b); if (k <= sr) set(G, sx + a, sy + b, "y"); }
-  put(G, ART.wolf, Math.round(92 - 48 * o.wolf), sy - 4, "f");
-  // 四條織帶
-  ROUTES.forEach((_, i) => { for (let y = sky; y <= P.roadEnd; y++) { const c = Math.round(roadX(i, y, P)); for (let u = -5; u <= 5; u++) set(G, c + u, y, Math.abs(u) === 5 ? "k" : BAND[i](u, y)); } });
-  // 長屋
-  for (let j = 0; j < 13; j++) for (let x = -Math.round(6 + j * 1.35); x <= Math.round(6 + j * 1.35); x++) set(G, 65 + x, gy - 26 + j, "o");
-  for (let j = 0; j < 13; j++) for (let x = -17; x <= 17; x++) set(G, 65 + x, gy - 13 + j, Math.abs(x) < 4 && j > 2 && (j > 4 || Math.abs(x) < 3) ? "K" : "w");
-  // 渡鴉（織在羊毛色的方塊上，黑鳥才看得清楚）、糧袋、羊
-  for (let j = 0; j < 16; j++) for (let x = 0; x < 28; x++) set(G, 9 + x, gy - 32 + j, "w");
-  put(G, ART.raven.map((r) => r.replace("w", "y")), 12, gy - 30, "k");
-  for (let i = 0; i < o.sacks; i++) put(G, ART.sack, i < 4 ? 10 + i * 7 : 17 + (i - 4) * 7, gy - (i < 4 ? 7 : 14), "y");
-  for (let i = 0; i < o.sheep; i++) put(G, ART.sheep, 89 + (i % 3) * 11 + (i > 5 ? 5 : 0), gy - 8 - Math.floor(i / 3) * 8, "w");
-  // 地面與上下花邊
-  for (let x = 0; x < COLS; x++) set(G, x, gy, "w");
-  // 兩側的年輪：由下往上，一年一段
-  const from = P.tall ? gy + 8 : gy, seg = (from - 8) / o.total;
-  for (let y = 7; y < from; y++) { const n = Math.floor((from - 1 - y) / seg), v = Math.round(from - 1 - y - n * seg - seg / 2);
-    for (let u = 0; u < side; u++) for (const x of [u, COLS - 1 - u]) G[y][x] = u === side - 1 ? "k" : n < o.kinds.length ? (Math.floor((from - 1 - (y + 1)) / seg) !== n ? "k" : yearCell(o.kinds[n], u - 3, v)) : u % 2 ? "_" : "k"; }
-  trimTop(G, 0); trimLow(G, rows - 7);
-  if (o.loki) shadow(G, P);
-  return G;
+function hills(G, o, cols, y, snow) { const e = Math.ceil(o / 19); for (let i = -e; i < 6 + e; i++) { const cx = o + 4 + i * 19, H = 16 + (((i * 7) % 5 + 5) % 5) * 3; for (let j = 0; j < H; j++) for (let x = -j; x <= j; x++) set(G, cx + x, y - H + j, j < (snow ? 11 : 4) ? "w" : "d"); } }
+/** 織毯上的人：正面站姿，斗篷是三角形。c＝斗篷顏色，hair＝頭髮，kind："elder" 長鬍子｜"chief" 寬肩、金腰帶｜"wizard" 尖帽。不畫牛角盔。 */
+function person(G, cx, gy, c, hair, kind) {
+  for (let j = 0; j < 26; j++) { const h = Math.round((kind === "chief" ? 7 : 4) + j * 0.32); for (let x = -h; x <= h; x++) set(G, cx + x, gy - 28 + j, Math.abs(x) === h ? "k" : j > 21 && (x + 40) % 4 < 2 ? "w" : c); }
+  rect(G, cx - 4, gy - 2, 3, 2, "o"); rect(G, cx + 2, gy - 2, 3, 2, "o");
+  rect(G, cx - 5, gy - 40, 11, 12, hair); rect(G, cx - 3, gy - 38, 7, 8, "w"); set(G, cx - 2, gy - 35, "k"); set(G, cx + 2, gy - 35, "k");
+  if (kind === "elder") for (let j = 0; j < 9; j++) for (let x = -3 + (j >> 1); x <= 3 - (j >> 1); x++) set(G, cx + x, gy - 32 + j, "f");
+  if (kind === "chief") { rect(G, cx - 3, gy - 32, 7, 5, hair); rect(G, cx - 10, gy - 14, 21, 2, "y"); }
+  if (kind === "wizard") { for (let j = 0; j < 14; j++) for (let x = -(j >> 1); x <= j >> 1; x++) set(G, cx + x, gy - 53 + j, "d"); rect(G, cx - 9, gy - 40, 19, 2, "d"); }
 }
-/** 洛基：S 形的一縷黑影，只有一道笑線。 */
-function shadow(G, P) {
-  const y0 = P.sky + 9, y1 = P.ground - 16, n = y1 - y0;
-  const at = (t) => 101 + 8 * Math.sin(t * 7.2) * (1 - t * 0.3);
-  for (let y = y0; y < y1; y++) { const t = (y - y0) / n, c = at(t), h = Math.sin(Math.PI * t ** 0.62) ** 1.3 * 9.5; for (let x = Math.round(c - h); x <= Math.round(c + h); x++) set(G, x, y, (x <= c - h + 1 || x >= c + h - 1) && (x + y) % 3 ? "r" : "K"); }
-  const y = Math.round(y0 + n * 0.3), x = Math.round(at(0.3));
-  for (const [a, b] of [[-4, -1], [-3, 0], [-2, 1], [-1, 1], [0, 1], [1, 1], [2, 0], [3, -1], [4, -2]]) set(G, x + a, y + b, "w");
-}
+const RAVEN = ART.raven.map((r) => r.replace("w", "y")), flip = (a) => a.map((r) => [...r].reverse().join(""));
+/** 渡鴉織在羊毛色的方塊上，黑鳥才看得清楚。 */
+function ravenCard(G, x, y, z, mirror) { const w = 26 * z, h = 14 * z + 2; rect(G, x, y, w, h, "y"); rect(G, x + 2, y + 2, w - 4, h - 4, "w"); put(G, mirror ? flip(RAVEN) : RAVEN, x + 2 * z, y + z + 1, "k", z); }
+const snowfall = (G, y1) => { for (let y = 9; y < y1; y++) for (let x = 0; x < G[0].length; x++) if (G[y][x] === "n" && hash(x, y) > 0.985) set(G, x, y, "w"); };
 
-/** 學習頁入口的直式海報（2:3，圖上不放字）。 */
-export function poster(cv) {
-  const w = 100, h = 150, G = grid(w, h);
-  for (let i = 0; i < 6; i++) { const cx = 4 + i * 19, H = 20 + ((i * 7) % 5) * 4; for (let j = 0; j < H; j++) for (let x = -j; x <= j; x++) set(G, cx + x, 62 - H + j, j < 6 ? "w" : "d"); }
-  for (let a = -10; a <= 10; a++) for (let b = -10; b <= 10; b++) { const k = Math.abs(a) + Math.abs(b); if (k <= 10) set(G, 76 + a, 20 + b, "y"); }
-  for (let j = 0; j < 44; j++) for (let x = 0; x < 78; x++) set(G, 11 + x, 32 + j, j < 2 || j > 41 || x < 2 || x > 75 ? "y" : "w");
-  put(G, ART.raven.map((r) => r.replace("w", "y")), 17, 36, "k", 3);
-  for (let j = 0; j < 15; j++) for (let x = -Math.round(8 + j * 1.5); x <= Math.round(8 + j * 1.5); x++) set(G, 50 + x, 80 + j, "o");
-  for (let j = 0; j < 15; j++) for (let x = -22; x <= 22; x++) set(G, 50 + x, 95 + j, Math.abs(x) < 5 && j > 3 ? "K" : "w");
-  [[8, 103], [15, 103], [11, 96]].forEach(([x, y]) => put(G, ART.sack, x, y, "y")); [[75, 103], [87, 103], [80, 95]].forEach(([x, y]) => put(G, ART.sheep, x, y, "w"));
-  ROUTES.forEach((_, i) => { for (let y = 114; y < 141; y++) for (let u = -9; u <= 9; u++) set(G, 14 + i * 24 + u, y, Math.abs(u) === 9 ? "k" : BAND[i](u, y)); });
-  for (let x = 0; x < w; x++) set(G, x, 111, "w");
-  trimTop(G, 0); trimLow(G, h - 7); weave(cv, G);
-}
-
-/* ── 封面與開場故事 ── */
+/* ── 封面與故事：一格一張圖。o＝圖案左緣、gy＝地面、w＝欄數 ── */
 const SW = 100;  // 故事圖一列幾格
-function house(G, cx, gy, z = 1) {
-  for (let j = 0; j < 13 * z; j++) { const h = Math.round((6 + (j / z) * 1.35) * z); for (let x = -h; x <= h; x++) set(G, cx + x, gy - 26 * z + j, "o"); }
-  for (let j = 0; j < 13 * z; j++) for (let x = -17 * z; x <= 17 * z; x++) set(G, cx + x, gy - 13 * z + j, Math.abs(x) < 4 * z && j > 3 * z ? "K" : "w");
-}
-function ravenCard(G, y, o = 0) {
-  for (let j = 0; j < 44; j++) for (let x = 0; x < 78; x++) set(G, o + 11 + x, y + j, j < 2 || j > 41 || x < 2 || x > 75 ? "y" : "w");
-  put(G, ART.raven.map((r) => r.replace("w", "y")), o + 17, y + 4, "k", 3);
-}
-/** n：0 封面、1 長屋、2 意外走四條路、3 糧窖、4 牛羊、5 渡鴉。icons＝[左邊、右邊的意外圖示]。大小照 canvas 現在的版面；cols 比 SW 多時（桌面）圖案置中，兩旁補滿。 */
-export function scene(cv, n, icons, years = 10, cols = SW) {
-  const o = (cols - SW) >> 1, h = Math.max(84, Math.floor(cv.clientHeight / (cv.clientWidth / cols))), G = grid(cols, h), gy = h - 14, mid = Math.round((7 + gy) / 2);
-  const sun = (x, y, r) => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.abs(a) + Math.abs(b) <= r) set(G, x + a, y + b, "y"); };
-  for (const [x, y] of [[8, 13], [47, 11], [92, 15]]) set(G, o + x, y, "w");
-  if (n === 0) { ravenCard(G, Math.max(10, Math.round((gy - 26 - 44) / 2) + 3), o); house(G, o + 50, gy); }
-  if (n === 1) { const e = Math.ceil(o / 19); for (let i = -e; i < 6 + e; i++) { const cx = o + 4 + i * 19, H = 16 + (((i * 7) % 5 + 5) % 5) * 3; for (let j = 0; j < H; j++) for (let x = -j; x <= j; x++) set(G, cx + x, gy - 30 - H + j, j < 4 ? "w" : "d"); } if (gy > 90) sun(o + 24, 26, 9); house(G, o + 50, gy, 2); }
-  if (n === 2) {
+const SCENES = {
+  cover(G, o, gy) { ravenCard(G, o + 11, Math.max(10, Math.round((gy - 70) / 2) + 3), 3); house(G, o + 50, gy); },
+  house(G, o, gy, w) { hills(G, o, w, gy - 30); if (gy > 90) gem(G, o + 24, 26, 9, "y"); house(G, o + 50, gy, 2); },
+  keys(G, o, gy) { house(G, o + 18, gy); person(G, o + 50, gy, "o", "f", "elder"); person(G, o + 80, gy, "b", "o"); const y = gy - 20; gem(G, o + 65, y - 4, 4, "y"); gem(G, o + 65, y - 4, 1, "n"); rect(G, o + 64, y, 3, 11, "y"); rect(G, o + 67, y + 5, 3, 2, "y"); rect(G, o + 67, y + 9, 3, 2, "y"); },
+  snow(G, o, gy, w) { hills(G, o, w, gy - 30, true); house(G, o + 50, gy, 2, true); snowfall(G, gy); },
+  ravens(G, o, gy) { const y = Math.max(9, Math.round((gy - 62) / 2)); ravenCard(G, o + 3, y, 2); ravenCard(G, o + 45, y + 32, 2, true); },
+  three(G, o, gy) { const y = Math.round((7 + gy) / 2) + 14; [18, 50, 82].forEach((x, i) => { rect(G, o + x - 13, y - 38, 26, 40, i === 1 ? "d" : "f"); for (let k = -8; k <= 8; k++) { const c = i === 1 ? "f" : "d"; set(G, o + x + k, y - 18, c); set(G, o + x, y - 18 + k, c); if (Math.abs(k) < 7) { set(G, o + x + k, y - 18 + k, c); set(G, o + x + k, y - 18 - k, c); } } }); snowfall(G, gy); },
+  roads(G, o, gy, w, I) {
     const top = 7, end = gy - 20;
-    ROUTES.forEach((r, i) => { for (let y = top; y <= end; y++) { const c = o + Math.round(14 + i * 24 + (38 + i * 8 - 14 - i * 24) * Math.max(0, (y - top) / (end - top) - 0.45) / 0.55); for (let u = -5; u <= 5; u++) set(G, c + u, y, Math.abs(u) === 5 ? "k" : BAND[i](u, y)); } });
-    house(G, o + 50, gy);
-    [[2, 0.52], [21, 0.08]].forEach(([x, k], i) => { const y = Math.round(top + (end - top) * k); for (let a = 0; a < 24; a++) for (let b = 0; b < 34; b++) set(G, o + x + b, y + a, a < 1 || a > 22 || b < 1 || b > 32 ? "k" : "w"); put(G, icons[i], o + x + 4, y + 3, "k", 2); });
-  }
-  if (n === 3) [4, 3, 2].forEach((c, row) => { for (let i = 0; i < c; i++) put(G, ART.sack, o + 50 - c * 11 + 2 + i * 22, gy - 21 * (row + 1), "y", 3); });
-  if (n === 4) { const face = ART.sheep.map((r) => r.replace("k", "o")); [[8, 1], [54, 1], [31, 2]].forEach(([x, row]) => put(G, face, o + x, gy - 25 * row + 4, "w", 3)); if (gy > 95) [[12, 3.1], [62, 3.1]].forEach(([x, row]) => put(G, face, o + x, Math.round(gy - 25 * row + 4), "w", 2)); }
-  if (n === 5) { ravenCard(G, Math.max(10, mid - 32), o); const y0 = Math.min(gy - 12, mid + 20); for (let i = 0; i < years; i++) for (let y = 0; y < 9; y++) for (let x = 0; x < 7; x++) set(G, o + 51 - years * 4 + i * 8 + x, y0 + y, yearCell("calm", x - 3, y - 4)); }
-  if (n < 5) for (let x = 0; x < cols; x++) set(G, x, gy, "w");
-  trimTop(G, 0); trimLow(G, h - 7); weave(cv, G);
+    ["b", "g", "f", "r"].forEach((c, i) => { for (let y = top; y <= end; y++) band(G, o + Math.round(14 + i * 24 + (38 + i * 8 - 14 - i * 24) * Math.max(0, (y - top) / (end - top) - 0.45) / 0.55), y, c); }); house(G, o + 50, gy);
+    [["漁船補破洞", 2, 0.52], ["斧頭崩口", 21, 0.08]].forEach(([n, x, k]) => tile(G, I[n], o + x, Math.round(top + (end - top) * k), 2));
+  },
+  boat(G, o, gy, w, I) { const y = Math.round((7 + gy) / 2); tile(G, I.漁船補破洞, o + 50 - 34, y - 26, 4); for (let r = 0; r < 3; r++) for (let x = 0; x < w; x++) set(G, x, gy - 4 - r * 5 + (Math.floor(x / 3) % 4 < 2 ? 0 : 1), "b"); },
+  sacks(G, o, gy) { [4, 3, 2].forEach((c, row) => { for (let i = 0; i < c; i++) put(G, ART.sack, o + 50 - c * 11 + 2 + i * 22, gy - 21 * (row + 1), "y", 3); }); },
+  sheep(G, o, gy) { [[8, 1], [54, 1], [31, 2]].forEach(([x, row]) => put(G, FACE, o + x, gy - 25 * row + 4, "w", 3)); if (gy > 95) [[12, 3.1], [62, 3.1]].forEach(([x, row]) => put(G, FACE, o + x, Math.round(gy - 25 * row + 4), "w", 2)); },
+  sick(G, o, gy) { [[8, 1], [54, 1]].forEach(([x, row]) => put(G, FACE, o + x, gy - 25 * row + 4, "f", 3)); const y = Math.max(20, gy - 56); [[-8, 0, 7], [2, -4, 9], [12, 0, 7]].forEach(([x, b, r]) => gem(G, o + 48 + x, y + b, r, "d")); for (let i = 0; i < 9; i++) rect(G, o + 34 + i * 4, y + 12 + (i % 3) * 3, 1, 5, "b"); },
+  loki(G, o, gy) { rect(G, 0, 7, G[0].length, gy - 7, "k"); for (let j = 0; j < 22; j++) { const h = Math.round(Math.sin((j / 22) * Math.PI * 0.9 + 0.35) * 8); for (let x = -h; x <= h; x++) set(G, o + 22 + x, gy - 22 + j, Math.abs(x) < h * 0.5 && j > 8 ? "y" : "r"); }
+    const y0 = 14, n = gy - 4 - y0; for (let y = y0; y < gy - 4; y++) { const t = (y - y0) / n, c = o + 66 + 8 * Math.sin(t * 7.2) * (1 - t * 0.3), h = Math.sin(Math.PI * t ** 0.62) ** 1.3 * 11; for (let x = Math.round(c - h); x <= Math.round(c + h); x++) set(G, x, y, x <= c - h + 1 || x >= c + h - 1 ? "r" : "K"); }
+    const y = Math.round(y0 + n * 0.3), x = Math.round(o + 66 + 8 * Math.sin(0.3 * 7.2) * 0.91); for (const [a, b] of [[-4, -1], [-3, 0], [-2, 1], [-1, 1], [0, 1], [1, 1], [2, 0], [3, -1], [4, -2]]) set(G, x + a, y + b, "w"); },
+  village(G, o, gy, w) { hills(G, o, w, gy - 30); house(G, o + 26, gy); person(G, o + 72, gy, "r", "o", "chief"); },
+  ill(G, o, gy, w, I) { const y = Math.round((7 + gy) / 2); tile(G, I.病倒, o + 6, y - 32, 3); tile(G, I.誤傷鄰人, o + 47, y + 2, 3); },
+  wizard(G, o, gy, w, I) { person(G, o + 28, gy, "d", "f", "wizard"); const y = Math.round(gy - 46); gem(G, o + 70, y + 14, 15, "g"); gem(G, o + 70, y + 14, 11, "w"); put(G, I.斧頭崩口, o + 64, y + 10, "k"); rect(G, o + 70, y - 12, 1, 12, "y"); },
+  you(G, o, gy) { person(G, o + 27, gy, "b", "o"); const y = Math.max(10, gy - 58); ravenCard(G, o + 44, y, 2); },
+  wolf(G, o, gy, w) { hills(G, o, w, gy); const y = Math.max(24, Math.round(gy * 0.36)); gem(G, o + 20, y, 13, "y"); put(G, ART.wolf, o + 42, y - 11, "f", 2); },
+  cold(G, o, gy, w) { hills(G, o, w, gy - 26, true); for (let y = gy - 26; y < gy; y++) for (let x = 0; x < w; x++) set(G, x, y, (x + y * 3) % 23 < 2 ? "w" : "f"); house(G, o + 50, gy - 6, 1, true, "d"); snowfall(G, gy - 26); },
+  dawn(G, o, gy, w) { gem(G, o + 74, gy - 46, 14, "y"); hills(G, o, w, gy - 24, true); house(G, o + 34, gy, 1, true); },
+  spring(G, o, gy, w) { gem(G, o + 20, 28, 10, "y"); hills(G, o, w, gy - 24); for (let y = gy - 24; y < gy; y++) for (let x = 0; x < w; x++) set(G, x, y, hash(x, y) > 0.985 ? "y" : "g"); house(G, o + 36, gy - 8); person(G, o + 64, gy - 2, "b", "o"); put(G, FACE, o + 76, gy - 16, "w", 2); },
+};
+const FACE = ART.sheep.map((r) => r.replace("k", "o"));
+/** 意外圖示放在羊毛色的織片上。 */
+function tile(G, icon, x, y, z) { const w = 13 * z + 8, h = 9 * z + 6; rect(G, x, y, w, h, "k"); rect(G, x + 1, y + 1, w - 2, h - 2, "w"); put(G, icon, x + 4, y + 3, "k", z); }
+/** 大小照 canvas 現在的版面；cols 比 SW 多時（桌面）圖案置中，兩旁補滿。icons＝raven-ui.js 的 ICON。 */
+export function scene(cv, name, icons, cols = SW) {
+  const o = (cols - SW) >> 1, h = Math.max(84, Math.floor(cv.clientHeight / (cv.clientWidth / cols))), G = grid(cols, h), gy = h - 14;
+  for (const [x, y] of [[8, 13], [47, 11], [92, 15]]) set(G, o + x, y, "w");
+  SCENES[name](G, o, gy, cols, icons); for (let x = 0; x < cols; x++) set(G, x, gy, "w"); rect(G, 0, gy + 1, cols, h - gy, "n");
+  trimTop(G, 0); trimTop(G, h - 7); weave(cv, G);
 }
 
-/* ── 塔防版的地圖 ── */
+/* ── 峽灣地圖（關卡選擇） ── */
+/** 五個節點在圖上的位置（0～1），由下往上走向北邊的大寒冬。 */
+export const NODES = [[0.24, 0.84], [0.68, 0.7], [0.27, 0.53], [0.72, 0.36], [0.4, 0.2]];
+/** open＝開放到第幾關（0 起算）；spring＝結局後，雪化了。 */
+export function world(cv, open, spring) {
+  const cols = Math.max(110, Math.round((cv.clientWidth / cv.clientHeight) * 130)), h = Math.floor(cv.clientHeight / (cv.clientWidth / cols)), G = grid(cols, h);
+  const shore = (y) => Math.round(cols * (0.5 + 0.13 * Math.sin((y / h) * 9 + 0.6)));  // 峽灣：一條彎彎的水
+  for (let y = Math.round(h * 0.26); y < h; y++) { const c = shore(y), w = 5 + Math.round((y / h) * 7); for (let x = -w; x <= w; x++) set(G, c + x, y, (y + Math.floor((c + x) / 3)) % 7 === 0 ? "b" : "d"); }
+  const step = 21; for (let i = 0; i * step < cols + step; i++) { const H = 13 + ((i * 7) % 5) * 2, y = Math.round(h * 0.13) + 9; for (let j = 0; j < H; j++) for (let x = -j; x <= j; x++) set(G, i * step + 4 + x, y - H + j + 4, spring ? (j < 3 ? "w" : "g") : j < 9 ? "w" : "f"); }
+  const p = NODES.map(([x, y]) => [x * cols, y * h]);
+  for (let i = 1; i < 5; i++) { const [a, b] = p[i - 1], [c, d] = p[i], n = Math.hypot(c - a, d - b); for (let t = 0; t < n; t += 4) rect(G, Math.round(a + ((c - a) * t) / n), Math.round(b + ((d - b) * t) / n), 2, 2, i <= open ? "y" : "f"); }
+  trimTop(G, 0); trimTop(G, h - 7); weave(cv, G);
+}
+
+/* ── 塔防的地圖 ── */
 const TOWER = ["....bb....", "...bbbb...", "..bbbbbb..", ".bbbbbbbb.", "bbbbbbbbbb", ".########.", ".###kk###.", ".###kk###.", ".########.", ".########.", ".###kk###.", ".##kkkk##.", ".##kkkk##."];
 /** 抽象棋盤（0～100）對到第幾列。 */
 export const tdPlan = (rows) => { const gy = rows - 9; return { rows, gy, top: 24, end: gy - 21 }; };
 export const tdY = (y, P) => P.top + ((P.end - P.top) * y) / 100;
-/** roads：(第幾條, y)→x；slots：[[x, y]]；built：每塊地上的建築；sick＝牛瘟。一塊地 16×16 格。cols 比 COLS 多時（桌面）路和空地往兩旁攤開。 */
-export function tdMap(rows, { roads, slots, built, sick }, cols = COLS) {
+/** roads：[{ k, x(y) }]；slots：[[x, y]]；built：每塊地上的建築，roof＝保險塔屋頂顏色；sick＝牧場停擺；snow＝大寒冬。一塊地 16×16 格。cols 比 COLS 多時（桌面）路和空地往兩旁攤開。 */
+export function tdMap(rows, { roads, slots, built, sick, snow, roof }, cols = COLS) {
   const P = tdPlan(rows), G = grid(cols, rows), k = cols / COLS;
-  for (let i = 0; i < 4; i++) for (let r = 7; r <= P.end + 3; r++) { const c = Math.round(roads(i, ((r - P.top) / (P.end - P.top)) * 100) * k); for (let u = -5; u <= 5; u++) if (Math.abs(u) < 5 || G[r][c + u] === "n") set(G, c + u, r, Math.abs(u) === 5 ? "k" : BAND[i](u, r)); }
-  house(G, Math.round(65 * k), P.gy); for (let x = 0; x < cols; x++) set(G, x, P.gy, "w");
+  roads.forEach((r) => { for (let y = 7; y <= P.end + 3; y++) band(G, Math.round(r.x(((y - P.top) / (P.end - P.top)) * 100) * k), y, ROAD_C[r.k]); });
+  if (snow) snowfall(G, P.gy);
+  house(G, Math.round(65 * k), P.gy, 1, snow); for (let x = 0; x < cols; x++) set(G, x, P.gy, "w");
   slots.forEach(([ax, sy], i) => {
     const sx = Math.round(ax * k), x0 = sx - 8, y0 = Math.round(tdY(sy, P)) - 8, b = built[i], edge = !b ? "w" : b.big ? "y" : "k", fill = !b ? "n" : b.type === "ranch" ? (sick ? "o" : "g") : "d";
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const e = x === 0 || y === 0 || x === 15 || y === 15; set(G, x0 + x, y0 + y, e ? (b || (x + y) % 4 < 2 ? edge : "n") : fill); }
     if (!b) { for (let a = -4; a < 4; a++) for (let j = -1; j < 1; j++) { set(G, sx + a, y0 + 8 + j, "w"); set(G, sx + j, y0 + 8 + a, "w"); } return; }
     if (b.type === "granary") put(G, ART.sack, x0 + 2, y0 + 1, "y", 2);
-    if (b.type === "ranch") { put(G, ART.sheep, x0 + 2, y0 + 3, "w"); for (let x = 1; x < 15; x++) { set(G, x0 + x, y0 + 12, "y"); if (x % 3 === 1) for (let y = 11; y < 14; y++) set(G, x0 + x, y0 + y, "y"); } }
-    if (b.type === "insure") put(G, TOWER, x0 + 3, y0 + 1, "w");
+    else if (b.type === "ranch") { put(G, ART.sheep, x0 + 2, y0 + 3, "w"); for (let x = 1; x < 15; x++) { set(G, x0 + x, y0 + 12, "y"); if (x % 3 === 1) for (let y = 11; y < 14; y++) set(G, x0 + x, y0 + y, "y"); } }
+    else put(G, TOWER.map((r) => r.replace(/b/g, ROAD_C[roof[b.type]])), x0 + 3, y0 + 1, "w");
   });
-  trimTop(G, 0); trimLow(G, rows - 7); return G;
+  trimTop(G, 0); trimTop(G, rows - 7); return G;
+}
+
+/** 學習頁入口的直式海報（2:3，圖上不放字）。 */
+export function poster(cv) {
+  const w = 100, h = 150, G = grid(w, h); hills(G, 0, w, 62); gem(G, 76, 20, 10, "y"); ravenCard(G, 11, 32, 3);
+  for (let y = 111; y < 143; y++) ["b", "g", "f", "r"].forEach((c, i) => band(G, 14 + i * 24, y, c)); house(G, 50, 110);
+  [[8, 103], [15, 103], [11, 96]].forEach(([x, y]) => put(G, ART.sack, x, y, "y")); [[75, 103], [87, 103], [80, 95]].forEach(([x, y]) => put(G, ART.sheep, x, y, "w"));
+  for (let x = 0; x < w; x++) set(G, x, 110, "w"); trimTop(G, 0); trimTop(G, h - 7); weave(cv, G);
 }

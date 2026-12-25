@@ -52,6 +52,7 @@ p { margin: 0; } [hidden] { display: none !important; }
 #pop small { grid-column: 1 / 3; font-size: 13px; font-weight: 500; color: var(--mute); } #pop em { font-style: normal; color: var(--gold); } #pop :disabled { opacity: .5; cursor: default; } #pop button:active:not(:disabled) { background: #2c3a55; }
 .yarn { fill: none; stroke: var(--gold); stroke-width: 3; stroke-linecap: round; } .reach { fill: none; stroke: var(--wool); stroke-width: 9; stroke-linecap: round; opacity: .75; } .float { font-weight: 800; font-size: 17px; text-anchor: middle; paint-order: stroke; stroke: var(--night); stroke-width: 5px; }
 
+#note span { display: block; } #note small { display: block; font-size: 12px; font-weight: 500; }
 .nx { display: flex; align-items: center; justify-content: space-between; min-height: 30px; } .nx small { margin-left: auto; font-size: 13px; }
 
 /* 封面與故事：上面織毯、下面一句話；底部的聲明一直看得到 */
@@ -60,6 +61,15 @@ p { margin: 0; } [hidden] { display: none !important; }
 .story { cursor: pointer; } .story .cap p { font-size: 21px; font-weight: 700; line-height: 1.55; min-height: 98px; } .story .nx { color: var(--mute); } .story .nx i { display: inline-block; width: 18px; height: 5px; margin-right: 5px; background: var(--line); } .story .nx .on { background: var(--gold); }
 .story .skip { position: absolute; top: 34px; right: 12px; min-width: 64px; min-height: 44px; border: 0; background: var(--night); color: var(--wool); font-size: 15px; font-weight: 700; }
 #intro.cover { bottom: 0; } .cover .cap { display: grid; gap: 6px; text-align: center; } .cover h2 { margin: 0; font-size: 32px; letter-spacing: 2px; color: var(--gold); } .cover .warn { color: var(--coral); font-weight: 700; font-size: 14px; } .cover .fine { font-size: 13px; color: var(--mute); } .cover .go { margin-top: 6px; font-size: 18px; min-height: 52px; }
+
+.story .who { display: block; min-height: 22px; font-size: 15px; color: var(--gold); } .cover .cap > p:first-of-type { font-size: 16px; }
+/* 峽灣地圖 */
+.world .pic { position: relative; flex: 1; min-height: 0; } #intro.world { bottom: calc(env(safe-area-inset-bottom) + 28px); } #intro .pic canvas { position: absolute; inset: 0; height: 100%; }
+.node { position: absolute; transform: translate(-50%, -50%); min-width: 112px; min-height: 48px; border: 2px solid var(--wool); background: var(--night); padding: 3px 10px 3px 4px; display: flex; align-items: center; gap: 8px; text-align: left; font-weight: 700; font-size: 14px; } .node b { flex: none; width: 34px; height: 38px; display: grid; place-items: center; background: var(--wool); color: var(--night); font-size: 19px; } .node span { white-space: nowrap; } .node small { display: block; color: var(--gold); letter-spacing: 2px; line-height: 1.1; }
+.node.sel { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold); } .node.sel b { background: var(--gold); } .node.lock { color: var(--mute); border-color: var(--line); } .node.lock b { background: var(--line); font-size: 15px; } .node.lock.sel { border-color: var(--gold); }
+.world .cap { display: grid; gap: 5px; } .world h2 { margin: 0; font-size: 21px; color: var(--gold); } .world .cap p { font-size: 16px; } .world .fine { font-size: 13px !important; color: var(--mute); min-height: 18px; } .world .ttl { color: var(--mute); } .world .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .go:disabled { background: var(--line); color: var(--mute); cursor: default; }
+.b.red { border-color: var(--red); color: var(--coral); }
+.codex h3 { margin: 12px 0 2px; font-size: 14px; color: var(--gold); } .codex details { margin: 0; border-bottom: 2px dotted var(--line); } .codex summary { text-decoration: none; color: var(--wool); font-size: 16px; font-weight: 700; } .codex summary small { margin-left: 10px; font-weight: 500; color: var(--mute); } .codex summary::after { margin-left: auto; } .codex .lockd { min-height: 34px; margin: 0; display: flex; align-items: center; }
 
 /* 教學聚光燈：只亮要看的地方。.dark 用 clip-path 挖洞，洞裡照樣能按 */
 #spot { position: fixed; inset: 0; z-index: 8; pointer-events: none; } #spot > * { position: fixed; }
@@ -101,6 +111,7 @@ dialog.loki { background: #030408; border-top: 3px solid var(--red); padding-top
   /* 封面與故事：左邊大圖，右邊文字 */
   #rv > #intro { inset: 0; grid-area: 1 / 1 / -1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 400px; } #intro.cover { z-index: 8; } .cm { position: relative; z-index: 7; }
   #intro canvas { height: 100%; border-right: 3px solid var(--line); } #intro .cap { align-self: end; padding: 24px 24px 56px; } .cover .cap { gap: 12px; } .cover h2 { font-size: 46px; } .cover .fine { font-size: 15px; } .cover .warn { font-size: 16px; }
+  .world .cap { gap: 12px; } .world h2 { font-size: 28px; } .world .cap p { font-size: 19px; } .world .fine { font-size: 15px !important; } .world .pic { border-right: 3px solid var(--line); } #intro .pic canvas { border: 0; } .node { font-size: 19px; min-height: 64px; padding: 5px 16px 5px 6px; } .node b { width: 48px; height: 52px; font-size: 26px; } .node:hover { background: var(--cloth); } #note small { font-size: 14px; } .story .who { font-size: 18px; }
   .story .cap p { font-size: 26px; min-height: 164px; } .story .skip { top: 16px; right: 16px; min-width: 76px; } .story .skip:hover, .link:hover { color: var(--gold); }
   dialog { width: 400px; margin: auto 0 0 auto; max-height: calc(100dvh - var(--hd)); } dialog::backdrop { background: rgba(6,9,16,.45); }
 }
