@@ -5,6 +5,8 @@ export const BULLS = [3, 5, 6, 7, 9, 11, 13, 14, 15, 18, 19, 22, 23, 26, 31];
 export const RELICS = [5, 7, 9, 11, 13];
 export const HAZ = ["talk", "newbies", "detached", "leverage", "policy"];
 export const WAVES = 5, HAZ_COPIES = 3;
+/** 每一站的主角警訊（多 1 張），同時多 1 張 BONUS 點的利多：只加警訊的話，普通桌的勝率會掉 4 個百分點。 */
+export const FOCUS = [2, 1, 3, 0, 4], BONUS = 20;
 export const STOP = { min: 5, max: 60, prefill: 20 };
 export const SCALE = BULLS.reduce((a, b) => a + b, 0) / 123;  // 機器人門檻用原版尺度寫，乘上這個
 
@@ -37,14 +39,18 @@ export const composition = (haz, relics) => [
   ...BULLS.map((v) => ({ k: "b", v })), ...haz.flatMap((c, h) => Array.from({ length: c }, () => ({ k: "h", v: h }))), ...relics.map((r) => ({ k: "r", ...r })),
 ];
 
+/** 這一站每種警訊有幾張（含主角警訊多的那張）。教學用固定牌序，沒有主角。 */
+const copiesOf = (G) => G.haz.map((c, h) => c + (!G.fixed && FOCUS[G.wave] === h ? 1 : 0));
+
 /** stops：每個人的停利單（數字或 null）。 */
 export function startWave(G, stops = []) {
   G.wave++;
   if (!G.fixed) G.relics.push({ era: G.wave, v: RELICS[G.wave] });
-  G.order = G.fixed ? G.fixed[G.wave].slice() : shuffle(composition(G.haz, G.relics), rngOf(G.seed, G.wave, "deck"));
+  G.copies = copiesOf(G);
+  G.order = G.fixed ? G.fixed[G.wave].slice() : shuffle([...composition(G.copies, G.relics), { k: "b", v: BONUS }], rngOf(G.seed, G.wave, "deck"));
   Object.assign(G, { flips: 0, inside: [...Array(G.n).keys()], gains: Array(G.n).fill(0), pot: 0, path: [], seen: Array(HAZ.length).fill(0), over: false, crash: null, justLit: false });
   G.stops = Array.from({ length: G.n }, (_, i) => stops[i] ?? null);
-  G.w = { exits: Array(G.n).fill(null), took: Array(G.n).fill(0), peak: Array(G.n).fill(0), solo: null, crash: null, start: G.bank.slice(), events: [] };
+  G.w = { exits: Array(G.n).fill(null), took: Array(G.n).fill(0), peak: Array(G.n).fill(0), solo: null, crash: null, start: G.bank.slice(), events: [], asks: [] };
   return G;
 }
 
@@ -72,6 +78,7 @@ export const stopHit = (G, i) => G.stops[i] !== null && G.gains[i] >= G.stops[i]
 
 /** 同時亮出決定：outs＝要出場的人（停利單到了的人自動加入）。 */
 export function resolve(G, outs) {
+  G.w.asks.push({ n: G.flips, inside: G.inside.slice(), sure: G.inside.map((i) => exitMin(G, i)) });
   const L = G.inside.filter((i) => outs.includes(i) || stopHit(G, i));
   const ev = L.length ? leave(G, L) : { who: [], each: 0, relics: [] };
   if (!G.inside.length) endWave(G);
@@ -102,7 +109,35 @@ function endWave(G) {
 const rank = { b: 0, h: 1, r: 2 };
 export const remaining = (G) => G.order.slice(G.flips).sort((a, b) => rank[a.k] - rank[b.k] || a.v - b.v);
 
-/** 下一張崩盤的機率：只給教學第 2 關與結算用，對戰中不顯示。 */
+/** 現在出場至少拿到多少：零頭照「大家一起走」算；只剩自己時，零頭和紀念品全拿。 */
+export function exitMin(G, i) {
+  const n = G.inside.length;
+  return G.gains[i] + Math.floor(G.pot / n) + (n === 1 ? sum(G.path.map((r) => r.v)) : 0);
+}
+
+/** 還沒翻的牌分三類：好消息、會崩盤（亮過的那幾種警訊）、沒事（第一張警訊、紀念品）。left：剩下的牌；seen：每種警訊亮過幾張。 */
+export function outlook(left, seen) {
+  const good = left.filter((c) => c.k === "b").length, crash = left.filter((c) => c.k === "h" && seen[c.v] === 1).length;
+  return { n: left.length, good, crash, safe: left.length - good - crash };
+}
+
+/** 判斷回顧：這波每次決定時，「再看一張」平均多拿 up、平均失去 down（只看下一張的簡化算法）。
+ *  lean：1 留著划算、-1 走比較划算、0 差不多。kind：
+ *  出場 → lucky 前面冒過險但沒事／good 走得有理／early 走早了／even 都說得通；崩盤 → paid 冒險／unlucky 判斷合理／evenbad 都說得通。 */
+export function review(w, me) {
+  const A = w.asks.filter((a) => a.inside.includes(me)).map((a) => {
+    const seen = {}; for (const c of w.order.slice(0, a.n)) if (c.k === "h") seen[c.v] = (seen[c.v] || 0) + 1;
+    const left = w.order.slice(a.n), o = outlook(left, seen), x = a.sure[a.inside.indexOf(me)];
+    const up = left.reduce((s, c) => s + (c.k === "b" ? Math.floor(c.v / a.inside.length) : 0), 0) / o.n, down = (o.crash / o.n) * x;
+    return { at: a.n, out: w.exits[me] === a.n, x, ...o, up, down, lean: Math.abs(up - down) <= .2 * Math.max(up, down) ? 0 : up > down ? 1 : -1 };
+  });
+  const risky = A.filter((a) => !a.out && a.lean < 0), last = A.at(-1);
+  if (w.exits[me] === null) return { ...last, kind: { 1: "unlucky", 0: "evenbad", "-1": "paid" }[last.lean], risky: risky.length };
+  if (risky.length) return { ...risky.reduce((p, q) => (q.down - q.up > p.down - p.up ? q : p)), kind: "lucky", risky: risky.length };
+  return { ...last, kind: { 1: last.out ? "early" : "good", 0: "even", "-1": "good" }[last.lean], risky: 0 };
+}
+
+/** 下一張崩盤的機率。 */
 export function crashChance(G) {
   const left = G.order.slice(G.flips);
   return left.length ? left.filter((c) => c.k === "h" && G.seen[c.v] === 1).length / left.length : 0;

@@ -24,7 +24,7 @@ async function open(t, { save = null, speed = 8, still = false, q = "", w = VW, 
   await page.goto(URL_ + q);
   for (let i = 0; i < 3 && !(await page.waitForFunction(() => document.body.dataset.scr !== "load", null, { timeout: 4000 }).catch(() => 0)); i++) await page.reload();  // 本機的小伺服器偶爾會斷線，重載就好
 }
-const SEEN = (o = {}) => ({ v: 1, ok: true, pro: true, story: true, tut: [1, 1, 1, 1, 1], hints: Array.from({ length: 20 }, (_, i) => "HT" + String(i + 1).padStart(2, "0")).concat("HT20b"), end: true, ...o });
+const SEEN = (o = {}) => ({ v: 1, ok: true, pro: true, story: true, tut: [1, 1, 1, 1, 1], hints: Array.from({ length: 20 }, (_, i) => "HT" + String(i + 1).padStart(2, "0")).concat("HT20b"), end: true, calm: 1, ...o });
 const data = () => page.evaluate(() => JSON.parse(localStorage.getItem("sv.bubble")));
 const vis = (s) => page.locator(s).isVisible(), scr = () => page.evaluate(() => document.body.dataset.scr);
 const shot = async (n) => { if (SHOT) await page.screenshot({ path: `${SHOT}/${n}.png` }); };
@@ -33,7 +33,7 @@ const tap = (s) => page.click(s), btn = (t) => page.locator("#sheet .btn", { has
 async function fits(n) {
   const r = await page.evaluate(() => { const s = document.querySelector(`#s-${document.body.dataset.scr}`), H = document.querySelector("#bb").getBoundingClientRect(), out = []; if (!s) return out;
     if (document.documentElement.scrollWidth > innerWidth) out.push("整頁橫向溢出"); if (s.scrollWidth > s.clientWidth + 1) out.push("區塊橫向溢出 " + (s.scrollWidth - s.clientWidth));
-    if (s.id === "s-play") { if (s.scrollHeight > s.clientHeight + 1) out.push("牌桌要捲動 " + (s.scrollHeight - s.clientHeight)); for (const e of s.querySelectorAll("#t-haz button, .seat, .seat span, .m2, .disc, .money .m3 div")) if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth) out.push(`${e.id || e.className} 字超出 ${e.scrollWidth - e.clientWidth}：${e.textContent.slice(0, 20)}`); const c = [...s.querySelectorAll("#t-cards .bc")].at(-1)?.getBoundingClientRect(), rd = s.querySelector("#t-road").getBoundingClientRect(); if (c && c.bottom > rd.bottom + 1) out.push("最新的牌被切掉"); }
+    if (s.id === "s-play") { if (s.scrollHeight > s.clientHeight + 1) out.push("牌桌要捲動 " + (s.scrollHeight - s.clientHeight)); for (const e of s.querySelectorAll("#t-haz button, .seat, .seat span, .m2, .disc, .money .m3 div, #t-look p, #t-title, .act, .act em")) if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth) out.push(`${e.id || e.className} 字超出 ${e.scrollWidth - e.clientWidth}：${e.textContent.slice(0, 20)}`); const c = [...s.querySelectorAll("#t-cards .tc")].at(-1)?.getBoundingClientRect(), rd = s.querySelector("#t-road").getBoundingClientRect(); if (c && c.bottom > rd.bottom + 1) out.push("最新的牌被切掉"); const nw = s.querySelector("#t-now"); if (nw.scrollHeight > nw.clientHeight + 1) out.push("剛翻的牌字放不下：" + nw.textContent.slice(0, 20)); for (const e of s.querySelectorAll(".act")) if (e.scrollHeight > e.clientHeight + 1) out.push("按鈕字放不下"); }
     const d = document.scrollingElement, bb = document.querySelector("#bb"); if (d.scrollHeight > innerHeight + 1 || d.scrollTop) out.push(`整頁可以上下捲 ${d.scrollHeight - innerHeight}／${d.scrollTop}`); if (bb.scrollTop || bb.scrollHeight > bb.clientHeight + 1) out.push(`主畫面被捲動 ${bb.scrollTop}／${bb.scrollHeight - bb.clientHeight}`);
     if (H.right > innerWidth + 1) out.push("主畫面超出"); return out; });
   for (const x of r) errors.push(`${tag} ${n}: ${x}`); if (process.env.V && r.length) console.log(tag, n, r.join("；"));
@@ -77,7 +77,9 @@ async function battle(tb, decide, o = {}) {
   for (let w = 0; w < 5; w++) {
     await page.waitForSelector("#o-go"); await covers(); await fits("波開場"); if (o.name) await shot(`${o.name}-open${w + 1}`);
     if (o.stop) { await tap(`[data-v="${o.stop}"]`); need((await page.locator(".schip.on").textContent()).includes(o.stop), "停利單沒選到"); }
-    if (o.first && w === 1) need(await vis("#o-stop"), "第 2 波要出現停利單"); await tap("#o-go"); if (tb === null) need(await vis("#t-pot"), "對戰要看得到零頭"); await wave(decide, { ...o, name: o.name && `${o.name}-w${w + 1}` }); await covers(); await fits("結算"); if (o.name) await shot(`${o.name}-settle${w + 1}`); await tap("#s-settle [data-i]");
+    if (o.first && w === 1) need(await vis("#o-stop"), "第 2 波要出現停利單"); await tap("#o-go"); if (tb === null) need(await vis("#t-pot"), "對戰要看得到零頭"); await wave(decide, { ...o, name: o.name && `${o.name}-w${w + 1}` }); await covers(); await fits("結算"); if (o.name) await shot(`${o.name}-settle${w + 1}`);
+    if (!w) { await tap("#w-all"); await page.waitForSelector("#w-replay"); if (o.name) await shot(`${o.name}-detail`); await btn("知道了"); await tap("#w-src"); await btn("知道了"); } need((await page.locator("#w-review .vt").textContent()).length > 3, "沒有判斷回顧");
+    const k = await taps(); await tap("#s-settle [data-i]"); if (w < 4) { await page.waitForSelector("#o-go"); need((await taps()) - k <= 1, "站和站之間點太多下"); }
   }
   await page.waitForSelector("#r-again"); await covers(); await fits("一局結算"); await shot(`${o.name || tb}-result`);
 }
@@ -86,9 +88,9 @@ try {
   // 1. 全新玩家：同意頁 → 故事 → 基本練習（先續抱到崩盤，再練一次提早走）→ 上桌
   await open("新玩家"); await page.waitForSelector("#sheet .btn"); await shot("01-consent"); await btn("看完整說明"); await btn("知道了"); await btn("我了解"); await page.evaluate(() => (sessionStorage.taps = 0));
   let panels = 0; for (; panels < 30 && (await scr()) === "story"; panels++) { await fits("故事"); await shot(`02-story${panels + 1}`); need(await page.evaluate(() => { const y = document.querySelector("#y-box"); return y.scrollHeight <= y.clientHeight + 1; }), `故事第 ${panels + 1} 格字放不下`); await tap("#y-box"); await page.waitForTimeout(15); }
-  need(panels === 6, `故事應該 6 格：${panels}`); tag = "基本練習"; need(!(await vis("#t-pot")) && !(await vis("#t-deck")), "練習時零頭、牌堆數應該藏起來");
-  await wave(() => false, { until: "story", name: SHOT && "L1a" }); await fits("練習結束"); await shot("L1a-end"); need((await page.locator(".prac h1").textContent()).includes("崩盤"), "續抱到底應該崩盤"); console.log(`同意之後點 ${await taps()} 下看完故事和練習`);
-  await tap("#u-again"); await wave((n) => n === 4, { until: "story", name: SHOT && "L1b" }); await shot("L1b-end"); need((await page.locator(".prac h1").textContent()).includes("9"), "第 4 張走應該收下 9 點"); need((await page.locator(".prac").textContent()).includes("帳面 8 點，加上桌上分剩的 1 點"), "零頭說明不對");
+  need(panels === 6, `故事應該 6 格：${panels}`); tag = "基本練習"; need(!(await vis("#t-pot")) && !(await vis("#t-look")), "練習時零頭、下一張那列應該先藏起來");
+  await wave(() => false, { until: "story", name: SHOT && "L1a" }); await fits("練習結束"); await shot("L1a-end"); need((await page.locator(".prac h1").textContent()).includes("崩盤"), "續抱到底應該崩盤"); { const k = await taps(); console.log(`同意之後點 ${k} 下看完故事和練習`); need(k <= 12, "加上「上桌」不能超過 13 下"); }
+  await tap("#u-again"); await wave((n) => n === 4, { until: "story", name: SHOT && "L1b" }); await shot("L1b-end"); need((await page.locator(".prac h1").textContent()).includes("9"), "第 4 張走應該收下 9 點"); need((await page.locator(".prac").textContent()).includes("手上 8 點，加上桌上分剩的 1 點"), "零頭說明不對");
   // 2. 新手桌：第一局走完、播結局
   tag = "新手桌"; await tap("#u-play"); await page.waitForSelector("#o-go"); need(!(await vis("#o-stop")), "第一局第 1 波不該有停利單"); await battle(null, (n) => n >= 4, { name: SHOT && "easy", first: true });
   await tap("#r-home"); for (let i = 0; i < 40 && !(await vis("#y-home")); i++) { await tap("#y-box").catch(() => {}); await page.waitForTimeout(15); } await shot("04-end"); await tap("#y-home"); need((await data()).end, "結局沒記錄");
@@ -104,14 +106,14 @@ try {
   }
   need((await data()).tut.every(Boolean), "進階沒記完成"); need((await data()).relics.includes(3), "紀念品沒進圖鑑"); await shot("L-done");
   // 2c. 舊存檔：故事自動補播一次，可以略過，之後不再播
-  await open("舊存檔", { save: { ...SEEN(), story: undefined } }); need((await scr()) === "story", "舊存檔應該補播故事"); await tap("#y-skip"); need((await scr()) === "home", "略過後應該回首頁"); await page.reload(); for (let i = 0; i < 3 && !(await page.waitForSelector("#h-go", { timeout: 4000 }).catch(() => 0)); i++) { console.log("重載：畫面停在", await scr().catch(() => "?"), await page.locator("#load").textContent().catch(() => "")); await page.reload(); } need((await scr()) === "home", "故事不該再播");
+  await open("舊存檔", { save: { ...SEEN(), story: undefined, calm: undefined, set: { time: "std" } } }); need((await scr()) === "story", "舊存檔應該補播故事"); await tap("#y-skip"); need((await scr()) === "home", "略過後應該回首頁"); await page.reload(); for (let i = 0; i < 3 && !(await page.waitForSelector("#h-go", { timeout: 4000 }).catch(() => 0)); i++) { console.log("重載：畫面停在", await scr().catch(() => "?"), await page.locator("#load").textContent().catch(() => "")); await page.reload(); } need((await scr()) === "home", "故事不該再播"); need((await data()).set.time === "off", "舊存檔的倒數應該關掉");
   // 3. 普通桌：鍵盤、停利單；換種子打到拿第 1 名，開放高手桌
   let ok = false; for (let s = 0; s < 12 && !ok; s++) { await open(`普通桌${s}`, { save: SEEN(), q: `?seed=smoke${s}`, speed: 25 }); await tap("#h-go"); need(!(await page.locator('[data-t="hard"].pri').count()), "高手桌應該鎖著"); await battle("mid", () => false, { stop: "20", key: true }); ok = (await data()).hard; }
   need(ok, "12 局都沒解鎖高手桌"); await shot("07-unlock"); await tap("#r-tb"); for (let i = 0; i < 6 && (await scr()) === "story"; i++) { await tap("#y-box"); await page.waitForTimeout(20); }
   // 4. 高手桌（減少動態）
   await open("高手桌", { save: SEEN({ hard: true }), still: true, speed: 25 }); await tap("#h-go"); await battle("hard", (n) => n >= 6, { name: SHOT && "hard" });
   // 5. 超時兩次會問還在嗎；暫停時倒數不動；放棄
-  await open("超時", { save: SEEN(), q: "?seed=t1", speed: 6 }); await tap("#h-go"); await tap('[data-t="easy"]'); await tap("#o-go"); await wave(() => true); await covers(); await tap("#s-settle [data-i]"); await tap("#o-go");
+  await open("超時", { save: SEEN({ set: { time: "std" } }), q: "?seed=t1", speed: 6 }); await tap("#h-go"); await tap('[data-t="easy"]'); await tap("#o-go"); await wave(() => true); await covers(); await tap("#s-settle [data-i]"); await tap("#o-go");
   await page.waitForFunction(() => /⏱/.test(document.querySelector("#t-sec").textContent)); await shot("08-timer"); await page.keyboard.press("Escape"); const t0 = await page.locator("#t-sec").textContent(); await page.waitForTimeout(700); need(t0 === (await page.locator("#t-sec").textContent()), "暫停時倒數還在走"); await shot("08-pause"); await btn("繼續");
   await page.waitForSelector("#sheet:has-text('還在嗎')", { timeout: 15000 }); await shot("08-late"); await btn("改成寬鬆倒數"); await btn("知道了"); need((await data()).set.time === "slow", "沒改成寬鬆"); await page.keyboard.press("Escape"); await btn("放棄這局"); await btn("放棄"); need((await scr()) === "home", "放棄後沒回首頁"); need(!(await data()).rec.easy, "放棄不該算勝負");
   // 6. 自訂停利單、設定、跳過教學
@@ -122,7 +124,7 @@ try {
   await open("零點出場", { save: SEEN(), q: `?seed=z${sd}` }); await tap("#h-go"); await tap('[data-t="easy"]'); await tap("#o-go"); await wave(() => true); need((await page.locator(".got").textContent()).includes("你 0"), "應該入帳 0"); await fits("結算"); await tap("#s-settle [data-i]"); await page.waitForSelector("#o-go");
   await open("跳過教學", { save: { ...SEEN({ hints: [] }), tut: [0, 0, 0, 0, 0], end: false } }); need(await page.locator("#h-go").isDisabled(), "沒練習時對戰應該鎖著"); await shot("05-home-new"); await tap("#h-tut"); await covers(); await tap("#t-mute"); await btn("直接開始"); need(await page.locator("#h-go").isEnabled(), "跳過後對戰沒開放");
   // 7. 壞存檔不會卡住
-  await open("壞存檔"); await page.evaluate(() => localStorage.setItem("sv.bubble", "{壞")); await page.reload(); await page.waitForSelector("#sheet .btn");
+  await open("壞存檔"); await page.evaluate(() => localStorage.setItem("sv.bubble", "{壞")); await page.reload(); for (let i = 0; i < 3 && !(await page.waitForSelector("#sheet .btn", { timeout: 4000 }).catch(() => 0)); i++) await page.reload(); await page.waitForSelector("#sheet .btn");
 } catch (e) { errors.push(`${tag}: ${e.message.split("\n").slice(0, 3).join(" ")}`); await shot("99-fail").catch(() => {}); }
 await browser.close();
 const uniq = [...new Set(errors)]; if (uniq.length) { console.error(uniq.slice(0, 40).join("\n")); process.exit(1); } console.log(`✓ 冒煙測試通過（${VW}×${VH}）`);

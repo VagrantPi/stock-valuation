@@ -2,7 +2,8 @@
  *  座位 0 永遠是玩家。所有等待都走同一個時鐘：開彈窗、切到別的 App 時一起停。 */
 import * as R from "./bubble-rules.js";
 import { decide, AGENTS } from "./bubble-bots.js";
-import { lessonOdds } from "./bubble-tutorial.js";
+import { lessonOdds, lessonLeft } from "./bubble-tutorial.js";
+import { TRAIT } from "./bubble-new.js";
 import { hazIcon, relicArt, face } from "./bubble-art.js";
 
 export function createTable({ $, T, X, set, still, sfx, buzz, isOpen, sheet, say, hush, saying, hint, name, onTimeout, onSeen }) {
@@ -26,12 +27,16 @@ export function createTable({ $, T, X, set, still, sfx, buzz, isOpen, sheet, say
   $("t-seats").addEventListener("click", skip);
 
   // ───────── 畫面 ─────────
-  const deckN = () => (W.lesson ? 31 : G.order.length) - G.flips;
+  /** 「下一張」那列：還沒翻的牌分三類。只給張數，不給建議。 */
+  function look() {
+    if (G.over) return; const o = R.outlook(W.lesson ? lessonLeft(W.lesson, G.flips) : R.remaining(G), G.seen);
+    $("t-look").innerHTML = `<span class="lb" aria-hidden="true"><i class="g" style="flex:${o.good}"></i><i class="s" style="flex:${o.safe}"></i><i class="c" style="flex:${o.crash}"></i></span><p>${T("NB-look", { n: o.n, a: o.good, b: o.safe, c: o.crash })}</p>`; $("t-look").classList.toggle("hot", o.crash > 0);
+  }
   function paint() {
-    $("t-deck").textContent = T("PL02", { n: deckN() });
+    if (W.goal) $("t-title").textContent = W.goal(); look();
     $("t-haz").querySelectorAll("button").forEach((b, h) => {
-      const s = G.seen[h], n = G.haz[h] - (s === 2 ? 0 : s), lost = R.HAZ_COPIES - G.haz[h] - (s === 2 ? 1 : 0);
-      b.className = s === 2 ? "bad" : s ? "lit" : "";
+      const s = G.seen[h], n = G.copies[h] - (s === 2 ? 1 : 0) - (s ? 1 : 0), lost = R.HAZ_COPIES - G.haz[h] - (s === 2 ? 1 : 0);
+      b.className = (s === 2 ? "bad" : s ? "lit" : "") + (!W.lesson && R.FOCUS[W.era] === h ? " focus" : "");
       b.innerHTML = `${hazIcon(h, 22)}<span><b>${short(h)}</b><small>${s === 2 ? T("PL12") : s ? T("PL11", { n }) : T("PL10", { n })}${lost > 0 && !s ? ` <i>−${lost}</i>` : ""}</small></span>`;
       b.setAttribute("aria-label", `${full(h)}，${s === 2 ? T("PL12") : s ? T("PL11", { n }) : T("PL10", { n })}`);
     });
@@ -39,8 +44,7 @@ export function createTable({ $, T, X, set, still, sfx, buzz, isOpen, sheet, say
     const g = G.gains[0], out = !G.inside.includes(0);
     const [a, b, c] = T("PL33", { x: ["\u0001", "\u0001"], m: "\u0001" }).split("｜").map((t) => t.replace("\u0001", "").trim());
     $("t-gain").innerHTML = `<small>${a}</small><b>${out && !G.crash ? "—" : g}</b>`; $("t-bank").innerHTML = `<small>${b}</small><b>${G.bank[0]}</b>`; $("t-pot").innerHTML = `<small>${c}</small><b>${G.pot}</b>`;
-    const relic = G.path.reduce((s, r) => s + r.v, 0), any = G.inside[0];
-    $("t-info").textContent = any === undefined ? "" : T("PL34", { n: G.inside.length, x: G.gains[any] });
+    const relic = G.path.reduce((s, r) => s + r.v, 0);
     $("t-relic").textContent = relic ? `◆ +${relic}` : ""; $("t-relic").title = T("PL27");
     const s = G.stops[0]; $("t-stop").hidden = s === null; if (s !== null) $("t-stop").textContent = T("PL35", { n: [s, Math.max(0, s - g)] });
     $("t-odds").hidden = !W.odds; if (W.odds) $("t-odds").textContent = T("TU30", { p: G.flips ? (lessonOdds(W.lesson, G.flips) * 100).toFixed(1).replace(/\.0$/, "") : 0 });
@@ -48,7 +52,7 @@ export function createTable({ $, T, X, set, still, sfx, buzz, isOpen, sheet, say
   function paintSeat(i, mark) {
     const e = $("t-seats").children[i - 1], hit = G.crash?.hit.includes(i), out = !G.inside.includes(i) && !hit;
     e.className = "seat" + (hit ? " bad" : out ? " out" : ""); if (mark !== undefined) e.dataset.mark = mark; else if (out || hit) e.dataset.mark = "";
-    e.querySelector(".st").textContent = hit ? "✕ " + T("PL06") : out ? "🚪 " + T("PL05") : T("PL04");
+    e.querySelector(".st").textContent = hit ? "✕ " + T("PL06") : out ? "🚪 " + T("PL05") : TRAIT[W.who[i]];
     e.querySelector(".bk").textContent = T("PL09", { x: G.bank[i] }) + (G.won[i].length ? ` ◆${G.won[i].length}` : "");
     const m = e.dataset.mark; e.querySelector(".mk").textContent = m === "think" ? T("PL07") : m === "done" ? T("PL08") + " ✓" : m === "hold" ? "✊ " + T("EV01") : m === "exit" ? "🚪 " + T("EV02") : "";
     e.setAttribute("aria-label", out ? T("PL51", { 名字: name(W.who[i]), x: G.bank[i], n: G.won[i].length }) : `${name(W.who[i])}，${T("PL04")}，${T("PL09", { x: G.bank[i] })}`);
@@ -56,13 +60,19 @@ export function createTable({ $, T, X, set, still, sfx, buzz, isOpen, sheet, say
   const marks = (m) => { for (const i of G.inside) if (i) paintSeat(i, m); };
   const seedText = (c, n) => (c.k === "b" ? X.eras[W.era].bull[(c.v + n + W.era) % 6] : c.k === "h" ? X.eras[W.era].warn[c.v] : X.eras[c.era].relic.name + "：" + T("PL28", { x: c.v }));
   const mini = (c, cls = "") => `<div class="bc ${c.k} ${cls}">${c.k === "b" ? `<small>${T("PL24")}</small><b>${c.v}</b>` : c.k === "h" ? `${hazIcon(c.v, 30)}<small>${short(c.v)}</small>` : `${relicArt(c.era, 30)}<small>◆${T("PL26")} ${c.v}</small>`}</div>`;
-  const big = (c, n) => `<div class="big ${c.k}">${c.k === "b" ? `<small>${T("PL25")}</small><b>▲${c.v}</b>` : c.k === "h" ? `${hazIcon(c.v, 58)}<b class="t">${full(c.v)}</b>` : `${relicArt(c.era, 62)}<b class="t">${X.eras[c.era].relic.name}</b>`}<p>${c.k === "r" ? T("PL28", { x: c.v }) : seedText(c, n)}</p>${W.era === 0 && c.k === "h" && c.v === 4 ? `<i>${T("PL29")}</i>` : ""}</div>`;
-  /** 牌路：放得下就三列，矮的手機兩列；太多張時把最舊的收成一疊。 */
+  const tiny = (c, cls = "") => `<div class="tc ${c.k} ${cls}">${c.k === "b" ? `<b>${c.v}</b>` : c.k === "h" ? hazIcon(c.v, 24) : relicArt(c.era, 22)}</div>`;
+  /** 剛翻的牌：事件是主角，留到下一張翻開為止。each：每人分到幾點（沒有就只寫牌面）。 */
+  function now(c, n, { each = null, bad = false } = {}) {
+    const side = c.k === "b" ? `<small>${each === null ? T("PL24") : T("NB-each")}</small><b>+${each ?? c.v}</b><small>${each === null ? "" : T("NB-split", { v: c.v })}</small>` : c.k === "h" ? `${hazIcon(c.v, 42)}<small>${short(c.v)}</small>` : `${relicArt(c.era, 44)}<small>◆ ${c.v}</small>`;
+    $("t-now").className = `now ${c.k}${bad ? " bad" : ""}${still() || fast ? "" : " anim"}`; $("t-now").hidden = false;
+    $("t-now").innerHTML = `<span class="nv">${side}</span><div><p>${seedText(c, n)}</p>${c.k === "h" ? `<small>${full(c.v)}：${T(bad ? "NB-two" : "NB-first")}</small>` : ""}${W.era === 0 && c.k === "h" && c.v === 4 ? `<small>${T("PL29")}</small>` : ""}</div>`;
+  }
+  /** 翻過的牌：一列 9 張小格；太多張時把最舊的收成一疊。 */
   function road(isNew = true) {
-    const box = $("t-cards"), w = (box.clientWidth - 15) / 6, h = (w * 74) / 56, rows = $("t-road").clientHeight >= h * 3 + 66 ? 3 : 2, cap = rows * 6;
-    const n = shown.length, hide = n > cap ? Math.ceil((n - cap + 1) / 6) * 6 : 0;
-    box.innerHTML = (hide ? `<button type="button" class="bc fold" id="t-fold">${T("PL32", { n: hide })}</button>` : "") + shown.slice(hide).map((x, j) => { const last = isNew && j + hide === n - 1; return mini(x.c, (last ? "new " : "") + (x.bad ? "bad" : "") + (x.peek ? " peek" : "")); }).join("");
-    if (hide) $("t-fold").onclick = () => sheet(`<h2>${T("PL32", { n: hide }).replace(" ▸", "")}</h2><div class="bcards">${shown.slice(0, hide).map((x) => mini(x.c)).join("")}</div><div class="btns"><button type="button" class="btn pri" data-x>${T("CM11")}</button></div>`);
+    const box = $("t-cards"), h = (box.clientWidth - 24) / 9 + 3, rows = Math.max(1, Math.floor(($("t-road").clientHeight - ($("t-now").offsetHeight || 88) - 12) / h)), cap = rows * 9;
+    const n = shown.length, hide = n > cap ? n - cap + 1 : 0;
+    box.innerHTML = (hide ? `<button type="button" class="tc fold" id="t-fold" aria-label="${T("PL32", { n: hide }).replace(" ▸", "")}">＋${hide}</button>` : "") + shown.slice(hide).map((x, j) => tiny(x.c, (isNew && j + hide === n - 1 ? "new " : "") + (x.bad ? "bad" : "") + (x.peek ? " peek" : ""))).join("");
+    if (hide) $("t-fold").onclick = () => sheet(`<h2>${T("PL32", { n: hide }).replace(" ▸", "")}</h2><div class="bcards six">${shown.slice(0, hide).map((x) => mini(x.c)).join("")}</div><div class="btns"><button type="button" class="btn pri" data-x>${T("CM11")}</button></div>`);
   }
   const tell = (html) => { news = html; $("t-news").innerHTML = html; $("t-news").hidden = !html; };
   const live = (t) => { $("live").textContent = t; };
@@ -72,7 +82,7 @@ export function createTable({ $, T, X, set, still, sfx, buzz, isOpen, sheet, say
   function paintTime() {
     const c = choice, on = c?.limit && !c.done, s = on ? Math.max(0, Math.ceil(c.left / 1000)) : 0;
     $("t-bar").firstElementChild.style.width = on ? (100 * c.left) / c.limit + "%" : "100%"; $("t-bar").className = "tb" + (on && s <= 3 ? " low" : "");
-    $("t-sec").textContent = on ? `⏱ ${s}　${T("PL41")}` : W.timed ? "" : T("PL43");
+    $("t-sec").textContent = on ? `⏱ ${s}　${T("PL41")}` : "";
     if (on && s !== lastSec && s <= 3 && s > 0) { if (set().beep) sfx("tick"); if (s === 3) live(T("PL42")); }
     lastSec = s;
   }
@@ -80,8 +90,8 @@ export function createTable({ $, T, X, set, still, sfx, buzz, isOpen, sheet, say
     const two = !["next", "gone"].includes(mode); $("t-btns").dataset.mode = mode; $("t-hold").hidden = $("t-exit").hidden = !two; $("t-next").hidden = mode !== "next"; $("t-gone").hidden = mode !== "gone";
     $("t-hold").disabled = mode !== "pick"; $("t-exit").disabled = mode !== "pick" || !!lock;
     $("t-hold").classList.toggle("sel", mode === "hold"); $("t-exit").classList.toggle("sel", mode === "exit");
-    $("t-hold").innerHTML = `<span aria-hidden="true">✊</span> ${T(mode === "hold" ? "PL39" : "PL37")}`;
-    $("t-exit").innerHTML = `<span aria-hidden="true">🚪</span> ${T(mode === "exit" ? "PL40" : "PL38")}${lock && mode === "pick" ? `<small>${T(lock)}</small>` : ""}`;
+    $("t-hold").innerHTML = `<span aria-hidden="true">✊</span> ${T(mode === "hold" ? "PL39" : "PL37")}${mode === "pick" ? `<em>${T("NB-hold")}</em>` : ""}`;
+    $("t-exit").innerHTML = `<span aria-hidden="true">🚪</span> ${T(mode === "exit" ? "PL40" : "PL38")}${mode !== "pick" ? "" : lock ? `<small>${T(lock)}</small>` : `<em>${T(G.inside.length > 1 && G.pot ? "NB-min" : "NB-exit", { x: R.exitMin(G, 0) })}</em>`}`;
     if (mode === "gone") { $("t-out").textContent = T("PL45", { x: G.w.took[0] }); $("t-skip").hidden = !!W.lesson || fast; }
   }
   function choose(lock, limit) {
@@ -107,7 +117,7 @@ export function createTable({ $, T, X, set, still, sfx, buzz, isOpen, sheet, say
   let hazTap = null;
   $("t-haz").innerHTML = R.HAZ.map(() => `<button type="button"></button>`).join("");
   $("t-haz").querySelectorAll("button").forEach((b, h) => (b.onclick = async () => {
-    if (!G) return; const n = G.haz[h] - Math.min(1, G.seen[h]);
+    if (!G) return; const n = G.copies[h] - Math.min(1, G.seen[h]);
     await sheet.ask(`<h2>${hazIcon(h, 30)} ${full(h)}</h2><p>${T(["CD34", "CD35", "CD36", "CD41", "CD42"][h])}</p><p><b>${G.seen[h] ? T("PL11", { n }) : T("PL10", { n })}</b></p><p class="sm">${T("RQ03")}</p>`, [[T("CM11"), 0]], 0);
     if (hazTap) { const f = hazTap; hazTap = null; f(); }
   }));
@@ -120,7 +130,7 @@ export function createTable({ $, T, X, set, still, sfx, buzz, isOpen, sheet, say
   async function play(g, o) {
     G = g; W = { ...o, talked: true, odds: o.lesson?.odds }; fast = false; late = 0; shown = []; naps = []; choice = null; manual = null; hazTap = null; const S = o.script, first = G.wave === 0;
     $("t-road").dataset.era = o.era; $("t-seats").innerHTML = o.who.slice(1).map((id) => `<div class="seat" role="group">${face(id)}<b>${name(id)}</b><span class="st"></span><span class="bk"></span><span class="mk"></span></div>`).join("");
-    tell(""); paint(); road(); buttons("wait"); paintTime();
+    tell(""); $("t-now").hidden = true; paint(); road(); buttons("wait"); paintTime();
     if (S) await talk(set().time === "off" && S.startOff?.length ? S.startOff : S.start);
     if (!o.lesson && G.wave > 0 && G.haz.some((c) => c < R.HAZ_COPIES)) await hint("HT12");
     while (!G.over) {
@@ -161,7 +171,7 @@ export function createTable({ $, T, X, set, still, sfx, buzz, isOpen, sheet, say
     if (S && at !== null) {  // 你先走了：把崩盤那張翻開給你看
       fast = false; const c = R.crashAt(G.order);
       for (let j = G.flips; j < c; j++) shown.push({ c: G.order[j], peek: true, bad: j === c - 1 });
-      if (c > G.flips) { road(); sfx("haz"); tell(seedText(G.order[c - 1], c)); }
+      if (c > G.flips) { road(); sfx("haz"); tell(""); now(G.order[c - 1], c, { bad: true }); }
       await talk(S.peek(at)); if (!S.peek(at).length) await nap(1200);
     }
     hush(); fast = false; skip();
@@ -174,15 +184,13 @@ export function createTable({ $, T, X, set, still, sfx, buzz, isOpen, sheet, say
 
   async function showFlip(ev, meIn) {
     const c = ev.card; if (c.k === "h") onSeen(W.era, c.v);
-    if (!fast) {
-      sfx("flip"); $("t-pop").innerHTML = big(c, ev.n); $("t-pop").hidden = false; $("t-pop").classList.toggle("anim", !still());
-      await nap(meIn ? 900 : 650); $("t-pop").hidden = true;
-    }
+    if (!fast) sfx("flip");
     shown.push({ c, bad: ev.crash }); if (ev.crash) for (const x of shown) if (x.c.k === "h" && x.c.v === c.v) x.bad = true;
-    road(); marks(""); if (!ev.crash) paint(); tell(seedText(c, ev.n));
+    tell(""); now(c, ev.n, { each: c.k === "b" ? ev.each : null, bad: ev.crash }); road(); marks(""); if (!ev.crash) paint();
     if (!fast && !ev.crash) sfx(c.k === "b" ? "gain" : c.k === "h" ? "haz" : "relic");
-    live(ev.crash ? `${full(c.v)}，${T("PL12")}` : c.k === "b" ? T("PL48", { 牌: cardName(c), n: G.inside.length, x: [ev.each, G.gains[0]], m: G.pot }) : c.k === "h" ? T("PL50", { 警訊: [full(c.v), full(c.v)], n: G.haz[c.v] - 1 }) : cardName(c));
+    live(ev.crash ? `${full(c.v)}，${T("PL12")}` : c.k === "b" ? T("PL48", { 牌: cardName(c), n: G.inside.length, x: [ev.each, G.gains[0]], m: G.pot }) : c.k === "h" ? T("PL50", { 警訊: [full(c.v), full(c.v)], n: G.copies[c.v] - 1 }) : cardName(c));
     if (c.k === "b" && !still() && !fast) { $("t-gain").classList.remove("pulse"); void $("t-gain").offsetWidth; $("t-gain").classList.add("pulse"); }
+    await nap(meIn ? 700 : 900);
   }
 
   async function reveal(r, bots, slow) {
@@ -219,5 +227,5 @@ export function createTable({ $, T, X, set, still, sfx, buzz, isOpen, sheet, say
     const c = ev.card;
     if (c.k === "h") await hint("HT04"); else if (c.k === "r") await hint("HT13"); else if (G.pot) await hint("HT03");
   }
-  return { play, line, mini, abort() { G = null; naps = []; choice = null; manual = null; hazTap = null; $("t-pop").hidden = $("t-stamp").hidden = true; }, timing: () => !!choice?.limit && !choice.done, relimit() { const c = choice; if (!c || c.done || !W.timed || W.lesson) return; const s = { std: 8, slow: 20, off: 0 }[set().time] * 1000; c.limit = s; c.left = s; paintTime(); }, redraw() { if (G) { paint(); road(); } } };
+  return { play, line, mini, abort() { G = null; naps = []; choice = null; manual = null; hazTap = null; $("t-stamp").hidden = true; }, timing: () => !!choice?.limit && !choice.done, relimit() { const c = choice; if (!c || c.done || !W.timed || W.lesson) return; const s = { std: 8, slow: 20, off: 0 }[set().time] * 1000; c.limit = s; c.left = s; paintTime(); }, redraw() { if (G) { paint(); road(); } } };
 }

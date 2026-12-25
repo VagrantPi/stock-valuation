@@ -6,7 +6,7 @@ import { LESSONS, SCRIPT, brief, mute, lessonOdds } from "./bubble-tutorial.js";
 import { verdict, concept, TERM } from "./bubble-settle.js";
 import { createTable } from "./bubble-table.js";
 import { scene, face, hazIcon, relicArt } from "./bubble-art.js";
-import { NEW, OVER } from "./bubble-new.js";
+import { NEW, OVER, STOPS } from "./bubble-new.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -22,10 +22,10 @@ function T(id, v = {}) {
 
 // ───────── 存檔 ─────────
 const KEY = "sv.bubble";
-const FRESH = () => ({ v: 1, ok: false, name: "", story: false, tut: [0, 0, 0, 0, 0], skip: false, rec: {}, rank: {}, vs: {}, hard: false, fresh: false, terms: [], relics: [], eras: [], warns: [], hints: [], end: false, stop: R.STOP.prefill,
-  set: { time: "std", confirm: false, flip: "auto", show: "full", sfx: true, beep: true, buzz: true, still: null, big: false, hints: true } });
-let D = FRESH(), broken = false, noStore = false;
-try { const t = localStorage.getItem(KEY); if (t) { const o = JSON.parse(t); if (o?.v !== 1) throw 0; const f = FRESH(); D = { ...f, ...o, set: { ...f.set, ...o.set } }; } } catch { broken = true; }
+const FRESH = () => ({ v: 1, ok: false, name: "", story: false, tut: [0, 0, 0, 0, 0], skip: false, rec: {}, rank: {}, vs: {}, hard: false, fresh: false, terms: [], relics: [], eras: [], warns: [], hints: [], end: false, calm: 1, stop: R.STOP.prefill,
+  set: { time: "off", confirm: false, flip: "auto", show: "full", sfx: true, beep: true, buzz: true, still: null, big: false, hints: true } });
+let D = FRESH(), broken = false, noStore = false;  // calm：2026-12-25 起倒數預設關閉，沒有這個旗標的舊存檔也關一次
+try { const t = localStorage.getItem(KEY); if (t) { const o = JSON.parse(t); if (o?.v !== 1) throw 0; const f = FRESH(); D = { ...f, ...o, set: { ...f.set, ...o.set } }; if (!o.calm) D.set.time = "off"; } } catch { broken = true; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch { noStore = true; } };
 save();
 const add = (k, v) => { if (D[k].includes(v)) return false; D[k].push(v); save(); return true; };
@@ -73,7 +73,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-about]")
 const DISC = `<p class="disc"><span>${C.CM01.replace(" ⓘ", "")}</span><button type="button" data-about aria-label="${C.CM02}">ⓘ</button></p>`;
 
 // ───────── 阿研的對話框（牌桌、波開場、結算共用）─────────
-const SPOT = { seats: "t-seats", btns: "t-btns", hold: "t-hold", gain: "t-gain", pot: "t-pot", haz: "t-haz", road: "t-road", timer: "t-sec", odds: "t-odds", relic: "t-relic", bank: "t-bank", replay: "w-replay", note: "w-note", stop: "o-stop" };
+const SPOT = { seats: "t-seats", btns: "t-btns", hold: "t-hold", gain: "t-gain", pot: "t-pot", haz: "t-haz", road: "t-road", timer: "t-sec", odds: "t-odds", look: "t-look", relic: "t-relic", bank: "t-bank", replay: "w-replay", note: "w-note", stop: "o-stop" };
 let talking = null, lit = null;
 /** 壓暗畫面，只留 holes 亮著；rings 那幾塊再加跳動的青色框。 */
 function light(rings, holes) {
@@ -91,7 +91,8 @@ function say(html, { tap = false, ask = false, auto = 0, spot = null, label = nu
   // 對話框放在牌路下緣（別的畫面放最下面）；會蓋到正在講的東西就改放上面
   const b = $("bb").getBoundingClientRect(), y = $("yan"), r = el?.getBoundingClientRect(), hit = () => { const q = y.getBoundingClientRect(); return r && r.height < b.height * .6 && q.top < r.bottom + 7 && q.bottom > r.top - 7; };
   y.style.top = ""; y.style.bottom = (play ? b.bottom - $("t-road").getBoundingClientRect().bottom + (label && r?.top > b.top + b.height / 2 ? 36 : 10) : 38) + "px";
-  if (hit() && spot !== "road") { y.style.bottom = "auto"; y.style.top = "50px"; }
+  if (spot === "road" && play) y.style.bottom = "44px";  // 講牌路時放到按鈕那裡（這時按鈕都不能按）
+  else if (hit()) { y.style.bottom = "auto"; y.style.top = "50px"; }
   if (el && label) { const t = $("tip"); t.textContent = T(label); t.hidden = false; t.style.top = r.top - b.top - 28 + "px"; t.style.left = Math.max(6, Math.min(r.left - b.left, b.width - t.offsetWidth - 6)) + "px"; }
   if (!tap) return Promise.resolve();
   $("cover").hidden = false; if (!isOpen()) $("cover").focus({ preventScroll: true });
@@ -116,7 +117,7 @@ const table = createTable({ $, T, X, set: () => D.set, still, sfx, buzz, isOpen,
   onSeen: (e, h) => { add("warns", `${e}-${h}`); if (h === 3 && !game?.lesson && add("terms", "G09")) game?.newTerms.push("G09"); },
   onTimeout: async () => {
     const v = await ask(`<h2>${C.PA21}</h2><p>${C.HT08}</p><p>${C.PA22}</p><p class="sm">${C.PA25}</p>`, [[C.PA23, 0], [C.PA24, "slow", ""], [C.PA30, "off", ""]], 0);
-    if (v) { D.set.time = v; save(); if (v === "off") game.off = true; else await ask(`<p>${T("PA26", { 秒: 20 })}</p>`, [[C.CM11, 0]], 0); }
+    if (v) { D.set.time = v; save(); if (v !== "off") await ask(`<p>${T("PA26", { 秒: 20 })}</p>`, [[C.CM11, 0]], 0); }
   } });
 const show = (s) => { document.body.dataset.scr = s; hush(); $("load").hidden = true; $("s-" + s).scrollTop = 0; };
 $("t-menu").setAttribute("aria-label", C.CM13); $("t-info-b").setAttribute("aria-label", C.PL03); $("t-next").textContent = C.PL47; $("t-skip").textContent = C.PL46; $("t-disc").innerHTML = DISC;
@@ -189,7 +190,7 @@ function settings() {
     sheet(`<h2>${C.CM14}</h2>${sel("time", "ST01", [["std", "ST02"], ["slow", "ST03"], ["off", "ST04"]])}${chk("confirm", "ST05")}${sel("flip", "ST08", [["auto", "ST09"], ["tap", "ST10"]])}${sel("show", "ST11", [["full", "ST12"], ["short", "ST13"]])}
       ${chk("sfx", "ST14", C.ST27)}${chk("beep", "ST38")}${chk("buzz", "ST16", navigator.vibrate ? "" : C.ST17, !navigator.vibrate)}${sel("still", "ST18", [["null", "ST19"], ["true", "ST06"], ["false", "ST07"]])}${chk("big", "ST20")}${chk("hints", "ST22")}
       <div class="btns"><button type="button" class="btn pri" id="st-x">${C.CM11}</button><button type="button" class="btn" id="st-hint">${C.ST23}</button>${game ? "" : `${D.story ? `<button type="button" class="btn" id="st-pro">${C.ST24}</button>` : ""}<button type="button" class="btn" id="st-tut">${C.ST25}</button>${D.end ? `<button type="button" class="btn" id="st-end">${C.ST26}</button>` : ""}<button type="button" class="btn danger" id="st-clr">${C.ST29}</button>`}<button type="button" class="lk" id="st-ab">${C.CM15}</button></div>`, end);
-    $("sheet").querySelectorAll("[data-k]").forEach((i) => (i.onchange = () => { const k = i.dataset.k; S[k] = i.type === "checkbox" ? i.checked : k === "still" ? JSON.parse(i.value) : i.value; if (k === "big" && S.big) S.confirm = true; save(); if (k === "time") { if (S.time === "off" && game) game.off = true; table.relimit(); } }));
+    $("sheet").querySelectorAll("[data-k]").forEach((i) => (i.onchange = () => { const k = i.dataset.k; S[k] = i.type === "checkbox" ? i.checked : k === "still" ? JSON.parse(i.value) : i.value; if (k === "big" && S.big) S.confirm = true; save(); if (k === "time") { table.relimit(); } }));
     $("st-x").onclick = end; $("st-hint").onclick = () => { D.hints = []; save(); $("st-hint").textContent = C.ST34; $("st-hint").disabled = true; }; $("st-ab").onclick = async () => { await about(); await settings(); res(); };
     if (!game) {
       if (D.story) $("st-pro").onclick = go(() => prologue().then(home)); if (D.end) $("st-end").onclick = go(() => ending());
@@ -255,44 +256,49 @@ function tables() {
 }
 async function battle(tb) {
   const who = ["me", ...TABLES[tb]], seed = new URLSearchParams(location.search).get("seed") || `${Date.now()}-${Math.random()}`;
-  const G = R.newGame({ seed }), g = (game = { tb, G, who, off: false, used: [], newTerms: [], met: [] });
+  const G = R.newGame({ seed }), g = (game = { tb, G, who, used: [], newTerms: [], met: [] });
   for (let i = 0; i < R.WAVES; i++) {
-    hinted = false; const stop = await opening({ G, era: i, who }); if (game !== g) return;
-    add("eras", i); hinted = false; R.startWave(G, [stop]); if (i && D.set.time === "off") g.off = true;
-    show("play"); $("s-play").classList.remove("lite"); $("t-title").textContent = T("PL01", { n: i + 1, 時代短: ERA_S[i] }) + (i === 4 ? `・${C.WO40}` : ""); $("t-mute").hidden = true;
-    await table.play(G, { who, era: i, timed: i > 0 }); if (game !== g) return;
+    hinted = false; const stop = await opening({ G, era: i }); if (game !== g) return;
+    add("eras", i); hinted = false; R.startWave(G, [stop]);
+    show("play"); $("s-play").classList.remove("lite"); $("t-mute").hidden = true;
+    await table.play(G, { who, era: i, timed: i > 0, goal: () => goal(G, who) }); if (game !== g) return;
     const w = G.log[i]; if (w.solo?.who === 0) for (const r of w.solo.relics) add("relics", r.era);
-    await scenes(w, i); if (game !== g) return;
-    await settle(w, who, { g, buttons: [[i < 4 ? T("WS13", { 年份: YEAR[i + 1] }) : C.WS14, 1]] }); if (game !== g) return;
+    await station(w, who, g); if (game !== g) return;
   }
   result(g);
 }
-/** 一波結束的短演出：你被套住播崩盤兩句，你出場播停利兩句，你走了別人崩盤只播崩盤第一句。 */
-async function scenes(w, era) {
-  const n = String(era * 2 + 1).padStart(2, "0"), m = String(era * 2 + 2).padStart(2, "0");
-  if (D.set.show === "short") return;
-  if (w.exits[0] === null) { await say(`${C["CR" + n]}<br>${C["CR" + m]}`, { tap: true }); return; }
-  if (w.took[0]) await say(`${C["TP" + n]}<br>${C["TP" + m]}`, { tap: true });
-  if (w.crash) await say(C["CR" + n], { tap: true });
+/** 牌桌最上面那行：第幾站、第幾名、差多少。 */
+function goal(G, who) {
+  const b = G.bank, n = G.wave + 1, r = 1 + b.filter((x) => x > b[0]).length, rest = b.slice(1), top = Math.max(...rest), 名字 = name(who[1 + rest.indexOf(top)]);
+  return b.every((x) => !x) ? T("NG-0", { n }) : r > 1 ? T("NG-low", { n, r, 名字, x: top - b[0] }) : top === b[0] ? T("NG-tie", { n }) : T("NG-top", { n, 名字, x: b[0] - top });
 }
 
-/** 波開場：劇情、紀念品、帳戶、停利單。回傳停利單數字或 null。第一局的第 1 波（plain）先不提停利單和紀念品。 */
-function opening({ G, era, who, lesson = null }) {
-  show("open"); const O = [["WO08", "WO09", "WO10"], ["WO11", "WO12", "WO13"], ["WO14", "WO15", "WO16"], ["WO17", "WO18", "WO19"], ["WO20", "WO21", "WO22", "WO23"]][era];
-  const been = !!lesson || (D.end && !game?.long), prev = G.log.at(-1), plain = !lesson && era === 0 && !D.end && !D.tut[4]; let stop = null, n = been ? O.length : 1;
+/** 離站：收下多少、判斷回顧、真實的結局。長條圖與事後最佳收在「看細節」。 */
+function station(w, who, g) {
+  show("settle"); w.note = noteOf(w, g); const i = w.wave, S = STOPS[i], r = (w.review = R.review(w, 0)), f = (x) => String(Math.round(x * 10) / 10), a = w.exits[0], c = R.crashAt(w.order);
+  const V = { good: "NR-good", lucky: "NR-lucky", early: "NR-early", even: "NR-even", unlucky: "NR-unlucky", paid: "NR-paid", evenbad: "NR-evenbad" }[r.kind];
+  $("s-settle").innerHTML = `<div class="bar"><h2>${T("WS01", { n: i + 1, 時代短: ERA_S[i] })}</h2><button type="button" class="lk" id="w-all">${NEW["NR-all"]}</button></div>
+    <h1 class="gotn">${a === null ? NEW["NR-zero"] : T("NR-got", { x: w.took[0] })}${a !== null && c ? `<small>${T("NR-next", { k: c - a })}</small>` : ""}</h1>
+    <section class="card2" id="w-review"><h3>${NEW["NR-title"]}</h3><p class="vt">${NEW[V]}</p><p>${T(r.out ? "NR-out" : "NR-hold", { n: r.at, left: r.n, c: r.crash, x: r.x })}${T("NR-why", { u: f(r.up), d: f(r.down) })}</p><p class="sm">${NEW["NR-note"]}</p></section>
+    <section class="card2"><h3>${NEW["NR-real"]}</h3><p>${S.end}</p><p class="tk">${S.take}</p><button type="button" class="lk" id="w-src">${NEW["NR-src"]}</button></section>
+    <p class="got">${T("WS11", { x: w.took, 名字: who.slice(1).map(name) })}</p><div class="btns"><button type="button" class="btn pri" data-i="0">${i < 4 ? T("WS13", { 年份: YEAR[i + 1] }) : C.WS14}</button></div><p class="fine">${C.WS12}</p>${DISC}`;
+  $("w-all").onclick = () => detail(w, who); $("w-src").onclick = () => ask(`<h2>${ERA_S[i]}</h2>${srcList(S.src, "2026-12-25")}`, [[C.CM11, 0]], 0);
+  return new Promise((res) => ($("s-settle").querySelector("[data-i]").onclick = () => res()));
+}
+const detail = (w, who) => ask(`<h2>${T("WS01", { n: w.wave + 1, 時代短: ERA_S[w.wave] })}</h2>${settleHTML(w, who, null, w.note)}`, [[C.CM11, 0]], 0);
+
+/** 進站：背景兩句、這站的主角警訊、停利單。回傳停利單數字或 null。第一局的第 1 站（plain）先不提停利單。lesson：進階練習第 5 關，只講停利單。 */
+function opening({ G, era, lesson = null }) {
+  show("open"); const plain = !lesson && era === 0 && !D.end && !D.tut[4], F = R.FOCUS[era], timed = era > 0 && D.set.time !== "off"; let stop = null;
   return new Promise((res) => {
-    const line = (k) => { const w = k === O[2] ? YAN : k === "WO23" ? esc(me()) : ""; return `<p>${w ? `<b>${w}</b>` : ""}${C[k]}</p>`; };
-    const text = () => { const box = $("o-text"); if (!box) return; box.innerHTML = (era && !lesson ? `<p class="act">${C.WO07}</p>` : "") + (been && !game?.long ? line(O[2]) + (lesson ? "" : `<span class="next">${C.WO39}</span>`) : O.slice(0, n).map(line).join("") + (n < O.length ? `<span class="next">${C.PR16} ▸</span>` : "")); };
     const chips = () => { const q = [10, 20, 30]; $("o-chips").innerHTML = [["", C.WO29], ...q.map((x) => [x, x]), ["own", stop && !q.includes(stop) ? stop : C.WO30]].map(([v, t]) => { const on = v === "" ? stop === null : v === "own" ? stop !== null && !q.includes(stop) : stop === v; return `<button type="button" class="schip ${on ? "on" : ""}" aria-pressed="${on}" data-v="${v}">${t}${lesson && v === 20 ? `<small>${C.TU35}</small>` : ""}</button>`; }).join("");
       $("o-chips").querySelectorAll("button").forEach((b) => (b.onclick = async () => { const v = b.dataset.v; sfx("tap"); if (v === "" && lesson) return void say(T("TS5-02b"), { tap: true, spot: "stop" }); if (v === "own") { const x = await number(stop ?? D.stop); if (x === null) return; stop = x; } else stop = v === "" ? null : +v; if (stop) { D.stop = stop; save(); } hush(); chips(); })); $("o-go").disabled = !!lesson && stop === null; };
-    const bank = who && G.log.length ? T("WO27", { x: G.bank, 名字: who.slice(1).map(name) }) : "";
-    $("s-open").innerHTML = `<div class="bar"><h2>${lesson ? C.TU07 : T("WO01", { n: era + 1 })}${era === 4 && !lesson ? `・${C.WO40}` : ""}</h2>${lesson ? "" : `<button type="button" class="ib" id="o-menu" aria-label="${C.CM13}">☰</button>`}</div>
-      <div class="oart">${scene(era)}<b class="stampy">${C["WO0" + (era + 2)]}</b><small>${C.WO24}</small></div><button type="button" id="o-text" aria-live="polite"></button>
-      ${lesson || plain ? "" : `<p class="news2">${relicArt(era, 26)}<span>${T("WO25", { 紀念品: X.eras[era].relic.name })}</span></p>`}${prev?.crash && !lesson ? `<p class="news2">${hazIcon(prev.crash.type, 24)}<span>${T("WO26", { 警訊: C["PL" + (14 + prev.crash.type)], n: G.haz[prev.crash.type] })}</span></p>` : ""}${bank ? `<p class="sm">${bank}</p>` : ""}
+    $("s-open").innerHTML = `<div class="bar"><h2>${lesson ? C.TU07 : goal({ bank: G.bank, wave: era }, game.who)}</h2>${lesson ? "" : `<button type="button" class="ib" id="o-menu" aria-label="${C.CM13}">☰</button>`}</div>
+      <div class="oart">${scene(era)}<b class="stampy">${C["WO0" + (era + 2)]}</b><small>${C.WO24}</small></div><p id="o-bg">${STOPS[era].open}</p>
+      ${lesson ? "" : `<div class="card2 focusbox">${hazIcon(F, 46)}<div><small>${NEW["NO-focus"]}</small><b>${C["PL" + (19 + F)]}</b><small>${NEW["NO-more"]}</small></div></div>`}
       <div id="o-stop" ${plain ? "hidden" : ""}><p><b>${C.WO28}</b></p><div class="schips" id="o-chips"></div><p class="sm">${C.WO31}<br>${C.WO32}</p></div>
-      <p class="sm">${(era === 0 && !lesson) || D.set.time === "off" ? (D.set.time === "off" && era ? C.WS36 : C.WO33) : T("WO34", { 秒: D.set.time === "slow" ? 20 : 8 })}</p><button type="button" class="btn pri" id="o-go">${C.WO35}</button>${DISC}`;
-    text(); chips(); $("o-text").onclick = () => { if (been && !lesson && !game.long) { game.long = true; n = O.length; } else n = Math.min(n + 1, O.length); text(); };
-    $("o-go").onclick = () => { hush(); if (game) game.long = false; res(stop); }; if (!lesson) $("o-menu").onclick = () => pause();
+      ${timed ? `<p class="sm">${T("WO34", { 秒: D.set.time === "slow" ? 20 : 8 })}</p>` : ""}<button type="button" class="btn pri" id="o-go">${lesson ? C.WO35 : T("NO-go", { n: era + 1 })}</button>${DISC}`;
+    chips(); $("o-go").onclick = () => { hush(); res(stop); }; if (!lesson) $("o-menu").onclick = () => pause();
     if (lesson?.open) (async () => { await say(T(lesson.open[0]), { tap: true, spot: "stop", label: "TU26" }); say(T(lesson.open[1]), { spot: "stop" }); })(); else if (!lesson && !plain && !D.tut[4]) hint("HT02");
   });
 }
@@ -323,11 +329,11 @@ function noteOf(w, g) {
 }
 function settle(w, who, { g, lesson = null, talk = [], buttons }) {
   show("settle"); const con = (w.note = noteOf(w, g)), era = lesson ? lesson.era : w.wave;
-  $("s-settle").innerHTML = `<div class="bar"><h2>${lesson ? ERA_S[era] : T("WS01", { n: era + 1, 時代短: ERA_S[era] })}</h2><span>${w.crash ? C.WS02 : C.WS03}</span></div>${g.off && !lesson ? `<p class="sm">${C.WS36}</p>` : ""}${settleHTML(w, who, lesson, con)}
-    ${era === 0 && w.crash && !lesson ? `<p class="sm">${C.CR11}</p>` : ""}<p class="fine">${C.WS12}</p><div class="btns">${buttons.map(([t, v, c = "pri"], i) => `<button type="button" class="btn ${c}" data-i="${i}">${t}</button>`).join("")}</div>${DISC}`;
+  $("s-settle").innerHTML = `<div class="bar"><h2>${lesson ? ERA_S[era] : T("WS01", { n: era + 1, 時代短: ERA_S[era] })}</h2><span>${w.crash ? C.WS02 : C.WS03}</span></div>${settleHTML(w, who, lesson, con)}
+    <p class="fine">${C.WS12}</p><div class="btns">${buttons.map(([t, v, c = "pri"], i) => `<button type="button" class="btn ${c}" data-i="${i}">${t}</button>`).join("")}</div>${DISC}`;
   const mark = $("w-replay").querySelector("em"); if (mark) $("w-replay").scrollLeft = mark.parentElement.offsetLeft - 120;
   const p = new Promise((res) => $("s-settle").querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { hush(); res(buttons[+b.dataset.i][1]); })));
-  (async () => { for (const [id, spot] of talk) await say(T(id), { tap: true, spot }); if (!lesson) await hint("HT18"); })();
+  (async () => { for (const [id, spot] of talk) await say(T(id), { tap: true, spot }); })();
   return p;
 }
 
@@ -338,23 +344,25 @@ async function result(g) {
   D.rank[tb] = Math.min(D.rank[tb] ?? 9, rank); if (unlock) D.hard = D.fresh = true; save(); game = null; g.done = true;
   const order = who.map((_, i) => i).sort((x, y) => b[y] - b[x] || x - y), top = win.find((i) => i);
   const lineOf = rank === 1 ? table.line(who[1], 4) : table.line(who[top], 3), terms = [...new Set([...g.met, ...g.newTerms])];
+  const risk = G.log.filter((w) => w.review.risky).length, hurt = G.log.filter((w) => w.review.risky && w.exits[0] === null).length;
   hinted = false; show("result"); sfx(rank === 1 ? "stamp" : "box");
   $("s-result").innerHTML = `<p class="quote">${face("yan", 30)} ${rank === 1 ? (tie ? C.GS32 : pick([C.GS30, C.GS31])) : pick([C.GS33, C.GS34])}</p><h1>${rank === 1 ? (tie ? C.GS03 : C.GS01) : T("GS02", { n: rank })}</h1>${tie ? `<p class="sm mid">${C.GS04}</p>` : ""}
     <ol class="ranks">${order.map((i) => `<li class="${i ? "" : "me"}"><b>${1 + b.filter((x) => x > b[i]).length}</b>${i ? face(who[i], 30) : face("me", 30)}<span>${i ? name(who[i]) : `${esc(me())}（${C.GS07}）`}</span><em>${T("GS05", { x: b[i] })}</em><small>${T("GS06", { n: G.won[i].length })}</small></li>`).join("")}</ol>
     <p class="chat"><b>${name(rank === 1 ? who[1] : who[top])}</b>${C[lineOf]}</p>${who[top] === "le" ? `<p class="sm">${C.WS35}</p>` : ""}${unlock ? `<p class="unl">${C.UN12}</p>` : ""}
+    <h3>${NEW["NF-five"]}</h3><ul class="take">${STOPS.map((x, i) => `<li>${hazIcon(R.FOCUS[i], 24)}<b>${YEAR[i]}</b><span>${x.take}</span></li>`).join("")}</ul><p id="r-risk">${risk ? T("NF-risk", { n: risk, m: hurt }) : NEW["NF-calm"]}</p>
     <h3>${C.GS08}</h3><div class="five">${G.log.map((w, i) => `<button type="button" data-w="${i}"><b>${YEAR[i]}</b>${w.exits[0] === null ? "✕ " + C.GS10 : w.solo?.who === 0 ? "◆ " + C.GS11 : "▼ " + C.GS09}<small>${w.took[0]}</small></button>`).join("")}</div>
     <h3>${C.GS12}</h3><div class="tags">${terms.map((t) => `<button type="button" data-g="${t}">${X.terms.find((x) => x.id === t).term}${g.newTerms.includes(t) ? `<i>${C.GS13}</i>` : ""}</button>`).join("")}</div>
-    <p class="sm">${T("GS14", { 名字: name(who[1]), w: vs[0], l: vs[1] })}${g.off ? `　${C.GS35}` : ""}</p>
+    <p class="sm">${T("GS14", { 名字: name(who[1]), w: vs[0], l: vs[1] })}</p>
     <div class="btns"><button type="button" class="btn pri" id="r-again">${C.GS15}</button><div class="two"><button type="button" class="btn" id="r-tb">${C.GS16}</button><button type="button" class="btn" id="r-home">${C.GS17}</button></div></div><p class="fine">${C.GS18}</p>${DISC}`;
   const leave = (to) => async () => { hush(); if (unlock) await story([{ art: "home", lines: [[NAMES.heng, "UN01"], [NAMES.k, "UN02"], [YAN, "UN03"], ["", "UN04", "cap"]] }]); if (firstEnd) await ending(rank === 1); else to(); };
   $("r-again").onclick = leave(() => battle(tb)); $("r-tb").onclick = leave(tables); $("r-home").onclick = leave(home);
-  $("s-result").querySelectorAll("[data-w]").forEach((x) => (x.onclick = () => { const w = G.log[+x.dataset.w]; ask(`<h2>${T("WS01", { n: w.wave + 1, 時代短: ERA_S[w.wave] })}</h2>${settleHTML(w, who, null, w.note)}`, [[C.CM11, 0]], 0); }));
+  $("s-result").querySelectorAll("[data-w]").forEach((x) => (x.onclick = () => detail(G.log[+x.dataset.w], who)));
   $("s-result").querySelectorAll("[data-g]").forEach((x) => (x.onclick = () => term(x.dataset.g)));
   if (!(await hint("HT19")) && rank > 1) await hint(D.tut[2] ? "HT20b" : "HT20");
 }
 
 // ───────── 圖鑑 ─────────
-const srcList = (a) => `<h3>${C.CM20}</h3><ul class="src">${a.map((s) => `<li><a href="${esc(s.u)}" target="_blank" rel="noopener noreferrer">${esc(s.t)}</a></li>`).join("")}</ul><p class="sm">${T("srcNote", { d: X.checked })}</p>`;
+const srcList = (a, d = X.checked) => `<h3>${C.CM20}</h3><ul class="src">${a.map((s) => `<li><a href="${esc(s.u)}" target="_blank" rel="noopener noreferrer">${esc(s.t)}</a></li>`).join("")}</ul><p class="sm">${T("srcNote", { d })}</p>`;
 const EXTRA = { G03: ["CD74"], G04: ["CD72", "CD73"] };
 function term(id) {
   const t = X.terms.find((x) => x.id === id);

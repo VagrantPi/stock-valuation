@@ -18,15 +18,22 @@ export function lessonOdds(L, i) {
   return seen.reduce((s, n) => s + (n === 1 ? HAZ_COPIES - 1 : 0), 0) / (total - i);
 }
 
+/** 教學時「下一張」那列用的剩餘牌：整副牌扣掉已翻開的（固定牌序本身只有幾張，不能直接數）。 */
+export function lessonLeft(L, i) {
+  const left = composition(Array(HAZ.length).fill(HAZ_COPIES), [{ era: L.era, v: RELICS[L.era] }]);
+  for (const c of L.cards.slice(0, i)) left.splice(left.findIndex((x) => x.k === c.k && x.v === c.v), 1);
+  return left;
+}
+
 /** 每關阿研說的話（文案編號，流程見定稿 08 §3）。
  *  start 開場、flip[n] 翻完第 n 張（tap 點一下繼續、ask 邊說邊等玩家決定）、reveal[n] 亮出後（只有你還在場時）、
  *  out(第幾張出場) 你出場後、crash 崩盤、peek(第幾張出場) 把崩盤那張翻開給你看、end(結果) 結算。
  *  每一句是 [編號, 要高亮的區塊]。 */
 const none = () => [];
 export const SCRIPT = [
-  {  // 基本練習（必學的只有這關）：只教續抱／出場、警訊第二張崩盤、出場才算收下。句子在 bubble-new.js
+  {  // 基本練習（必學的只有這關）：只教續抱／出場、警訊第二張崩盤、看「下一張」那列、出場才算收下。句子在 bubble-new.js
     start: [["NL-1", "road"]],
-    flip: { 1: { ask: ["NL-2", "hold"] }, 2: { ask: ["NL-3", "gain"] }, 3: { ask: ["NL-4", "haz0"] }, 4: { ask: ["NL-5", "gain"] } },
+    flip: { 1: { ask: ["NL-2", "hold"] }, 2: { ask: ["NL-3", "gain"] }, 3: { ask: ["NL-4", "haz0"] }, 4: { ask: ["NL-5", "look"] } },
     reveal: {}, out: none, crash: [], peek: () => [["NL-6", "road"]], end: none,
   },
   {

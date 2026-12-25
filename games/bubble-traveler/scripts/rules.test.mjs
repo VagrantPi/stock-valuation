@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as R from "../web/bubble-rules.js";
 import { decide, AGENTS, TABLES } from "../web/bubble-bots.js";
-import { LESSONS, lessonOdds } from "../web/bubble-tutorial.js";
+import { LESSONS, lessonOdds, lessonLeft } from "../web/bubble-tutorial.js";
 import { verdict, concept } from "../web/bubble-settle.js";
 const B = (v) => ({ k: "b", v }), H = (v) => ({ k: "h", v }), Rl = (era) => ({ k: "r", v: R.RELICS[era], era });
 const eq = assert.deepEqual;
@@ -14,9 +14,34 @@ function run(cards, exits, stops = []) {
   return G;
 }
 
-test("牌組：利多 15 張總和 222，警訊 15 張，紀念品每波加 1", () => {
+test("牌組：利多 15 張總和 222 再加 1 張 20 點，主角警訊 4 張、其他 3 張，紀念品每波加 1", () => {
   assert.equal(R.BULLS.length, 15); assert.equal(R.BULLS.reduce((a, b) => a + b), 222);
-  const G = R.startWave(R.newGame({ seed: 1 })); assert.equal(G.order.length, 31);
+  const G = R.newGame({ seed: 1 }); eq([...R.FOCUS].sort(), [0, 1, 2, 3, 4]);
+  for (let w = 0; w < 5; w++) {
+    R.startWave(G); const n = (f) => G.order.filter(f).length;
+    assert.equal(n((c) => c.k === "b"), 16); G.haz.forEach((c, h) => assert.equal(n((x) => x.k === "h" && x.v === h), c + (R.FOCUS[w] === h ? 1 : 0)));
+    while (!G.over) { R.flip(G); if (!G.over) R.resolve(G, []); }
+  }
+  assert.equal(R.startWave(R.newGame({ seed: 1 })).order.length, 33);
+});
+test("下一張那列：三類加起來等於剩下的牌，會崩盤的張數和真正的機率一致", () => {
+  for (let s = 0; s < 100; s++) { const G = R.startWave(R.newGame({ seed: "look" + s })); while (!G.over) { const o = R.outlook(R.remaining(G), G.seen); assert.equal(o.good + o.safe + o.crash, G.order.length - G.flips); assert.ok(Math.abs(o.crash / o.n - R.crashChance(G)) < 1e-9); R.flip(G); if (!G.over) R.resolve(G, []); } }
+  LESSONS.forEach((L) => L.cards.slice(0, -1).forEach((_, j) => { const seen = [0, 0, 0, 0, 0]; for (const c of L.cards.slice(0, j + 1)) if (c.k === "h") seen[c.v]++; const o = R.outlook(lessonLeft(L, j + 1), seen); assert.ok(Math.abs(o.crash / o.n - lessonOdds(L, j + 1)) < 1e-9); }));
+  const o = R.outlook(lessonLeft(LESSONS[0], 4), [1, 0, 0, 0, 0]); eq([o.n, o.crash], [27, 2]);  // 基本練習的台詞 NL-5 寫死這兩個數字
+});
+test("出場鍵寫的點數一定拿得到，只剩自己時剛好等於", () => {
+  for (let s = 0; s < 300; s++) { const G = R.startWave(R.newGame({ seed: "sure" + s })), at = 2 + (s % 7); while (!G.over) { R.flip(G); if (G.over) break; const m = R.exitMin(G, 0), solo = G.inside.length === 1, go = G.flips === at; R.resolve(G, G.inside.filter((i) => (i ? G.flips >= i + (s % 5) : go))); if (go) { assert.ok(G.w.took[0] >= m); if (solo) assert.equal(G.w.took[0], m); break; } } }
+});
+test("判斷回顧：每種評語", () => {
+  const F = [B(3), B(3), B(3), B(3)], kind = (cards, exits) => R.review(run(cards, exits).log[0], 0).kind;
+  assert.equal(kind([B(40), H(0), H(0), ...F], [2, 2, 2, 2]), "good");               // 有 10 點，剩 5 張有 1 張會崩盤、利多很小
+  assert.equal(kind([B(40), H(0), B(3), H(0), B(3), B(3)], [3, 3, 3, 3]), "lucky");
+  assert.equal(kind([B(40), H(0), H(0), ...F], [null, null, null, null]), "paid");
+  assert.equal(kind([B(4), H(0), H(0), B(40), B(40)], [null, null, null, null]), "unlucky");
+  assert.equal(kind([B(4), H(0), B(40), H(0), B(40)], [2, 2, 2, 2]), "early");
+  assert.equal(kind([B(40), H(0), H(0), B(40)], [2, 2, 2, 2]), "even");              // 平均多 5、平均失去 5
+  assert.equal(kind([B(40), H(0), H(0), B(40)], [null, null, null, null]), "evenbad");
+  for (let s = 0; s < 300; s++) { const G = R.startWave(R.newGame({ seed: "rv" + s })); while (!G.over) { R.flip(G); if (!G.over) R.resolve(G, G.inside.filter((i) => G.flips === 1 + ((s + i * 5) % 12))); } const r = R.review(G.log[0], 0); assert.ok(r.kind && r.n > 0 && Number.isFinite(r.up)); }
 });
 test("平分與零頭：除不盡進零頭，同時出場的人平分零頭，再除不盡的留著", () => {
   const G = run([B(11), B(7), B(3), H(0), H(0)], [1, 1, 2, null]);
