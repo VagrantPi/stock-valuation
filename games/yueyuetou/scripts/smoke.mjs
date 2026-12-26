@@ -70,11 +70,28 @@ async function answer(wrong) {
 }
 async function seal() { await page.locator("#stamp").waitFor(); await page.waitForTimeout(330); await press("#stamp"); }
 
+/** 把序章看完：每句等打完再點，回傳看到的句子編號。 */
+const PRO = JSON.parse(readFileSync(new URL("../web/yue/story.json", import.meta.url))).prologue, PN = PRO.flatMap((s, i) => s.lines.map((_, k) => `${i}-${k}`));
+const proAt = (n, st) => page.waitForFunction(([n, st]) => { const b = document.getElementById("pro-box"); return b?.dataset.n === n && b.dataset.st === st; }, [n, st]);
+async function prologue(m, pic = true) {
+  for (const n of PN) { await proAt(n, "done"); const o = await page.evaluate(() => { const b = document.getElementById("pro-box"); return b.scrollHeight - b.clientHeight; }); need(o <= 0, `序章 ${n} 超出對話框 ${o}px`); if (pic) await shot(`${m}-03-pro${n}`); await page.waitForTimeout(270); await press("#pro-box"); }
+}
+/** 序章節奏：第一下只補完、連點不漏句、略過、減少動態、重看不動進度。 */
+async function pace() {
+  const at = () => page.evaluate(() => { const b = document.getElementById("pro-box"); return [b.dataset.n, b.dataset.st].join(" "); });
+  await open("tap", { save: { v: 1, ok: true } }); tag = "序章節奏"; await press("#h-go"); await page.locator("#s-pro.card").waitFor(); await shot("pro-card"); await proAt("0-0", "type"); await press("#pro-box"); need((await at()) === "0-0 done", "第一下應該只補完：" + (await at()));
+  const seen = await page.evaluate(async () => { const b = document.getElementById("pro-box"), seen = [], t0 = performance.now(); while (b.isConnected && document.body.dataset.scr === "pro" && performance.now() - t0 < 40000) { if (b.dataset.st === "done" && seen[seen.length - 1] !== b.dataset.n) seen.push(b.dataset.n); b.click(); await new Promise((r) => setTimeout(r, 40)); } return seen; });
+  need(seen.join() === PN.join(), "狂點時漏句：" + seen); await page.locator("#sheet .story").waitFor(); await page.context().close();
+  await open("tap", { save: { v: 1, ok: true } }); await press("#h-go"); await proAt("0-0", "type"); await press("#pr-skip"); await page.locator("#sheet .story").waitFor(); need(/前情/.test(await page.locator("#sheet .story").innerText()), "略過沒有前情"); await page.context().close();
+  const save = { v: 1, ok: true, name: "小安", pro: true, stars: { 1: 3, 2: 2 }, terms: [], asked: {}, tut: false };
+  await open("tap", { save, still: true }); await press("#h-set"); await shot("pro-settings"); await press("#st-pro"); await prologue("again", false); await page.locator("#h-go").waitFor();
+  const D = await page.evaluate(() => JSON.parse(localStorage.getItem("sv.yue"))); need(D.stars[1] === 3 && D.stars[2] === 2 && D.pro, "重看序章動到進度"); await page.context().close(); console.log("✓ 序章節奏、略過、重看");
+}
 /** 從同意畫面打到第 4 章結束（含全部教學步驟）。 */
 async function story(m, opt) {
   await open(m, opt); await shot(`${m}-01-consent`); await btn("我了解");
   await page.fill("#h-name", "小測"); await shot(`${m}-02-home`); await press("#h-go");
-  for (let i = 0; i < 6; i++) { if (i < 2 || i === 5) await shot(`${m}-03-pro${i}`); await press("#pro-box"); }
+  await prologue(m);
   // 第 1 章
   await page.locator("#sheet .story").waitFor(); await shot(`${m}-10-open`); await press("#sheet .btn"); await fits();
   await shot(`${m}-11-tut`); await tapOn(); await tapOn(); need(await page.locator("#legend .yt").count() === 4, "沒有公會對照卡"); await shot(`${m}-12-legend`); await tapOn(); await shot(`${m}-12-tut3`); await tapOn(); await page.locator("#mask:not([hidden])").waitFor(); await shot(`${m}-13-mask`);
@@ -171,7 +188,7 @@ async function timeout(still) {
 try {
   const only = process.env.ONLY?.split(","), run = async (k, f) => { if (!only || only.includes(k)) await f(); };
   await run("feel", feel);
-  await run("fixed", fixed); await run("desk", desk);
+  await run("pace", pace); await run("fixed", fixed); await run("desk", desk);
   await run("lab", () => lab("touch")); await run("lab", () => lab("tap")); await run("lab", () => lab("mouse"));
   await run("story", () => story("touch")); await run("story", () => story("tap")); await run("mouse", () => story("mouse", { w: 1440, h: 900 }));
   await run("time", () => timeout(false)); await run("time", () => timeout(true));

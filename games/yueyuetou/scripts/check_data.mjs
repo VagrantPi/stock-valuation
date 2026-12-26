@@ -21,7 +21,7 @@ for (const q of Q) {
   for (const t of q.terms) need(Object.values(C).includes(t), `${q.id} 名詞沒有名詞卡：${t}`);
 }
 for (let n = 1; n <= 4; n++) { need(Q.filter((q) => q.lv === n).length === 2, `第 ${n} 章要有正式與備用題`); need(S.open.some((o) => o.n === n), `第 ${n} 章沒有開場`); }
-need(S.prologue.length === 6, "序章要有 6 格");
+need(S.prologue.length === 6, "序章要有 6 格"); for (const s of S.prologue) for (const l of s.lines) need((l.t || l.act).length <= 40, `序章一句超過 40 字：${l.t || l.act}`);
 const text = JSON.stringify([L, Q, C, S]);
 for (const w of ["拉密", "Rummikub", "RUMMIKUB", "以色列麻將", "穩賺", "財富自由"]) need(!text.includes(w), `出現禁用字：${w}`);
 if (bad.length) { console.error(bad.join("\n")); process.exit(1); }

@@ -84,19 +84,43 @@ function home() {
   if ($("h-map")) $("h-map").onclick = map;
   $("h-rule").onclick = rules; $("h-set").onclick = settings;
 }
-async function prologue() {
+/** 序章：一次一句、逐字打出。點一下補完，再點才下一句。again＝從設定重看，看完回首頁、不動進度。 */
+function prologue(again) {
   show("pro");
-  let i = 0;
-  const draw = () => {
-    const s = ST.prologue[i]; bg("s-pro", ART[i]); if (ART[i + 1]) new Image().src = artUrl(ART[i + 1]);
-    $("s-pro").innerHTML = `<div class="bar"><h2>${i + 1}／${ST.prologue.length}</h2><button type="button" class="lk" id="pr-skip">${C.P03}</button></div><div class="gap"></div>
-      <button type="button" id="pro-box">${i ? "" : `<p class="act">${C.P01}</p>`}<p class="act">${esc(s.place)}</p>${s.lines.map((l) => (l.t ? `<p><b>${esc(l.who === "主角" ? me() : l.who)}${l.act ? `<span class="act">（${esc(l.act.replaceAll("主角", me()))}）</span>` : ""}</b>${esc(l.t)}</p>` : `<p class="act">${esc(l.act.replaceAll("主角", me()))}</p>`)).join("")}<span class="next">${C.P02} ▸</span></button>`;
-    $("pro-box").onclick = () => (++i < ST.prologue.length ? draw() : end(false));
-    $("pr-skip").onclick = () => end(true);
-    $("pro-box").focus({ preventScroll: true });
+  const name = (t) => t.replaceAll("主角", me());
+  let s = -1, l = 0, line = "", raf = 0, ready = 0, hurry = null;
+  $("s-pro").innerHTML = `<div class="bar"><h2 id="pro-h"></h2><button type="button" class="lk" id="pr-skip">${C.P03}</button></div><div class="gap"></div><div id="pro-place"></div>
+    <button type="button" id="pro-box" aria-label="${C.P02}"><b id="pro-who"></b><p id="pro-t"></p><span class="next">${C.P02} ▸</span><small id="pro-note">${C.P01}</small></button><div id="pro-fade"></div>`;
+  const box = $("pro-box"), fade = $("pro-fade"), alive = () => box.isConnected && document.body.dataset.scr === "pro", st = (v) => (box.dataset.st = v);
+  const dim = async (to, ms) => { if (still()) return; await fade.animate([{ opacity: 1 - to }, { opacity: to }], { duration: ms, fill: "forwards" }).finished; };
+  const paintT = (n) => { const a = [...line]; $("pro-t").innerHTML = `${esc(a.slice(0, n).join(""))}<span style="visibility:hidden">${esc(a.slice(n).join(""))}</span>`; };  // 沒打出來的字先佔位，換行才不會跳
+  const full = () => { cancelAnimationFrame(raf); paintT(Infinity); st("done"); ready = performance.now() + 250; };
+  const say = () => {
+    const x = ST.prologue[s].lines[l], who = x.t && x.who ? name(x.who) : ""; line = x.t || name(x.act); box.dataset.n = `${s}-${l}`;
+    $("pro-who").innerHTML = who ? `${esc(who)}${x.act ? `<span class="act">${esc(name(x.act))}</span>` : ""}` : ""; $("pro-t").classList.toggle("act", !x.t);
+    $("live").textContent = (who ? who + "：" : "") + line; box.classList.remove("wait");
+    if (still()) return full();
+    st("type"); paintT(0); const t0 = performance.now(), len = [...line].length;
+    const step = (t) => { if (!alive()) return; const n = Math.floor(((t - t0) * 24) / 1000); if (n >= len) full(); else { paintT(Math.max(0, n)); raf = requestAnimationFrame(step); } };
+    raf = requestAnimationFrame(step);
   };
-  const end = async (skip) => { D.pro = true; save(); if (skip) await ask(`<p class="story">${esc(C.P04.replace("{暱稱}", me()))}</p>`, [[C.C14, 0]], 0); play(nextCh() || 1); };
-  draw();
+  const scene = async () => {
+    st("move"); if (s >= 0) { await dim(1, s ? 300 : 500); if (!s && !still()) await wait(500); } if (!alive()) return;
+    s++; l = 0; const p = ST.prologue[s]; $("s-pro").dataset.i = s; bg("s-pro", ART[s]); if (ART[s + 1]) new Image().src = artUrl(ART[s + 1]);
+    $("pro-h").textContent = `${s + 1}／${ST.prologue.length}　${p.place}`; $("pro-place").textContent = $("live").textContent = p.place; $("s-pro").classList.add("card"); $("pro-note").hidden = s > 0; box.classList.add("wait");
+    await dim(0, 400); if (!alive()) return;
+    st("card"); await new Promise((r) => { hurry = r; setTimeout(r, 1000); }); hurry = null; if (!alive()) return;
+    $("s-pro").classList.remove("card"); say();
+  };
+  const tap = () => {
+    if (box.dataset.st === "card") return hurry?.(); if (box.dataset.st === "type") return full();
+    if (box.dataset.st !== "done" || performance.now() < ready) return;
+    if (++l < ST.prologue[s].lines.length) say(); else if (s + 1 < ST.prologue.length) scene(); else end(false);
+  };
+  const end = async (skip) => { cancelAnimationFrame(raf); st("end"); if (again) return home(); D.pro = true; save(); if (skip) await ask(`<p class="story">${esc(C.P04.replace("{暱稱}", me()))}</p>`, [[C.C14, 0]], 0); play(nextCh() || 1); };
+  box.onkeydown = (e) => { if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault(); };
+  $("s-pro").onclick = (e) => { if (alive() && !e.target.closest("#pr-skip")) tap(); }; $("pr-skip").onclick = () => end(true);
+  box.focus({ preventScroll: true }); scene();
 }
 function map() {
   G = null; show("map"); bg("s-map", "town-s");
@@ -124,11 +148,12 @@ async function settings() {
     const end = () => { closeSheet(); applySet(); if (G) paint(); res(); };
     sheet(`<h2>${C.S01}</h2><label class="set"><span>${C.S02}</span><select id="st-time"><option value="std">${C.S03}</option><option value="slow">${C.S04}</option><option value="off">${C.S05}</option></select></label>
       ${row("sfx", C.S07)}${row("still", C.S09, C.S10)}${row("big", C.S11, C.S12)}${row("tex", C.S13, C.S14)}
-      <div class="btns"><button type="button" class="btn pri" id="st-x">${C.L18}</button>${LAB || G ? "" : `<button type="button" class="btn" id="st-tut">${C.S18}</button><button type="button" class="btn" id="st-clr">${C.S22}</button>`}<button type="button" class="lk" id="st-ab">${C.C28}</button></div>`, end);
+      <div class="btns"><button type="button" class="btn pri" id="st-x">${C.L18}</button>${LAB || G ? "" : `<button type="button" class="btn" id="st-tut">${C.S18}</button>${D.pro ? `<button type="button" class="btn" id="st-pro">重看序章</button>` : ""}<button type="button" class="btn" id="st-clr">${C.S22}</button>`}<button type="button" class="lk" id="st-ab">${C.C28}</button></div>`, end);
     $("st-time").value = S.time; $("st-time").onchange = (e) => { S.time = e.target.value; save(); if (G?.limit) { const l = limitOf(G.lv); G.left += l * 1000 - G.limit * 1000; G.limit = l; if (!l) G.run = false; } };
     $("sheet").querySelectorAll("[data-k]").forEach((i) => (i.onchange = () => { S[i.dataset.k] = i.checked; save(); }));
     $("st-x").onclick = end;
     $("st-ab").onclick = async () => { await about(); settings().then(res); };
+    if ($("st-pro")) $("st-pro").onclick = () => { end(); prologue(true); };
     if ($("st-tut")) $("st-tut").onclick = async () => { closeSheet(); if (await ask(`<p>${C.S19}</p>`, [[C.S20, 1], [C.S21, 0]], 0)) { D.tut = true; D.pro = true; save(); play(1, false, true); } res(); };
     if ($("st-clr")) $("st-clr").onclick = async () => { closeSheet(); if (await ask(`<h2>${C.S23}</h2><p>${C.S24}</p>`, [[C.S25, 1, "danger"], [C.S21, 0, ""]], 0)) { D = { ...FRESH(), ok: D.ok }; save(); await ask(`<p>${C.S26}</p>`, [[C.C09, 0]], 0); home(); } res(); };
   });
