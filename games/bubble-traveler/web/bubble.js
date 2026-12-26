@@ -5,6 +5,7 @@ import { TABLES } from "./bubble-bots.js";
 import { LESSONS, SCRIPT, brief, mute, lessonOdds } from "./bubble-tutorial.js";
 import { verdict, concept, TERM } from "./bubble-settle.js";
 import { createStreet } from "./bubble-street-ui.js";
+import { createShip } from "./bubble-ship-ui.js";
 import { createTale } from "./bubble-tale-ui.js";
 import { TALE } from "./bubble-1637.js";
 import { createTable } from "./bubble-table.js";
@@ -25,7 +26,7 @@ function T(id, v = {}) {
 
 // ───────── 存檔 ─────────
 const KEY = "sv.bubble";
-const FRESH = () => ({ v: 1, ok: false, name: "", story: false, tut: [0, 0, 0, 0, 0], skip: false, rec: {}, rank: {}, vs: {}, hard: false, fresh: false, terms: [], relics: [], eras: [], warns: [], hints: [], end: false, calm: 1, tale: null, street: null, stop: R.STOP.prefill,
+const FRESH = () => ({ v: 1, ok: false, name: "", story: false, tut: [0, 0, 0, 0, 0], skip: false, rec: {}, rank: {}, vs: {}, hard: false, fresh: false, terms: [], relics: [], eras: [], warns: [], hints: [], end: false, calm: 1, tale: null, street: null, ship: null, stop: R.STOP.prefill,
   set: { time: "off", confirm: false, flip: "auto", show: "full", sfx: true, beep: true, buzz: true, still: null, big: false, hints: true } });
 let D = FRESH(), broken = false, noStore = false;  // calm：2026-12-25 起倒數預設關閉，沒有這個旗標的舊存檔也關一次
 try { const t = localStorage.getItem(KEY); if (t) { const o = JSON.parse(t); if (o?.v !== 1) throw 0; const f = FRESH(); D = { ...f, ...o, set: { ...f.set, ...o.set } }; if (!o.calm) D.set.time = "off"; } } catch { broken = true; }
@@ -169,11 +170,14 @@ async function ending(first = null) {
   await new Promise((r) => ($("y-home").onclick = r)); home();
 }
 
-// ───────── 街上版（2026-12-26 起的主玩法；故事版在 ?tale=1、舊牌桌在 ?old=1）─────────
-const Q = new URLSearchParams(location.search), OLD = Q.has("old"), TOLD = Q.has("tale");
+// ───────── 飛船版（2026-12-27 起的主玩法；街上版在 ?street=1、故事版在 ?tale=1、舊牌桌在 ?old=1）─────────
+const Q = new URLSearchParams(location.search), OLD = Q.has("old"), TOLD = Q.has("tale"), STREET = Q.has("street");
+const realSrc = (name, x) => ask(`<h2>${name}</h2><p>${x.end}</p><p class="sm">${NEW["NK-note"]}</p>${srcList(x.src, "2026-12-25")}`, [[NEW["NA-ok"], 0]], 0);
+const ship = createShip({ $, show, sfx, buzz, isOpen, still, disc: DISC, settings: () => settings(), saved: () => D.ship || { n: 0, st: 0 }, speed: Math.min(8, +Q.get("speed") || 1),
+  onEnd: ({ st }) => { D.ship = { n: (D.ship?.n || 0) + 1, st: Math.max(D.ship?.st || 0, st) }; save(); }, sources: realSrc });
 const street = createStreet({ $, show, sfx, buzz, isOpen, still, disc: DISC, settings: () => settings(), saved: () => [0, 1, 2].map((i) => D.street?.st?.[i] || 0),
   onEnd: ({ no, st }) => { const a = [0, 1, 2].map((i) => D.street?.st?.[i] || 0); a[no] = Math.max(a[no], st); D.street = { n: (D.street?.n || 0) + 1, st: a }; save(); },
-  sources: (name, x) => ask(`<h2>${name}</h2><p>${x.end}</p><p class="sm">${NEW["NK-note"]}</p>${srcList(x.src, "2026-12-25")}`, [[NEW["NA-ok"], 0]], 0) });
+  sources: realSrc });
 const tale = createTale({ $, show, sfx, buzz, me: () => esc(me()), name, ask, srcList: (...a) => srcList(...a), disc: DISC, home: () => home(), onEnd: (r) => { D.tale = { n: (D.tale?.n || 0) + 1, ...r }; save(); } });
 const taleSeed = () => new URLSearchParams(location.search).get("seed") || `${Date.now()}-${Math.random()}`;
 async function front() {
@@ -191,7 +195,7 @@ async function front() {
 
 // ───────── 首頁 ─────────
 async function home() {
-  if (!OLD) return TOLD ? front() : street.play(taleSeed());
+  if (!OLD) return TOLD ? front() : STREET ? street.play(taleSeed()) : ship.play(taleSeed());
   game = null; show("home"); const n = D.tut.slice(1).filter(Boolean).length, can = open();
   $("s-home").innerHTML = `<div class="bar"><span class="gap"></span><button type="button" class="lk" id="h-rule">${C.RQ01}</button><button type="button" class="lk" id="h-set">${C.CM14}</button></div>
     <h1 class="logo">${C.HM01}</h1><p class="btag">${C.HM02}<b>${NEW.trial}</b></p>${scene("home")}

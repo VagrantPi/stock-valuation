@@ -17,7 +17,7 @@ async function open(t, { q = "", ok = true, speed = 5, big = false, st = null } 
       const W = +document.querySelector("#k-w").textContent, H = +document.querySelector("#k-h").textContent, lv = +v.dataset.lv, now = document.querySelector("#k-x").textContent + "/" + W; if (now !== last) { last = now; quiet = lv === 2 && !H ? quiet + 1 : 0; }
       if (window.mode === "now" || [W <= 6, W - H <= 5, quiet >= 2][lv]) b.click(); }, 8);
   }, [ok && JSON.stringify({ v: 1, ok: true, calm: 1, set: big ? { big } : {}, street: st && { n: 1, st } }), speed]);
-  await page.goto(URL_ + q); for (let i = 0; i < 3 && !(await page.waitForFunction(() => document.body.dataset.scr !== "load", null, { timeout: 4000 }).catch(() => 0)); i++) await page.reload();
+  await page.goto(URL_ + "?street=1" + q.replace("?", "&")); for (let i = 0; i < 3 && !(await page.waitForFunction(() => document.body.dataset.scr !== "load", null, { timeout: 4000 }).catch(() => 0)); i++) await page.reload();
 }
 const data = () => page.evaluate(() => JSON.parse(localStorage.getItem("sv.bubble"))), mode = (m) => page.evaluate((x) => { window.mode = x; }, m), text = () => page.innerText("#k-msg");
 async function look(name, fit = true) {
