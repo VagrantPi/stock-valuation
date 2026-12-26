@@ -1,6 +1,6 @@
 // 「渡鴉的預言」塔防版的規則：純計算、不碰 DOM，狀態可以直接存成 JSON。五關的數值都在 LEVELS（scripts/td-sim.mjs 的門檻要過）。
 // 座標是抽象的棋盤：x 0～130、y 0（路口）～100（長屋門口），畫面大小怎麼變都不影響規則。
-export const VERSION = 4;
+export const VERSION = 5;
 export const PLACE = {
   sea: { name: "峽灣海面", small: "漁船補破洞", big: "漁船大修" }, wood: { name: "森林", small: "斧頭崩口", big: "屋頂壓壞" },
   snow: { name: "雪原", small: "風寒", big: "病倒" }, hill: { name: "山路", small: "鄰村婚宴送禮", big: "誤傷鄰人" },
@@ -16,13 +16,16 @@ export const CFG = {
 };
 const road = (k, ...pts) => ({ k, ...PLACE[k], pts });
 // from：第幾年開放（沒寫＝這關沒有）；waves：每年 [小意外, 大意外]；bigOn：大意外走哪幾條路；hp／grow：[小, 大] 要修多少、每年變多少
+// easy：普通難度蓋掉哪些數字；bigDmg：大意外扣幾格
 // vary 的關卡，每塊空地只能顧一條路：有一塊能同時守兩條，擴建它就贏了，不用看預告（td.test.mjs 會擋）
 // vary：每年狀況不同 { share 小意外有幾成走最忙的那條路, size 各年件數乘幾倍（每局洗牌） }，有這項的關卡：糧倉要花錢補（fill：補一整倉多少萬）、年初可以搬（move 萬）、意外可以付現修（save：1 萬修多少）
 // price：物價每年漲幾倍；winter：大寒冬 { from 抽一年開始, len, pay 薪水剩幾成, fill 糧倉只補回幾成 }
 export const LEVELS = [
-  { id: "home", years: 4, start: 9, salary: 6, vary: { share: 1, size: [0.6, 1, 1.5] }, fill: 2, move: 1, save: 2, range: 26, from: { granary: 1, up: 2 }, bigOn: ["sea"], hp: [9, 20], grow: [1, 1.03], waves: [[5, 0], [7, 0], [8, 1], [9, 1]],
+  { id: "home", years: 4, start: 9, salary: 6, vary: { share: 1, size: [0.6, 1, 1.5] }, fill: 2, move: 1, save: 2, range: 26,
+    easy: { salary: 8, fill: 1, move: 0, save: 3, bigDmg: 2, hp: [9, 17] }, from: { granary: 1, up: 2 }, bigOn: ["sea"], hp: [9, 20], grow: [1, 1.03], waves: [[5, 0], [7, 0], [8, 1], [9, 1]],
     roads: [road("sea", [24, 0], [24, 30], [34, 60], [55, 100]), road("wood", [106, 0], [106, 30], [96, 60], [75, 100])], slots: [[48, 30], [10, 41], [84, 21], [119, 54], [58, 54]] },
-  { id: "herd", years: 6, start: 18, salary: 6, plague: 4, vary: { share: 1, size: [0.7, 0.7, 1, 1.3, 1.3] }, fill: 4, move: 1, save: 2, range: 24, from: { granary: 1, ranch: 2, up: 3 }, bigOn: ["sea", "wood", "snow"], hp: [9, 22], grow: [1.025, 1.075], waves: [[4, 0], [5, 0], [7, 1], [9, 1], [11, 1], [13, 2]],
+  { id: "herd", years: 6, start: 18, salary: 6, plague: 4, vary: { share: 1, size: [0.7, 0.7, 1, 1.3, 1.3] }, fill: 4, move: 1, save: 2, range: 24,
+    easy: { start: 24, salary: 4, move: 0, save: 3, bigDmg: 2, hp: [8, 14], vary: { share: 1, size: [0.7, 0.8, 1, 1.1, 1.2] }, waves: [[4, 0], [6, 0], [8, 1], [9, 1], [11, 1], [13, 1]] }, from: { granary: 1, ranch: 2, up: 3 }, bigOn: ["sea", "wood", "snow"], hp: [9, 22], grow: [1.025, 1.075], waves: [[4, 0], [5, 0], [7, 1], [9, 1], [11, 1], [13, 2]],
     roads: [road("sea", [16, 0], [16, 40], [28, 70], [50, 100]), road("wood", [65, 0], [65, 30], [58, 60], [65, 100]), road("snow", [114, 0], [114, 40], [102, 70], [80, 100])], slots: [[80, 43], [30, 19], [9, 67], [97, 37], [118, 74], [51, 15], [83, 65]] },
   { id: "pact", years: 6, start: 13, salary: 4, from: { granary: 1, ranch: 1, up: 3, pact: 2, comp: 2, charm: 2 }, bigOn: ["snow", "hill"], hp: [14, 152], grow: [1.04, 1.09], waves: [[3, 0], [5, 2], [7, 2], [10, 2], [12, 1], [12, 1]],
     roads: [road("sea", [18, 0], [18, 35], [45, 62], [52, 100]), road("wood", [50, 0], [50, 30], [45, 62], [52, 100]), road("snow", [80, 0], [80, 30], [85, 62], [78, 100]), road("hill", [112, 0], [112, 35], [85, 62], [78, 100])], slots: [[34, 17], [65, 17], [96, 17], [20, 66], [110, 66], [65, 78], [27, 90], [103, 90]] },
@@ -31,7 +34,10 @@ export const LEVELS = [
   { id: "winter", years: 9, start: 10, salary: 7, winter: { from: [4, 5, 6], len: 3, pay: 0.7, fill: 0.4 }, from: { granary: 1, ranch: 1, up: 3, pact: 2, comp: 2 }, bigOn: ["snow", "hill"], hp: [12, 100], grow: [1.05, 1.005], waves: [[4, 0], [4, 0], [6, 1], [7, 1], [8, 0], [8, 1], [9, 2], [9, 3], [10, 2]],
     roads: [road("sea", [18, 0], [18, 30], [40, 55], [40, 75], [55, 100]), road("wood", [50, 0], [50, 25], [40, 55], [40, 75], [55, 100]), road("snow", [80, 0], [80, 25], [90, 55], [90, 75], [75, 100]), road("hill", [112, 0], [112, 30], [90, 55], [90, 75], [75, 100])], slots: [[34, 15], [65, 15], [96, 15], [65, 48], [65, 76], [20, 70], [110, 70], [24, 94], [106, 94]] },
 ];
-const L = (s) => LEVELS[s.level];
+/** 普通難度：第 1、2 關把 easy 蓋上去（只放寬數字，地圖和規則一樣）；其他關沒有分難度。 */
+const EASY = LEVELS.map((l) => (l.easy ? { ...l, ...l.easy } : l));
+export const rules = (s) => (s.hard ? LEVELS : EASY)[s.level];
+const L = rules;
 
 /** 路 r 在 y 的 x。 */
 export function roadX(l, r, y) {
@@ -56,8 +62,8 @@ function wave(s) {
   return out.map((e, i) => ({ ...e, at: 0.5 + i * CFG.gap, y: -1, hp: hp(e.big), max: hp(e.big), state: "wait" }));
 }
 
-export function newGame(level, seed) {
-  const l = LEVELS[level], s = { v: VERSION, level, seed: seed >>> 0, year: 1, money: l.start, house: CFG.house, slots: l.slots.map(() => null), phase: "plan", t: 0, foes: [], loki: false, sold: 0, rebound: 0, stats: { fixed: 0, covered: 0, lostSmall: 0, lostBig: 0, empty: 0, fee: 0 }, had: {} };
+export function newGame(level, seed, hard = false) {
+  const l = rules({ level, hard }), s = { v: VERSION, level, hard: hard && !!LEVELS[level].easy, seed: seed >>> 0, year: 1, money: l.start, house: CFG.house, slots: l.slots.map(() => null), phase: "plan", t: 0, foes: [], loki: false, sold: 0, rebound: 0, stats: { fixed: 0, covered: 0, lostSmall: 0, lostBig: 0, empty: 0, fee: 0 }, had: {} };
   s.cold = l.winter ? l.winter.from[Math.floor(rng(s) * l.winter.from.length)] : l.plague || 0;  // 壞年頭從第幾年開始
   // vary：每年哪條路最忙（busy）、是平年還是荒年（size），整局抽好；每局的總量一樣，只有順序不同
   if (l.vary) { const a = dealer(s, l.roads.map((_, i) => i)), z = dealer(s, l.vary.size); s.busy = l.waves.map(a); s.size = l.waves.map((_, i) => (i ? z() : 1)); }
@@ -89,7 +95,7 @@ export const full = (b) => CFG.granary.stock * (b.big ? CFG.up.mul : 1);
 export const fillCost = (s, i) => { const b = s.slots[i]; return b?.type === "granary" && L(s).fill ? Math.ceil(((full(b) - b.stock) / CFG.granary.stock) * L(s).fill - 1e-9) : 0; };
 export function fill(s, i) { const c = fillCost(s, i); if (!c || s.money < c || s.phase !== "plan") return false; s.money -= c; s.slots[i].stock = full(s.slots[i]); return true; }
 /** 把糧倉 i 連糧食一起搬到空地 j。 */
-export const canMove = (s, i) => s.slots[i]?.type === "granary" && !!L(s).move && s.phase === "plan" && s.money >= L(s).move;
+export const canMove = (s, i) => s.slots[i]?.type === "granary" && L(s).move >= 0 && s.phase === "plan" && s.money >= L(s).move;
 export function move(s, i, j) { if (!canMove(s, i) || s.slots[j]) return false; s.money -= L(s).move; s.slots[j] = s.slots[i]; s.slots[i] = null; return true; }
 /** 付現金馬上修好一件走在路上的意外（save：1 萬能修多少；比先存糧貴）。 */
 export const saveCost = (s, i) => (L(s).save && s.foes[i]?.state === "walk" ? Math.ceil(s.foes[i].hp / L(s).save) : 0);
@@ -112,7 +118,7 @@ export function step(s, dt) {
     if (f.state === "wait" && s.t >= f.at) { f.state = "walk"; f.y = 0; }
     if (f.state !== "walk") return;
     f.y += (f.big ? CFG.big : CFG.small).speed * dt;
-    if (f.y >= 100) { f.state = "leak"; const d = (f.big ? CFG.big : CFG.small).dmg; s.house = Math.max(0, s.house - d); s.stats[f.big ? "lostBig" : "lostSmall"] += d; ev.push({ k: "leak", i, d }); }
+    if (f.y >= 100) { f.state = "leak"; const d = f.big ? L(s).bigDmg || CFG.big.dmg : CFG.small.dmg; s.house = Math.max(0, s.house - d); s.stats[f.big ? "lostBig" : "lostSmall"] += d; ev.push({ k: "leak", i, d }); }
   });
   s.slots.forEach((b, n) => {
     if (!b) return; b.on = -1;

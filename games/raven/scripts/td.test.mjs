@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import * as R from "../web/raven-td-rules.js";
 import { play, order, PLANS } from "./td-sim.mjs";
 import { smart } from "./td-players.mjs";
-const C = R.CFG, V = R.LEVELS, at = (level, year = 1, money = 99) => Object.assign(R.newGame(level, 1), { year, money });
+const C = R.CFG, V = R.LEVELS, at = (level, year = 1, money = 99) => Object.assign(R.newGame(level, 1, true), { year, money });
 const run = (s) => { const ev = []; R.start(s); while (s.phase === "run") ev.push(...R.step(s, 0.05)); return ev; };
 /** 只放一件意外，走指定的路。 */
 const foe = (s, k, big, hp = 5) => { const road = V[s.level].roads.findIndex((r) => r.k === k); s.foes = [{ road, big, at: 0, y: -1, hp, max: hp, state: "wait" }]; return s; };
@@ -60,9 +60,9 @@ test("大寒冬：第 4～6 年開始、連三年；牧場停、薪水少、糧�
 });
 test("預告就是今年會來的；同一個種子結果一樣；存檔往返不影響", () => V.forEach((l, k) => {
   const plan = good(k), a = play(k, 42, plan), b = play(k, 42, (s) => { Object.assign(s, JSON.parse(JSON.stringify(s))); plan(s); });
-  assert.deepEqual(a, b); const s = R.newGame(k, 7); if (!l.vary) assert.equal(s.foes.length, l.waves[0][0] + l.waves[0][1]); assert.ok(s.foes.every((f) => f.state === "wait"));
+  assert.deepEqual(a, b); const s = R.newGame(k, 7, true); if (!l.vary) assert.equal(s.foes.length, l.waves[0][0] + l.waves[0][1]); assert.ok(s.foes.every((f) => f.state === "wait"));
 }));
-test("第 1、2 關：小意外幾乎都走最忙的路，每局各年的忙閒總量一樣", () => { for (const k of [HOME, HERD]) for (let i = 0; i < 30; i++) { const s = R.newGame(k, i * 7919), l = V[k];
+test("第 1、2 關：小意外幾乎都走最忙的路，每局各年的忙閒總量一樣", () => { for (const k of [HOME, HERD]) for (let i = 0; i < 30; i++) { const s = R.newGame(k, i * 7919, true), l = V[k];
   assert.deepEqual([...s.size.slice(1)].sort(), [...l.vary.size].slice(0, l.years - 1).sort()); assert.ok(s.foes.filter((f) => !f.big).every((f) => f.road === s.busy[0])); assert.ok(new Set(s.busy).size > 1); } });
 test("補糧要錢、不會自動補；搬家連糧食一起；都只能在年初", () => {
   const s = foe(at(HERD), "sea", false, 9), l = V[HERD]; R.build(s, 1, "granary"); run(s); const left = s.slots[1].stock; assert.ok(left < C.granary.stock); s.phase = "done"; R.nextYear(s); assert.equal(s.slots[1].stock, left);
@@ -75,3 +75,8 @@ test("付現修：錢夠、意外在路上才行，比先補糧貴", () => {
 });
 test("第 1、2 關：每塊空地只顧一條路，每條路至少兩塊地", () => { for (const k of [HOME, HERD]) { const own = V[k].slots.map((_, i) => { const c = V[k].roads.map((_, r) => { let n = 0; for (let y = 0; y <= 100; y++) n += R.covers(k, i, r, y); return n; }), m = Math.max(...c); assert.ok(c.filter((n) => n > 8).length === 1, `${V[k].id} ${i} 顧得到兩條路：${c}`); return c.indexOf(m); });
   V[k].roads.forEach((_, r) => assert.ok(own.filter((x) => x === r).length >= 2, `${V[k].id} 第 ${r} 條路空地太少`)); } });
+test("普通／困難：只有第 1、2 關分難度，普通的大意外扣 2 格、搬家不用錢", () => {
+  assert.deepEqual(V.map((l) => !!l.easy), [true, true, false, false, false]); assert.equal(R.newGame(2, 1, true).hard, false); assert.equal(R.rules({ level: 2 }).move, undefined);
+  for (const [hard, d] of [[false, 2], [true, C.big.dmg]]) { const s = R.newGame(HERD, 5, hard); s.foes = s.foes.slice(0, 1); Object.assign(s.foes[0], { big: true, hp: 99, max: 99 }); run(s); assert.equal(s.house, C.house - d); }
+  const s = at(HOME); s.hard = false; R.build(s, 0, "granary"); s.money = 0; assert.equal(R.move(s, 0, 3), true); assert.equal(s.money, 0);
+});

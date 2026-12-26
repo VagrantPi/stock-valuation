@@ -76,6 +76,7 @@ async function game(lv, list, { stop, name = "L" + (lv + 1), then = "map" } = {}
 }
 const seed = +(process.argv[5] || 5), stars = [], got = {};
 await page.goto(URL_ + "?seed=" + seed); await page.waitForSelector("#intro");
+M.setHard(false);
 // 每關先用規則算好這個種子最好的打法，畫面上玩出來的星星要一樣
 const PLAN = PLANS.map((p, i) => LEVELS[i].vary ? [6, 12].map((tau) => { const log = []; const plan = M.smart({ tau, log }); return [starsOf(M.play(i, seed, (s) => { if (!i && s.year === 1) M.act(s, ["granary", s.foes[0].road ? 2 : 0]); plan(s); }, false)), log];  /* 第 1 關的教學會先蓋一座 */ }).sort((a, b) => b[0] - a[0])[0] : p.好.map((l) => [starsOf(play(i, seed, order(l))), l]).sort((a, b) => b[0] - a[0])[0]);
 for (let lv = 0; lv < 5; lv++) {
@@ -86,6 +87,11 @@ await shot("map-spring"); if (stars.some((n) => !n)) errors.push("照好的打�
 // 圖鑑、設定
 await click('#intro [data-act="codex"]'); await page.locator("#dlg summary").first().click(); await shot("codex"); if (await page.locator("#dlg .lockd").count()) errors.push("五關都過了，圖鑑還有鎖"); await click('#dlg [data-act="x"]'); await tick();
 await click('#intro [data-act="set"]'); await shot("settings"); await click('#dlg [data-act="sound"]'); await tick(); if ((await st()).save.sound !== false) errors.push("聲音關不掉"); await click('#dlg [data-act="x"]'); await tick();
+// 困難：第 1 關切過去玩一局，星星另外記；再切回普通
+await click('.node[data-n="0"]'); await click('#intro [data-act="hard"]'); await shot("map-hard"); M.setHard(true);
+const hard = [6, 12].map((tau) => { const log = []; return [starsOf(M.play(0, seed, M.smart({ tau, log }), false)), log]; }).sort((a, b) => b[0] - a[0])[0]; await click("#intro .go"); await tick(); if (!(await st()).save.s.hard) errors.push("沒有進到困難");
+const hr = await game(0, hard[1], { name: "hard" }), hs = (await st()).save; if (hr.stars !== hard[0] || hs.hard[0] !== hard[0]) errors.push(`困難：畫面 ${hr.stars} 星、存檔 ${hs.hard[0]}、規則算 ${hard[0]}`); if (hs.stars[0] < stars[0]) errors.push("困難蓋掉了普通的星星");
+await click('.node[data-n="0"]'); await click('#intro [data-act="easy"]'); if ((await st()).save.mode) errors.push("切不回普通");
 // 輸一局再重來；選單回地圖、接著玩、重新整理
 await click('.node[data-n="1"]'); await click("#intro .go"); const lose = await game(1, [], { then: "again", name: "lose" }); if (lose.stars) errors.push("什麼都不蓋居然贏");
 await game(1, PLAN[1][1], { name: "re", stop: (x) => x.year === 3 && !x.run && !x.intro && !x.dlg }); const m = (await st()).save.s;

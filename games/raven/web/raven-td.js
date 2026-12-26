@@ -13,7 +13,7 @@ const W = {
   warn: "教育用途，不構成投資或保險建議", legal1: "數字都是遊戲設定，不代表真實的投資或保單。", legalMore: "看完整說明", legalTitle: "關於渡鴉的預言",
   name: { granary: "糧倉", ranch: "牧場", pact: "互助盟約", comp: "賠償金互助", charm: "護身符", insure: "保險塔" }, real: { granary: "緊急預備金", ranch: "投資", pact: "醫療險", comp: "責任險", charm: "小額保險", insure: "保險" },
   role: { granary: "修好附近的意外，存糧會用完", ranch: "每年生 {n} 萬，不會修意外", insure: "接住意外，每年要付保費", pact: "接雪原的病倒，每年付 {n} 萬", comp: "接山路的誤傷，每年付 {n} 萬", charm: "接森林 1 件小事，每年付 {n} 萬" },
-  fill: "補滿存糧", fillRole: "沒補的糧倉，只剩去年用剩的糧", filled: "存糧是滿的", move: "搬到別處", moveRole: "連糧食一起搬", moving: "點一塊空地，糧倉就搬過去。", noRoom: "沒有空地了", early: "年初才能補糧、搬糧倉", granaryPaid: "修好附近的意外，存糧用完要花錢補", saved: "付 {n} 萬", poor: "錢不夠，要 {n} 萬",
+  fill: "補滿存糧", fillRole: "沒補的糧倉，只剩去年用剩的糧", filled: "存糧是滿的", free: "不用錢", easy: "普通", hard: "困難", move: "搬到別處", moveRole: "連糧食一起搬", moving: "點一塊空地，糧倉就搬過去。", noRoom: "沒有空地了", early: "年初才能補糧、搬糧倉", granaryPaid: "修好附近的意外，存糧用完要花錢補", saved: "付 {n} 萬", poor: "錢不夠，要 {n} 萬",
   up: "擴建", upRole: "修得快一倍，存糧多一倍", sell: "拆掉", sellRole: "空出這塊地", noMoney: "錢不夠", noReach: "這塊地顧不到{路}",
   teach: { busy: "今年會來的意外，都寫在路口。先看哪條路最忙。", save: "糧倉來不及修？點一下意外，付錢馬上修好。但是比先存糧貴很多。", shift: "忙的路每年不一樣！點糧倉，可以補糧，也可以搬家。", slot: "點這塊空地。", granary: "蓋糧倉，擋住今年的意外。", up: "糧倉可以擴建了，點它看看。", ranch: "新開放：牧場！每年會生錢。", insure: "這種大意外很難修。新的保險塔能接住它。", price: "東西變貴了，薪水也變多。早點蓋，比較便宜。" },
   pick: "點地圖上的空地來蓋", go: "開始這一年", pause: "暫停", resume: "繼續", speed: "{n} 倍", hp: "糧倉會拉住意外，慢慢修好。", noPromise: "真實投資不保證漲回來。", unsure: "之後會補回多少，沒人知道。",
@@ -24,7 +24,7 @@ const W = {
 };
 
 let save, s = null, snap = null, hold = 0, sel = -1, speed = 1, paused = false, floats = [], hov = -1, moving = -1, cell = 3, cols = V.COLS, P = null, mapKey = "", mapLevel = -1;
-const L = () => R.LEVELS[s.level], roadX = (r, y) => R.roadX(s.level, r, y), opened = () => (q.has("all") ? R.LEVELS.length - 1 : save.open);
+const L = () => R.rules(s), roadX = (r, y) => R.roadX(s.level, r, y), opened = () => (q.has("all") ? R.LEVELS.length - 1 : save.open);
 const faster = () => { speed = (speed % 5) + 1; };  // 1→2→3→4→5 倍，再點回 1 倍
 /** 存檔只記年初的樣子：年度中離開，回來從這一年的年初重來。 */
 const store = () => { if (s?.phase === "plan") snap = JSON.stringify(s); try { localStorage.setItem(KEY, JSON.stringify({ ...save, s: snap && JSON.parse(snap) })); } catch { /* 存不了就只玩這一次 */ } };
@@ -81,14 +81,16 @@ function world() {
   let pick = mid ? mid.level : Math.min(top, save.stars.findIndex((n) => !n) < 0 ? top : save.stars.findIndex((n) => !n));
   el.innerHTML = `<div class="pic"><canvas aria-hidden="true"></canvas>${T.LEVELS.map((l, i) => `<button class="node" data-n="${i}" style="left:${V.NODES[i][0] * 100}%;top:${V.NODES[i][1] * 100}%"><b>${i > top ? "🔒" : i + 1}</b><span>${esc(l.name)}<small>${i > top ? "" : starText(save.stars[i])}</small></span></button>`).join("")}</div><div class="cap"></div>`;
   const draw = () => { const cv = el.querySelector("canvas"); if (cv.clientWidth) V.world(cv, top, save.stars[4] > 0); };
-  const card = () => { const l = T.LEVELS[pick], lock = pick > top, go = mid?.level === pick;
+  const isMid = () => mid?.level === pick && (!R.LEVELS[pick].easy || mid.hard === !!save.mode);
+  const card = () => { const l = T.LEVELS[pick], lock = pick > top, go = isMid(), mode = (hard, w, n) => `<button data-act="${hard ? "hard" : "easy"}" aria-pressed="${!!save.mode === hard}" aria-label="${w}，${n} 顆星">${w}　${starText(n)}</button>`;
     el.querySelectorAll(".node").forEach((b, i) => { b.classList.toggle("sel", i === pick); b.classList.toggle("lock", i > top); b.setAttribute("aria-label", `第 ${i + 1} 關 ${T.LEVELS[i].name}，${i > top ? fill(W.locked, { n: i }) : `${save.stars[i]} 顆星`}`); });
     el.querySelector(".cap").innerHTML = `<small class="ttl">${esc(W.map)}　★ ${save.stars.reduce((a, b) => a + b)}／15</small><h2>第 ${pick + 1} 關　${esc(l.name)}</h2><p>${esc(l.news)}</p><p class="fine">${mid && !go && !lock ? esc(fill(W.drop, { n: mid.level + 1 })) : `${R.LEVELS[pick].years} 個冬天・${esc(l.goal)}`}</p>
-      <button class="go" data-act="go" ${lock ? "disabled" : ""}>${esc(lock ? fill(W.locked, { n: pick }) : go ? fill(W.cont, { n: pick + 1, 年: mid.year }) : fill(W.play, { n: pick + 1 }))}</button><div class="two">${btn("codex", W.codex)}${btn("set", W.set)}</div>`; };
+      ${R.LEVELS[pick].easy ? `<div class="mode">${mode(false, W.easy, save.stars[pick])}${mode(true, W.hard, save.hard[pick])}</div>` : ""}<button class="go" data-act="go" ${lock ? "disabled" : ""}>${esc(lock ? fill(W.locked, { n: pick }) : go ? fill(W.cont, { n: pick + 1, 年: mid.year }) : fill(W.play, { n: pick + 1 }))}</button><div class="two">${btn("codex", W.codex)}${btn("set", W.set)}</div>`; };
   addEventListener("resize", draw); card(); draw(); el.querySelector(".go").focus({ preventScroll: true });
   return new Promise((ok) => { el.onclick = async (e) => { const n = e.target.closest(".node"), act = e.target.closest("[data-act]")?.dataset.act; if (n) { pick = +n.dataset.n; card(); announce(el.querySelector(".cap").innerText); }
+    if (act === "easy" || act === "hard") { save.mode = act === "hard"; store(); card(); el.querySelector(`[data-act="${act}"]`).focus({ preventScroll: true }); }
     if (act === "codex") await codex(); if (act === "set") await settings();
-    if (act === "go") { removeEventListener("resize", draw); el.remove(); hold--; ok({ level: pick, resume: mid?.level === pick }); } }; });
+    if (act === "go") { removeEventListener("resize", draw); el.remove(); hold--; ok({ level: pick, resume: isMid() }); } }; });
 }
 function codex() {
   const got = opened() + 1, part = (lore) => `<h3>${esc(lore ? W.lore : W.term)}</h3>${T.CODEX.filter((c) => !!c.lore === lore).map((c) => (c.at > got ? `<p class="fine lockd">🔒 ${esc(fill(W.lock, { n: c.at }))}</p>` : `<details><summary>${esc(c.t)}<small>${esc(c.g)}</small></summary><p>${esc(c.x)}</p></details>`)).join("")}`;
@@ -190,7 +192,7 @@ function openPop(i) {
   const item = (t) => row(t, `${W.name[t]}（${W.real[t]}）`, R.cost(s, t) + " 萬", fill(t === "granary" && L().fill ? W.granaryPaid : W.role[t], { n: t === "ranch" ? R.pay(s) : C[t].fee && R.fee(s, t) }), reach(i, t).length && R.canBuild(s, i, t), reach(i, t).length ? W.noMoney : fill(W.noReach, { 路: R.PLACE[C[t].on]?.name }));
   const kinds = R.INSURE.filter((t) => R.open(s, t)), low = Math.min(...kinds.map((t) => R.cost(s, t)));
   const el = document.createElement("div"); el.id = "pop";
-  el.innerHTML = b ? (g ? row("fill", W.fill, fc ? fc + " 萬" : "", W.fillRole, plan && fc && s.money >= fc, !plan ? W.early : fc ? W.noMoney : W.filled) + row("move", W.move, L().move + " 萬", W.moveRole, R.canMove(s, i) && s.slots.includes(null), !plan ? W.early : s.slots.includes(null) ? W.noMoney : W.noRoom) : "") + (b.type === "granary" && !b.big && R.open(s, "up") ? row("up", W.up, R.cost(s, "up") + " 萬", W.upRole, R.canUp(s, i)) : "") + (g ? "" : row("sell", `${W.sell}${W.name[b.type]}`, `+${R.refund(s, i)} 萬`, W.sellRole, true))
+  el.innerHTML = b ? (g ? row("fill", W.fill, fc ? fc + " 萬" : "", W.fillRole, plan && fc && s.money >= fc, !plan ? W.early : fc ? W.noMoney : W.filled) + row("move", W.move, L().move ? L().move + " 萬" : W.free, W.moveRole, R.canMove(s, i) && s.slots.includes(null), !plan ? W.early : s.slots.includes(null) ? W.noMoney : W.noRoom) : "") + (b.type === "granary" && !b.big && R.open(s, "up") ? row("up", W.up, R.cost(s, "up") + " 萬", W.upRole, R.canUp(s, i)) : "") + (g ? "" : row("sell", `${W.sell}${W.name[b.type]}`, `+${R.refund(s, i)} 萬`, W.sellRole, true))
     : ["granary", "ranch"].filter((t) => R.open(s, t)).map(item).join("") + (kinds.length ? row("insure", `${W.name.insure}（${W.real.insure}）`, low + " 萬 ▸", W.role.insure, s.money >= low) : "");
   $(wide.matches ? "shop" : "map").append(el); const place = () => { const [x, y] = at(i), m = $("map"), r = Math.max(22, 8 * cell) + 14, up = y - r > m.clientHeight - y - r;
   if (!wide.matches) { el.style.left = Math.max(4, Math.min(m.clientWidth - el.offsetWidth - 4, x - el.offsetWidth / 2)) + "px"; el.style.top = Math.max(2, Math.min(m.clientHeight - el.offsetHeight - 2, up ? y - r - el.offsetHeight : y + r)) + "px"; } }; place();
@@ -244,18 +246,18 @@ function happen(e) {
 async function finish() {
   const n = R.stars(s), lv = s.level, [what, life] = T.lesson(s), first = !save.stars[lv]; snap = null; A.play(n ? "win" : "lose");
   save.records.push({ at: new Date().toISOString(), level: lv + 1, stars: n, year: s.year, house: s.house, had: s.had, loki: s.loki, stats: s.stats });
-  save.stars[lv] = Math.max(save.stars[lv], n); if (n) save.open = Math.max(save.open, Math.min(lv + 1, R.LEVELS.length - 1)); store();
+  save.stars[lv] = Math.max(save.stars[lv], n); if (s.hard) save.hard[lv] = Math.max(save.hard[lv], n); if (n) save.open = Math.max(save.open, Math.min(lv + 1, R.LEVELS.length - 1)); store();
   const act = await sheet(`<h2>${esc(n ? W.win : W.lose)}</h2><p class="stars" role="img" aria-label="${n} 顆星">${starText(n)}</p><p class="big">${esc(n ? `長屋剩 ${s.house} 格` : fill(W.loseAt, { 年: s.year }))}</p>
     ${n ? "" : `<p>穆寧：「${esc(T.LOSE)}」</p>`}<p class="q">${esc(what)}</p><div class="card"><b>${esc(W.life)}</b><p>${esc(life)}</p></div>${s.had.ranch ? `<p class="fine">${esc(W.pace + W.noPromise)}</p>` : ""}
     <div class="btns">${n ? btn("map", W.next, "go") + btn("again", W.again) : btn("again", W.retry, "go") + btn("map", W.home)}</div>`);
   if (n && act === "map") { if (lv === R.LEVELS.length - 1) await tell(T.ending(n)); else if (first) await tell(T.LEVELS[lv].done); }
   return act;
 }
-const fresh = (level) => { s = R.newGame(level, seedArg ?? (Math.random() * 2 ** 32) >>> 0); paused = false; floats = []; mapKey = ""; say(""); store(); };
+const fresh = (level) => { s = R.newGame(level, seedArg ?? (Math.random() * 2 ** 32) >>> 0, !!save.mode); paused = false; floats = []; mapKey = ""; say(""); store(); };
 
 async function menu() {
   if (hold && sel < 0) return; closePop();
-  const act = await sheet(`<h2>第 ${s.level + 1} 關　${esc(T.LEVELS[s.level].name)}</h2><div class="btns">${btn("x", W.resume, "go")}${btn("redo", W.redo)}${btn("home", W.home)}${btn("codex", W.codex)}${btn("set", W.set)}</div>`, { cancel: "x" });
+  const act = await sheet(`<h2>第 ${s.level + 1} 關　${esc(T.LEVELS[s.level].name)}${s.hard ? `（${W.hard}）` : ""}</h2><div class="btns">${btn("x", W.resume, "go")}${btn("redo", W.redo)}${btn("home", W.home)}${btn("codex", W.codex)}${btn("set", W.set)}</div>`, { cancel: "x" });
   if (act === "codex") await codex(); if (act === "set") await settings();
   // 從年度中間跳走：記下要去哪裡，重新載入最乾淨
   if (act === "redo") { save.goto = s.level; const now = s; snap = null; s = null; store(); s = now; location.reload(); } if (act === "home") { save.goto = "map"; store(); location.reload(); }
@@ -273,7 +275,7 @@ async function playLevel() {
 async function main() {
   let old = null; try { old = JSON.parse(localStorage.getItem(KEY)); } catch { /* 壞掉的存檔當沒有 */ }
   // 完整版之前的存檔（沒有 stars）：只留遊玩紀錄，故事和教學都換新了，重看一次
-  save = old?.stars ? old : { records: old?.records || [], taught: [], seen: [], stars: R.LEVELS.map(() => 0), open: 0, sound: true };
+  save = old?.stars ? old : { records: old?.records || [], taught: [], seen: [], stars: R.LEVELS.map(() => 0), open: 0, sound: true }; save.hard ||= R.LEVELS.map(() => 0);
   const to = save.goto; delete save.goto; if (save.s?.v === R.VERSION && save.s.phase === "plan") snap = JSON.stringify(save.s); delete save.s; A.setSound(save.sound);
   addEventListener("pointerdown", A.wake, true); addEventListener("keydown", A.wake, true);
   $("shop").firstElementChild.textContent = W.pick; $("menu").onclick = menu; $("cm").onclick = () => { if (!$("dlg").open) legal(); }; document.documentElement.style.setProperty("--trim", `url(${V.trim()})`);
@@ -281,7 +283,7 @@ async function main() {
   document.onkeydown = (e) => { if (!s || $("dlg").open || $("intro") || $("spot")) return; if (e.key === "Escape") { if (moving >= 0) { moving = -1; $("map").classList.remove("moving"); say(T.raven(s), R.plagued(s), s.bill); } else if (sel >= 0) closePop(); else if (s.phase === "run") paused = !paused; } else if (e.key.toLowerCase() === "f") faster(); else return; drawPanel(); };
   document.onvisibilitychange = () => { if (document.hidden && s?.phase === "run") { paused = true; drawPanel(); } };
   new ResizeObserver(() => { if (!s) return; const i = sel; closePop(); draw(); if (i >= 0) openPop(i); }).observe($("map"));
-  let next = null; const load = () => { s = JSON.parse(snap); mapKey = ""; };
+  let next = null; const load = () => { s = JSON.parse(snap); mapKey = ""; if (L().easy) save.mode = s.hard; };
   if (!save.seen.includes("prologue")) { await cover(); await once("prologue", T.PROLOGUE); next = 0; }
   else if (typeof to === "number") next = to; else if (snap && to !== "map" && !q.has("all")) { load(); next = -1; }
   for (;;) {

@@ -35,15 +35,16 @@ export function rate(level, plan, { n = 2000, loki, flat, each } = {}) {
   for (let k = 0; k < n; k++) { const x = R.stars(play(level, 1000 + k * 7919, each ? plan() : plan, loki)); win += x > 0; three += x === 3; }
   l.price = price; return { win: (100 * win) / n, three: (100 * three) / n };
 }
-/** 每年狀況不同的關卡（第 1、2 關）：會看預告的要贏，背順序的要輸。背順序＝隨機 600 張清單裡最好的一張，所以是「背得出來的上限」。 */
-export function checkVary(i, n) {
-  const m = Math.min(n, 300), f = (p, cash) => { const [win, three] = P1.rate(i, p, m, cash, 50000); return { win, three }; }, all = [6, 12].map((tau) => f(P1.smart({ tau }))).sort((a, b) => b.win + b.three - a.win - a.three), g = all[0];
-  const both = (p, k = m, from = 50000) => [true, false].map((cash) => P1.rate(i, p, k, cash, from)).sort((a, b) => b[0] - a[0])[0], obj = ([win, three]) => ({ win, three });  // 付現、不付現取好的
-  P1.reseed(77); const A = Array.from({ length: 600 }, () => { const l = P1.anyList(i); return [both(P1.blind(l), 12, 3e6)[0], l]; }).sort((a, b) => b[0] - a[0]), blind = obj(A.slice(0, 12).map(([, l]) => both(P1.blind(l))).sort((a, b) => b[0] - a[0])[0]);
-  const o = { 什麼都不做: f(() => {}, false), 只付現修: f(() => {}), 無腦玩家: obj(both(P1.dumb)), 背好的固定順序: blind, 會看預告: g, 會看但常選錯: f(P1.smart({ tau: 6, slip: 0.35 })) }, cap = i ? 30 : 40;
-  const c = [["什麼都不做、只付現都輸", -o.什麼都不做.win - o.只付現修.win], [`無腦、背順序過關 ≤ ${cap}`, cap - Math.max(blind.win, o.無腦玩家.win)], ["背順序三星 ≤ 10", 10 - blind.three], ["會看預告過關 ≥ 80", g.win - 80], ["會看預告三星 ≥ 25", g.three - 25], ["常選錯過關 ≥ 70", o.會看但常選錯.win - 70]];
-  if (R.LEVELS[i].from.ranch) { o.不蓋牧場 = f(P1.smart({ farms: 0 })); o.聽洛基 = f((s) => { if (R.lokiYear(s)) R.lokiSell(s); P1.smart({ tau: 6 })(s); }); o.先全蓋牧場 = f((s) => { s.slots.forEach((_, k) => R.build(s, k, H)); });
-    c.push(["不蓋牧場過關少 25", g.win - o.不蓋牧場.win - 25], ["聽洛基三星少 20", g.three - o.聽洛基.three - 20], ["先全蓋牧場 ≤ 10", 10 - o.先全蓋牧場.win]); }
+/** 每年狀況不同的關卡（第 1、2 關）：要看預告才會贏。背順序＝隨機 600 張清單裡最好的一張，是「背得出來的上限」。付現、不付現兩種都算，取高的。 */
+export function checkVary(i, n, hard) {
+  P1.setHard(hard); const m = Math.min(n, 300), rate = (p, k = m, from = 50000) => { P1.reseed(99); return [true, false].map((cash) => P1.rate(i, p, k, cash, from)).sort((a, b) => b[0] - a[0])[0]; }, f = (p) => { const [win, three] = rate(p); return { win, three }; };
+  P1.reseed(77); const lists = Array.from({ length: 600 }, () => P1.anyList(i)), blind = lists.map((l) => [rate(P1.blind(l), 12, 3e6)[0], l]).sort((a, b) => b[0] - a[0]).slice(0, 12).map(([, l]) => f(P1.blind(l))).sort((a, b) => b.win - a.win)[0];
+  const loki = (p) => (s) => { if (R.lokiYear(s)) R.lokiSell(s); p(s); }, who = hard ? P1.smart({ tau: 6 }) : P1.casual();
+  const o = { 什麼都不做: f(() => {}), 無腦玩家: f(P1.dumb), 背好的固定順序: blind, 一般人: f(P1.casual()), 一般人常看錯路: f(P1.casual({ slip: 0.3 })), 會仔細算的人: f(P1.smart({ tau: 6 })) }, g = hard ? o.會仔細算的人 : o.一般人, cap = hard ? [40, 30][i] : [50, 40][i];
+  if (hard) o.仔細算但常選錯 = f(P1.smart({ tau: 6, slip: 0.3 }));
+  const c = [["什麼都不做（或只付現）都輸", -o.什麼都不做.win], [`無腦過關 ≤ ${cap}`, cap - o.無腦玩家.win], ["無腦、背順序三星 ≤ 10", 10 - Math.max(blind.three, o.無腦玩家.three)], ...(hard ? [["仔細算：過關 ≥ 80", g.win - 80], [`背順序過關 ≤ ${cap}`, cap - blind.win], ["仔細算但常選錯 ≥ 70", o.仔細算但常選錯.win - 70]] : [["一般人過關 ≥ 85", g.win - 85], ["常看錯路過關 ≥ 65", o.一般人常看錯路.win - 65]]), ["三星 ≥ 25", g.three - 25]];
+  if (R.LEVELS[i].from.ranch) { o.聽洛基 = f(loki(who)); o.先全蓋牧場 = f((s) => { s.slots.forEach((_, k) => R.build(s, k, H)); }); c.push(["聽洛基三星少 20", g.three - o.聽洛基.three - 20], ["先全蓋牧場 ≤ 10", 10 - o.先全蓋牧場.win]);
+    if (hard) { o.不蓋牧場 = f(P1.smart({ farms: 0 })); c.push(["不蓋牧場過關少 25", g.win - o.不蓋牧場.win - 25]); } }
   return { o, c };
 }
 /** 一關的全部玩法與門檻：[說明, 過不過, 差多少（負＝沒過）]。 */
@@ -63,7 +64,7 @@ export function check(i, n) {
 }
 if (process.argv[1].endsWith("td-sim.mjs")) {
   const n = +process.argv[2] || 2000; let ok = true;
-  R.LEVELS.forEach((l, i) => { if (process.argv[3] && +process.argv[3] !== i + 1) return; const { o, c } = (l.vary ? checkVary : check)(i, n); console.log(`第 ${i + 1} 關 ${l.id}`);
+  R.LEVELS.flatMap((l, i) => (l.vary ? [[l, i, false], [l, i, true]] : [[l, i]])).forEach(([l, i, hard]) => { if (process.argv[3] && +process.argv[3] !== i + 1) return; const { o, c } = (l.vary ? checkVary : check)(i, n, hard); console.log(`第 ${i + 1} 關 ${l.id}${l.vary ? (hard ? "　困難" : "　普通") : ""}`);
     console.table(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { "過關%": +v.win.toFixed(1), "三星%": +v.three.toFixed(1) }]))); for (const [t, x] of c) { console.log(x >= 0 ? "✓" : "✗", t); ok &&= x >= 0; } });
   process.exit(ok ? 0 : 1);
 }
