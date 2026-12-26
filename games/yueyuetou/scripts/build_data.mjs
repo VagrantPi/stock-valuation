@@ -31,26 +31,30 @@ for (let n = 1; n <= 12; n++) {
 }
 write("levels.json", levels);
 
-// ── 題庫：這次只放第 1～4 章（正式＋備用）
-const qs = JSON.parse(read("04-questions.json")).filter((q) => /^level-[1-4]$/.test(q.use));
-write("questions.json", qs.map((q) => ({ id: q.id, lv: +q.use.slice(6), spare: q.slot !== "正式", terms: q.terms, q: q.stem, opts: ["A", "B", "C", "D"].map((k) => q.options[k]), a: "ABCD".indexOf(q.answer), why: q.explanation })));
+// ── 題庫：第 1～4 章用 23 題（殘局題＋借用同觀念的對戰題，做對戰時再協調）
+const QMAP = { 1: "lv01-a lv01-b lv02-a duel-01 duel-02 duel-03 duel-04", 2: "lv02-b lv05-a duel-05 duel-06", 3: "lv03-a lv03-b duel-07 duel-08 duel-09 duel-10 duel-11", 4: "lv04-a lv04-b duel-19 duel-20 duel-21" };
+const bank = JSON.parse(read("04-questions.json"));
+const qs = Object.entries(QMAP).flatMap(([lv, ids]) => ids.split(" ").map((id) => { const q = bank.find((x) => x.id === id); return { id, lv: +lv, terms: q.terms, q: q.stem, opts: ["A", "B", "C", "D"].map((k) => q.options[k]), a: "ABCD".indexOf(q.answer), why: q.explanation }; }));
+write("questions.json", qs);
 
 // ── 文案：14-copy.json 去掉這次用不到的畫面（對戰、結算、每日委託…），用編號當鍵
 const skip = /對戰|結算|每日|電腦|結局|公會等級/;
 write("copy.json", Object.fromEntries(copy.filter((c) => !skip.test(c.screen)).map((c) => [c.element.match(/^\[(\w+)\]/)[1], c.text])));
 
-// ── 劇情：06-story.md §3 序章 6 格、§4 第 1～4 章開場
+// ── 劇情：06-story.md §3 序章 6 格、§4b 章節間故事
 const story = read("06-story.md");
 const pro = story.slice(story.indexOf("## 3. 序章"), story.indexOf("## 4. 12 章開場"));
-const scenes = pro.split(/\*\*第 \d 格｜/).slice(1).map((b) => {
+const parse = (b) => {
   const [head, ...rest] = b.split("\n"), lines = [];
   for (const l of rest.map((x) => x.trim()).filter((x) => x && x !== "---")) {
     const m = l.match(/^(?!（)([^：（]+)(?:（([^）]*)）)?：(.+)$/);
     if (m) lines.push({ who: m[1], act: m[2] || null, t: m[3] }); else lines.push({ who: null, act: l.replace(/^（|）$/g, ""), t: null });
   }
   return { place: head.replace("**", ""), lines };
-});
-const open4 = [...story.slice(story.indexOf("## 4. 12 章開場"), story.indexOf("## 5. 結局")).matchAll(/^\| (\d+) \| [^|]+ \| (.+) \|$/gm)].filter((m) => +m[1] <= 4).map((m) => ({ n: +m[1], t: m[2] }));
+};
+const scenes = pro.split(/\*\*第 \d 格｜/).slice(1).map(parse);
+const mid = story.slice(story.indexOf("## 4b. 章節間故事"), story.indexOf("## 5. 結局")), ch = {};  // o1＝第 1 章前、e1＝第 1 章後
+for (const m of mid.matchAll(/\*\*第 (\d) 章(前|後)｜([\s\S]+?)(?=\n\*\*第 \d 章|$)/g)) ch[(m[2] === "前" ? "o" : "e") + m[1]] = { ...parse(m[3]), art: m[2] === "前" ? "town" : "eve", ...(m[1] + m[2] === "4前" ? { art: "eve", fx: "rain" } : {}) };
 
 // ── 教學：08-tutorial.md §3 第 1～4 章的阿研台詞（去掉字數標記）
 const tut = {};
@@ -63,5 +67,5 @@ for (const m of read("08-tutorial.md").matchAll(/^\| ([1-4]-\d) \| ([^|]+) \| [^
 const ERR = { suit1: "紅框是不合法，要同一個公會喔。", apart: "三張要靠在一起，才算一組。", hand: "手牌要全部放上桌喔。", suit: "順子要同一個公會。", few: "一組至少要 3 張。", mix: "這組數字不同，不能同組。", dup: "同數群每個公會只放一張。", ice: "應急金存滿前，桌上不能動。" };
 for (const t of Object.values(ERR)) if (!read("08-tutorial.md").includes(t)) throw new Error("定稿裡找不到：" + t);
 tut.err = ERR;
-write("story.json", { prologue: scenes, open: open4, tut });
-console.log(`關卡 ${levels.length}、題目 ${qs.length}、文案 ${Object.keys(JSON.parse(readFileSync(new URL("copy.json", out)))).length}、序章 ${scenes.length} 格、開場 ${open4.length} 章、教學 ${Object.keys(tut).length - 1} 步`);
+write("story.json", { prologue: scenes, ch, tut });
+console.log(`關卡 ${levels.length}、題目 ${qs.length}、文案 ${Object.keys(JSON.parse(readFileSync(new URL("copy.json", out)))).length}、序章 ${scenes.length} 格、章節故事 ${Object.keys(ch).length} 段、教學 ${Object.keys(tut).length - 1} 步`);

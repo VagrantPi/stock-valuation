@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as R from "../web/yue-rules.js";
+import * as L from "../web/yue-learn.js";
 import { solve, planMoves, applyStep, solutionSig } from "../web/yue-solver.js";
 
 const LV = JSON.parse(readFileSync(new URL("../web/yue/levels.json", import.meta.url)));
@@ -84,4 +85,21 @@ for (const lv of LV) test(`第 ${lv.n} 關：有解、最少動 ${lv.moved} 組�
   const doc = r.solutions.find(has); assert.ok(doc, "文件的解法不在解題器的答案裡");
   const steps = planMoves(lv, doc.groups); assert.ok(steps, "排不出步驟");
   const P = R.newBoard(lv); for (const s of steps) assert.equal(applyStep(P, s), null); assert.ok(R.submit(P).ok);
+});
+
+const QS = JSON.parse(readFileSync(new URL("../web/yue/questions.json", import.meta.url)));
+test("出題：洗牌後正解不變、四個位置都會出現", () => {
+  for (const q of QS) { const at = [0, 0, 0, 0]; for (let i = 0; i < 400; i++) { const d = L.deal(q); assert.equal(d.opts[d.a], q.opts[q.a]); assert.deepEqual([...d.opts].sort(), [...q.opts].sort()); at[d.a]++; } assert.ok(at.every((n) => n > 50), at.join()); }
+});
+test("出題：本章題輪完才重複；答錯的會回來、答對就移除", () => {
+  for (const lv of [1, 2, 3, 4]) { const log = {}, n = QS.filter((q) => q.lv === lv).length, ids = Array.from({ length: n }, () => { const q = L.pickMain(QS, log, lv); assert.equal(q.lv, lv); L.record(log, q.id, true); return q.id; }); assert.equal(new Set(ids).size, n); }
+  const log = {}; L.record(log, "lv01-b", false); for (let i = 0; i < 20; i++) assert.equal(L.pickReview(QS, log, 3, "lv03-a").id, "lv01-b"); L.record(log, "lv01-b", true);
+  for (let i = 0; i < 50; i++) { assert.ok(L.pickReview(QS, log, 3, "lv03-a").lv < 3); const q = L.pickReview(QS, {}, 1, "lv01-a"); assert.ok(q.lv === 1 && q.id !== "lv01-a"); }
+  L.record(log, "lv04-a", false); assert.notEqual(L.pickReview(QS, log, 2, "lv02-b").id, "lv04-a");  // 還沒學到的章不拿來複習
+});
+test("小實驗的計算", () => {
+  assert.equal(L.longest([1, 1, 0, 1, 1, 1]), 3); assert.equal(L.longest([0, 0, 0, 0, 0, 0]), 0); assert.equal(L.longest([1, 1, 1, 1, 1, 1]), 6);
+  const once = new Set(); for (let i = 0; i < 6; i++) { const r = L.buy(L.PRICES, i); once.add(r.once); assert.equal(r.each, 18); } assert.deepEqual([...once].sort((a, b) => a - b), [12, 18, 24]);
+  assert.deepEqual(L.seasons({ s: 8, f: 0, m: 0, c: 0 }, ["f", "s", "c", "m"]), [0, 8, 0, 0]);
+  assert.deepEqual(L.pay(5, [2, 3]), { rows: [{ fund: 2, plan: 0 }, { fund: 3, plan: 0 }], left: 0, plan: 5, took: 0 }); assert.equal(L.pay(3, [2, 3]).took, 2); assert.equal(L.pay(0, [2, 3]).plan, 5); assert.equal(L.pay(10, [2, 3]).plan, 0);
 });

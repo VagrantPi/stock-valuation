@@ -39,7 +39,7 @@ node games/yueyuetou/scripts/smoke.mjs [網址] [截圖資料夾] [寬x高]   # 
 NODE_PATH=~/.claude/skills/gstack/node_modules node games/yueyuetou/scripts/art/render.mjs games/yueyuetou/web/yue \
   town:1080x1920:.84:art-town train:1080x1920:.84:art-train tent:1080x1920:.84:art-tent \
   camp:1080x1920:.84:art-camp lead:1080x1920:.84:art-lead quiet:1080x1920:.84:art-quiet \
-  town:270x480:.8:art-town-s eve:270x480:.8:art-eve-s yan:20x18:1
+  eve:1080x1920:.84:art-eve town:270x480:.8:art-town-s eve:270x480:.8:art-eve-s yan:20x18:1
 ```
 
 電腦版（≥1000px）用橫式圖，檔名多 `-w`；寬大於高時場景會自動換橫式鏡頭：
@@ -48,7 +48,7 @@ NODE_PATH=~/.claude/skills/gstack/node_modules node games/yueyuetou/scripts/art/
 NODE_PATH=~/.claude/skills/gstack/node_modules node games/yueyuetou/scripts/art/render.mjs games/yueyuetou/web/yue \
   town:1920x1080:.8:art-town-w train:1920x1080:.8:art-train-w tent:1920x1080:.8:art-tent-w \
   camp:1920x1080:.8:art-camp-w lead:1920x1080:.8:art-lead-w quiet:1920x1080:.8:art-quiet-w \
-  town:640x360:.8:art-town-s-w eve:640x360:.8:art-eve-s-w
+  eve:1920x1080:.8:art-eve-w town:640x360:.8:art-town-s-w eve:640x360:.8:art-eve-s-w
 ```
 
 `-s` 是牌桌、地圖用的小圖（本來就要糊）。公會圖形和數字是 `web/yue-board.js` 裡的點陣字串。

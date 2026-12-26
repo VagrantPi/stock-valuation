@@ -1,6 +1,7 @@
 // 月月投的畫面與流程：首頁、序章、地圖、殘局、教學引導、答題、設定、存檔。規則在 yue-rules.js，牌桌操作在 yue-board.js。
 import * as R from "./yue-rules.js";
 import { solve, planMoves, applyStep, solutionSig } from "./yue-solver.js";
+import { deal, pickMain, pickReview, record, tryOut } from "./yue-learn.js";
 import { createBoard, shortName, tileHtml, dims, SUIT } from "./yue-board.js";
 
 const $ = (id) => document.getElementById(id);
@@ -14,7 +15,7 @@ const WIP = "製作中";
 const LAB = new URLSearchParams(location.search).has("lab");
 
 // ───────── 存檔 ─────────
-const KEY = "sv.yue", FRESH = () => ({ v: 1, ok: false, name: "", pro: false, stars: {}, terms: [], asked: {}, tut: true, set: { time: "std", sfx: true, still: null, big: false, tex: true } });
+const KEY = "sv.yue", FRESH = () => ({ v: 1, ok: false, name: "", pro: false, stars: {}, terms: [], log: {}, seen: {}, tut: true, set: { time: "std", sfx: true, still: null, big: false, tex: true } });
 let D = FRESH();
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o?.v === 1) D = { ...FRESH(), ...o, set: { ...FRESH().set, ...o.set } }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch {} };
@@ -56,8 +57,9 @@ const ask = (html, btns, escV) => new Promise((res) => {
   $("sheet").querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => end(btns[+b.dataset.i][1])));
 });
 const about = () => ask(`<h2>${C.C03}</h2>${[C.C04, C.C05, C.C06, C.C07, C.C08].map((t, i) => `<p>${i + 1}. ${esc(t)}</p>`).join("")}`, [[C.C09, 0]], 0);
+const plain = (id) => tileHtml(id, { w: 40, tab: -1 }).replace(/ data-id="[^"]*"/, "").replace(/^<button type="button"/, "<div").replace(/<\/button>$/, "</div>");  // 只給看的牌
 /** 公會對照卡：定稿沒有這段，文字經使用者 2026-12-25 核准。 */
-const LEGEND = `<div class="legend"><h3>四種顏色，是四個公會</h3><ul>${["s", "f", "m", "c"].map((k) => `<li><span aria-hidden="true">${tileHtml(k + "1a", { w: 40, tab: -1 }).replace(/ data-id="[^"]*"/, "").replace(/^<button type="button"/, "<div").replace(/<\/button>$/, "</div>")}</span><b>${SUIT[k].full}<small>${SUIT[k].ind}</small></b></li>`).join("")}</ul><p>牌上的數字是月份。先記住：同一種顏色、月份連著排，就是一組。</p><p class="sm">產業只用來練習分散，不代表哪個比較值得投資。</p></div>`;
+const LEGEND = `<div class="legend"><h3>四種顏色，是四個公會</h3><ul>${["s", "f", "m", "c"].map((k) => `<li><span aria-hidden="true">${plain(k + "1a")}</span><b>${SUIT[k].full}<small>${SUIT[k].ind}</small></b></li>`).join("")}</ul><p>牌上的數字是月份。先記住：同一種顏色、月份連著排，就是一組。</p><p class="sm">產業只用來練習分散，不代表哪個比較值得投資。</p></div>`;
 const rules = () => ask(`<h2>${C.L01}</h2>${LEGEND}<p>${C.L02}<br><span class="sm">${C.L03}</span></p><p>${C.L04}<br><span class="sm">${C.L05}</span></p>${[C.L06, C.L07, C.L08, C.L09, C.L10, C.L12, C.L13].map((t) => `<p>${esc(t)}</p>`).join("")}`, [[C.L18, 0]], 0);
 document.addEventListener("click", (e) => { if (e.target.closest("[data-about]")) about(); });
 const DISC = `<p class="disc"><span>${C.C01}</span><button type="button" data-about aria-label="${C.C02}">ⓘ</button></p>`;
@@ -84,19 +86,26 @@ function home() {
   if ($("h-map")) $("h-map").onclick = map;
   $("h-rule").onclick = rules; $("h-set").onclick = settings;
 }
-/** 序章：一次一句、逐字打出。點一下補完，再點才下一句。again＝從設定重看，看完回首頁、不動進度。 */
-function prologue(again) {
+/** again＝從設定重看，看完回首頁、不動進度。 */
+async function prologue(again) {
+  const skip = await cutscene(ST.prologue.map((p, i) => ({ ...p, art: ART[i] })), true); if (again) return home();
+  D.pro = true; save(); if (skip) await ask(`<p class="story">${esc(C.P04.replace("{暱稱}", me()))}</p>`, [[C.C14, 0]], 0); play(nextCh() || 1);
+}
+/** 章節間故事：每段只在第一次播（o1＝第 1 章前、e1＝第 1 章後），連著的幾段一次播完。 */
+async function tale(...keys) { const k = keys.filter((x) => ST.ch[x] && !D.seen[x]); if (!k.length) return; await cutscene(k.map((x) => ST.ch[x])); for (const x of k) D.seen[x] = 1; save(); }
+/** 播劇情：一次一句、逐字打出。點一下補完，再點才下一句。回傳有沒有按略過。 */
+const cutscene = (SC, pro = false) => new Promise((finish) => {
   show("pro");
   const name = (t) => t.replaceAll("主角", me());
-  let s = -1, l = 0, line = "", raf = 0, ready = 0, hurry = null;
+  let s = -1, l = 0, line = "", key = "", raf = 0, ready = 0, hurry = null;
   $("s-pro").innerHTML = `<div class="bar"><h2 id="pro-h"></h2><button type="button" class="lk" id="pr-skip">${C.P03}</button></div><div class="gap"></div><div id="pro-place"></div>
     <button type="button" id="pro-box" aria-label="${C.P02}"><b id="pro-who"></b><p id="pro-t"></p><span class="next">${C.P02} ▸</span><small id="pro-note">${C.P01}</small></button><div id="pro-fade"></div>`;
   const box = $("pro-box"), fade = $("pro-fade"), alive = () => box.isConnected && document.body.dataset.scr === "pro", st = (v) => (box.dataset.st = v);
   const dim = async (to, ms) => { if (still()) return; await fade.animate([{ opacity: 1 - to }, { opacity: to }], { duration: ms, fill: "forwards" }).finished; };
   const paintT = (n) => { const a = [...line]; $("pro-t").innerHTML = `${esc(a.slice(0, n).join(""))}<span style="visibility:hidden">${esc(a.slice(n).join(""))}</span>`; };  // 沒打出來的字先佔位，換行才不會跳
-  const full = () => { cancelAnimationFrame(raf); paintT(Infinity); st("done"); ready = performance.now() + 250; };
+  const full = () => { cancelAnimationFrame(raf); paintT(Infinity); if (key) $("pro-t").innerHTML = esc(line).replace(esc(key), "<em>$&</em>"); st("done"); ready = performance.now() + 250; };
   const say = () => {
-    const x = ST.prologue[s].lines[l], who = x.t && x.who ? name(x.who) : ""; line = x.t || name(x.act); box.dataset.n = `${s}-${l}`;
+    const x = SC[s].lines[l], who = x.t && x.who ? name(x.who) : ""; line = x.t || name(x.act); key = line.match(/\*\*(.+?)\*\*/)?.[1] || ""; line = line.replaceAll("**", ""); box.dataset.n = `${s}-${l}`;
     $("pro-who").innerHTML = who ? `${esc(who)}${x.act ? `<span class="act">${esc(name(x.act))}</span>` : ""}` : ""; $("pro-t").classList.toggle("act", !x.t);
     $("live").textContent = (who ? who + "：" : "") + line; box.classList.remove("wait");
     if (still()) return full();
@@ -105,9 +114,9 @@ function prologue(again) {
     raf = requestAnimationFrame(step);
   };
   const scene = async () => {
-    st("move"); if (s >= 0) { await dim(1, s ? 300 : 500); if (!s && !still()) await wait(500); } if (!alive()) return;
-    s++; l = 0; const p = ST.prologue[s]; $("s-pro").dataset.i = s; bg("s-pro", ART[s]); if (ART[s + 1]) new Image().src = artUrl(ART[s + 1]);
-    $("pro-h").textContent = `${s + 1}／${ST.prologue.length}　${p.place}`; $("pro-place").textContent = $("live").textContent = p.place; $("s-pro").classList.add("card"); $("pro-note").hidden = s > 0; box.classList.add("wait");
+    st("move"); if (s >= 0) { const sleep = pro && !s; await dim(1, sleep ? 500 : 300); if (sleep && !still()) await wait(500); } if (!alive()) return;
+    s++; l = 0; const p = SC[s]; $("s-pro").dataset.art = p.art; $("s-pro").dataset.fx = p.fx || ""; bg("s-pro", p.art); if (SC[s + 1]) new Image().src = artUrl(SC[s + 1].art);
+    $("pro-h").textContent = (pro ? `${s + 1}／${SC.length}　` : "") + p.place; $("pro-place").textContent = $("live").textContent = p.place; $("s-pro").classList.add("card"); $("pro-note").hidden = !pro || s > 0; box.classList.add("wait");
     await dim(0, 400); if (!alive()) return;
     st("card"); await new Promise((r) => { hurry = r; setTimeout(r, 1000); }); hurry = null; if (!alive()) return;
     $("s-pro").classList.remove("card"); say();
@@ -115,13 +124,13 @@ function prologue(again) {
   const tap = () => {
     if (box.dataset.st === "card") return hurry?.(); if (box.dataset.st === "type") return full();
     if (box.dataset.st !== "done" || performance.now() < ready) return;
-    if (++l < ST.prologue[s].lines.length) say(); else if (s + 1 < ST.prologue.length) scene(); else end(false);
+    if (++l < SC[s].lines.length) say(); else if (s + 1 < SC.length) scene(); else end(false);
   };
-  const end = async (skip) => { cancelAnimationFrame(raf); st("end"); if (again) return home(); D.pro = true; save(); if (skip) await ask(`<p class="story">${esc(C.P04.replace("{暱稱}", me()))}</p>`, [[C.C14, 0]], 0); play(nextCh() || 1); };
+  const end = (skip) => { if (box.dataset.st === "end") return; cancelAnimationFrame(raf); st("end"); finish(skip); };
   box.onkeydown = (e) => { if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault(); };
   $("s-pro").onclick = (e) => { if (alive() && !e.target.closest("#pr-skip")) tap(); }; $("pr-skip").onclick = () => end(true);
   box.focus({ preventScroll: true }); scene();
-}
+});
 function map() {
   G = null; show("map"); bg("s-map", "town-s");
   const cur = nextCh(), sum = Object.values(D.stars).reduce((a, b) => a + b, 0);
@@ -204,16 +213,12 @@ setInterval(() => {
 function nudge() { if (still()) return; $("o-hint").classList.remove("nudge"); void $("o-hint").offsetWidth; $("o-hint").classList.add("nudge"); }
 
 async function play(n, lab = false, replay = false) {
+  if (!lab) await tale("o" + n);
   const lv = LV[n - 1], g = (G = { n, lv, lab, replay, P: R.newBoard(lv), limit: lab ? 0 : limitOf(lv), left: 0, run: false, playing: false, hinted: false, errs: {}, touched: Date.now(), okSet: new Set(lv.board.map((_, i) => i + 1)), step: null });
   g.left = g.limit * 1000; show("play"); bg("s-play", n % 2 ? "town-s" : "eve-s");
   g.guide = !lab && n <= 4 && (replay || (D.tut && !cleared(n)));  // show() 會關掉教學，所以放在後面
   $("stamp").hidden = true; $("p-title").textContent = lab ? `第 ${n} 關・${lv.topic}` : C.Z01.replace("{n}", n).replace("{觀念}", lv.topic);
   board.clear(); board.enable(false); paint(); board.idle(); paintSec();
-  if (!lab) {
-    const o = ST.open.find((x) => x.n === n);
-    await ask(`<h2>${C.M22.replaceAll("{n}", n)}</h2><p class="story">${esc(o.t.replaceAll("主角", me())).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</p>`, [[C.Z03, 0]], 0);
-    if (G !== g) return;
-  }
   board.enable(true); g.playing = true; g.touched = Date.now();
   if (g.guide) guide(n); else g.run = g.limit > 0;
 }
@@ -296,27 +301,32 @@ async function pass() {
   if (g.guide && g.n === 1 && !g.legend) { g.skip = false; w.hidden = true; await legend(g); if (G !== g) return; }  // 剛才直接動手、沒看到對照卡的人補看
   if (g.guide) for (const t of { 1: [ST.tut["1-7"].say], 2: [ST.tut["2-4"].say], 3: [ST.tut["3-9"].say], 4: [ST.tut["4-7"].say.split("！")[0] + "！"] }[g.n]) { yanSay(t, 0, false, null, null, C.P02); await tapAll(); yanHide(); if (G !== g) return; }
   w.hidden = true;
-  const k = D.asked[g.n] || 0, q = QS.filter((x) => x.lv === g.n)[k % 2]; D.asked[g.n] = k + 1; save();
-  const a = await quiz(g, q); if (G !== g) return;
-  const right = a === q.a, st = g.hinted ? 1 : right ? 3 : 2, fresh = q.terms.filter((t) => !D.terms.includes(t));
-  D.stars[g.n] = Math.max(D.stars[g.n] || 0, st); D.terms.push(...fresh); save(); sfx(right ? "good" : "bad");
+if (!D.seen["t" + g.n]) { await tryOut(g.n, { sheet, close: closeSheet, tile: plain, suits: SUIT, sfx }); if (G !== g) return; D.seen["t" + g.n] = 1; save(); }
+  const q = pickMain(QS, D.log, g.n), right = await quiz(g, q, false); if (G !== g) return;
+  await quiz(g, pickReview(QS, D.log, g.n, q.id), true); if (G !== g) return;
+  const st = g.hinted ? 1 : right ? 3 : 2; D.stars[g.n] = Math.max(D.stars[g.n] || 0, st); save(); sfx("good");
   const kind = { 1: "順子", 2: "順子", 3: "同數群", 4: "破冰 30" }[g.n], last = g.n >= LAST;
-  const v = await ask(`<h2 class="res ${right ? "ok" : "bad"}">${right ? "✓ " + C.E01 : a < 0 ? "⏱ " + C.E03 : "✗ " + C.E02}</h2><p><b>${C.E05.replace("{星等}", stars(st)).replace("{n}", g.n)}</b>（${[C.E06, C.E07, C.E08][st - 1]}）</p>
-    <p>${C.E04.replace("{A}", "ABCD"[q.a]).replace("{選項}", esc(q.opts[q.a]))}</p><p>${esc(q.why)}</p>${q.terms.map((t) => termCard(t, fresh.includes(t))).join("")}
-    <p>${C.E10.replace("{牌型}", kind).replace("{觀念}", g.lv.topic)}</p><p class="sm">${g.hinted ? C.E20 : right ? C.E14 : pick([C.E18, C.E19])}${last ? `<br>第 5 章起${WIP}，試玩版先到這裡。` : ""}</p><p class="sm">${C.C10}</p>`,
+  const v = await ask(`<h2 class="res ok">${C.E05.replace("{星等}", stars(st)).replace("{n}", g.n)}</h2><p>${C.E10.replace("{牌型}", kind).replace("{觀念}", g.lv.topic)}</p>
+    <p>${esc([C.E20, C.E12, C.E13][st - 1])}${last ? `<br>第 5 章起${WIP}，試玩版先到這裡。` : ""}</p><p class="sm">${C.C10}</p>`,
     [...(last ? [] : [[C.E21, "n"]]), [C.E22, "m", last ? "pri" : ""], ...(st < 3 ? [[C.E23, "r", ""]] : [])]);
-  if (v === "n") play(g.n + 1, false, g.replay); else if (v === "r") again(); else map();
+  if (v === "r") return again();
+  await tale("e" + g.n, ...(v === "n" ? ["o" + (g.n + 1)] : []));
+  if (v === "n") play(g.n + 1, false, g.replay); else map();
 }
 function termCard(t, fresh) { const k = Object.keys(C).find((x) => x[0] === "N" && C[x] === t), n = +k.slice(1), f = (i) => esc(C["N" + (n + i)]); return `<div class="card9"><b>${esc(t)}</b>${fresh ? `<i>新</i>` : ""}<br>${f(1)}<span>${C.N08}：${f(4)}</span><span>${C.N09}：${f(5)}</span></div>`; }
-function quiz(g, q) {
-  return new Promise((res) => {
-    let sel = null, left = D.set.time === "off" ? 0 : 15, t = 0; const timed = left > 0, intro = g.guide && g.n === 1;
-    const end = (v) => { clearInterval(t); closeSheet(); res(v); };
-    sheet(`<div class="qtop"><span>${C.Q01.replace("{n}", g.n)}</span><span id="q-s">${timed ? C.Q06.replace("{n}", left) : "不限時"}</span></div>${intro ? `<p>${PIC} ${ST.tut["1-8"].say}</p>` : ""}<h2>${esc(q.q)}</h2><div class="opts" role="radiogroup">${q.opts.map((o, i) => `<button type="button" role="radio" aria-checked="false" data-o="${i}">${"ABCD"[i]}　${esc(o)}</button>`).join("")}</div><p class="sm" style="margin:10px 0 0">${C.Q04}</p><div class="btns"><button type="button" class="btn pri" id="q-ok" disabled>${C.Q05}</button></div>`);
+/** 一題：選項每次洗牌、不計時，答完立刻看解說。回傳有沒有答對。review＝複習題，不影響星等。 */
+async function quiz(g, q, review) {
+  const d = deal(q), intro = !review && g.guide && g.n === 1, head = review ? (q.lv === g.n ? "再練一題" : `複習・第 ${q.lv} 章`) : C.Q01.replace("{n}", g.n), top = `<div class="qtop"><span>${head}</span><span>${review ? 2 : 1}／2</span></div>`;
+  const a = await new Promise((res) => {
+    let sel = null;
+    sheet(`${top}${intro ? `<p>${PIC} ${ST.tut["1-8"].say}</p>` : ""}<h2>${esc(q.q)}</h2><div class="opts" role="radiogroup">${d.opts.map((o, i) => `<button type="button" role="radio" aria-checked="false" data-o="${i}">${"ABCD"[i]}　${esc(o)}</button>`).join("")}</div><p class="sm" style="margin:10px 0 0">${C.Q04}</p><div class="btns"><button type="button" class="btn pri" id="q-ok" disabled>${C.Q05}</button></div>`);
     $("sheet").querySelectorAll("[data-o]").forEach((b) => (b.onclick = () => { sel = +b.dataset.o; $("sheet").querySelectorAll("[data-o]").forEach((x) => { x.classList.toggle("sel", x === b); x.setAttribute("aria-checked", x === b); }); $("q-ok").disabled = false; }));
-    $("q-ok").onclick = () => end(sel);
-    if (timed) setTimeout(() => { if (!$("q-s")) return; t = setInterval(() => { if (document.hidden) return; left--; $("q-s").textContent = C.Q06.replace("{n}", left); if (left === 5) sfx("tick"); if (left <= 0) end(-1); }, 1000); }, intro ? 2500 : 0);
+    $("q-ok").onclick = () => { closeSheet(); res(sel); };
   });
+  const ok = a === d.a, fresh = q.terms.filter((t) => !D.terms.includes(t)); record(D.log, q.id, ok); D.terms.push(...fresh); save(); sfx(ok ? "good" : "bad");
+  const row = (i, k) => `<div class="ans ${k}">${k === "right" ? "✓" : "✗"} ${"ABCD"[i]}　${esc(d.opts[i])}</div>`;
+  await ask(`${top}<h2 class="res ${ok ? "ok" : "bad"}">${ok ? C.E01 : C.E02}</h2><p>${esc(q.q)}</p>${ok ? "" : row(a, "wrong")}${row(d.a, "right")}<p>${esc(q.why)}</p>${(review ? fresh : q.terms).map((t) => termCard(t, fresh.includes(t))).join("")}${ok ? "" : `<p class="sm">這題之後會再出現一次。</p>`}`, [[review ? "看這章成果" : "下一題", 0]]);
+  return ok;
 }
 
 // ───────── 教學引導（定稿 08 §3）─────────

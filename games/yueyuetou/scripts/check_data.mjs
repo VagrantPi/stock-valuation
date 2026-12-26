@@ -20,8 +20,10 @@ for (const q of Q) {
   need(q.opts.length === 4 && new Set(q.opts).size === 4 && q.opts.every((o) => o && o.length <= 12), `${q.id} 選項不對`); need(q.a >= 0 && q.a < 4, `${q.id} 沒有正解`);
   for (const t of q.terms) need(Object.values(C).includes(t), `${q.id} 名詞沒有名詞卡：${t}`);
 }
-for (let n = 1; n <= 4; n++) { need(Q.filter((q) => q.lv === n).length === 2, `第 ${n} 章要有正式與備用題`); need(S.open.some((o) => o.n === n), `第 ${n} 章沒有開場`); }
-need(S.prologue.length === 6, "序章要有 6 格"); for (const s of S.prologue) for (const l of s.lines) need((l.t || l.act).length <= 40, `序章一句超過 40 字：${l.t || l.act}`);
+const CNT = [0, 7, 4, 7, 5];
+for (let n = 1; n <= 4; n++) { need(Q.filter((q) => q.lv === n).length === CNT[n], `第 ${n} 章題數不是 ${CNT[n]}`); for (const k of ["o", "e"]) need(S.ch[k + n]?.lines.length >= 3, `第 ${n} 章少了故事 ${k + n}`); }
+need(new Set(Q.map((q) => q.id)).size === Q.length, "題號重複");
+need(S.prologue.length === 6, "序章要有 6 格"); for (const s of [...S.prologue, ...Object.values(S.ch)]) for (const l of s.lines) need((l.t || l.act).replaceAll("**", "").length <= 42, `故事一句超過 42 字：${l.t || l.act}`);
 const text = JSON.stringify([L, Q, C, S]);
 for (const w of ["拉密", "Rummikub", "RUMMIKUB", "以色列麻將", "穩賺", "財富自由"]) need(!text.includes(w), `出現禁用字：${w}`);
 if (bad.length) { console.error(bad.join("\n")); process.exit(1); }
