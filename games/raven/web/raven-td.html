@@ -45,7 +45,7 @@ p { margin: 0; } [hidden] { display: none !important; }
 .wait { text-align: center; padding: 20px 0; }
 
 /* 空地、路口預告、蓋東西的選單 */
-.slot { position: absolute; border: 0; padding: 0; background: none; } .slot.sel { outline: 3px solid var(--gold); outline-offset: 1px; }
+.slot { position: absolute; border: 0; padding: 0; background: none; } #map.moving .slot[data-e] { outline: 3px dashed var(--gold); outline-offset: 1px; } .slot.sel { outline: 3px solid var(--gold); outline-offset: 1px; }
 .road { position: absolute; top: 24px; transform: translateX(-50%); width: 24%; text-align: center; font-size: 13px; font-weight: 700; pointer-events: none; } .road span { display: inline-block; background: var(--night); padding: 0 6px; line-height: 20px; } .road div { display: flex; justify-content: center; gap: 3px; margin-top: 2px; }
 .road b { background: var(--wool); color: var(--night); padding: 0 6px; line-height: 20px; } .road .big { background: var(--red); color: #fff; }
 #pop { position: absolute; z-index: 3; width: 252px; background: var(--night); border: 3px solid var(--gold); display: grid; } #pop button { min-height: 52px; border: 0; border-bottom: 2px dotted var(--line); background: none; padding: 5px 12px; text-align: left; font-weight: 700; font-size: 16px; display: grid; grid-template-columns: 1fr auto; } #pop button:last-child { border: 0; }

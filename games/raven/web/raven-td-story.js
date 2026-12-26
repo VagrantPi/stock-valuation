@@ -17,8 +17,8 @@ export const PROLOGUE = [
 ];
 
 export const LEVELS = [
-  { name: "新任長屋主人", news: "蓋糧倉，守住兩條路", goal: "先存預備金",
-    open: [[H, "今年有兩條路會出事。每條路會來幾件，我都先幫你看好了。", "you"], [M, "我記得，老主人的漁船每隔幾年就要大修一次。存糧不夠，擋不住。", "boat"]],
+  { name: "新任長屋主人", news: "看預告，把糧倉放對地方", goal: "先存預備金",
+    open: [[H, "忙的路每年都不一樣。我會先飛出去看，再告訴你哪條路會來幾件。", "you"], [M, "我記得，老主人年年都先看路況，再決定糧倉要補糧，還是搬到忙的那邊。", "roads"]],
     done: [[M, "四個冬天，長屋都守住了。先存好糧，出事就不慌。", "sacks"], [H, "市集開張了，有人牽著牛羊來賣。我們去看看！", "sheep"]] },
   { name: "牛瘟之年", news: "新建築：牧場", goal: "存夠了，再投資",
     open: [[H, "牧人說，牛羊每年都會生小的。養著，每年就多一筆錢。", "sheep"], [M, "可是牧場不會修意外。糧倉還沒蓋好就先養牛羊，出事時沒有人擋。", "roads"], [M, "我記得，牛羊也會生病。病的那一年，牧場一點收入都沒有。", "sick"], ["", "火光邊，一道細長的影子晃了一下。好像有人在笑。", "loki"]],
@@ -55,6 +55,7 @@ export function raven(s) {
   if (w) return ["大寒冬第 1 年，還有兩個冬天。", "大寒冬第 2 年，撐住。", "大寒冬第 3 年，快結束了。"][w - 1];
   if (R.plagued(s)) return "牛瘟來了，牧場今年沒有收入。";
   if (s.cold && s.rebound && s.year === s.cold + (l.winter?.len || 1) && R.ranches(s).length) return ["", "牧場恢復了，但少賺的沒補回來。", "牧場恢復了，也多補了一年的錢。", "牧場大豐收，比平常多賺兩倍。"][s.rebound];
+  if (l.vary) { const n = l.roads.map((_, r) => s.foes.filter((f) => f.road === r).length), top = l.roads[n.indexOf(Math.max(...n))].name, z = s.size[s.year - 1]; return z < 1 ? `今年比較平靜，忙的是${top}。` : z > 1 ? `今年特別忙！多半走${top}。` : `今年多半走${top}。`; }
   if (s.year === l.years) return "這是這一關的最後一個冬天！";
   if (l.price && s.year > 1) return `狼追近了，東西比去年貴 ${Math.round((l.price - 1) * 100)}%。`;
   if (big.length) return `我看見大意外，會走${big.join("和")}。`;
@@ -68,7 +69,8 @@ export function lesson(s) {
   if (!h.granary) return [h.ranch ? "你先投資，沒留預備金，一出事就撐不住。" : "你沒有準備存糧，一出事就撐不住。", SAVE];
   if (!n && has("ranch") >= has("granary")) return ["你把錢多半拿去投資，預備金不夠，一出事就撐不住。", SAVE];
   if (s.sold) return [`你聽了洛基的話，把 ${s.sold} 座牧場拆掉，只拿回一半的錢。`, "跌的時候最想賣。先留好預備金，才不會被逼著賣。"];
-  if (id === "home") return n === 3 ? ["意外一定會來，你先存好了糧，它們就進不了門。", "先存一筆隨時拿得出來的錢，這就是緊急預備金。"] : a.lostBig ? ["漁船大修走進了長屋。存糧不夠，大的意外擋不住。", "預備金太少，只擋得住小事。存到夠用幾個月才安心。"] : miss(a);
+  if (R.LEVELS[s.level].save && n < 3 && (a.cash || 0) >= 12) return [`你臨時付現修意外，花了 ${a.cash} 萬。先補糧或搬糧倉，會便宜很多。`, "出事才籌錢，通常最貴。先把預備金準備好，才不會手忙腳亂。"];
+  if (id === "home") return n === 3 ? ["意外一定會來，你先存好了糧，它們就進不了門。", "先存一筆隨時拿得出來的錢，這就是緊急預備金。"] : a.lostBig ? ["漁船大修走進了長屋。那條路的糧倉擋不住。", "預備金太少，只擋得住小事。存到夠用幾個月才安心。"] : miss(a);
   if (id === "pact" && !safe) return ["病倒和誤傷，一次就讓長屋少 3 格，你沒有買保險。", BIG];
   if (id === "pact" && h.charm) return [`護身符每年只接一件小事，保費卻要 ${R.CFG.charm.fee} 萬。這筆錢拿去擴建糧倉更有用。`, "小東西的保險，通常不划算。小事用預備金付就好。"];
   if (id === "pact" && n === 3) return ["扛不起的大事交給盟約，小事自己付，你分得很清楚。", BIG];

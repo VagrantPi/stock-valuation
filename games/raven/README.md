@@ -15,6 +15,7 @@ web/raven-td-sound.js    音效（Web Audio 合成，沒有音檔）
 web/raven-weave.js       織毯圖：故事場景、峽灣地圖、關卡地圖、海報（canvas 點陣織目）
 web/raven-ui.js          圖示與路上的意外（SVG）
 web/promo/raven/         學習頁入口海報（scripts/poster.mjs 產生）
+scripts/td-players.mjs   模擬玩家：會看預告的、無腦的、背順序的
 scripts/                 模擬、測試、海報
 design/                  準備檔（不進版控，含法務筆記）
 ```

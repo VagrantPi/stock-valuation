@@ -13,16 +13,17 @@ const W = {
   warn: "教育用途，不構成投資或保險建議", legal1: "數字都是遊戲設定，不代表真實的投資或保單。", legalMore: "看完整說明", legalTitle: "關於渡鴉的預言",
   name: { granary: "糧倉", ranch: "牧場", pact: "互助盟約", comp: "賠償金互助", charm: "護身符", insure: "保險塔" }, real: { granary: "緊急預備金", ranch: "投資", pact: "醫療險", comp: "責任險", charm: "小額保險", insure: "保險" },
   role: { granary: "修好附近的意外，存糧會用完", ranch: "每年生 {n} 萬，不會修意外", insure: "接住意外，每年要付保費", pact: "接雪原的病倒，每年付 {n} 萬", comp: "接山路的誤傷，每年付 {n} 萬", charm: "接森林 1 件小事，每年付 {n} 萬" },
+  fill: "補滿存糧", fillRole: "沒補的糧倉，只剩去年用剩的糧", filled: "存糧是滿的", move: "搬到別處", moveRole: "連糧食一起搬", moving: "點一塊空地，糧倉就搬過去。", noRoom: "沒有空地了", early: "年初才能補糧、搬糧倉", granaryPaid: "修好附近的意外，存糧用完要花錢補", saved: "付 {n} 萬", poor: "錢不夠，要 {n} 萬",
   up: "擴建", upRole: "修得快一倍，存糧多一倍", sell: "拆掉", sellRole: "空出這塊地", noMoney: "錢不夠", noReach: "這塊地顧不到{路}",
-  teach: { slot: "點這塊空地。", granary: "蓋糧倉，擋住今年的意外。", up: "糧倉可以擴建了，點它看看。", ranch: "新開放：牧場！每年會生錢。", insure: "這種大意外很難修。新的保險塔能接住它。", price: "東西變貴了，薪水也變多。早點蓋，比較便宜。" },
-  pick: "點地圖上的空地來蓋", go: "開始這一年", pause: "暫停", resume: "繼續", speed: "{n} 倍", hp: "糧倉拉住意外，數字歸零就修好了。", noPromise: "真實投資不保證漲回來。", unsure: "之後會補回多少，沒人知道。",
+  teach: { busy: "今年會來的意外，都寫在路口。先看哪條路最忙。", save: "糧倉來不及修？點一下意外，付錢馬上修好。但是比先存糧貴很多。", shift: "忙的路每年不一樣！點糧倉，可以補糧，也可以搬家。", slot: "點這塊空地。", granary: "蓋糧倉，擋住今年的意外。", up: "糧倉可以擴建了，點它看看。", ranch: "新開放：牧場！每年會生錢。", insure: "這種大意外很難修。新的保險塔能接住它。", price: "東西變貴了，薪水也變多。早點蓋，比較便宜。" },
+  pick: "點地圖上的空地來蓋", go: "開始這一年", pause: "暫停", resume: "繼續", speed: "{n} 倍", hp: "糧倉會拉住意外，慢慢修好。", noPromise: "真實投資不保證漲回來。", unsure: "之後會補回多少，沒人知道。",
   loki: "洛基的耳語", whisper: { herd: "牛羊都病了，還留著牧場做什麼？拆了換錢吧！", winter: "三個冬天都沒有收入喔。現在拆，至少拿得回一些。" }, bad: { herd: "牛瘟來了，牧場今年不生錢。", winter: "大寒冬來了，牧場三年不生錢。" }, lokiYes: "全部拆掉，拿回 {n} 萬", lokiNo: "留著牧場",
   win: "你守住了長屋！", lose: "長屋沒守住", loseAt: "撐到第 {年} 年", again: "再玩一次", retry: "再來一次", next: "繼續", home: "回地圖", redo: "重來這一關", life: "現實中", pace: "遊戲裡的牧場賺得比真實投資快很多。",
   map: "峽灣的五個冬天", play: "開始第 {n} 關", cont: "繼續第 {n} 關（第 {年} 年）", locked: "守住第 {n} 關就開放", drop: "第 {n} 關玩到一半。開始別關，那一局就不保留。", codex: "圖鑑", set: "設定", lock: "玩到第 {n} 關解鎖", lore: "神話與歷史", term: "理財名詞",
   soundOn: "聲音：開", soundOff: "聲音：關", story: "再看一次序章", wipe: "清除所有進度", wipeAsk: "星星和圖鑑都會清掉，不能復原。", wipeYes: "清除", cancel: "取消",
 };
 
-let save, s = null, snap = null, hold = 0, sel = -1, speed = 1, paused = false, floats = [], hov = -1, cell = 3, cols = V.COLS, P = null, mapKey = "", mapLevel = -1;
+let save, s = null, snap = null, hold = 0, sel = -1, speed = 1, paused = false, floats = [], hov = -1, moving = -1, cell = 3, cols = V.COLS, P = null, mapKey = "", mapLevel = -1;
 const L = () => R.LEVELS[s.level], roadX = (r, y) => R.roadX(s.level, r, y), opened = () => (q.has("all") ? R.LEVELS.length - 1 : save.open);
 const faster = () => { speed = (speed % 5) + 1; };  // 1→2→3→4→5 倍，再點回 1 倍
 /** 存檔只記年初的樣子：年度中離開，回來從這一年的年初重來。 */
@@ -137,15 +138,24 @@ function drawMap() {
   if (mapLevel !== s.level) {
     mapLevel = s.level; mapKey = "";
     el.innerHTML = `<canvas role="img" aria-label="${l.roads.length} 條路通到長屋，路邊有 ${l.slots.length} 塊空地"></canvas><svg id="fx" aria-hidden="true"></svg>${l.roads.map((r, i) => `<div class="road" data-r="${i}" style="left:${((r.pts[0][0] + 0.5) / V.COLS) * 100}%"></div>`).join("")}${l.slots.map((_, i) => `<button class="slot" data-i="${i}"></button>`).join("")}`;
-    el.onclick = (e) => { const b = e.target.closest(".slot"); if (e.target.closest("#pop")) return; if (b && +b.dataset.i !== sel) openPop(+b.dataset.i); else closePop(); };
+    el.onclick = (e) => { const b = e.target.closest(".slot"); if (e.target.closest("#pop")) return;
+      if (moving >= 0) { const i = moving; moving = -1; el.classList.remove("moving"); if (b && R.move(s, i, +b.dataset.i)) { A.play("granary"); store(); } say(T.raven(s), R.plagued(s), s.bill); draw(); return; }
+      if (!b && sel < 0 && paySave(e)) return; if (b && +b.dataset.i !== sel) openPop(+b.dataset.i); else closePop(); };
     el.onpointerover = el.onpointerout = (e) => { if (e.pointerType !== "mouse") return; const b = e.type === "pointerover" && e.target.closest(".slot"); hov = b ? +b.dataset.i : -1; drawFx(); };
   }
   const snow = R.winter(s) > 0, key = [W0, cols, rows, sick, snow, s.slots.map((b) => (b ? b.type + b.big : "")).join()].join();
   if (key !== mapKey) {
     mapKey = key; P = V.tdPlan(rows); V.weave(el.querySelector("canvas"), V.tdMap(rows, { roads: l.roads.map((r, i) => ({ k: r.k, x: (y) => roadX(i, y) })), slots: l.slots, built: s.slots, sick, snow, roof: { pact: C.pact.on, comp: C.comp.on, charm: C.charm.on } }, cols)); el.querySelectorAll(".road").forEach((b) => { b.style.top = wide.matches ? 7 * cell + 4 + "px" : ""; });
-    el.querySelectorAll(".slot").forEach((b, i) => { const [x, y] = at(i), w = Math.max(44, 16 * cell), o = s.slots[i]; Object.assign(b.style, { left: x - w / 2 + "px", top: y - w / 2 + "px", width: w + "px", height: w + "px" });
+    el.querySelectorAll(".slot").forEach((b, i) => { const [x, y] = at(i), w = Math.max(44, 16 * cell), o = s.slots[i]; b.toggleAttribute("data-e", !o); Object.assign(b.style, { left: x - w / 2 + "px", top: y - w / 2 + "px", width: w + "px", height: w + "px" });
       b.setAttribute("aria-label", `${o ? (o.big ? "擴建的" : "") + W.name[o.type] : "空地"} ${i + 1}，顧得到${reach(i, o?.type).map((r) => l.roads[r].name).join("、")}`); });
   }
+}
+/** 點路上的意外：付現金馬上修好。手指粗、意外會動，所以找 36px 內最近的一件。 */
+function paySave(e) {
+  if (!L().save || s.phase !== "run") return false; const m = $("map").getBoundingClientRect(), [x, y] = [e.clientX - m.left, e.clientY - m.top];
+  const hit = s.foes.map((f, i) => { if (f.state !== "walk") return [99, i]; const [a, b] = pt(f.road, f.y); return [Math.hypot(a - x, b - y), i]; }).sort((a, b) => a[0] - b[0])[0]; if (!hit || hit[0] > 36 * Math.max(1, cell / 3.6)) return false;
+  const i = hit[1], n = R.saveCost(s, i), [a, b] = pt(s.foes[i].road, s.foes[i].y); if (R.save(s, i)) { float(a, b, fill(W.saved, { n }), V.YARN.y); A.play("fixed"); } else float(a, b, fill(W.poor, { n }), "#F08A72");
+  draw(); return true;
 }
 /** 渡鴉的預告：每條路還有幾件意外沒來。 */
 function drawRoads() {
@@ -158,7 +168,7 @@ function drawFx() {
   s.slots.forEach((b, i) => { if (!b || b.type === "ranch") return; const [x, y] = at(i), w = 15 * cell, k = b.type === "granary" ? b.stock / R.full(b) : b.left > 0 ? 1 : 0;
     h += `<path d="M${x - w / 2} ${y + 9.5 * cell}h${w}" stroke="#0B101B" stroke-width="7"/><path d="M${x - w / 2} ${y + 9.5 * cell}h${w * k}" stroke="${b.type === "granary" ? V.YARN.y : V.YARN.b}" stroke-width="5"/>`;
     if (b.on >= 0 && s.phase === "run" && s.foes[b.on]?.state === "walk") { const f = s.foes[b.on], [a, c] = pt(f.road, f.y), t = still.matches ? 0 : Math.sin(performance.now() / 90) * 8; h += `<path class="yarn" d="M${x} ${y}Q${(x + a) / 2 + t} ${(y + c) / 2 - 12 + t} ${a} ${c}"/>`; } });
-  s.foes.forEach((f, i) => { if (f.state !== "walk") return; const [x, y] = pt(f.road, f.y); h += `<g data-f="${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${((f.big ? 1.15 : 0.78) * z).toFixed(2)})">${f.big ? `<path d="M-24 -22H24V22H-24Z" fill="${V.YARN.r}"/>` : ""}${U.token(L().roads[f.road][f.big ? "big" : "small"], (f.big ? "大 " : "") + Math.ceil(f.hp))}</g>`; });
+  s.foes.forEach((f, i) => { if (f.state !== "walk") return; const [x, y] = pt(f.road, f.y); h += `<g data-f="${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${((f.big ? 1.15 : 0.78) * z).toFixed(2)})">${f.big ? `<path d="M-24 -22H24V22H-24Z" fill="${V.YARN.r}"/>` : ""}${U.token(L().roads[f.road][f.big ? "big" : "small"], L().save ? `${R.saveCost(s, i)} 萬` : (f.big ? "大 " : "") + Math.ceil(f.hp))}</g>`; });
   const now = performance.now(); floats = floats.filter((f) => f.till > now); for (const f of floats) { const k = (f.till - now) / 1100; h += `<text class="float" x="${Math.max(44, Math.min($("map").clientWidth - 44, f.x))}" y="${f.y - (still.matches ? 14 : (1 - k) * 28)}" fill="${f.c}" opacity="${Math.min(1, k * 2)}">${esc(f.t)}</text>`; }
   $("fx").innerHTML = h;
 }
@@ -176,20 +186,23 @@ function closePop() { if (sel < 0) return; const i = sel; sel = -1; hold--; $("p
 function openPop(i) {
   if (s.phase === "over" || s.phase === "done") return; if (sel >= 0) closePop(); sel = i; hold++; draw();
   const b = s.slots[i], row = (act, name, price, role, on, why = W.noMoney) => `<button data-b="${act}" ${on ? "" : "disabled"}><span>${esc(name)}</span><em>${esc(price)}</em><small>${esc(on ? role : why)}</small></button>`;
-  const item = (t) => row(t, `${W.name[t]}（${W.real[t]}）`, R.cost(s, t) + " 萬", fill(W.role[t], { n: t === "ranch" ? R.pay(s) : C[t].fee && R.fee(s, t) }), reach(i, t).length && R.canBuild(s, i, t), reach(i, t).length ? W.noMoney : fill(W.noReach, { 路: R.PLACE[C[t].on]?.name }));
+  const g = b?.type === "granary" && L().fill, plan = s.phase === "plan", fc = g ? R.fillCost(s, i) : 0;
+  const item = (t) => row(t, `${W.name[t]}（${W.real[t]}）`, R.cost(s, t) + " 萬", fill(t === "granary" && L().fill ? W.granaryPaid : W.role[t], { n: t === "ranch" ? R.pay(s) : C[t].fee && R.fee(s, t) }), reach(i, t).length && R.canBuild(s, i, t), reach(i, t).length ? W.noMoney : fill(W.noReach, { 路: R.PLACE[C[t].on]?.name }));
   const kinds = R.INSURE.filter((t) => R.open(s, t)), low = Math.min(...kinds.map((t) => R.cost(s, t)));
   const el = document.createElement("div"); el.id = "pop";
-  el.innerHTML = b ? (b.type === "granary" && !b.big && R.open(s, "up") ? row("up", W.up, R.cost(s, "up") + " 萬", W.upRole, R.canUp(s, i)) : "") + row("sell", `${W.sell}${W.name[b.type]}`, `+${R.refund(s, i)} 萬`, W.sellRole, true)
+  el.innerHTML = b ? (g ? row("fill", W.fill, fc ? fc + " 萬" : "", W.fillRole, plan && fc && s.money >= fc, !plan ? W.early : fc ? W.noMoney : W.filled) + row("move", W.move, L().move + " 萬", W.moveRole, R.canMove(s, i) && s.slots.includes(null), !plan ? W.early : s.slots.includes(null) ? W.noMoney : W.noRoom) : "") + (b.type === "granary" && !b.big && R.open(s, "up") ? row("up", W.up, R.cost(s, "up") + " 萬", W.upRole, R.canUp(s, i)) : "") + (g ? "" : row("sell", `${W.sell}${W.name[b.type]}`, `+${R.refund(s, i)} 萬`, W.sellRole, true))
     : ["granary", "ranch"].filter((t) => R.open(s, t)).map(item).join("") + (kinds.length ? row("insure", `${W.name.insure}（${W.real.insure}）`, low + " 萬 ▸", W.role.insure, s.money >= low) : "");
   $(wide.matches ? "shop" : "map").append(el); const place = () => { const [x, y] = at(i), m = $("map"), r = Math.max(22, 8 * cell) + 14, up = y - r > m.clientHeight - y - r;
   if (!wide.matches) { el.style.left = Math.max(4, Math.min(m.clientWidth - el.offsetWidth - 4, x - el.offsetWidth / 2)) + "px"; el.style.top = Math.max(2, Math.min(m.clientHeight - el.offsetHeight - 2, up ? y - r - el.offsetHeight : y + r)) + "px"; } }; place();
   document.querySelector(`.slot[data-i="${i}"]`).classList.add("sel"); el.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
   el.onclick = (e) => { const act = e.target.closest("button:not(:disabled)")?.dataset.b; if (!act) return;
     if (act === "insure") { e.stopPropagation(); el.innerHTML = kinds.map(item).join(""); place(); el.querySelector("button:not(:disabled)")?.focus({ preventScroll: true }); return; }  // 保險有三種，再選一次；不讓地圖收到這一下，否則會把選單關掉
-    if (act === "sell") R.sell(s, i); else if (act === "up") R.upgrade(s, i); else R.build(s, i, act); A.play(R.INSURE.includes(act) ? "insure" : act); store(); closePop(); };
+    if (act === "move") { closePop(); moving = i; $("map").classList.add("moving"); say(W.moving); e.stopPropagation(); return; }
+    if (act === "fill") R.fill(s, i); else if (act === "sell") R.sell(s, i); else if (act === "up") R.upgrade(s, i); else R.build(s, i, act); A.play(R.INSURE.includes(act) ? "insure" : act === "fill" ? "granary" : act); store(); closePop(); };
 }
 
 /* ── 一年 ── */
+const busiest = () => { const n = L().roads.map((_, r) => s.foes.filter((f) => f.road === r).length); return document.querySelector(`.road[data-r="${n.indexOf(Math.max(...n))}"] div`); };
 async function planYear() {
   const l = L(), w = R.winter(s), n = R.ranches(s).length; floats = []; draw();
   if (w && s.told !== s.year) { A.play("cold"); await tell(T.WINTER[w - 1]); s.told = s.year; store(); }
@@ -198,21 +211,23 @@ async function planYear() {
     const act = await sheet(`<h2>${esc(W.loki)}</h2><p>${esc(W.bad[l.id] + W.unsure)}</p><p class="q">「${esc(W.whisper[l.id])}」</p><div class="btns">${btn("yes", fill(W.lokiYes, { n: got }))}${btn("no", W.lokiNo)}</div>`, { cls: "loki" });
     if (act === "yes") R.lokiSell(s); store(); draw();
   }
-  const slot = (i) => () => document.querySelector(`.slot[data-i="${i}"]`), empty = s.slots.indexOf(null), gran = s.slots.findIndex((b) => b?.type === "granary" && !b.big);
-  if (l.id === "home" && s.year === 1 && !s.slots.some(Boolean)) { await teach("slot", slot(2), true); if (!save.taught.includes("granary") && sel === 2) await teach("granary", () => document.querySelector('#pop [data-b="granary"]'), true); }
-  if (s.year === l.from.up && l.id === "home" && gran >= 0) await teach("up", slot(gran), true);
+  const first = s.foes[0].road ? 2 : 0, slot = (i) => () => document.querySelector(`.slot[data-i="${i}"]`), empty = s.slots.indexOf(null), gran = s.slots.findIndex((b) => b?.type === "granary" && !b.big);
+  if (l.id === "home" && s.year === 1 && !s.slots.some(Boolean)) { await teach("busy", () => busiest()); await teach("slot", slot(first), true); if (!save.taught.includes("granary") && sel === first) await teach("granary", () => document.querySelector('#pop [data-b="granary"]'), true); }
+  if (s.year === 2 && l.id === "home" && gran >= 0) await teach("shift", slot(gran), true);
+  if (s.year === 3 && l.id === "home" && gran >= 0) await teach("up", slot(gran), true);
   if (l.id === "herd" && s.year === l.from.ranch && empty >= 0) await teach("ranch", slot(empty));
   if (l.id === "pact" && s.year === l.from.pact) await teach("insure", () => document.querySelector(".road .big"));
   if (l.id === "wolf" && s.year === 2) await teach("price", () => $("money"));
 }
 const runYear = () => new Promise((ok) => {
   store(); A.play("go");
-  R.start(s); paused = false; say(s.level === 0 && s.year === 1 && s.had.granary ? W.hp : ""); draw(); let prev = 0, acc = 0;
+  R.start(s); paused = false; say(s.level === 0 && s.year === 1 && s.had.granary ? W.hp : ""); if (s.phase !== "plan") moving = -1; $("map").classList.remove("moving"); draw(); let prev = 0, acc = 0;
   const tick = (now) => {
     const dt = Math.min(100, now - (prev || now)) / 1000; prev = now;
     if (!hold && !paused) acc += dt * speed;
     while (acc >= 0.05 && s.phase === "run") { acc -= 0.05; for (const e of R.step(s, 0.05)) happen(e); }
-    drawRoads(); drawFx(); drawPanel(); if (s.phase === "run") requestAnimationFrame(tick); else { closePop(); setTimeout(ok, 700); }
+    drawRoads(); drawFx(); drawPanel(); if (!hold && L().save && !save.taught.includes("save")) { const i = s.foes.findIndex((f) => f.state === "walk" && f.y > 9); if (i >= 0) teach("save", () => document.querySelector(`[data-f="${i}"]`)); }
+    if (s.phase === "run") requestAnimationFrame(tick); else { closePop(); setTimeout(ok, 700); }
   };
   requestAnimationFrame(tick);
 });
@@ -263,7 +278,7 @@ async function main() {
   addEventListener("pointerdown", A.wake, true); addEventListener("keydown", A.wake, true);
   $("shop").firstElementChild.textContent = W.pick; $("menu").onclick = menu; $("cm").onclick = () => { if (!$("dlg").open) legal(); }; document.documentElement.style.setProperty("--trim", `url(${V.trim()})`);
   $("panel").innerHTML = ""; $("panel").onclick = (e) => { const act = e.target.closest("[data-act]")?.dataset.act; if (act === "go") { closePop(); if (!hold) go?.(); } if (act === "pause") paused = !paused; if (act === "fast") faster(); drawPanel(); };
-  document.onkeydown = (e) => { if (!s || $("dlg").open || $("intro") || $("spot")) return; if (e.key === "Escape") { if (sel >= 0) closePop(); else if (s.phase === "run") paused = !paused; } else if (e.key.toLowerCase() === "f") faster(); else return; drawPanel(); };
+  document.onkeydown = (e) => { if (!s || $("dlg").open || $("intro") || $("spot")) return; if (e.key === "Escape") { if (moving >= 0) { moving = -1; $("map").classList.remove("moving"); say(T.raven(s), R.plagued(s), s.bill); } else if (sel >= 0) closePop(); else if (s.phase === "run") paused = !paused; } else if (e.key.toLowerCase() === "f") faster(); else return; drawPanel(); };
   document.onvisibilitychange = () => { if (document.hidden && s?.phase === "run") { paused = true; drawPanel(); } };
   new ResizeObserver(() => { if (!s) return; const i = sel; closePop(); draw(); if (i >= 0) openPop(i); }).observe($("map"));
   let next = null; const load = () => { s = JSON.parse(snap); mapKey = ""; };

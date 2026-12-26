@@ -1,6 +1,6 @@
 // 「渡鴉的預言」塔防版的規則：純計算、不碰 DOM，狀態可以直接存成 JSON。五關的數值都在 LEVELS（scripts/td-sim.mjs 的門檻要過）。
 // 座標是抽象的棋盤：x 0～130、y 0（路口）～100（長屋門口），畫面大小怎麼變都不影響規則。
-export const VERSION = 3;
+export const VERSION = 4;
 export const PLACE = {
   sea: { name: "峽灣海面", small: "漁船補破洞", big: "漁船大修" }, wood: { name: "森林", small: "斧頭崩口", big: "屋頂壓壞" },
   snow: { name: "雪原", small: "風寒", big: "病倒" }, hill: { name: "山路", small: "鄰村婚宴送禮", big: "誤傷鄰人" },
@@ -16,12 +16,14 @@ export const CFG = {
 };
 const road = (k, ...pts) => ({ k, ...PLACE[k], pts });
 // from：第幾年開放（沒寫＝這關沒有）；waves：每年 [小意外, 大意外]；bigOn：大意外走哪幾條路；hp／grow：[小, 大] 要修多少、每年變多少
+// vary 的關卡，每塊空地只能顧一條路：有一塊能同時守兩條，擴建它就贏了，不用看預告（td.test.mjs 會擋）
+// vary：每年狀況不同 { share 小意外有幾成走最忙的那條路, size 各年件數乘幾倍（每局洗牌） }，有這項的關卡：糧倉要花錢補（fill：補一整倉多少萬）、年初可以搬（move 萬）、意外可以付現修（save：1 萬修多少）
 // price：物價每年漲幾倍；winter：大寒冬 { from 抽一年開始, len, pay 薪水剩幾成, fill 糧倉只補回幾成 }
 export const LEVELS = [
-  { id: "home", years: 4, start: 9, salary: 8, from: { granary: 1, up: 2 }, bigOn: ["sea"], hp: [10, 54], grow: [1, 1.03], waves: [[6, 0], [9, 0], [11, 1], [12, 2]],
-    roads: [road("sea", [32, 0], [32, 25], [50, 50], [36, 75], [55, 100]), road("wood", [92, 0], [92, 30], [78, 55], [92, 78], [75, 100])], slots: [[62, 23], [64, 52], [64, 84], [16, 48], [112, 40]] },
-  { id: "herd", years: 6, start: 12, salary: 5, plague: 5, from: { granary: 1, ranch: 2, up: 3 }, bigOn: ["sea", "wood", "snow"], hp: [10, 88], grow: [1.025, 1.075], waves: [[3, 0], [3, 0], [6, 1], [8, 1], [9, 1], [10, 2]],
-    roads: [road("sea", [20, 0], [20, 30], [48, 58], [50, 100]), road("wood", [65, 0], [65, 22], [48, 58], [50, 100]), road("snow", [108, 0], [108, 45], [81, 70], [80, 100])], slots: [[42, 14], [86, 20], [66, 64], [65, 86], [22, 62], [104, 80], [28, 90]] },
+  { id: "home", years: 4, start: 9, salary: 6, vary: { share: 1, size: [0.6, 1, 1.5] }, fill: 2, move: 1, save: 2, range: 26, from: { granary: 1, up: 2 }, bigOn: ["sea"], hp: [9, 20], grow: [1, 1.03], waves: [[5, 0], [7, 0], [8, 1], [9, 1]],
+    roads: [road("sea", [24, 0], [24, 30], [34, 60], [55, 100]), road("wood", [106, 0], [106, 30], [96, 60], [75, 100])], slots: [[48, 30], [10, 41], [84, 21], [119, 54], [58, 54]] },
+  { id: "herd", years: 6, start: 18, salary: 6, plague: 4, vary: { share: 1, size: [0.7, 0.7, 1, 1.3, 1.3] }, fill: 4, move: 1, save: 2, range: 24, from: { granary: 1, ranch: 2, up: 3 }, bigOn: ["sea", "wood", "snow"], hp: [9, 22], grow: [1.025, 1.075], waves: [[4, 0], [5, 0], [7, 1], [9, 1], [11, 1], [13, 2]],
+    roads: [road("sea", [16, 0], [16, 40], [28, 70], [50, 100]), road("wood", [65, 0], [65, 30], [58, 60], [65, 100]), road("snow", [114, 0], [114, 40], [102, 70], [80, 100])], slots: [[80, 43], [30, 19], [9, 67], [97, 37], [118, 74], [51, 15], [83, 65]] },
   { id: "pact", years: 6, start: 13, salary: 4, from: { granary: 1, ranch: 1, up: 3, pact: 2, comp: 2, charm: 2 }, bigOn: ["snow", "hill"], hp: [14, 152], grow: [1.04, 1.09], waves: [[3, 0], [5, 2], [7, 2], [10, 2], [12, 1], [12, 1]],
     roads: [road("sea", [18, 0], [18, 35], [45, 62], [52, 100]), road("wood", [50, 0], [50, 30], [45, 62], [52, 100]), road("snow", [80, 0], [80, 30], [85, 62], [78, 100]), road("hill", [112, 0], [112, 35], [85, 62], [78, 100])], slots: [[34, 17], [65, 17], [96, 17], [20, 66], [110, 66], [65, 78], [27, 90], [103, 90]] },
   { id: "wolf", years: 7, start: 11, salary: 10, price: 1.13, from: { granary: 1, ranch: 1, up: 3, pact: 2, comp: 2 }, bigOn: ["snow", "hill"], hp: [13, 88], grow: [1.06, 1.035], waves: [[4, 0], [5, 0], [6, 1], [7, 2], [10, 0], [10, 1], [10, 2]],
@@ -36,7 +38,7 @@ export function roadX(l, r, y) {
   const p = LEVELS[l].roads[r].pts; let i = 1; while (i < p.length - 1 && y > p[i][1]) i++;
   const [x0, y0] = p[i - 1], [x1, y1] = p[i]; return x0 + (x1 - x0) * Math.max(0, Math.min(1, (y - y0) / (y1 - y0)));
 }
-export const covers = (l, slot, r, y, range = CFG.granary.range) => Math.hypot(roadX(l, r, y) - LEVELS[l].slots[slot][0], y - LEVELS[l].slots[slot][1]) <= range;
+export const covers = (l, slot, r, y, range = LEVELS[l].range || CFG.granary.range) => Math.hypot(roadX(l, r, y) - LEVELS[l].slots[slot][0], y - LEVELS[l].slots[slot][1]) <= range;
 export const INSURE = ["pact", "comp", "charm"];
 
 function rng(s) { let a = s.seed >>> 0; s.seed = (a + 0x6d2b79f5) >>> 0; a = Math.imul(s.seed ^ (s.seed >>> 15), 1 | s.seed); a = (a + Math.imul(a ^ (a >>> 7), 61 | a)) ^ a; return ((a ^ (a >>> 14)) >>> 0) / 4294967296; }
@@ -44,8 +46,11 @@ function rng(s) { let a = s.seed >>> 0; s.seed = (a + 0x6d2b79f5) >>> 0; a = Mat
 const dealer = (s, all) => { let bag = []; return () => { if (!bag.length) { bag = [...all]; for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(rng(s) * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } } return bag.pop(); }; };
 /** 這一年會來什麼：年初就排好，渡鴉照這張表預告。 */
 function wave(s) {
-  const l = L(s), [small, big] = l.waves[s.year - 1], out = [], a = dealer(s, l.roads.map((_, i) => i)), b = dealer(s, l.roads.flatMap((r, i) => (l.bigOn.includes(r.k) ? [i] : [])));
-  for (let i = 0; i < small; i++) out.push({ road: a(), big: false });
+  const l = L(s), out = [], a = dealer(s, l.roads.map((_, i) => i)), b = dealer(s, l.roads.flatMap((r, i) => (l.bigOn.includes(r.k) ? [i] : [])));
+  let [small, big] = l.waves[s.year - 1]; const main = l.vary ? s.busy[s.year - 1] : -1;
+  if (l.vary) { small = Math.round(small * s.size[s.year - 1]); if (s.size[s.year - 1] < 1) big = Math.max(0, big - 1); else if (s.size[s.year - 1] > 1) big++; }
+  for (let i = 0; i < small; i++) out.push({ road: l.vary && i < small * l.vary.share ? main : a(), big: false });
+  if (l.vary) for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rng(s) * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
   for (let i = 0; i < big; i++) out.splice(Math.min(1, out.length) + Math.floor(rng(s) * out.length), 0, { road: b(), big: true });
   const hp = (big) => Math.round(l.hp[+big] * (l.grow[+big] * (l.price || 1)) ** (s.year - 1));
   return out.map((e, i) => ({ ...e, at: 0.5 + i * CFG.gap, y: -1, hp: hp(e.big), max: hp(e.big), state: "wait" }));
@@ -54,6 +59,8 @@ function wave(s) {
 export function newGame(level, seed) {
   const l = LEVELS[level], s = { v: VERSION, level, seed: seed >>> 0, year: 1, money: l.start, house: CFG.house, slots: l.slots.map(() => null), phase: "plan", t: 0, foes: [], loki: false, sold: 0, rebound: 0, stats: { fixed: 0, covered: 0, lostSmall: 0, lostBig: 0, empty: 0, fee: 0 }, had: {} };
   s.cold = l.winter ? l.winter.from[Math.floor(rng(s) * l.winter.from.length)] : l.plague || 0;  // 壞年頭從第幾年開始
+  // vary：每年哪條路最忙（busy）、是平年還是荒年（size），整局抽好；每局的總量一樣，只有順序不同
+  if (l.vary) { const a = dealer(s, l.roads.map((_, i) => i)), z = dealer(s, l.vary.size); s.busy = l.waves.map(a); s.size = l.waves.map((_, i) => (i ? z() : 1)); }
   s.foes = wave(s); return s;
 }
 const len = (s) => L(s).winter?.len || 1;
@@ -78,6 +85,15 @@ export function build(s, i, type) {
 export const canUp = (s, i) => s.slots[i]?.type === "granary" && !s.slots[i].big && open(s, "up") && s.money >= cost(s, "up") && s.phase !== "over";
 export function upgrade(s, i) { if (!canUp(s, i)) return false; s.money -= cost(s, "up"); s.had.up = (s.had.up || 0) + 1; s.slots[i].big = true; s.slots[i].stock += full(s.slots[i]) - CFG.granary.stock; return true; }
 export const full = (b) => CFG.granary.stock * (b.big ? CFG.up.mul : 1);
+/** 補滿這座糧倉要多少錢。只有年初能補、能搬；開始後來不及準備的，只能付現修。 */
+export const fillCost = (s, i) => { const b = s.slots[i]; return b?.type === "granary" && L(s).fill ? Math.ceil(((full(b) - b.stock) / CFG.granary.stock) * L(s).fill - 1e-9) : 0; };
+export function fill(s, i) { const c = fillCost(s, i); if (!c || s.money < c || s.phase !== "plan") return false; s.money -= c; s.slots[i].stock = full(s.slots[i]); return true; }
+/** 把糧倉 i 連糧食一起搬到空地 j。 */
+export const canMove = (s, i) => s.slots[i]?.type === "granary" && !!L(s).move && s.phase === "plan" && s.money >= L(s).move;
+export function move(s, i, j) { if (!canMove(s, i) || s.slots[j]) return false; s.money -= L(s).move; s.slots[j] = s.slots[i]; s.slots[i] = null; return true; }
+/** 付現金馬上修好一件走在路上的意外（save：1 萬能修多少；比先存糧貴）。 */
+export const saveCost = (s, i) => (L(s).save && s.foes[i]?.state === "walk" ? Math.ceil(s.foes[i].hp / L(s).save) : 0);
+export function save(s, i) { const c = saveCost(s, i); if (!c || s.money < c || s.phase !== "run") return false; s.money -= c; s.stats.saved = (s.stats.saved || 0) + 1; s.stats.cash = (s.stats.cash || 0) + c; s.foes[i].hp = 0; s.foes[i].state = "fixed"; return true; }
 /** 拆掉拿回多少：糧倉、保險塔一半；牧場平常拿回全部，壞年頭只剩一半。 */
 export const refund = (s, i) => { const b = s.slots[i]; return b ? Math.floor(cost(s, b.type) * (b.type === "ranch" && plagued(s) ? 0.5 : CFG[b.type].back)) : 0; };
 export function sell(s, i) { const x = refund(s, i); if (s.slots[i]) { s.money += x; s.slots[i] = null; } return x; }
@@ -123,7 +139,7 @@ export function nextYear(s) {
   const ranch = plagued(s) ? 0 : n * pay(s) * (back ? s.rebound : 1), salary = Math.round(priced(s, L(s).salary) * (cold ? w.pay : 1)); let paid = 0;
   s.money += salary + ranch;
   s.slots.forEach((b) => {
-    if (b?.type === "granary") b.stock = Math.min(full(b), b.stock + full(b) * (cold ? w.fill : 1));
+    if (b?.type === "granary" && !L(s).fill) b.stock = Math.min(full(b), b.stock + full(b) * (cold ? w.fill : 1));
     if (INSURE.includes(b?.type)) { const c = fee(s, b.type), ok = s.money >= c; b.left = ok ? CFG[b.type].times : 0; if (ok) { s.money -= c; paid += c; } }
     if (b) b.on = -1;
   });
