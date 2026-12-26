@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html class="site" lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>複利：雪球為什麼越滾越快｜理財白話文入門</title>
+<meta name="description" content="存 10 萬，什麼都不做，30 年後變 57 萬。往下捲，看複利的雪球怎麼越滾越快。理財白話文入門系列「錢怎麼會長大」第 1 篇。">
+<meta name="theme-color" content="#F0EBE1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="理財白話文">
+<meta property="og:title" content="複利：雪球為什麼越滾越快｜理財白話文入門">
+<meta property="og:description" content="存 10 萬，什麼都不做，30 年後變 57 萬。往下捲，看複利的雪球怎麼越滾越快。理財白話文入門系列「錢怎麼會長大」第 1 篇。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/read-compound.html">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-read-compound.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="複利：雪球為什麼越滾越快。理財白話文入門">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="理財白話文">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=202612270212">
+<link rel="stylesheet" href="read.css?v=202612270212">
+<script>/* "202612270212" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "202612270212"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
+
+<style>
+/* 這篇的圖：每年一根長條（本金／本金賺的利息／利息生的利息），捲到不同段落時放大縮小（整組 transform，不重畫） */
+.cp-plot { transition: transform .9s cubic-bezier(.4,0,.2,1); }
+.cp-b { transition: opacity .45s; }
+.cp-b .p { fill: var(--axis); } .cp-b .s { fill: var(--brass); opacity: .55; } .cp-b .e { fill: var(--brass-2); }
+.cp-b rect { transition: opacity .45s; }
+#cp-svg[data-hl="extra"] .cp-b .p, #cp-svg[data-hl="extra"] .cp-b .s { opacity: .18; }
+.cp-b.off { opacity: 0; }
+#cp-svg[data-hl="late"] .cp-b.mid { opacity: .22; }
+.cp-ax { stroke: var(--axis); stroke-width: 1; }
+.cp-lb { font: 600 12px var(--num); fill: var(--ink-mut); }
+.cp-ann { opacity: 0; transition: opacity .4s .5s; } .cp-ann.on { opacity: 1; }
+.cp-ann text { font: 700 15px var(--num); fill: var(--brass-2); } .cp-ann line { stroke: var(--brass-2); stroke-width: 1.5; }
+@media (max-width: 720px) { .cp-lb { font-size: 18px; } .cp-ann text { font-size: 24px; } }
+.still .cp-ann, .still .cp-plot, .still .cp-b, .still .cp-b rect { transition: none; }
+</style>
+</head>
+<body class="pg-rd">
+<header>
+  <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
+  <span class="statusline">入門・錢怎麼會長大</span>
+  <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html">學習</a></nav>
+</header>
+<main class="rd" data-id="compound">
+<section class="rd-hero">
+  <a class="rd-back" href="read.html#s1">← 全部文章</a>
+  <div class="rd-kick">入門・錢怎麼會長大・1／6</div>
+  <h2>複利：雪球為什麼越滾越快</h2>
+  <p>存 10 萬，什麼都不做，30 年後變 <span class="rd-big">57</span> 萬。</p>
+  <div class="rd-meta">約 2 分鐘・往下捲，圖會跟著變</div>
+  <div class="rd-scroll-hint">往下捲</div>
+</section>
+
+<section class="rd-sc" aria-label="複利怎麼長大">
+  <figure class="rd-fig" aria-hidden="true">
+    <div class="rd-num" id="cp-num"></div>
+    <svg id="cp-svg" viewBox="0 0 600 340" role="img"></svg>
+    <div class="rd-note" id="cp-note"></div>
+    <div class="rd-legend"><span><i style="background:var(--axis)"></i>本金 10 萬</span><span><i style="background:var(--brass);opacity:.55"></i>本金賺的利息</span><span><i style="background:var(--brass-2)"></i>利息生的利息</span></div>
+  </figure>
+  <div class="rd-steps">
+    <div class="rd-step" data-n="1" data-hl="" data-note="第 1 年：本金 10 萬，賺 &lt;em&gt;6,000&lt;/em&gt; 元"><div>假設每年賺 <b>6%</b>。第一年，10 萬多了 <b>6,000</b> 元。</div></div>
+    <div class="rd-step" data-n="2" data-hl="" data-ann="2" data-note="第 2 年：除了本金的 6,000，還多了 &lt;em&gt;360&lt;/em&gt; 元，是那 6,000 元賺來的"><div>第二年，那 <b>6,000</b> 元也開始幫你賺錢。</div></div>
+    <div class="rd-step" data-n="10" data-hl="" data-note="10 年多了 7.9 萬，其中 &lt;em&gt;1.9 萬&lt;/em&gt; 是利息生的利息"><div>10 年後變 <b>17.9 萬</b>。多出來的 7.9 萬裡，有 <b>1.9 萬</b>是「利息生的利息」。</div></div>
+    <div class="rd-step" data-n="30" data-hl="extra" data-note="利息生的利息 &lt;em&gt;29.4 萬&lt;/em&gt;，本金只有 10 萬"><div>30 年後變 <b>57.4 萬</b>。光是利息生的利息就有 <b>29 萬</b>，比你當初放進去的 10 萬還多。</div></div>
+    <div class="rd-step" data-n="30" data-hl="late" data-note="前 10 年多了 7.9 萬，最後 10 年多了 &lt;em&gt;25.4 萬&lt;/em&gt;"><div>越後面的年份，長條長得越快。這就是<b style="font-family:inherit">複利</b>：時間越長，越像滾雪球。</div></div>
+  </div>
+</section>
+
+<section class="rd-after">
+  <div class="rd-card rd-try">
+    <h3>動手試試</h3>
+    <p class="rd-q"><label for="cp-age">幾歲開始存 10 萬？</label></p>
+    <input class="rd-range" id="cp-age" type="range" min="25" max="55" step="1" value="25" aria-describedby="cp-out">
+    <div class="rd-scale"><span>25 歲</span><span>40 歲</span><span>55 歲</span></div>
+    <div class="rd-out" id="cp-out" aria-live="polite">102.9 萬<small>65 歲時（放了 40 年）</small></div>
+    <div class="rd-bar" aria-hidden="true"><span id="cp-bar"></span></div>
+    <p class="muted" id="cp-cmp">每年都賺 6%，什麼都沒多做。</p>
+  </div>
+
+  <div class="rd-card rd-real" id="cp-real">
+    <h3>真實例子</h3>
+    <p>如果 <span id="rl-from">2007 年 12 月</span>用 <b>1 萬美元</b>買蘋果（AAPL），到 <span id="rl-to">最近</span>大約變成：</p>
+    <div class="rd-out" id="rl-out">—</div>
+    <p>但中間最慘的時候，曾經比最高點跌掉 <b id="rl-dd">—</b>。而且蘋果是贏家，同一段時間也有公司下市、歸零。</p>
+    <p class="muted">只算股價（每週收盤），不含股利。過去的漲跌不代表未來，也不構成投資建議。<a href="stock.html#/AAPL">看 AAPL 的合理價 →</a></p>
+  </div>
+
+  <div class="rd-card rd-quiz">
+    <h3>小測驗</h3>
+    <p class="rd-q">每年賺 6%、放 30 年，錢大約會變成幾倍？</p>
+    <div class="rd-opts">
+      <button type="button">大約 2 倍</button>
+      <button type="button" data-ok="1">大約 6 倍</button>
+      <button type="button">大約 18 倍</button>
+    </div>
+    <p class="rd-why" hidden><b></b>10 萬放 30 年變 57.4 萬，大約 5.7 倍。如果只有本金賺利息（沒有利滾利），30 年只會變 28 萬、2.8 倍。</p>
+  </div>
+
+  <div class="rd-next">
+    <p>可是 30 年後，一個便當也不是現在的價錢了。</p>
+    <a href="read-inflation.html">下一篇：通膨，你的錢在偷偷變小 →</a>
+  </div>
+  <nav class="rd-nav" aria-label="其他文章"><a href="read.html#s1">全部入門文章</a></nav>
+</section>
+</main>
+
+<nav class="tabbar" aria-label="頁面">
+  <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 3.8l8.5 6.7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg>首頁</a>
+  <a href="fair.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>合理價</a>
+  <a href="calendar.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</a>
+  <a href="learn.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
+</nav>
+
+<script src="read.js?v=202612270212"></script>
+<script>
+/* 第 1 篇：複利。數字都用公式算（10 萬、每年 6%），真實例子讀 data/history/AAPL.json（[日期, 收盤, 高, 低]，每週一筆） */
+(() => {
+  const P = 1e5, R = 0.06, N = 30, tot = (t) => P * (1 + R) ** t, MAX = tot(N);
+  const wan = (x) => `${(x / 1e4).toFixed(1)} 萬`;
+  const svg = document.getElementById("cp-svg"), NS = "http://www.w3.org/2000/svg";
+  const X0 = 20, W = 560, Y0 = 300, H = 260, slot = W / N, bw = slot * 0.74, k = H / MAX;
+  const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const [x, y] of Object.entries(a)) e.setAttribute(x, y); (p || svg).append(e); return e; };
+  const clip = el("clipPath", { id: "cp-clip" }, el("defs", {}));
+  el("rect", { x: X0 - 2, y: 0, width: W + 4, height: Y0 }, clip);
+  const wrap = el("g", { "clip-path": "url(#cp-clip)" });
+  const plot = el("g", { class: "cp-plot" }, wrap);
+  const bars = [];
+  for (let t = 1; t <= N; t++) {
+    const s = P * R * t, e = tot(t) - P - s, x = X0 + (t - 1) * slot + (slot - bw) / 2;
+    const g = el("g", { class: "cp-b" }, plot);
+    el("rect", { class: "p", x, width: bw, y: Y0 - P * k, height: P * k }, g);
+    el("rect", { class: "s", x, width: bw, y: Y0 - (P + s) * k, height: s * k }, g);
+    el("rect", { class: "e", x, width: bw, y: Y0 - (P + s + e) * k, height: e * k }, g);
+    bars.push(g);
+  }
+  el("line", { class: "cp-ax", x1: X0, x2: X0 + W, y1: Y0 + .5, y2: Y0 + .5 });
+  const l1 = el("text", { class: "cp-lb", x: X0, y: Y0 + 22 }); l1.textContent = "第 1 年";
+  const l2 = el("text", { class: "cp-lb", x: X0 + W, y: Y0 + 22, "text-anchor": "end" });
+  // 標註：放大到前兩年時，在第 2 根長條上方標「+360 元」（那一小段在圖上太薄，看不出來）
+  const ann = el("g", { class: "cp-ann" }), aLine = el("line", {}, ann), aText = el("text", { "text-anchor": "middle" }, ann);
+  const num = document.getElementById("cp-num"), note = document.getElementById("cp-note");
+  if (window.SVRead?.still()) svg.classList.add("still");
+
+  function show(st) {
+    const n = +st.dataset.n || 1, hl = st.dataset.hl || "";
+    const sx = N / n, sy = Math.min(6, MAX / (tot(n) * 1.06));
+    plot.style.transform = `translate(${X0}px, ${Y0}px) scale(${sx}, ${sy}) translate(${-X0}px, ${-Y0}px)`;
+    bars.forEach((b, i) => { b.classList.toggle("off", i >= n); b.classList.toggle("mid", hl === "late" && i < N - 10 && i >= 10); });
+    svg.dataset.hl = hl;
+    const at = +st.dataset.ann || 0;
+    ann.classList.toggle("on", at > 0);
+    if (at) {
+      const cx = X0 + (at - 0.5) * slot * sx, top = Y0 - tot(at) * k * sy;
+      aLine.setAttribute("x1", cx); aLine.setAttribute("x2", cx); aLine.setAttribute("y1", top - 4); aLine.setAttribute("y2", top - 22);
+      aText.setAttribute("x", cx); aText.setAttribute("y", top - 30);
+      aText.textContent = `+${Math.round(tot(at) - P - P * R * at).toLocaleString()} 元`;
+    }
+    l2.textContent = n > 1 ? `第 ${n} 年` : "";
+    num.innerHTML = `第 ${n} 年<b>${wan(tot(n))}</b>`;
+    note.innerHTML = st.dataset.note || "";
+  }
+  addEventListener("rd:step", (e) => show(e.detail.el));
+
+  // 動手：幾歲開始存 → 65 歲有多少
+  const age = document.getElementById("cp-age"), out = document.getElementById("cp-out"),
+    bar = document.getElementById("cp-bar"), cmp = document.getElementById("cp-cmp"), A25 = tot(40);
+  function calc() {
+    const y = 65 - age.value, v = tot(y);
+    out.innerHTML = `${wan(v)}<small>65 歲時（放了 ${y} 年）</small>`;
+    bar.style.transform = `scaleX(${v / A25})`;
+    cmp.textContent = +age.value === 25 ? "每年都賺 6%，什麼都沒多做。" : `比 25 歲就開始的人少了 ${Math.round((1 - v / A25) * 100)}%。${+age.value === 35 ? "晚 10 年開始，少了快一半。" : ""}`;
+  }
+  age.addEventListener("input", calc); calc();
+
+  // 真實例子：AAPL 第一筆到最新一筆的週收盤，加上中間最大跌幅
+  const ym = (d) => `${d.slice(0, 4)} 年 ${+d.slice(5, 7)} 月`;
+  fetch("data/history/AAPL.json" + (window.SV_Q || ""), window.SV_OPT).then((r) => r.ok ? r.json() : Promise.reject()).then((h) => {
+    const p = h.prices.filter((x) => x[1] > 0), a = p[0], z = p.at(-1);
+    let peak = 0, dd = 0;
+    for (const x of p) { peak = Math.max(peak, x[1]); dd = Math.min(dd, x[1] / peak - 1); }
+    document.getElementById("rl-from").textContent = ym(a[0]);
+    document.getElementById("rl-to").textContent = ym(z[0]);
+    document.getElementById("rl-out").innerHTML = `${((1e4 * z[1]) / a[1] / 1e4).toFixed(1)} 萬美元`;
+    document.getElementById("rl-dd").textContent = `${Math.round(-dd * 100)}%`;
+  }).catch(() => { document.getElementById("rl-out").innerHTML = `<small>資料暫時讀不到，請稍後再試。</small>`; });
+})();
+</script>
+<script src="mascot.js?v=202612270212"></script>
+<script src="settings.js?v=202612270212"></script>
+</body>
+</html>

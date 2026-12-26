@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>渡鴉的預言（試玩版）｜理財白話文</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#111827">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>
+  // 資料網址帶發布版本號（publish_pages.sh 會把 202612270212 換掉；本機不帶版本、每次重抓）
+  { const v = "202612270212"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }
+</script>
+<style>
+/* 深色織毯（SPEC §8）：夜藍羊毛底、直角、織邊；字一律放在素色底上。茜草紅只給危險、欠債、誘惑和聲明 */
+:root { --night: #111827; --cloth: #182134; --wool: #EFE4CC; --mute: #B9B4A6; --red: #C4513A; --coral: #F08A72; --blue: #6C9CC4; --gold: #DDB548; --line: #35425a;
+  --hd: calc(env(safe-area-inset-top) + 48px);
+  --sans: "Noto Sans TC", "PingFang TC", "Heiti TC", "Microsoft JhengHei", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0a0f1a; color: var(--wool); font-family: var(--sans); -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; border-radius: 0; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--wool); outline-offset: 2px; }
+p { margin: 0; } [hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* 網站細頂欄：保留回首頁、回學習頁的路 */
+.rv-site { position: fixed; top: 0; left: 0; right: 0; height: var(--hd); padding: env(safe-area-inset-top) 16px 0; display: flex; align-items: center; gap: 14px; background: var(--night); }
+.rv-site h1 { margin: 0; font-size: 16px; } .rv-site a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+.rv-site .st { margin-left: auto; font-size: 13px; padding: 2px 8px; border: 1px solid var(--mute); } .rv-site .exit { font-size: 14px; } .rv-site nav, #shop { display: none; }
+
+/* 遊戲本體：fixed 上下貼齊，手機工具列伸縮時底部不會被切掉 */
+#rv { position: fixed; top: var(--hd); bottom: 0; left: 0; right: 0; max-width: 430px; margin: 0 auto; display: flex; flex-direction: column; background: var(--night); overflow: hidden; user-select: none; -webkit-user-select: none; padding-bottom: env(safe-area-inset-bottom); }
+.top { flex: none; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 0; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.top button { width: 44px; height: 44px; border: 0; background: none; font-size: 19px; } .top .mo { margin-left: auto; font-size: 16px; color: var(--gold); position: relative; white-space: nowrap; } .mo > i { position: absolute; left: 0; right: 0; bottom: -5px; height: 4px; background: var(--line); } .mo > i > i { display: block; height: 100%; background: var(--gold); } .top small { font-weight: 500; color: var(--mute); font-size: 13px; }
+#note { flex: none; height: 40px; display: flex; align-items: center; padding: 0 12px; background: var(--wool); color: var(--night); border-left: 6px solid var(--gold); font-size: 14px; line-height: 1.2; font-weight: 600; } #note.bad { border-color: var(--red); } #note:empty { background: var(--cloth); border-color: var(--line); }
+#map { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0E1523; } #map > canvas { display: block; width: 100%; height: 100%; } #fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#panel { flex: none; padding: 8px 12px 6px; display: grid; gap: 8px; }
+.bar { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px; color: var(--mute); } .bar b { font-size: 24px; color: var(--gold); margin-left: 6px; font-variant-numeric: tabular-nums; }
+.pips { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: middle; } .pips i { width: 11px; height: 16px; background: var(--wool); } .pips .off { background: none; box-shadow: inset 0 0 0 2px var(--line); } .low .pips i:not(.off) { background: var(--coral); }
+.cm { flex: none; border: 0; background: var(--night); color: var(--coral); font-size: 12px; font-weight: 700; min-height: 28px; padding: 0 12px; }
+
+.b { min-height: 48px; border: 0; border-bottom: 2px solid var(--blue); font-weight: 700; font-size: 15px; padding: 0 8px; background: var(--cloth); } .b:active { background: #2c3a55; }
+.go { min-height: 48px; width: 100%; border: 0; background: var(--gold); color: var(--night); font-weight: 800; font-size: 17px; }
+.ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wait { text-align: center; padding: 20px 0; }
+
+/* 空地、路口預告、蓋東西的選單 */
+.slot { position: absolute; border: 0; padding: 0; background: none; } #map.moving .slot[data-e] { outline: 3px dashed var(--gold); outline-offset: 1px; } .slot.sel { outline: 3px solid var(--gold); outline-offset: 1px; }
+.road { position: absolute; top: 24px; transform: translateX(-50%); width: 24%; text-align: center; font-size: 13px; font-weight: 700; pointer-events: none; } .road span { display: inline-block; background: var(--night); padding: 0 6px; line-height: 20px; } .road div { display: flex; justify-content: center; gap: 3px; margin-top: 2px; }
+.road b { background: var(--wool); color: var(--night); padding: 0 6px; line-height: 20px; } .road .big { background: var(--red); color: #fff; }
+#pop { position: absolute; z-index: 3; width: 252px; background: var(--night); border: 3px solid var(--gold); display: grid; } #pop button { min-height: 52px; border: 0; border-bottom: 2px dotted var(--line); background: none; padding: 5px 12px; text-align: left; font-weight: 700; font-size: 16px; display: grid; grid-template-columns: 1fr auto; } #pop button:last-child { border: 0; }
+#pop small { grid-column: 1 / 3; font-size: 13px; font-weight: 500; color: var(--mute); } #pop em { font-style: normal; color: var(--gold); } #pop :disabled { opacity: .5; cursor: default; } #pop button:active:not(:disabled) { background: #2c3a55; }
+.yarn { fill: none; stroke: var(--gold); stroke-width: 3; stroke-linecap: round; } .reach { fill: none; stroke: var(--wool); stroke-width: 9; stroke-linecap: round; opacity: .75; } .float { font-weight: 800; font-size: 17px; text-anchor: middle; paint-order: stroke; stroke: var(--night); stroke-width: 5px; }
+
+#note span { display: block; } #note small { display: block; font-size: 12px; font-weight: 500; }
+.nx { display: flex; align-items: center; justify-content: space-between; min-height: 30px; } .nx small { margin-left: auto; font-size: 13px; }
+
+/* 封面與故事：上面織毯、下面一句話；底部的聲明一直看得到 */
+#intro { position: absolute; inset: 0 0 calc(env(safe-area-inset-bottom) + 28px); z-index: 6; display: flex; flex-direction: column; background: var(--night); } #intro:focus { outline: none; }
+#intro canvas { flex: 1; min-height: 0; width: 100%; display: block; } #intro .cap { flex: none; padding: 16px 20px 10px; }
+.story { cursor: pointer; } .story .cap p { font-size: 21px; font-weight: 700; line-height: 1.55; min-height: 98px; } .story .nx { color: var(--mute); } .story .nx i { display: inline-block; width: 18px; height: 5px; margin-right: 5px; background: var(--line); } .story .nx .on { background: var(--gold); }
+.story .skip { position: absolute; top: 34px; right: 12px; min-width: 64px; min-height: 44px; border: 0; background: var(--night); color: var(--wool); font-size: 15px; font-weight: 700; }
+#intro.cover { bottom: 0; } .cover .cap { display: grid; gap: 6px; text-align: center; } .cover h2 { margin: 0; font-size: 32px; letter-spacing: 2px; color: var(--gold); } .cover .warn { color: var(--coral); font-weight: 700; font-size: 14px; } .cover .fine { font-size: 13px; color: var(--mute); } .cover .go { margin-top: 6px; font-size: 18px; min-height: 52px; }
+
+.story .who { display: block; min-height: 22px; font-size: 15px; color: var(--gold); } .cover .cap > p:first-of-type { font-size: 16px; }
+/* 峽灣地圖 */
+.world .pic { position: relative; flex: 1; min-height: 0; } #intro.world { bottom: calc(env(safe-area-inset-bottom) + 28px); } #intro .pic canvas { position: absolute; inset: 0; height: 100%; }
+.node { position: absolute; transform: translate(-50%, -50%); min-width: 112px; min-height: 48px; border: 2px solid var(--wool); background: var(--night); padding: 3px 10px 3px 4px; display: flex; align-items: center; gap: 8px; text-align: left; font-weight: 700; font-size: 14px; } .node b { flex: none; width: 34px; height: 38px; display: grid; place-items: center; background: var(--wool); color: var(--night); font-size: 19px; } .node span { white-space: nowrap; } .node small { display: block; color: var(--gold); letter-spacing: 2px; line-height: 1.1; }
+.node.sel { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold); } .node.sel b { background: var(--gold); } .node.lock { color: var(--mute); border-color: var(--line); } .node.lock b { background: var(--line); font-size: 15px; } .node.lock.sel { border-color: var(--gold); }
+.world .cap { display: grid; gap: 5px; } .mode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .mode button { min-height: 44px; border: 2px solid var(--line); background: none; color: var(--mute); font: inherit; font-size: 15px; } .mode button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); font-weight: 700; } .world h2 { margin: 0; font-size: 21px; color: var(--gold); } .world .cap p { font-size: 16px; } .world .fine { font-size: 13px !important; color: var(--mute); min-height: 18px; } .world .ttl { color: var(--mute); } .world .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .go:disabled { background: var(--line); color: var(--mute); cursor: default; }
+.b.red { border-color: var(--red); color: var(--coral); }
+.codex h3 { margin: 12px 0 2px; font-size: 14px; color: var(--gold); } .codex details { margin: 0; border-bottom: 2px dotted var(--line); } .codex summary { text-decoration: none; color: var(--wool); font-size: 16px; font-weight: 700; } .codex summary small { margin-left: 10px; font-weight: 500; color: var(--mute); } .codex summary::after { margin-left: auto; } .codex .lockd { min-height: 34px; margin: 0; display: flex; align-items: center; }
+
+/* 教學聚光燈：只亮要看的地方。.dark 用 clip-path 挖洞，洞裡照樣能按 */
+#spot { position: fixed; inset: 0; z-index: 8; pointer-events: none; } #spot > * { position: fixed; }
+#spot .dark { inset: 0; background: rgba(3,5,10,.82); pointer-events: auto; } #spot .ring { border: 3px solid var(--gold); animation: ring 1s infinite alternate; }
+#spot .tip { background: var(--gold); color: var(--night); padding: 14px 16px; font-size: 21px; font-weight: 800; line-height: 1.45; pointer-events: auto; cursor: pointer; } #spot .tip small { display: block; text-align: right; font-size: 13px; font-weight: 700; }
+#spot .arrow { width: 0; height: 0; border: 12px solid transparent; } #spot .arrow.down { border-top-color: var(--gold); border-bottom: 0; } #spot .arrow.up { border-bottom-color: var(--gold); border-top: 0; }
+@keyframes ring { to { box-shadow: 0 0 0 5px rgba(221,181,72,.45); } }
+
+/* 抽屜：上緣是織邊 */
+dialog { width: min(100vw, 430px); max-width: none; max-height: 88vh; margin: auto auto 0; padding: 38px 18px 0; border: 0; background: var(--trim) top / auto 21px repeat-x, var(--night); color: var(--wool); overflow-y: auto; }
+dialog::backdrop { background: rgba(6,9,16,.6); }
+dialog h2 { margin: 0 0 8px; font-size: 20px; } dialog p { font-size: 15px; line-height: 1.65; margin-bottom: 8px; } dialog .q { font-size: 16px; padding-left: 12px; border-left: 4px solid var(--blue); }
+dialog .big { font-size: 25px; font-weight: 800; line-height: 1.3; margin: 4px 0; color: var(--gold); } dialog .big small { display: block; font-size: 14px; font-weight: 500; color: var(--mute); }
+dialog ul { margin: 0 0 10px; padding: 0; list-style: none; font-size: 14.5px; } dialog li { padding: 5px 0; border-bottom: 2px dotted var(--line); line-height: 1.5; }
+dialog .fine { font-size: 12.5px; color: var(--mute); } dialog .warn { color: var(--coral); font-weight: 700; }
+.btns { display: grid; gap: 8px; margin-top: 10px; position: sticky; bottom: 0; background: var(--night); padding: 6px 0 calc(env(safe-area-inset-bottom) + 14px); } .btns.two { grid-template-columns: 1fr 1fr; }
+.link { min-height: 44px; border: 0; background: none; color: var(--mute); font-size: 14px; text-decoration: underline; }
+details { margin-bottom: 8px; } summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--mute); font-size: 14px; text-decoration: underline; list-style: none; } summary::-webkit-details-marker { display: none; } summary::after { content: " ▾"; white-space: pre; } details[open] summary::after { content: " ▴"; } details .b { width: 100%; margin-bottom: 8px; }
+dialog.loki { background: #030408; border-top: 3px solid var(--red); padding-top: 18px; } dialog.loki .btns { background: #030408; } dialog.loki .b { min-height: 50px; } dialog.loki .q { border-color: var(--red); } dialog.loki .big { color: var(--wool); }
+.stars { font-size: 34px; letter-spacing: 6px; line-height: 1.2; color: var(--gold); } .rp { width: 100%; height: auto; display: block; } .rp .after { animation: fadein 1.2s .5s both; }
+.card { background: var(--cloth); border-left: 4px solid var(--gold); padding: 10px 12px; margin-bottom: 8px; } .card b { font-size: 15px; } .card p { font-size: 16px; margin: 4px 0 0; } .ic { background: var(--wool); vertical-align: middle; }
+@keyframes fadein { from { opacity: 0; } }
+#turn { display: none; position: fixed; inset: 0; z-index: 9; place-content: center; background: var(--night); font-size: 20px; }
+@media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) { #turn { display: grid; } }
+@media (max-height: 700px) { .story .cap p { font-size: 19px; min-height: 90px; } .cover h2 { font-size: 27px; } #intro .cap { padding-top: 10px; } }
+/* 桌面：左邊整片地圖，右邊 400px 操作欄（和產業鏈尋寶、自由之路同一個寬度門檻） */
+@media (min-width: 1000px) {
+  .rv-site { padding: 0 28px; } .rv-site .exit { display: none; } .rv-site .st { margin-left: 0; }
+  .rv-site nav { display: flex; gap: 4px; margin-left: auto; } .rv-site nav a { padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--mute); } .rv-site nav a:hover, .rv-site nav .on { color: var(--wool); } .rv-site nav .on { box-shadow: inset 0 -3px 0 var(--gold); }
+  #rv { max-width: none; display: grid; grid-template: 52px auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr) 400px; } #rv > *, #panel > * { grid-column: 2; }
+  #rv > #map { grid-column: 1; grid-row: 1 / -1; border-right: 3px solid var(--line); }
+  .top { height: 52px; padding: 0 20px 0 10px; font-size: 20px; } #note { height: auto; min-height: 58px; padding: 8px 18px; font-size: 17px; line-height: 1.4; }
+  #panel { display: contents; } .bar { padding: 18px 20px 14px; font-size: 15px; } .bar b { font-size: 32px; } .pips i { width: 13px; height: 20px; } .wait { grid-row: 4; }
+  #shop { display: block; grid-row: 4; padding: 4px 20px; overflow-y: auto; } #shop > p { display: grid; place-items: center; min-height: 110px; border: 2px dashed var(--line); color: var(--mute); font-size: 17px; font-weight: 700; } #shop:has(#pop) > p { display: none; }
+  #pop { position: static; width: auto; } #pop button { min-height: 68px; padding: 9px 16px; font-size: 18px; } #pop small { font-size: 15px; margin-top: 2px; } #pop button:hover:not(:disabled) { background: var(--cloth); }
+  #panel > .go, #panel > .ctl { grid-row: 5; width: auto; margin: 10px 20px 6px; } #panel .go { min-height: 60px; font-size: 20px; } .ctl .b { min-height: 56px; font-size: 17px; } .go:hover { filter: brightness(1.08); } .b:hover { background: #2c3a55; }
+  .cm { grid-row: 6; min-height: 40px; font-size: 13px; }
+  .road { font-size: 17px; } .road span, .road b { line-height: 26px; padding: 0 9px; } .float { font-size: 24px; } .reach { stroke-width: 16px; } .yarn { stroke-width: 5px; } .slot:hover { outline: 3px solid var(--wool); outline-offset: 1px; } .slot.sel { outline-color: var(--gold); }
+  /* 封面與故事：左邊大圖，右邊文字 */
+  #rv > #intro { inset: 0; grid-area: 1 / 1 / -1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 400px; } #intro.cover { z-index: 8; } .cm { position: relative; z-index: 7; }
+  #intro canvas { height: 100%; border-right: 3px solid var(--line); } #intro .cap { align-self: end; padding: 24px 24px 56px; } .cover .cap { gap: 12px; } .cover h2 { font-size: 46px; } .cover .fine { font-size: 15px; } .cover .warn { font-size: 16px; }
+  .world .cap { gap: 12px; } .world h2 { font-size: 28px; } .world .cap p { font-size: 19px; } .world .fine { font-size: 15px !important; } .world .pic { border-right: 3px solid var(--line); } #intro .pic canvas { border: 0; } .node { font-size: 19px; min-height: 64px; padding: 5px 16px 5px 6px; } .node b { width: 48px; height: 52px; font-size: 26px; } .node:hover { background: var(--cloth); } #note small { font-size: 14px; } .story .who { font-size: 18px; }
+  .story .cap p { font-size: 26px; min-height: 164px; } .story .skip { top: 16px; right: 16px; min-width: 76px; } .story .skip:hover, .link:hover { color: var(--gold); }
+  dialog { width: 400px; margin: auto 0 0 auto; max-height: calc(100dvh - var(--hd)); } dialog::backdrop { background: rgba(6,9,16,.45); }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<header class="rv-site"><h1><a href="./">理財白話文</a></h1><a class="exit" href="learn.html">← 學習</a><span class="st">試玩版</span>
+  <nav aria-label="頁面"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html" class="on">學習</a></nav></header>
+<main id="rv">
+  <div class="top"><button id="menu" aria-label="選單">☰</button><span id="year"></span></div>
+  <p id="note"></p>
+  <div id="map"></div>
+  <div id="shop"><p></p></div>
+  <div id="panel"><p class="wait">讀取中…</p></div>
+  <button class="cm" id="cm">教育用途，不構成投資或保險建議 ⓘ</button>
+</main>
+<dialog id="dlg"></dialog>
+<div id="live" class="sr" aria-live="polite"></div>
+<div id="turn">請把手機轉直</div>
+<script type="module">import(`./raven-td.js${window.SV_Q}`);</script>
+</body>
+</html>

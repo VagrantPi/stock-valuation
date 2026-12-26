@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html class="site" lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EPS：每一股賺多少｜理財白話文入門</title>
+<meta name="description" content="早餐店一年賺 10 萬，切成 1,000 股，每一股賺 100 元，這就是 EPS。往下捲，看股數變多變少怎麼影響它。理財白話文入門系列「看懂股價貴不貴」第 2 篇。">
+<meta name="theme-color" content="#F0EBE1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="理財白話文">
+<meta property="og:title" content="EPS：每一股賺多少｜理財白話文入門">
+<meta property="og:description" content="早餐店一年賺 10 萬，切成 1,000 股，每一股賺 100 元，這就是 EPS。往下捲，看股數變多變少怎麼影響它。理財白話文入門系列「看懂股價貴不貴」第 2 篇。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/read-eps.html">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-read-eps.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="EPS：每一股賺多少。理財白話文入門">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="理財白話文">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=202612270212">
+<link rel="stylesheet" href="read.css?v=202612270212">
+<script>/* "202612270212" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "202612270212"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
+
+<style>
+/* 這篇的圖：一年賺的錢（淨利）是一塊長條，切成一格一格（1 格＝100 股）。格子越窄，每一股分到的越少 */
+.ep-col { fill: var(--brass); transition: x .6s, width .6s, opacity .4s; }
+.ep-col.me { fill: var(--ink); }
+.ep-t { font: 700 16px var(--sans); fill: var(--ink); transition: opacity .4s; }
+.ep-s { font: 600 14px var(--sans); fill: var(--ink-2); transition: opacity .4s; }
+.ep-ln { stroke: var(--ink); stroke-width: 1.4; transition: opacity .4s; }
+.ep-off { opacity: 0; }
+@media (max-width: 720px) { .ep-t { font-size: 24px; } .ep-s { font-size: 20px; } }
+.still .ep-col, .still .ep-t, .still .ep-s, .still .ep-ln { transition: none; }
+/* 真實例子：5 年前到現在，淨利、股數、每股 EPS 各變多少 */
+.ep-rows { list-style: none; margin: 12px 0 4px; padding: 0; }
+.ep-rows li { display: grid; grid-template-columns: 58px 1fr 1fr 1fr; align-items: center; gap: 8px; padding: 6px 0; font-family: var(--num); font-size: 14px; border-top: 1px solid var(--grid); }
+.ep-rows li.hd { border: 0; padding: 0 0 2px; font-family: var(--sans); font-size: 12px; color: var(--ink-mut); }
+.ep-rows li > :not(:first-child) { text-align: right; }
+.ep-rows a { color: var(--ink); font-weight: 700; text-decoration: none; } .ep-rows a:hover { text-decoration: underline; }
+.ep-rows b { color: var(--ink); }
+.ep-rows em { font-style: normal; color: var(--ink-2); }
+</style>
+</head>
+<body class="pg-rd">
+<header>
+  <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
+  <span class="statusline">入門・看懂股價貴不貴</span>
+  <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html">學習</a></nav>
+</header>
+<main class="rd" data-id="eps">
+<section class="rd-hero">
+  <a class="rd-back" href="read.html#s2">← 全部文章</a>
+  <div class="rd-kick">入門・看懂股價貴不貴・2／6</div>
+  <h2>EPS：每一股賺多少</h2>
+  <p>早餐店一年賺 10 萬，切成 1,000 股，每一股賺 <span class="rd-big">100</span> 元。</p>
+  <div class="rd-meta">約 2 分鐘・往下捲，圖會跟著變</div>
+  <div class="rd-scroll-hint">往下捲</div>
+</section>
+
+<section class="rd-sc" aria-label="一年賺的錢除以股數，就是每一股賺多少">
+  <figure class="rd-fig" aria-hidden="true">
+    <div class="rd-num" id="ep-num"></div>
+    <svg id="ep-svg" viewBox="0 0 600 220" role="img"></svg>
+    <div class="rd-note" id="ep-note"></div>
+    <div class="rd-legend"><span><i style="background:var(--brass)"></i>1 格＝100 股分到的</span><span><i style="background:var(--ink)"></i>你的 10 股在這一格裡</span></div>
+  </figure>
+  <div class="rd-steps">
+    <div class="rd-step" data-k="profit" data-p="10" data-n="1" data-note="付完食材、薪水、房租、稅，剩下的叫&lt;em&gt;淨利&lt;/em&gt;"><div>上一篇的早餐店，今年扣掉所有成本，賺了 <b>10</b> 萬。</div></div>
+    <div class="rd-step" data-k="split" data-p="10" data-n="10" data-note="EPS＝淨利 ÷ 股數＝10 萬 ÷ 1,000 股"><div>把 10 萬平分給 <b>1,000</b> 股，每一股賺 <b>100</b> 元。這就是 <b>EPS</b>（每股盈餘）。</div></div>
+    <div class="rd-step" data-k="dilute" data-p="10" data-n="20" data-note="股數變多，每一股分到的變少，叫&lt;em&gt;稀釋&lt;/em&gt;"><div>老闆多印 <b>1,000</b> 股發給員工。店賺一樣多，每一股只剩 <b>50</b> 元。</div></div>
+    <div class="rd-step" data-k="grow" data-p="20" data-n="20" data-note="淨利多一倍，股數也多一倍，每一股&lt;em&gt;沒有多賺&lt;/em&gt;"><div>隔年生意變好，賺了 <b>20</b> 萬。可是股數是 2,000 股，每一股還是 <b>100</b> 元。</div></div>
+    <div class="rd-step" data-k="grow" data-p="20" data-n="20" data-note="看&lt;em&gt;每一股&lt;/em&gt;分到的，才知道你那一塊有沒有變大"><div>所以公司說「今年賺更多」還不夠，要看 <b>EPS</b> 有沒有跟著變多。</div></div>
+  </div>
+</section>
+
+<section class="rd-after">
+  <div class="rd-card rd-try">
+    <h3>動手試試</h3>
+    <p class="rd-q"><label for="ep-p">店一年賺</label> <b id="ep-pv">10 萬</b></p>
+    <input class="rd-range" id="ep-p" type="range" min="5" max="30" step="1" value="10" aria-describedby="ep-out">
+    <div class="rd-scale"><span>5 萬</span><span>17.5 萬</span><span>30 萬</span></div>
+    <p class="rd-q"><label for="ep-n">一共有幾股</label> <b id="ep-nv">1,000 股</b></p>
+    <input class="rd-range" id="ep-n" type="range" min="500" max="3000" step="100" value="1000" aria-describedby="ep-out">
+    <div class="rd-scale"><span>500</span><span>1,750</span><span>3,000</span></div>
+    <div class="rd-out" id="ep-out" aria-live="polite">100 元<small>每一股賺的（EPS）・你的 10 股一年賺 1,000 元</small></div>
+  </div>
+
+  <div class="rd-card rd-real" id="ep-real">
+    <h3>真實例子</h3>
+    <p>網站追蹤的公司，<span id="ep-from">5 年前</span> 到 <span id="ep-to">最近一季</span>，一年賺的錢（近四季加起來）變多少：</p>
+    <ul class="ep-rows" id="ep-rows"><li class="muted">載入中…</li></ul>
+    <p id="ep-sum"></p>
+    <p class="muted"><span id="ep-skip"></span>股數變少，通常是公司拿錢把自己的股票買回來；股數變多，常是發股票給員工。資料來自公司每季的財報，不構成投資建議。</p>
+  </div>
+
+  <div class="rd-card rd-quiz">
+    <h3>小測驗</h3>
+    <p class="rd-q">公司今年賺的錢跟去年一樣，可是股數變多了。EPS 會怎樣？</p>
+    <div class="rd-opts">
+      <button type="button">變多</button>
+      <button type="button">不變</button>
+      <button type="button" data-ok="1">變少</button>
+    </div>
+    <p class="rd-why" hidden><b></b>EPS＝淨利 ÷ 股數。淨利一樣、股數變多，每一股分到的就變少。就像同一個便當，分給更多人吃。</p>
+  </div>
+
+  <div class="rd-next">
+    <p>知道一股一年賺 100 元了。那這一股，賣多少錢才算合理？</p>
+    <a href="read-pe.html">下一篇：本益比，幾年賺回股價 →</a>
+  </div>
+  <nav class="rd-nav" aria-label="其他文章"><a href="read-share.html">← 上一篇：股票是一小塊公司</a><a href="read.html#s2">全部入門文章</a></nav>
+</section>
+</main>
+
+<nav class="tabbar" aria-label="頁面">
+  <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 3.8l8.5 6.7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg>首頁</a>
+  <a href="fair.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>合理價</a>
+  <a href="calendar.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</a>
+  <a href="learn.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
+</nav>
+
+<script src="read.js?v=202612270212"></script>
+<script>
+/* 第二季第 2 篇：EPS。圖和動手都是固定的例子（淨利 10 萬、1,000 股）；真實例子讀 data/history/*.json 的 quarters（近四季淨利、股數、EPS） */
+(() => {
+  const svg = document.getElementById("ep-svg"), NS = "http://www.w3.org/2000/svg", MAX = 20, X0 = 10, U = 28; // 1 萬＝28 單位寬
+  const el = (n, a) => { const e = document.createElementNS(NS, n); for (const [x, y] of Object.entries(a)) e.setAttribute(x, y); svg.append(e); return e; };
+  const cols = Array.from({ length: MAX }, () => el("rect", { class: "ep-col", x: X0, y: 64, width: 0, height: 112, rx: 3 }));
+  const top = el("text", { class: "ep-t", x: X0, y: 44 }), sub = el("text", { class: "ep-s", x: X0, y: 206 });
+  const ln = el("line", { class: "ep-ln", x1: X0, y1: 184, x2: X0, y2: 190 });
+  const num = document.getElementById("ep-num"), note = document.getElementById("ep-note");
+  if (window.SVRead?.still()) svg.classList.add("still");
+  const wan = (x) => `${x.toLocaleString()} 萬`;
+  function show(st) {
+    const p = +st.dataset.p, n = +st.dataset.n, W = p * U, gap = n > 1 ? 3 : 0, w = (W - gap * (n - 1)) / n;
+    cols.forEach((c, i) => {
+      const on = i < n;
+      c.style.x = `${X0 + (on ? i : n - 1) * (w + gap)}px`; c.style.width = `${on ? w : 0}px`;
+      c.classList.toggle("ep-off", !on);
+      c.classList.toggle("me", on && i === 0 && n > 1);
+    });
+    top.textContent = `一年賺 ${wan(p)}` + (n > 1 ? `・${(n * 100).toLocaleString()} 股` : "");
+    const eps = n > 1 ? p * 1e4 / (n * 100) : 0;
+    sub.textContent = n > 1 ? `1 格（100 股）分到 ${(eps * 100).toLocaleString()} 元` : "";
+    ln.setAttribute("x1", X0 + w / 2); ln.setAttribute("x2", X0 + w / 2);
+    ln.classList.toggle("ep-off", n === 1); sub.classList.toggle("ep-off", n === 1);
+    num.innerHTML = n > 1 ? `每一股賺（EPS）<b>${eps.toLocaleString()} 元</b>` : `一年賺（淨利）<b>${wan(p)}</b>`;
+    note.innerHTML = st.dataset.note || "";
+  }
+  show(document.querySelector(".rd-step"));
+  addEventListener("rd:step", (e) => show(e.detail.el));
+
+  // 動手：淨利 ÷ 股數
+  const $ = (id) => document.getElementById(id), pr = $("ep-p"), nr = $("ep-n");
+  function calc() {
+    const p = +pr.value, n = +nr.value, eps = p * 1e4 / n, f = (x) => x >= 100 ? Math.round(x).toLocaleString() : (+x.toFixed(1)).toLocaleString();
+    $("ep-pv").textContent = wan(p); $("ep-nv").textContent = `${n.toLocaleString()} 股`;
+    $("ep-out").innerHTML = `${f(eps)} 元<small>每一股賺的（EPS）・你的 10 股一年賺 ${f(eps * 10)} 元</small>`;
+  }
+  pr.addEventListener("input", calc); nr.addEventListener("input", calc); calc();
+
+  // 真實例子：最近一季 vs 大約 5 年前那一季（近四季加總）。還在虧錢或財報不滿 5 年的不算
+  const Q = window.SV_Q || "", get = (u) => fetch(u + Q, window.SV_OPT).then((x) => x.ok ? x.json() : Promise.reject());
+  const mo = (d) => +d.slice(0, 4) * 12 + +d.slice(5, 7), ym = (d) => `${d.slice(0, 4)} 年 ${+d.slice(5, 7)} 月`;
+  const chg = (r) => r >= 2 ? `${r.toFixed(1)} 倍` : `${r >= 1 ? "+" : "−"}${Math.round(Math.abs(r - 1) * 100)}%`;
+  get("data/summary.json").then(async (S) => {
+    const skip = [], R = [];
+    let d0 = null, d1 = null;
+    await Promise.all(S.stocks.map((s) => get(`data/history/${s.ticker}.json`).then((h) => {
+      const q = h.quarters || [], a = q.at(-1);
+      const b = a && q.filter((x) => Math.abs(mo(x.end) - (mo(a.end) - 60)) <= 2).sort((x, y) => Math.abs(mo(x.end) - mo(a.end) + 60) - Math.abs(mo(y.end) - mo(a.end) + 60))[0];
+      if (!b || !(a.eps > 0) || !(b.eps > 0) || !(b.net_income > 0)) { skip.push(s.ticker); return; }
+      R.push({ t: s.ticker, ni: a.net_income / b.net_income, sh: a.shares / b.shares, eps: a.eps / b.eps, i: S.stocks.indexOf(s) });
+      if (!d1 || a.end > d1) d1 = a.end; if (!d0 || b.end < d0) d0 = b.end;
+    }).catch(() => skip.push(s.ticker))));
+    if (!R.length) throw 0;
+    R.sort((a, b) => a.i - b.i);
+    $("ep-from").textContent = ym(d0); $("ep-to").textContent = ym(d1);
+    $("ep-rows").innerHTML = `<li class="hd"><span></span><span>一年賺的</span><span>股數</span><span>每一股賺的</span></li>` +
+      R.map((x) => `<li><a href="stock.html#/${x.t}">${x.t}</a><em>${chg(x.ni)}</em><em>${chg(x.sh)}</em><b>${chg(x.eps)}</b></li>`).join("");
+    const up = R.reduce((a, b) => (b.eps / b.ni > a.eps / a.ni ? b : a)), dn = R.reduce((a, b) => (b.eps / b.ni < a.eps / a.ni ? b : a));
+    const pc = (r) => `${Math.round(Math.abs(r - 1) * 100)}%`, mv = (r) => r >= 1 ? "多了" : "少了";
+    let s = "";
+    if (up.sh < 1) s += `${up.t} 一年賺的${mv(up.ni)} ${pc(up.ni)}，股數少了 ${pc(up.sh)}，每一股賺的${mv(up.eps)} <b>${pc(up.eps)}</b>。`;
+    if (dn.sh > 1) s += `${dn.t} 股數多了 ${pc(dn.sh)}，一年賺的${mv(dn.ni)} ${pc(dn.ni)}，每一股賺的${mv(dn.eps)} <b>${pc(dn.eps)}</b>。`;
+    $("ep-sum").innerHTML = s;
+    if (skip.length) $("ep-skip").textContent = `${skip.join("、")} 還在虧錢或財報不滿 5 年，沒有算進去。`;
+  }).catch(() => { $("ep-rows").innerHTML = `<li class="muted">資料暫時讀不到，請稍後再試。</li>`; });
+})();
+</script>
+<script src="mascot.js?v=202612270212"></script>
+<script src="settings.js?v=202612270212"></script>
+</body>
+</html>

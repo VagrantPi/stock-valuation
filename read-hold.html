@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html class="site" lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>抱著還是進進出出：錯過最好的幾週｜理財白話文入門</title>
+<meta name="description" content="1 萬美元買美國運通抱 10 年變 4 萬；只錯過漲最多的 10 週，連 1 萬都不到。往下捲，看為什麼進進出出很難贏過抱著。理財白話文入門系列「錢怎麼會長大」第 5 篇。">
+<meta name="theme-color" content="#F0EBE1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="理財白話文">
+<meta property="og:title" content="抱著還是進進出出：錯過最好的幾週｜理財白話文入門">
+<meta property="og:description" content="1 萬美元買美國運通抱 10 年變 4 萬；只錯過漲最多的 10 週，連 1 萬都不到。往下捲，看為什麼進進出出很難贏過抱著。理財白話文入門系列「錢怎麼會長大」第 5 篇。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/read-hold.html">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-read-hold.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="抱著還是進進出出：錯過最好的幾週。理財白話文入門">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="理財白話文">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=202612270212">
+<link rel="stylesheet" href="read.css?v=202612270212">
+<script>/* "202612270212" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "202612270212"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
+
+<style>
+/* 這篇的圖：AXP 2016/12～2026/12 每週收盤，1 萬美元一直抱著的價值；捲到不同段落時標出漲最多的 10 週、2020 年那兩組「大跌→大漲」，最後疊上「錯過最好 10 週」的線 */
+.hd-clip rect { transition: width 1.2s cubic-bezier(.4,0,.2,1); }
+.hd-hold { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; transition: opacity .45s, d .9s cubic-bezier(.4,0,.2,1); }
+.hd-miss { fill: none; stroke: var(--brass-2); stroke-width: 2.6; stroke-linejoin: round; opacity: 0; transition: opacity .5s, d .9s cubic-bezier(.4,0,.2,1); }
+#hd-svg[data-s="miss"] .hd-miss, #hd-svg[data-s="both"] .hd-miss { opacity: 1; }
+#hd-svg[data-s="miss"] .hd-hold { opacity: .35; }
+.hd-best { fill: var(--brass-2); stroke: var(--page); stroke-width: 1.5; opacity: 0; transition: opacity .4s, cx .9s cubic-bezier(.4,0,.2,1), cy .9s cubic-bezier(.4,0,.2,1); }
+#hd-svg[data-s="best"] .hd-best, #hd-svg[data-s="pair"] .hd-best.pair { opacity: 1; }
+.hd-worst { fill: var(--page); stroke: var(--ink); stroke-width: 2; opacity: 0; transition: opacity .4s, cx .9s cubic-bezier(.4,0,.2,1), cy .9s cubic-bezier(.4,0,.2,1); }
+#hd-svg[data-s="pair"] .hd-worst { opacity: 1; }
+.hd-band { fill: var(--brass); opacity: 0; transition: opacity .4s; }
+#hd-svg[data-s="pair"] .hd-band { opacity: .16; }
+#hd-svg[data-s="pair"] .hd-one, #hd-svg[data-s="pair"] .hd-tag { opacity: 0; }
+.hd-one { transition: opacity .4s; }
+.hd-ax { stroke: var(--axis); stroke-width: 1; } .hd-one { stroke: var(--axis); stroke-dasharray: 3 4; }
+.hd-lb { font: 600 12px var(--num); fill: var(--ink-mut); }
+.hd-tag { font: 700 14px var(--num); opacity: 0; transition: opacity .4s .5s; }
+.hd-tag.h { fill: var(--ink); } .hd-tag.m { fill: var(--brass-2); }
+#hd-svg[data-s="hold"] .hd-tag.h, #hd-svg[data-s="best"] .hd-tag.h, #hd-svg[data-s="miss"] .hd-tag.m, #hd-svg[data-s="both"] .hd-tag { opacity: 1; }
+@media (max-width: 720px) { .hd-lb { font-size: 18px; } .hd-tag { font-size: 22px; } }
+.still .hd-one, .still .hd-clip rect, .still .hd-hold, .still .hd-miss, .still .hd-best, .still .hd-worst, .still .hd-band, .still .hd-tag { transition: none; }
+/* 動手：2020 年上半年的小圖，標出賣掉和買回的那週 */
+#hd-try { display: block; width: 100%; height: auto; margin: 6px 0 2px; }
+#hd-try .ln { fill: none; stroke: var(--ink); stroke-width: 2; }
+#hd-try .out { fill: var(--brass); opacity: .18; }
+#hd-try .s, #hd-try .b { stroke: var(--page); stroke-width: 2; } #hd-try .s { fill: var(--ink); } #hd-try .b { fill: var(--brass-2); }
+#hd-try text { font: 600 13px var(--num); fill: var(--ink-mut); }
+.hd-rows { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-family: var(--num); font-size: 14px; }
+.hd-rows th { text-align: right; font: 600 12px var(--sans); color: var(--ink-mut); padding: 4px 0; }
+.hd-rows th:first-child, .hd-rows td:first-child { text-align: left; }
+.hd-rows td { text-align: right; padding: 6px 0; border-top: 1px solid var(--grid); color: var(--ink); }
+.hd-rows td:first-child a { color: var(--ink); font-weight: 700; text-decoration: none; } .hd-rows td:first-child a:hover { text-decoration: underline; }
+.hd-rows td.m { color: var(--brass-2); font-weight: 700; }
+</style>
+</head>
+<body class="pg-rd">
+<header>
+  <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
+  <span class="statusline">入門・錢怎麼會長大</span>
+  <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html">學習</a></nav>
+</header>
+<main class="rd" data-id="hold">
+<section class="rd-hero">
+  <a class="rd-back" href="read.html#s1">← 全部文章</a>
+  <div class="rd-kick">入門・錢怎麼會長大・5／6</div>
+  <h2>抱著還是進進出出：錯過最好的幾週</h2>
+  <p>1 萬美元抱 10 年，變 <span class="rd-big">4</span> 萬。只錯過其中 10 週，連 1 萬都不到。</p>
+  <div class="rd-meta">約 2 分鐘・往下捲，圖會跟著變</div>
+  <div class="rd-scroll-hint">往下捲</div>
+</section>
+
+<section class="rd-sc" aria-label="一直抱著和錯過最好 10 週，結果差多少">
+  <figure class="rd-fig" aria-hidden="true">
+    <div class="rd-num" id="hd-num"></div>
+    <svg id="hd-svg" viewBox="0 0 600 340" role="img"></svg>
+    <div class="rd-note" id="hd-note"></div>
+    <div class="rd-legend"><span><i style="background:var(--ink)"></i>一直抱著</span><span><i style="background:var(--brass-2)"></i>錯過最好的 10 週</span></div>
+  </figure>
+  <div class="rd-steps">
+    <div class="rd-step" data-s="hold" data-note="這是美國運通真的股價，每週一個點"><div>2016 年 12 月，用 <b>1 萬美元</b>買美國運通（AXP），10 年都不動。</div></div>
+    <div class="rd-step" data-s="best" data-note="10 週，只佔全部的 &lt;em&gt;2%&lt;/em&gt;"><div>10 年有 <b>521</b> 週。圖上的點，是漲最多的 <b>10</b> 週。</div></div>
+    <div class="rd-step" data-s="pair" data-note="空心圈是跌最慘的週，實心點是漲最多的週"><div>漲最多的兩週，就緊跟在跌最慘的週後面：<b>2020 年 3 月底、4 月初</b>。</div></div>
+    <div class="rd-step" data-s="miss" data-note="比當初放進去的 1 萬 &lt;em&gt;還少&lt;/em&gt;"><div>大跌時嚇得賣掉、等穩了再買回來，很容易就錯過這幾週。</div></div>
+    <div class="rd-step" data-s="both" data-note="521 週裡，只差了 &lt;em&gt;10 週&lt;/em&gt;"><div>抱著：<b>4 萬</b>。錯過最好的 10 週：<b>不到 1 萬</b>。進進出出，很難剛好躲過跌、又接到漲。</div></div>
+  </div>
+</section>
+
+<section class="rd-after">
+  <div class="rd-card rd-try">
+    <h3>動手試試</h3>
+    <p class="rd-q">2020 年初，你有 1 萬美元的美國運通。疫情來了，你會在哪一週賣掉、哪一週買回來？</p>
+    <svg id="hd-try" viewBox="0 0 600 170" aria-hidden="true"></svg>
+    <div class="rd-legend"><span><i style="background:var(--ink);border-radius:50%"></i>賣掉</span><span><i style="background:var(--brass-2);border-radius:50%"></i>買回</span><span><i style="background:var(--brass);opacity:.3"></i>沒有股票的那幾週</span></div>
+    <p class="rd-q"><label for="hd-sell">賣掉那週</label> <b id="hd-sellv"></b></p>
+    <input class="rd-range" id="hd-sell" type="range" min="0" max="21" step="1" value="7" aria-describedby="hd-out">
+    <p class="rd-q"><label for="hd-buy">買回那週</label> <b id="hd-buyv"></b></p>
+    <input class="rd-range" id="hd-buy" type="range" min="0" max="21" step="1" value="18" aria-describedby="hd-out">
+    <div class="rd-out" id="hd-out" aria-live="polite">—</div>
+    <p class="muted" id="hd-cmp"></p>
+  </div>
+
+  <div class="rd-card rd-real" id="hd-real">
+    <h3>真實例子</h3>
+    <p>網站追蹤的股票，最近 10 年一直抱著，和只錯過漲最多的 10 週，大約變成幾倍：</p>
+    <table class="hd-rows"><thead><tr><th>股票</th><th>一直抱著</th><th>錯過最好 10 週</th><th>少了</th></tr></thead><tbody id="hd-rows"><tr><td class="muted" colspan="4">載入中…</td></tr></tbody></table>
+    <p class="muted"><span id="hd-skip"></span>只算股價（每週收盤），不含股利。這些都是現在還很有名的公司。過去的漲跌不代表未來，也不構成投資建議。</p>
+  </div>
+
+  <div class="rd-card rd-quiz">
+    <h3>小測驗</h3>
+    <p class="rd-q">10 年 521 週，只錯過漲最多的 10 週，結果會怎樣？</p>
+    <div class="rd-opts">
+      <button type="button">差不多，少一點點</button>
+      <button type="button" data-ok="1">少很多，可能連本金都不到</button>
+      <button type="button">反而比較多</button>
+    </div>
+    <p class="rd-why" hidden><b></b>美國運通這 10 年抱著變 4 倍，錯過最好的 10 週連本金都不到。漲最多的週常常就在跌最慘的週旁邊，大跌時賣掉，很容易剛好錯過。</p>
+  </div>
+
+  <div class="rd-next">
+    <p>可是萬一大跌時，你剛好急需用錢，不得不賣呢？</p>
+    <a href="read-emergency.html">下一篇：先存緊急預備金再投資 →</a>
+  </div>
+  <nav class="rd-nav" aria-label="其他文章"><a href="read-dca.html">← 上一篇：定期定額</a><a href="read.html#s1">全部入門文章</a></nav>
+</section>
+</main>
+
+<nav class="tabbar" aria-label="頁面">
+  <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 3.8l8.5 6.7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg>首頁</a>
+  <a href="fair.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>合理價</a>
+  <a href="calendar.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</a>
+  <a href="learn.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
+</nav>
+
+<script src="read.js?v=202612270212"></script>
+<script>
+/* 第 5 篇：抱著還是進進出出。圖和動手都讀 data/history/AXP.json，捲動的故事固定用 2016-12-19～2026-12-14 這 10 年（數字不會隨每天更新而變，和段落文字一致）；
+   真實例子取每檔最近 10 年（資料不滿 10 年的不算） */
+(() => {
+  const FROM = "2016-12-19", TO = "2026-12-14", K = 10, Q = window.SV_Q || "";
+  const $ = (id) => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+  const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const [x, y] of Object.entries(a)) e.setAttribute(x, y); p.append(e); return e; };
+  const get = (u) => fetch(u + Q, window.SV_OPT).then((r) => r.ok ? r.json() : Promise.reject());
+  const usd = (x) => x >= 1e4 ? `${(x / 1e4).toFixed(1)} 萬美元` : `${Math.round(x).toLocaleString()} 美元`;
+  const md = (d) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+  // 從週收盤算出「一直抱著」和「錯過最好 k 週」兩條價值線（錯過那週 = 那週報酬當作 0）
+  const series = (p, k) => {
+    const r = p.slice(1).map((x, i) => x[1] / p[i][1]), top = new Set(r.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, k).map((x) => x[1]));
+    const hold = [1], miss = [1];
+    r.forEach((v, i) => { hold.push(hold.at(-1) * v); miss.push(miss.at(-1) * (top.has(i) ? 1 : v)); });
+    return { r, top, hold, miss };
+  };
+  const svg = $("hd-svg"), still = window.SVRead?.still();
+  if (still) svg.classList.add("still");
+
+  get("data/history/AXP.json").then((h) => {
+    const all = h.prices.filter((x) => x[1] > 0), p = all.filter((x) => x[0] >= FROM && x[0] <= TO);
+    const S = series(p, K), n = p.length - 1, W0 = 1e4;
+    const worst = new Set(S.r.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]).slice(0, K).map((x) => x[1]));
+    // 「大跌→大漲」：最好的週，前一週剛好是最差的 10 週之一
+    const pair = new Set([...S.top].filter((i) => worst.has(i - 1)));
+    const X0 = 20, W = 500, Y0 = 300, H = 270, YM = Math.max(...S.hold) * 1.05;
+    const y20 = p.findIndex((x) => x[0] >= "2020-02-17"), y20e = p.findIndex((x) => x[0] >= "2020-04-20");
+    // 顯示範圍 [a, b]（週的序號）和縱軸上限；放大時只看 2019 年底～2020 年中，縱軸也跟著縮
+    const FULL = { a: 0, b: n, lo: 0, hi: YM }, ZA = Math.max(0, y20 - 14), ZB = Math.min(n, y20e + 14);
+    const zv = S.hold.slice(ZA, ZB + 1), ZOOM = { a: ZA, b: ZB, lo: Math.min(...zv) * 0.85, hi: Math.max(...zv) * 1.08 };
+    let V = FULL;
+    const X = (i) => X0 + ((i - V.a) / (V.b - V.a)) * W, Y = (v) => Y0 - ((v - V.lo) / (V.hi - V.lo)) * H;
+    const d = (s) => s.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join("");
+    const cp = el("clipPath", { id: "hd-cp", class: "hd-clip" }, el("defs", {}, svg)), cr = el("rect", { x: X0 - 3, y: 0, width: 0, height: 340 }, cp);
+    const band = el("rect", { class: "hd-band", y: 20, height: Y0 - 20 }, svg);
+    el("line", { class: "hd-ax", x1: X0, x2: X0 + W, y1: Y0 + .5, y2: Y0 + .5 }, svg);
+    el("line", { class: "hd-one", x1: X0, x2: X0 + W, y1: Y(1), y2: Y(1) }, svg);
+    const g = el("g", { "clip-path": "url(#hd-cp)" }, svg);
+    const ph = el("path", { class: "hd-hold" }, g), pm = el("path", { class: "hd-miss" }, g);
+    const dots = [...[...S.top].map((i) => [el("circle", { class: "hd-best" + (pair.has(i) ? " pair" : ""), r: 5.5 }, g), i + 1]),
+                  ...[...pair].map((i) => [el("circle", { class: "hd-worst", r: 5.5 }, g), i])];
+    const tag = (c, v, t) => { const e = el("text", { class: "hd-tag " + c, x: X0 + W + 6, y: Y(v) + 5 }, svg); e.textContent = t; };
+    tag("h", S.hold[n], `${(S.hold[n]).toFixed(1)} 萬`); tag("m", S.miss[n], `${S.miss[n].toFixed(2)} 萬`);
+    const lb = (a) => el("text", { class: "hd-lb", y: Y0 + 22, "text-anchor": a }, svg);
+    const L1 = lb("start"), L2 = lb("end"), L3 = lb("middle");
+    const ym = (i) => `${p[i][0].slice(0, 4)} 年${V === ZOOM ? ` ${+p[i][0].slice(5, 7)} 月` : ""}`;
+    function draw(v) {
+      V = v;
+      ph.style.d = `path("${d(S.hold)}")`; pm.style.d = `path("${d(S.miss)}")`;
+      dots.forEach(([c, i]) => { c.style.cx = `${X(i)}px`; c.style.cy = `${Y(S.hold[i])}px`; });
+      band.setAttribute("x", X(y20)); band.setAttribute("width", X(y20e) - X(y20));
+      L1.setAttribute("x", X0); L1.textContent = ym(v.a); L2.setAttribute("x", X0 + W); L2.textContent = ym(v.b);
+      L3.setAttribute("x", (X(y20) + X(y20e)) / 2); L3.textContent = v === ZOOM ? "" : "2020";
+    }
+    draw(FULL);
+    const big = [...pair].sort((a, b) => S.r[b] - S.r[a])[0];
+    const NUM = {
+      hold: ["一直抱著 10 年", usd(W0 * S.hold[n])], best: ["漲最多的週", `${K} / ${n}`],
+      pair: [`2020 年 ${md(p[big + 1][0])} 那週`, `+${((S.r[big] - 1) * 100).toFixed(1)}%`],
+      miss: [`錯過最好的 ${K} 週`, usd(W0 * S.miss[n])], both: ["抱著 vs 錯過 10 週", `差 ${(S.hold[n] / S.miss[n]).toFixed(1)} 倍`] };
+    const show = (st) => {
+      const k = st.dataset.s; svg.dataset.s = k; cr.style.width = `${W + 6}px`;
+      const want = k === "pair" ? ZOOM : FULL; if (want !== V) draw(want);
+      const [a, b] = NUM[k]; $("hd-num").innerHTML = `${a}<b>${b}</b>`;
+      $("hd-note").innerHTML = k === "pair" ? `前一週剛跌掉 <em>${((1 - S.r[big - 1]) * 100).toFixed(0)}%</em>。空心圈是跌最慘的週，實心點是漲最多的週` : st.dataset.note || "";
+    };
+    addEventListener("rd:step", (e) => show(e.detail.el));
+    const cur = document.querySelector(".rd-step.on"); if (cur) show(cur);
+
+    // 動手：2020/1/27～6/29，選賣掉與買回的週（買回不能早於賣掉）
+    const T = all.filter((x) => x[0] >= "2020-01-27" && x[0] <= "2020-06-29"), m = T.length - 1, P0 = T[0][1];
+    const tv = $("hd-try"), tx = (i) => 30 + (i / m) * 540, ty = (v) => 150 - ((v - 60) / 80) * 130;
+    const out = el("rect", { class: "out", y: 10, height: 140 }, tv);
+    el("path", { class: "ln", d: T.map((x, i) => `${i ? "L" : "M"}${tx(i)},${ty(x[1])}`).join("") }, tv);
+    const ms = el("circle", { class: "s", r: 7 }, tv), mb = el("circle", { class: "b", r: 7 }, tv);
+    [[0, "start"], [m, "end"]].forEach(([i, a]) => { const e = el("text", { x: tx(i), y: 166, "text-anchor": a }, tv); e.textContent = md(T[i][0]); });
+    const sell = $("hd-sell"), buy = $("hd-buy"); sell.max = buy.max = m;
+    const holdV = W0 * T[m][1] / P0;
+    function calc(e) {
+      let s = +sell.value, b = +buy.value;
+      if (b < s) { if (e?.target === sell) buy.value = b = s; else sell.value = s = b; }
+      const v = W0 * (T[s][1] / P0) * (T[m][1] / T[b][1]);
+      $("hd-sellv").textContent = `${md(T[s][0])} 那週`; $("hd-buyv").textContent = `${md(T[b][0])} 那週`;
+      ms.setAttribute("cx", tx(s)); ms.setAttribute("cy", ty(T[s][1])); mb.setAttribute("cx", tx(b)); mb.setAttribute("cy", ty(T[b][1]));
+      out.setAttribute("x", tx(s)); out.setAttribute("width", Math.max(0, tx(b) - tx(s)));
+      $("hd-out").innerHTML = `${usd(v)}<small>一直抱著：${usd(holdV)}</small>`;
+      $("hd-cmp").textContent = v > holdV + 50 ? "這次你躲過了一段跌。但事前沒人知道哪週是低點，要猜對兩次（賣和買）才會贏。"
+        : v < holdV - 50 ? "賣在低點附近、等漲回來才敢買，就錯過了反彈最快的那幾週。" : "結果和一直抱著差不多。";
+    }
+    sell.addEventListener("input", calc); buy.addEventListener("input", calc); calc();
+  }).catch(() => { $("hd-out").innerHTML = `<small>資料暫時讀不到，請稍後再試。</small>`; });
+
+  // 真實例子：追蹤清單裡有 10 年資料的股票，各自最近 10 年
+  get("data/summary.json").then(async (S0) => {
+    const T = S0.stocks.map((s) => s.ticker), rows = [], skip = [];
+    for (const t of T) {
+      const h = await get(`data/history/${t}.json`).catch(() => null); if (!h) { skip.push(t); continue; }
+      const p = h.prices.filter((x) => x[1] > 0), last = p.at(-1)[0], fr = `${+last.slice(0, 4) - 10}${last.slice(4)}`;
+      if (p[0][0] > fr) { skip.push(t); continue; }
+      const s = series(p.filter((x) => x[0] >= fr), K);
+      rows.push({ t, h: s.hold.at(-1), m: s.miss.at(-1) });
+    }
+    rows.sort((a, b) => b.h - a.h);
+    $("hd-rows").innerHTML = rows.map((r) => `<tr><td><a href="stock.html#/${r.t}">${r.t}</a></td><td>${r.h.toFixed(1)} 倍</td><td class="m">${r.m.toFixed(1)} 倍</td><td>${Math.round((1 - r.m / r.h) * 100)}%</td></tr>`).join("");
+    if (skip.length) $("hd-skip").textContent = `${skip.join("、")} 的資料不滿 10 年，沒有算進去。`;
+  }).catch(() => { $("hd-rows").innerHTML = `<tr><td class="muted" colspan="4">資料暫時讀不到，請稍後再試。</td></tr>`; });
+})();
+</script>
+<script src="mascot.js?v=202612270212"></script>
+<script src="settings.js?v=202612270212"></script>
+</body>
+</html>

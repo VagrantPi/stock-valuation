@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html class="site" lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本益比：幾年賺回股價｜理財白話文入門</title>
+<meta name="description" content="一股 1,000 元、一年賺 100 元，要 10 年才賺回來，本益比就是 10 倍。往下捲，看為什麼有人願意付 30 倍。理財白話文入門系列「看懂股價貴不貴」第 3 篇。">
+<meta name="theme-color" content="#F0EBE1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="理財白話文">
+<meta property="og:title" content="本益比：幾年賺回股價｜理財白話文入門">
+<meta property="og:description" content="一股 1,000 元、一年賺 100 元，要 10 年才賺回來，本益比就是 10 倍。往下捲，看為什麼有人願意付 30 倍。理財白話文入門系列「看懂股價貴不貴」第 3 篇。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/read-pe.html">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-read-pe.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="本益比：幾年賺回股價。理財白話文入門">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="理財白話文">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=202612270212">
+<link rel="stylesheet" href="read.css?v=202612270212">
+<script>/* "202612270212" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "202612270212"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
+
+<style>
+/* 這篇的圖：外框長度＝一股的價錢，一格＝一年賺回來的錢。填滿要幾格，本益比就是幾倍 */
+.pe-box { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.pe-y { fill: var(--brass); transition: x .6s, width .6s, opacity .35s; }
+.pe-y.off { opacity: 0; }
+.pe-t { font: 700 16px var(--sans); fill: var(--ink); }
+#pe-b { transition: opacity .5s; } #pe-b.off { opacity: 0; }
+@media (max-width: 720px) { .pe-t { font-size: 22px; } }
+.still .pe-y, .still #pe-b { transition: none; }
+/* 真實例子：現在的本益比，和自己過去約 10 年的中間值 */
+.pe-rows { list-style: none; margin: 12px 0 4px; padding: 0; }
+.pe-rows li { display: grid; grid-template-columns: 64px 1fr 1fr; align-items: center; gap: 8px; padding: 6px 0; font-family: var(--num); font-size: 14px; border-top: 1px solid var(--grid); }
+.pe-rows li.hd { border: 0; padding: 0 0 2px; font-family: var(--sans); font-size: 12px; color: var(--ink-mut); }
+.pe-rows li > :not(:first-child) { text-align: right; }
+.pe-rows a { color: var(--ink); font-weight: 700; text-decoration: none; } .pe-rows a:hover { text-decoration: underline; }
+.pe-rows b { color: var(--ink); }
+.pe-rows em { font-style: normal; color: var(--ink-2); }
+</style>
+</head>
+<body class="pg-rd">
+<header>
+  <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
+  <span class="statusline">入門・看懂股價貴不貴</span>
+  <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html">學習</a></nav>
+</header>
+<main class="rd" data-id="pe">
+<section class="rd-hero">
+  <a class="rd-back" href="read.html#s2">← 全部文章</a>
+  <div class="rd-kick">入門・看懂股價貴不貴・3／6</div>
+  <h2>本益比：幾年賺回股價</h2>
+  <p>一股 1,000 元，一年賺 100 元，要 <span class="rd-big">10</span> 年才賺得回來。</p>
+  <div class="rd-meta">約 2 分鐘・往下捲，圖會跟著變</div>
+  <div class="rd-scroll-hint">往下捲</div>
+</section>
+
+<section class="rd-sc" aria-label="每年賺的錢一格一格填滿股價，要幾年填滿，本益比就是幾倍">
+  <figure class="rd-fig" aria-hidden="true">
+    <div class="rd-num" id="pe-num"></div>
+    <svg id="pe-svg" viewBox="0 0 600 220" role="img"></svg>
+    <div class="rd-note" id="pe-note"></div>
+    <div class="rd-legend"><span><i style="background:none;box-shadow:inset 0 0 0 1.5px var(--ink)"></i>一股的價錢</span><span><i style="background:var(--brass)"></i>1 格＝一年賺的</span></div>
+  </figure>
+  <div class="rd-steps">
+    <div class="rd-step" data-a="1" data-num="第 1 年|賺回 100 元" data-note="EPS 就是上一篇的「&lt;em&gt;每一股賺多少&lt;/em&gt;」"><div>早餐店一股賣 <b>1,000</b> 元，每一股一年賺 <b>100</b> 元。</div></div>
+    <div class="rd-step" data-a="10" data-num="本益比|10 倍" data-note="本益比＝股價 ÷ EPS＝1,000 ÷ 100"><div>照這個速度，<b>10</b> 年賺回 1,000 元。這就是<b style="font-family:inherit">本益比</b> <b>10</b> 倍。</div></div>
+    <div class="rd-step" data-a="10" data-b="30" data-num="隔壁飲料店・本益比|30 倍" data-note="一樣賺 100 元，價錢卻是 &lt;em&gt;3 倍&lt;/em&gt;"><div>隔壁飲料店，每一股也賺 <b>100</b> 元，一股卻賣 <b>3,000</b> 元。要 <b>30</b> 年才賺回來。</div></div>
+    <div class="rd-step" data-a="10" data-b="11" data-g="1" data-num="每年多賺 20%|約 11 年" data-note="格子一年比一年寬，因為賺得&lt;em&gt;越來越多&lt;/em&gt;"><div>為什麼有人買？因為他們相信飲料店每年能多賺 <b>20%</b>。真的做到，大約 <b>11</b> 年就賺回來。</div></div>
+    <div class="rd-step" data-a="10" data-b="30" data-num="沒有成長|30 年" data-note="付得越貴，就越&lt;em&gt;不能失望&lt;/em&gt;"><div>要是沒做到，就還是 <b>30</b> 年。本益比高，代表大家<b style="font-family:inherit">期待很高</b>。</div></div>
+  </div>
+</section>
+
+<section class="rd-after">
+  <div class="rd-card rd-try">
+    <h3>動手試試</h3>
+    <p class="rd-q"><label for="pe-p">一股賣</label> <b id="pe-pv">1,000 元</b></p>
+    <input class="rd-range" id="pe-p" type="range" min="200" max="5000" step="100" value="1000" aria-describedby="pe-out">
+    <div class="rd-scale"><span>200</span><span>2,600</span><span>5,000</span></div>
+    <p class="rd-q"><label for="pe-e">每一股一年賺</label> <b id="pe-ev">100 元</b></p>
+    <input class="rd-range" id="pe-e" type="range" min="20" max="300" step="10" value="100" aria-describedby="pe-out">
+    <div class="rd-scale"><span>20</span><span>160</span><span>300</span></div>
+    <div class="rd-out" id="pe-out" aria-live="polite">10 倍<small>本益比・大約 10 年賺回股價</small></div>
+  </div>
+
+  <div class="rd-card rd-real" id="pe-real">
+    <h3>真實例子</h3>
+    <p>網站追蹤的公司，現在的本益比，和它自己過去約 10 年的中間值：</p>
+    <ul class="pe-rows" id="pe-rows"><li class="muted">載入中…</li></ul>
+    <p id="pe-sum"></p>
+    <p class="muted"><span id="pe-skip"></span>本益比低不一定便宜：可能是今年剛好賺特別多，或大家覺得以後會賺更少。這裡用最近一週收盤價 ÷ 近四季 EPS，不構成投資建議。</p>
+  </div>
+
+  <div class="rd-card rd-quiz">
+    <h3>小測驗</h3>
+    <p class="rd-q">A 一股 50 元，一年賺 1 元；B 一股 500 元，一年賺 50 元。用本益比看，哪個比較便宜？</p>
+    <div class="rd-opts">
+      <button type="button">A，一股只要 50 元</button>
+      <button type="button" data-ok="1">B，本益比比較低</button>
+      <button type="button">一樣</button>
+    </div>
+    <p class="rd-why" hidden><b></b>A 是 50 ÷ 1＝50 倍，B 是 500 ÷ 50＝10 倍。一股的價錢低，不代表便宜，要跟它賺的錢比。</p>
+  </div>
+
+  <div class="rd-next">
+    <p>公司賺的錢，有些會直接發到你手上。一年能領回多少？</p>
+    <a href="read-yield.html">下一篇：殖利率，每年領回多少 →</a>
+  </div>
+  <nav class="rd-nav" aria-label="其他文章"><a href="read-eps.html">← 上一篇：EPS</a><a href="read.html#s2">全部入門文章</a></nav>
+</section>
+</main>
+
+<nav class="tabbar" aria-label="頁面">
+  <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 3.8l8.5 6.7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg>首頁</a>
+  <a href="fair.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>合理價</a>
+  <a href="calendar.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</a>
+  <a href="learn.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
+</nav>
+
+<script src="read.js?v=202612270212"></script>
+<script>
+/* 第二季第 3 篇：本益比。圖和動手是固定的例子（EPS 100 元；股價 1,000 和 3,000 元）；真實例子讀 data/history/*.json：股價 ÷ 當時已公布的近四季 EPS */
+(() => {
+  const svg = document.getElementById("pe-svg"), NS = "http://www.w3.org/2000/svg", X0 = 10, U = 580 / 3000, H = 46;
+  const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const [x, y] of Object.entries(a)) e.setAttribute(x, y); (p || svg).append(e); return e; };
+  function shop(name, price, y, id) {
+    const g = el("g", { id });
+    el("text", { class: "pe-t", x: X0, y: y - 12 }, g).textContent = `${name}・一股 ${price.toLocaleString()} 元`;
+    const seg = Array.from({ length: price / 100 }, () => el("rect", { class: "pe-y off", x: X0, y, width: 0, height: H, rx: 2 }, g));
+    el("rect", { class: "pe-box", x: X0, y, width: price * U, height: H, rx: 3 }, g);
+    // 填 n 年；grow＝每年多賺 20%，最後一年只畫到填滿為止
+    return { g, fill(n, grow) {
+      let sum = 0;
+      seg.forEach((r, i) => {
+        const on = i < n, w = on ? Math.min(100 * (grow ? 1.2 ** i : 1), price - sum) : 0;
+        r.style.x = `${X0 + sum * U + 1}px`; r.style.width = `${Math.max(w * U - 2, 0)}px`;
+        r.classList.toggle("off", !on); sum += w;
+      });
+    } };
+  }
+  const A = shop("早餐店", 1000, 42, "pe-a"), B = shop("飲料店", 3000, 148, "pe-b");
+  const num = document.getElementById("pe-num"), note = document.getElementById("pe-note");
+  if (window.SVRead?.still()) svg.classList.add("still");
+  function show(st) {
+    const [k, v] = st.dataset.num.split("|");
+    A.fill(+st.dataset.a);
+    B.g.classList.toggle("off", !st.dataset.b); B.fill(+st.dataset.b || 0, !!st.dataset.g);
+    num.innerHTML = `${k}<b>${v}</b>`;
+    note.innerHTML = st.dataset.note || "";
+  }
+  show(document.querySelector(".rd-step"));
+  addEventListener("rd:step", (e) => show(e.detail.el));
+
+  // 動手：股價 ÷ EPS
+  const $ = (id) => document.getElementById(id), pr = $("pe-p"), er = $("pe-e");
+  function calc() {
+    const p = +pr.value, e = +er.value, x = +(p / e).toFixed(1);
+    $("pe-pv").textContent = `${p.toLocaleString()} 元`; $("pe-ev").textContent = `${e} 元`;
+    $("pe-out").innerHTML = `${x} 倍<small>本益比・${x < 1 ? "不到 1" : `大約 ${Math.round(x)}`} 年賺回股價</small>`;
+  }
+  pr.addEventListener("input", calc); er.addEventListener("input", calc); calc();
+
+  // 真實例子：現在的本益比 vs 過去約 10 年每週本益比的中位數（只用當週已公布的財報；虧錢的時候不算）
+  const Q = window.SV_Q || "", get = (u) => fetch(u + Q, window.SV_OPT).then((x) => x.ok ? x.json() : Promise.reject());
+  const f = (x) => x >= 100 ? Math.round(x).toLocaleString() : x.toFixed(1);
+  const sunday = (d) => new Date(Date.parse(d) + 6 * 864e5).toISOString().slice(0, 10);
+  get("data/summary.json").then(async (S) => {
+    const skip = [], got = await Promise.all(S.stocks.map((s) => get(`data/history/${s.ticker}.json`).then((h) => {
+      const p = h.prices.filter((x) => x[1] > 0), q = [...(h.quarters || [])].sort((a, b) => a.filed.localeCompare(b.filed));
+      const last = p.at(-1)[0], from = `${+last.slice(0, 4) - 10}${last.slice(4)}`, all = [];
+      let k = 0, cur = null;
+      for (const [d, c] of p) {
+        const w = sunday(d);
+        while (k < q.length && q[k].filed <= w) { if (!cur || q[k].end > cur.end) cur = q[k]; k++; }
+        if (d >= from && cur && cur.eps > 0) all.push(c / cur.eps);
+      }
+      if (!cur || !(cur.eps > 0)) { skip.push(s.ticker); return null; }
+      const m = [...all].sort((a, b) => a - b), h2 = m.length >> 1;
+      return { t: s.ticker, now: p.at(-1)[1] / cur.eps, med: m.length % 2 ? m[h2] : (m[h2 - 1] + m[h2]) / 2 };
+    }).catch(() => { skip.push(s.ticker); return null; })));
+    const R = got.filter(Boolean).sort((a, b) => b.now - a.now);
+    if (!R.length) throw 0;
+    $("pe-rows").innerHTML = `<li class="hd"><span></span><span>現在</span><span>過去的中間值</span></li>` +
+      R.map((x) => `<li><a href="stock.html#/${x.t}">${x.t}</a><b>${f(x.now)} 倍</b><em>${f(x.med)} 倍</em></li>`).join("");
+    const hi = R[0], lo = R.at(-1), up = R.slice(1).filter((x) => x.now > x.med * 1.15).sort((a, b) => b.now / b.med - a.now / a.med)[0];
+    let s = `${hi.t} 最高，照現在賺錢的速度要 <b>${Math.round(hi.now).toLocaleString()} 年</b>才賺回股價；${lo.t} 最低，大約 <b>${Math.round(lo.now)} 年</b>。`;
+    if (up) s += `${up.t} 現在 ${f(up.now)} 倍，比自己過去的 ${f(up.med)} 倍高，代表大家願意付得比以前貴。`;
+    $("pe-sum").innerHTML = s;
+    if (skip.length) $("pe-skip").textContent = `${skip.join("、")} 最近一年沒有賺錢，算不出本益比。`;
+  }).catch(() => { $("pe-rows").innerHTML = `<li class="muted">資料暫時讀不到，請稍後再試。</li>`; });
+})();
+</script>
+<script src="mascot.js?v=202612270212"></script>
+<script src="settings.js?v=202612270212"></script>
+</body>
+</html>

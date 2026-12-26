@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>面對面連線測試｜理財白話文</title>
+<meta name="theme-color" content="#0F1A17">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=202612270212">
+<!-- 測試頁（不掛連結、不進 sw.js 預快取）：兩支手機互掃 QR code 交換 WebRTC 連線資訊，連上後直接互傳，不經過我們的伺服器。
+     QR 裡不放整段 SDP，只放重建所需欄位（ufrag、pwd、fingerprint、setup、候選位址），對方照固定模板重建。 -->
+<style>
+body { padding-bottom: 40px; }
+.lab { max-width: 560px; margin: 0 auto; padding: 18px 16px 0; }
+.lab h1 { font-size: 24px; line-height: 1.3; color: var(--ink); margin: 0 0 6px; }
+.lab > p { margin: 0 0 14px; color: var(--ink-2); font-size: 14px; line-height: 1.6; }
+.card { margin: 0 0 14px; padding: 16px; border: 1px solid var(--grid); border-radius: 14px; background: var(--surface); }
+.card h2 { margin: 0 0 8px; font-size: 16px; color: var(--ink); }
+.card p { margin: 0 0 10px; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.lab button { min-height: 44px; padding: 8px 18px; border: 1px solid var(--grid); border-radius: 10px; background: var(--raised); color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
+.lab button.go { background: var(--brass); border-color: var(--brass); color: var(--on-brass); font-weight: 700; }
+.lab button:disabled { opacity: .5; cursor: default; }
+.lab label.opt { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.lab label.opt input { margin-top: 3px; }
+.qr { display: block; width: min(300px, 100%); height: auto; margin: 4px auto 10px; border-radius: 8px; image-rendering: pixelated; }
+.code { width: 100%; box-sizing: border-box; min-height: 70px; padding: 8px; border: 1px solid var(--grid); border-radius: 8px; background: var(--page); color: var(--ink); font: 12px/1.4 ui-monospace, Menlo, monospace; word-break: break-all; }
+.cam { position: relative; overflow: hidden; border-radius: 10px; background: #000; aspect-ratio: 1; max-width: 340px; margin: 0 auto 10px; }
+.cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cam::after { content: ""; position: absolute; inset: 14%; border: 2px solid var(--brass-2); border-radius: 12px; pointer-events: none; }
+.st { font-size: 14px; font-weight: 700; color: var(--brass-2); }
+.st.bad { color: var(--alert); } .st.good { color: var(--ok); }
+.msgs { max-height: 220px; overflow-y: auto; margin: 0 0 10px; padding: 8px; border: 1px solid var(--grid); border-radius: 8px; background: var(--page); font-size: 14px; line-height: 1.6; color: var(--ink); }
+.msgs .me { color: var(--brass-2); }
+.send { display: flex; gap: 8px; } .send input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--grid); border-radius: 10px; background: var(--page); color: var(--ink); font: inherit; font-size: 16px; }
+pre.diag { max-height: 300px; overflow: auto; margin: 0 0 10px; padding: 8px; border-radius: 8px; background: var(--page); color: var(--ink-2); font: 11.5px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
+.qr.big { width: min(440px, 100%); margin-top: 0; }
+.cam.sm { max-width: 150px; aspect-ratio: 3 / 4; } .cam.sm::after { display: none; } .cam.sm video { transform: scaleX(-1); }  /* 前鏡頭預覽照鏡子方向顯示 */
+body.facing .lab > h1, body.facing .lab > p { display: none; }  /* 面對面時 QR 盡量貼近畫面頂端（前鏡頭在手機上緣，正對對方的上半部） */
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="lab">
+  <h1>面對面連線測試</h1>
+  <p>兩支手機互掃 QR code 就能直接連線，資料只在兩支手機之間傳，不經過我們的伺服器。這是測試頁，連上後可以互傳文字、量延遲。</p>
+
+  <section class="card" id="home">
+    <h2>選一種連法</h2>
+    <p><b>面對面模式</b>：兩個人都按，把手機螢幕互相對著，用前鏡頭自動讀對方，一次搞定。<br><b>開房／加入</b>：一支開房、一支加入，用後鏡頭輪流掃兩次。<br>兩支手機最好連同一個 Wi-Fi，或其中一支開熱點讓另一支連。</p>
+    <div class="row">
+      <button class="go" id="bFace">面對面模式</button>
+      <button class="go" id="bHost">開房</button>
+      <button class="go" id="bJoin">加入</button>
+      <button id="bSelf">自我測試（單機）</button>
+    </div>
+    <label class="opt"><input type="checkbox" id="stun"> <span>允許跨網路連線（兩支手機不在同一個網路時才需要）：會向 Cloudflare 的 STUN 伺服器查詢自己的對外 IP，Cloudflare 會看到這個 IP。不勾就只在同一個區網內連線。</span></label>
+  </section>
+
+  <section class="card" id="face" hidden>
+    <canvas class="qr big" id="fqr" aria-label="連線用 QR code"></canvas>
+    <h2 id="faceT">把螢幕對著對方</h2>
+    <p id="faceP">兩個人都按「面對面模式」，手機螢幕互相對著，距離約 20～30 公分，螢幕調亮。讀到對方就會自動連上。</p>
+    <div class="cam sm"><video id="fvid" playsinline muted></video></div>
+    <details><summary>相機不能用？互貼文字代碼</summary>
+      <textarea class="code" id="fMy" readonly></textarea><div class="row"><button id="fCopy">複製我的代碼</button></div>
+      <textarea class="code" id="fTheir" placeholder="貼上對方的代碼" style="margin-top:8px"></textarea><div class="row"><button id="fPaste">用這個代碼</button></div>
+    </details>
+  </section>
+
+  <section class="card" id="show" hidden>
+    <h2 id="showT">讓對方掃這個 QR code</h2>
+    <p id="showP"></p>
+    <canvas class="qr" id="qr" aria-label="連線用 QR code"></canvas>
+    <details><summary>改用文字代碼</summary><textarea class="code" id="myCode" readonly></textarea><div class="row"><button id="bCopy">複製代碼</button></div></details>
+    <div class="row" style="margin-top:10px"><button class="go" id="bNext" hidden>對方掃好了，換我掃</button></div>
+  </section>
+
+  <section class="card" id="scan" hidden>
+    <h2 id="scanT">掃對方的 QR code</h2>
+    <div class="cam"><video id="vid" playsinline muted></video></div>
+    <p id="scanP">把對方螢幕上的 QR code 放進框裡。</p>
+    <details><summary>相機不能用？貼上文字代碼</summary><textarea class="code" id="theirCode" placeholder="貼上對方的代碼"></textarea><div class="row"><button id="bPaste">用這個代碼</button></div></details>
+  </section>
+
+  <section class="card" id="chat" hidden>
+    <h2>連上了</h2>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <div class="send"><input id="txt" placeholder="打字傳給對方" enterkeyhint="send"><button class="go" id="bSend">送出</button></div>
+    <div class="row" style="margin-top:8px"><button id="bPing">量延遲</button></div>
+  </section>
+
+  <section class="card">
+    <h2>狀態 <span class="st" id="st">待機</span></h2>
+    <p>測完請按「複製診斷」貼回來。診斷裡有兩支手機的區網位址，不會傳到任何伺服器。</p>
+    <pre class="diag" id="diag"></pre>
+    <div class="row"><button id="bDiag">複製診斷</button><button id="bReset">重新開始</button></div>
+  </section>
+</main>
+
+<script type="module">
+import qrcode from "./vendor/qrcode/qrcode.js";
+
+const $ = (id) => document.getElementById(id);
+const T0 = performance.now(), logs = [];
+const D = { ua: navigator.userAgent, mode: "", role: "", stun: false, camera: "", localCands: [], remoteCands: [], qrLen: [], pair: "", result: "" };
+function log(s) { logs.push(`${((performance.now() - T0) / 1000).toFixed(2)}s ${s}`); render(); }
+function render() {
+  $("diag").textContent = [`UA: ${D.ua}`, `模式: ${D.mode || "-"}　角色: ${D.role || "-"}　STUN: ${D.stun ? "開" : "關"}　相機: ${D.camera || "-"}`,
+    `本機候選: ${D.localCands.join(" | ") || "-"}`, `對方候選: ${D.remoteCands.join(" | ") || "-"}`,
+    `QR 字元數: ${D.qrLen.join(", ") || "-"}`, `選中的連線: ${D.pair || "-"}`, `結果: ${D.result || "-"}`, "", ...logs].join("\n");
+}
+function status(s, cls = "") { const e = $("st"); e.textContent = s; e.className = "st " + cls; }
+function show(id) { for (const s of ["home", "face", "show", "scan", "chat"]) $(s).hidden = s !== id; }
+
+// ---- 連線資訊的壓縮編碼：P1,<setup>,<ufrag>,<pwd>,<fingerprint base64url>,<候選;候選…> ----
+// 候選：類型 h(host)/s(srflx) ＋ 位址 ＋ "/" ＋ port；mDNS 假名（uuid.local）壓成 "~"＋16 bytes 的 base64url。只留 UDP。
+const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, "0"));
+const SETUP = { actpass: "a", active: "c", passive: "p" }, UNSETUP = { a: "actpass", c: "active", p: "passive" };
+function candList(sdp) {
+  const out = [], seen = new Set();
+  for (const m of sdp.matchAll(/^a=candidate:\S+ (\d) (udp|UDP) \d+ (\S+) (\d+) typ (host|srflx)/gm)) {
+    if (m[1] !== "1") continue;
+    const key = m[3] + "/" + m[4];
+    if (seen.has(key)) continue;
+    seen.add(key); out.push({ t: m[5] === "host" ? "h" : "s", ip: m[3], port: m[4] });
+  }
+  // 順序：IPv4 host → srflx → IPv6，最多 6 個（QR 才不會太大）
+  const rank = (c) => (c.ip.includes(":") ? 2 : c.t === "h" ? 0 : 1);
+  return out.sort((a, b) => rank(a) - rank(b)).slice(0, 6);
+}
+const UUID_LOCAL = /^([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})\.local$/i;
+function packIp(ip) {
+  const m = ip.match(UUID_LOCAL);
+  return m ? "~" + b64(Uint8Array.from(m.slice(1).join("").match(/../g), (h) => parseInt(h, 16))) : ip;
+}
+function unpackIp(s) {
+  if (!s.startsWith("~")) return s;
+  const h = hex(unb64(s.slice(1))).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}.local`;
+}
+const describe = (c) => `${c.t === "h" ? "host" : "srflx"} ${c.ip.endsWith(".local") ? "mDNS假名" : c.ip.includes(":") ? "IPv6" : c.ip}`;
+function encode(sdp, ref) {
+  const g = (re) => (sdp.match(re) || [])[1];
+  const ufrag = g(/^a=ice-ufrag:(\S+)/m), pwd = g(/^a=ice-pwd:(\S+)/m), fp = g(/^a=fingerprint:sha-256 (\S+)/m), setup = g(/^a=setup:(\S+)/m);
+  if (!ufrag || !pwd || !fp || !setup) throw new Error("SDP 缺欄位");
+  const cands = candList(sdp);
+  D.localCands = cands.map(describe);
+  const fpb = b64(Uint8Array.from(fp.split(":"), (h) => parseInt(h, 16)));
+  return ["P1", SETUP[setup], ufrag, pwd, fpb, cands.map((c) => c.t + packIp(c.ip) + "/" + c.port).join(";"), ...(ref ? [ref] : [])].join(",");
+}
+function decode(code, type) {
+  const p = code.trim().split(",");
+  if (p[0] !== "P1" || (p.length !== 6 && p.length !== 7)) throw new Error("看不懂這個代碼");  // 第 7 欄：answer 回覆的是哪個 offer（offer 的 ufrag，面對面模式用）
+  const [, st, ufrag, pwd, fpb, cs] = p;
+  const fp = hex(unb64(fpb)).join(":").toUpperCase();
+  const cands = cs ? cs.split(";").map((c) => { const i = c.lastIndexOf("/"); return { t: c[0], ip: unpackIp(c.slice(1, i)), port: c.slice(i + 1) }; }) : [];
+  D.remoteCands = cands.map(describe);
+  const lines = cands.map((c, i) => c.t === "h"
+    ? `a=candidate:${i + 1} 1 udp ${2122260223 - i} ${c.ip} ${c.port} typ host`
+    : `a=candidate:${i + 1} 1 udp ${1686052607 - i} ${c.ip} ${c.port} typ srflx raddr 0.0.0.0 rport 0`);
+  const sdp = ["v=0", `o=- ${Date.now()} 2 IN IP4 127.0.0.1`, "s=-", "t=0 0", "a=group:BUNDLE 0", "a=msid-semantic: WMS",
+    "m=application 9 UDP/DTLS/SCTP webrtc-datachannel", "c=IN IP4 0.0.0.0", ...lines,
+    `a=ice-ufrag:${ufrag}`, `a=ice-pwd:${pwd}`, `a=fingerprint:sha-256 ${fp}`, `a=setup:${UNSETUP[st]}`,
+    "a=mid:0", "a=sctp-port:5000", "a=max-message-size:262144", ""].join("\r\n");
+  return { type, sdp };
+}
+
+/** 不重建 SDP，只看代碼的身分：是不是 offer、比大小用的 key、回覆對象 */
+function meta(code) {
+  const p = code.trim().split(",");
+  if (p[0] !== "P1" || p.length < 6) throw new Error("看不懂這個代碼");
+  return { offer: p[1] === "a", key: p[2] + p[3], ufrag: p[2], ref: p[6] || "" };
+}
+
+// ---- WebRTC ----
+let pc = null, dc = null, timer = 0;
+function newPc() {
+  D.stun = $("stun").checked;
+  const p = new RTCPeerConnection({ iceServers: D.stun ? [{ urls: "stun:stun.cloudflare.com:3478" }] : [] });
+  p.addEventListener("iceconnectionstatechange", () => log(`ICE: ${p.iceConnectionState}`));
+  p.addEventListener("connectionstatechange", () => {
+    log(`連線: ${p.connectionState}`);
+    if (p.connectionState === "disconnected" && D.result === "成功") status("斷線了，等它自己接回", "bad");
+    if (p.connectionState === "connected" && D.result === "成功") status("連上了", "good");
+    if (p.connectionState === "failed") fail();
+  });
+  return p;
+}
+function gathered(p, ms = 4000) {
+  return new Promise((ok) => {
+    if (p.iceGatheringState === "complete") return ok();
+    const t = setTimeout(() => { log("候選收集逾時，用目前已有的"); ok(); }, ms);
+    p.addEventListener("icegatheringstatechange", () => { if (p.iceGatheringState === "complete") { clearTimeout(t); ok(); } });
+  });
+}
+async function localCode(p, ref) {
+  await gathered(p);
+  const code = encode(p.localDescription.sdp, ref);
+  D.qrLen.push(code.length);
+  log(`產生代碼 ${code.length} 字元`);
+  return code;
+}
+function wire(ch) {
+  dc = ch;
+  ch.addEventListener("open", onOpen);
+  ch.addEventListener("message", (e) => {
+    const m = JSON.parse(e.data);
+    if (m.k === "ping") ch.send(JSON.stringify({ k: "pong", ts: m.ts }));
+    else if (m.k === "pong") say(`延遲（來回）${Math.round(performance.now() - m.ts)} ms`, "sys");
+    else if (m.k === "txt") say(m.s, "them");
+  });
+}
+async function onOpen() {
+  clearTimeout(timer);
+  stopCam();
+  document.body.classList.remove("facing");
+  status("連上了", "good");
+  log("資料通道開了");
+  try {
+    const st = await pc.getStats();
+    let pair = null; const byId = {};
+    st.forEach((r) => { byId[r.id] = r; });
+    st.forEach((r) => { if (r.type === "transport" && r.selectedCandidatePairId) pair = byId[r.selectedCandidatePairId]; });
+    if (!pair) st.forEach((r) => { if (r.type === "candidate-pair" && r.state === "succeeded" && (r.nominated || !pair)) pair = r; });
+    if (pair) {
+      const l = byId[pair.localCandidateId], r = byId[pair.remoteCandidateId];
+      D.pair = `本機 ${l?.candidateType} ${l?.protocol} ↔ 對方 ${r?.candidateType} ${r?.protocol}${pair.currentRoundTripTime != null ? `，RTT ${Math.round(pair.currentRoundTripTime * 1000)} ms` : ""}`;
+    }
+  } catch (e) { log("讀 getStats 失敗：" + e.message); }
+  D.result = "成功";
+  render();
+  if (!selfTest) show("chat");
+}
+/** 15 秒還沒連上就報失敗；但如果網路已經通了（ICE connected），只是對方還沒讀到我的 QR、加密握手沒完成，再多等 30 秒 */
+function watchdog(more = true) {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    if (!pc || pc.connectionState === "connected") return;
+    if (more && ["connected", "completed"].includes(pc.iceConnectionState)) {
+      log("網路已經通了，等對方讀到我的 QR（加密握手還沒完成），再等 30 秒");
+      status("等對方讀我的 QR");
+      timer = setTimeout(() => { if (pc && pc.connectionState !== "connected") fail(); }, 30000);
+      return;
+    }
+    fail();
+  }, 15000);
+}
+let failed = false;
+async function fail() {
+  clearTimeout(timer);
+  if (failed) return;  // 逾時和 failed 事件只報一次
+  failed = true;
+  D.result = D.result === "成功" ? "連上後斷線" : "連不上";
+  status("連不上，請按「重新開始」", "bad");
+  log(D.stun ? "連不上：兩邊網路可能互擋，請連同一個 Wi-Fi，或其中一人開熱點讓另一人連" : "連不上：請連同一個 Wi-Fi，或其中一人開熱點讓另一人連；不同網路要勾「允許跨網路連線」");
+  // 每一組候選配對的嘗試紀錄：送出檢查有沒有收到回應，可分辨「Wi-Fi 擋住裝置互連」還是「只有一個方向被擋」
+  try {
+    const st = await pc.getStats(), byId = {};
+    st.forEach((r) => { byId[r.id] = r; });
+    const addr = (c) => (c ? `${c.candidateType} ${c.address || c.ip || "?"}:${c.port}` : "?");
+    st.forEach((r) => {
+      if (r.type !== "candidate-pair") return;
+      log(`配對 ${addr(byId[r.localCandidateId])} → ${addr(byId[r.remoteCandidateId])}：${r.state}，送出檢查 ${r.requestsSent ?? "?"}、收到回應 ${r.responsesReceived ?? "?"}、收到對方檢查 ${r.requestsReceived ?? "?"}`);
+    });
+  } catch (e) { log("讀 getStats 失敗：" + e.message); }
+}
+function say(s, who) {
+  const d = document.createElement("div");
+  d.className = who === "me" ? "me" : "";
+  d.textContent = (who === "me" ? "我：" : who === "them" ? "對方：" : "") + s;
+  $("msgs").append(d); $("msgs").scrollTop = 1e6;
+}
+
+// ---- QR 顯示與掃描 ----
+function drawQr(code, cvId = "qr", codeId = "myCode") {
+  const q = qrcode(0, "M"); q.addData(code); q.make();
+  const n = q.getModuleCount(), cell = 8, pad = 4, size = (n + pad * 2) * cell, cv = $(cvId), g = cv.getContext("2d", { willReadFrequently: true });
+  cv.width = cv.height = size;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, size, size); g.fillStyle = "#000";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect((c + pad) * cell, (r + pad) * cell, cell, cell);
+  $(codeId).value = code;
+  log(`QR 版本 ${(n - 17) / 4}（${n}×${n} 格）`);
+  return cv;
+}
+let jsQRp = null;
+const loadJsQR = () => (jsQRp ||= new Promise((ok, no) => {
+  const s = document.createElement("script"); s.src = "vendor/jsqr/jsQR-1.4.0.js"; s.onload = () => ok(window.jsQR); s.onerror = () => no(new Error("jsQR 載入失敗")); document.head.append(s);
+}));
+let stream = null, scanning = false;
+function stopCam() { scanning = false; stream?.getTracks().forEach((t) => t.stop()); stream = null; }
+/** 先要相機權限：拿到後瀏覽器會給真實的區網位址（不用 mDNS 假名），同一個 Wi-Fi 比較容易直連 */
+async function camera(facing = "environment") {
+  if (stream) return true;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false });
+    D.camera = "允許"; return true;
+  } catch (e) { D.camera = "沒有（" + e.name + "）"; log("相機不能用，可改貼文字代碼"); return false; }
+}
+/** 掃描迴圈：once＝讀到一個就停；不然持續掃（同一個代碼只處理一次），直到 scanning＝false */
+async function scanLoop(v, onCode, once) {
+  v.srcObject = stream; await v.play().catch(() => {});
+  let det = null;
+  if ("BarcodeDetector" in window) {
+    try { if ((await BarcodeDetector.getSupportedFormats()).includes("qr_code")) det = new BarcodeDetector({ formats: ["qr_code"] }); } catch {}
+  }
+  const jsQR = det ? null : await loadJsQR();
+  log(`掃描用 ${det ? "BarcodeDetector" : "jsQR"}`);
+  const cv = document.createElement("canvas"), g = cv.getContext("2d", { willReadFrequently: true });
+  scanning = true;
+  let last = "";
+  while (scanning) {
+    await new Promise((r) => setTimeout(r, 150));
+    if (!scanning || v.readyState < 2) continue;
+    let text = "";
+    try {
+      if (det) text = (await det.detect(v))[0]?.rawValue || "";
+      else {
+        const w = Math.min(640, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth);
+        cv.width = w; cv.height = h; g.drawImage(v, 0, 0, w, h);
+        text = jsQR(g.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" })?.data || "";
+      }
+    } catch {}
+    if (text.startsWith("P1,") && text !== last) { last = text; navigator.vibrate?.(60); if (once) scanning = false; onCode(text); }
+  }
+}
+async function scan(onCode) {
+  show("scan");
+  const ok = await camera();
+  waitPaste(onCode);
+  if (ok) await scanLoop($("vid"), onCode, true);
+}
+function waitPaste(onCode) {
+  $("bPaste").onclick = () => { const s = $("theirCode").value.trim(); if (!s) return; scanning = false; onCode(s); };
+}
+
+// ---- 流程 ----
+async function host() {
+  D.mode = "兩次掃描"; D.role = "開房"; status("準備中");
+  await camera();  // 先要權限（之後掃回應也要用）
+  pc = newPc(); wire(pc.createDataChannel("game", { ordered: true }));
+  await pc.setLocalDescription(await pc.createOffer());
+  const code = await localCode(pc);
+  show("show"); $("showT").textContent = "第 1 步：讓對方掃這個 QR code"; $("showP").textContent = "對方按「加入」後掃這個畫面。";
+  drawQr(code); $("bNext").hidden = false;
+  status("等對方掃");
+  $("bNext").onclick = () => scan(async (ans) => {
+    if (pc.signalingState !== "have-local-offer") { status("這一輪已經用過，請按「重新開始」", "bad"); show("show"); $("bNext").hidden = true; return; }
+    try {
+      await pc.setRemoteDescription(decode(ans, "answer"));
+      stopCam(); show("show"); $("bNext").hidden = $("qr").hidden = $("qr").nextElementSibling.hidden = true; $("showT").textContent = "掃好了，連線中"; $("showP").textContent = "15 秒內會連上，或顯示連不上。";
+      status("連線中"); log("已套用對方的回應"); watchdog();
+    } catch (e) { status("代碼有誤", "bad"); log("套用回應失敗：" + e.message); }
+  });
+}
+async function join() {
+  D.mode = "兩次掃描"; D.role = "加入"; status("等掃描");
+  scan(async (offer) => {
+    try {
+      pc = newPc(); pc.addEventListener("datachannel", (e) => wire(e.channel));
+      await pc.setRemoteDescription(decode(offer, "offer"));
+      await pc.setLocalDescription(await pc.createAnswer());
+      const code = await localCode(pc);
+      stopCam();
+      show("show"); $("showT").textContent = "第 2 步：讓對方掃這個 QR code"; $("showP").textContent = "對方按「對方掃好了，換我掃」後掃這個畫面，掃完就會連上。";
+      drawQr(code); $("bNext").hidden = true;
+      status("等對方掃"); watchdog();
+    } catch (e) { status("代碼有誤", "bad"); log("處理對方代碼失敗：" + e.message); }
+  });
+}
+
+// 面對面模式：兩邊都先出 offer、用前鏡頭持續掃。讀到對方的 offer 時比 key：大的當開房方（保留 offer），小的當加入方（改出 answer）。
+// 兩邊看到同樣兩份資料，判定一定一致；開房方只接受回覆自己 offer 的 answer（第 7 欄）。
+async function face() {
+  D.mode = "面對面"; D.role = "未定"; status("準備中");
+  document.body.classList.add("facing");
+  const ok = await camera("user");  // 先要權限：之後產生的候選才是真實區網位址
+  pc = newPc(); wire(pc.createDataChannel("game", { ordered: true }));
+  await pc.setLocalDescription(await pc.createOffer());
+  const myCode = await localCode(pc), mine = meta(myCode);
+  show("face"); drawQr(myCode, "fqr", "fMy");
+  status("等讀到對方");
+  const T = performance.now();
+  let role = "", seen = false;
+  const got = async (code) => {
+    let m;
+    try { m = meta(code); } catch { return; }
+    if (m.key === mine.key) return;  // 自己的畫面
+    if (!seen) { seen = true; log(`讀到對方代碼（開始後 ${((performance.now() - T) / 1000).toFixed(1)} 秒）`); }
+    try {
+      if (m.offer) {
+        if (role) return;
+        if (mine.key > m.key) { role = "host"; D.role = "開房方"; log("判定：我是開房方，等對方回應"); status("等對方回應"); return; }
+        role = "join"; D.role = "加入方"; log("判定：我是加入方");
+        pc.close(); pc = newPc(); pc.addEventListener("datachannel", (e) => wire(e.channel));
+        await pc.setRemoteDescription(decode(code, "offer"));
+        await pc.setLocalDescription(await pc.createAnswer());
+        drawQr(await localCode(pc, m.ufrag), "fqr", "fMy");
+        $("faceT").textContent = "讀到了，讓對方讀這個"; status("等對方讀"); watchdog();
+      } else {
+        if (m.ref !== mine.ufrag) { log("忽略：這個回應不是給我的"); return; }
+        if (role === "join" || pc.signalingState !== "have-local-offer") return;
+        role = "host"; D.role = "開房方";
+        await pc.setRemoteDescription(decode(code, "answer"));
+        $("faceT").textContent = "連線中"; status("連線中"); log("已套用對方的回應"); watchdog();
+      }
+    } catch (e) { status("代碼有誤", "bad"); log("處理對方代碼失敗：" + e.message); }
+  };
+  $("fPaste").onclick = () => { const s = $("fTheir").value.trim(); if (s) got(s); };
+  if (ok) scanLoop($("fvid"), got, false);
+}
+
+// 自我測試：同一頁兩個連線，走完整條「編碼 → 畫 QR → jsQR 解碼 → 重建 SDP」
+let selfTest = false;
+async function self() {
+  selfTest = true; D.role = "自我測試"; status("測試中");
+  const read = async (code) => {
+    const cv = drawQr(code), jsQR = await loadJsQR(), g = cv.getContext("2d");
+    const out = jsQR(g.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height)?.data;
+    if (out !== code) throw new Error("QR 解碼結果和原文不同");
+    return out;
+  };
+  try {
+    const a = newPc(), b = newPc();
+    pc = a; wire(a.createDataChannel("game"));
+    let echo = null;
+    b.addEventListener("datachannel", (e) => e.channel.addEventListener("message", (m) => { echo = JSON.parse(m.data); e.channel.send(JSON.stringify({ k: "txt", s: "收到：" + echo.s })); }));
+    await a.setLocalDescription(await a.createOffer());
+    const offer = await read(await localCode(a));
+    await b.setRemoteDescription(decode(offer, "offer"));
+    await b.setLocalDescription(await b.createAnswer());
+    const ans = await read(await localCode(b));
+    await a.setRemoteDescription(decode(ans, "answer"));
+    watchdog();
+    const got = new Promise((ok, no) => { dc.addEventListener("message", (e) => ok(JSON.parse(e.data))); setTimeout(() => no(new Error("10 秒內沒收到回覆")), 10000); });
+    await new Promise((ok) => (dc.readyState === "open" ? ok() : dc.addEventListener("open", ok)));
+    dc.send(JSON.stringify({ k: "txt", s: "哈囉" }));
+    const r = await got;
+    if (r.s !== "收到：哈囉") throw new Error("回覆內容不對");
+    D.result = "自我測試通過"; status("自我測試通過", "good"); log("訊息往返成功");
+  } catch (e) { D.result = "自我測試失敗：" + e.message; status("自我測試失敗", "bad"); log(e.message); }
+  render();
+}
+
+$("bFace").onclick = () => face().catch((e) => { status("錯誤", "bad"); log(e.message); });
+$("fCopy").onclick = () => navigator.clipboard?.writeText($("fMy").value).then(() => log("已複製代碼"), () => {});
+$("bHost").onclick = () => host().catch((e) => { status("錯誤", "bad"); log(e.message); });
+$("bJoin").onclick = () => join().catch((e) => { status("錯誤", "bad"); log(e.message); });
+$("bSelf").onclick = () => self();
+$("bSend").onclick = () => { const s = $("txt").value.trim(); if (!s || dc?.readyState !== "open") return; dc.send(JSON.stringify({ k: "txt", s })); say(s, "me"); $("txt").value = ""; };
+$("txt").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) $("bSend").click(); });
+$("bPing").onclick = () => { if (dc?.readyState === "open") dc.send(JSON.stringify({ k: "ping", ts: performance.now() })); };
+$("bCopy").onclick = () => navigator.clipboard?.writeText($("myCode").value).then(() => log("已複製代碼"), () => {});
+$("bDiag").onclick = () => navigator.clipboard?.writeText($("diag").textContent).then(() => log("已複製診斷"), () => log("複製失敗，請長按選取上方文字"));
+$("bReset").onclick = () => location.reload();
+if (!window.RTCPeerConnection) { status("這個瀏覽器不支援 WebRTC", "bad"); $("bFace").disabled = $("bHost").disabled = $("bJoin").disabled = $("bSelf").disabled = true; }
+render();
+</script>
+</body>
+</html>

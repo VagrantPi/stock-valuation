@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html class="site" lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>成長：為什麼貴的也有人買｜理財白話文入門</title>
+<meta name="description" content="每年多賺 20%，10 年後賺的錢是現在的 6 倍，所以有人願意付高價。可是期待落空，10 年後可能還賠 46%。理財白話文入門系列「看懂股價貴不貴」第 5 篇。">
+<meta name="theme-color" content="#F0EBE1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="理財白話文">
+<meta property="og:title" content="成長：為什麼貴的也有人買｜理財白話文入門">
+<meta property="og:description" content="每年多賺 20%，10 年後賺的錢是現在的 6 倍，所以有人願意付高價。可是期待落空，10 年後可能還賠 46%。理財白話文入門系列「看懂股價貴不貴」第 5 篇。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/read-growth.html">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-read-growth.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="成長：為什麼貴的也有人買。理財白話文入門">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="理財白話文">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=202612270212">
+<link rel="stylesheet" href="read.css?v=202612270212">
+<script>/* "202612270212" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "202612270212"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
+
+<style>
+/* 這篇的圖：今年到 10 年後，每一股一年賺多少。虛線框是「原本期待的每年多賺 20%」 */
+.gr-b { fill: var(--brass); transition: y .7s, height .7s; }
+.gr-b.last { fill: var(--ink); }
+.gr-h { fill: none; stroke: var(--ink-2); stroke-width: 1.3; stroke-dasharray: 4 4; opacity: 0; transition: opacity .5s; }
+#gr-svg.hope .gr-h { opacity: .75; }
+.gr-t { font: 600 14px var(--sans); fill: var(--ink-2); }
+@media (max-width: 720px) { .gr-t { font-size: 20px; } }
+.still .gr-b, .still .gr-h { transition: none; }
+/* 真實例子 */
+.gr-rows { list-style: none; margin: 12px 0 4px; padding: 0; }
+.gr-rows li { display: grid; grid-template-columns: 64px 1fr 1fr; align-items: center; gap: 8px; padding: 6px 0; font-family: var(--num); font-size: 14px; border-top: 1px solid var(--grid); }
+.gr-rows li.hd { border: 0; padding: 0 0 2px; font-family: var(--sans); font-size: 12px; color: var(--ink-mut); }
+.gr-rows li > :not(:first-child) { text-align: right; }
+.gr-rows a { color: var(--ink); font-weight: 700; text-decoration: none; } .gr-rows a:hover { text-decoration: underline; }
+.gr-rows b { color: var(--ink); }
+.gr-rows em { font-style: normal; color: var(--ink-2); }
+</style>
+</head>
+<body class="pg-rd">
+<header>
+  <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
+  <span class="statusline">入門・看懂股價貴不貴</span>
+  <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html">學習</a></nav>
+</header>
+<main class="rd" data-id="growth">
+<section class="rd-hero">
+  <a class="rd-back" href="read.html#s2">← 全部文章</a>
+  <div class="rd-kick">入門・看懂股價貴不貴・5／6</div>
+  <h2>成長：為什麼貴的也有人買</h2>
+  <p>每年多賺 20%，10 年後賺的錢是現在的 <span class="rd-big">6</span> 倍。問題是，做得到嗎？</p>
+  <div class="rd-meta">約 2 分鐘・往下捲，圖會跟著變</div>
+  <div class="rd-scroll-hint">往下捲</div>
+</section>
+
+<section class="rd-sc" aria-label="飲料店每年賺多少，期待的和實際的">
+  <figure class="rd-fig" aria-hidden="true">
+    <div class="rd-num" id="gr-num"></div>
+    <svg id="gr-svg" viewBox="0 0 600 220" role="img"></svg>
+    <div class="rd-note" id="gr-note"></div>
+    <div class="rd-legend"><span><i style="background:var(--brass)"></i>每股一年賺的</span><span><i style="background:var(--ink)"></i>10 年後</span><span><i style="background:none;box-shadow:inset 0 0 0 1px var(--ink-2)"></i>原本的期待</span></div>
+  </figure>
+  <div class="rd-steps">
+    <div class="rd-step" data-g="0" data-num="早餐店・10 年後每股賺|100 元" data-note="本益比 10 倍，一股 1,000 元"><div>早餐店每股賺 <b>100</b> 元，客人就那些，<b>10</b> 年後還是賺 100 元。</div></div>
+    <div class="rd-step" data-g="0.2" data-num="飲料店・10 年後每股賺|619 元" data-note="這就是第一季講的&lt;em&gt;複利&lt;/em&gt;，只是換成公司在滾"><div>飲料店今年也賺 100 元，可是一直開分店，每年多賺 <b>20%</b>。10 年後賺 <b>619</b> 元。</div></div>
+    <div class="rd-step" data-g="0.2" data-num="用 10 年後賺的算|4.8 倍" data-note="3,000 ÷ 619，比早餐店的 10 倍&lt;em&gt;還低&lt;/em&gt;"><div>所以一股 <b>3,000</b> 元（本益比 30 倍）也有人買：用 10 年後賺的錢算，只有 <b>4.8</b> 倍。</div></div>
+    <div class="rd-step" data-g="0.05" data-hope="1" data-num="實際・10 年後每股賺|163 元" data-note="有成長，但離期待&lt;em&gt;差很多&lt;/em&gt;"><div>可是對面也開了飲料店。每年只多賺 <b>5%</b>，10 年後賺 <b>163</b> 元。</div></div>
+    <div class="rd-step" data-g="0.05" data-hope="1" data-num="10 年後一股|約 1,630 元" data-note="賺的錢變多了，股價卻&lt;em&gt;賠 46%&lt;/em&gt;"><div>大家不再期待，只肯付 <b>10</b> 倍。163 × 10，一股約 <b>1,630</b> 元。當初 3,000 元買的人，抱 10 年還賠錢。</div></div>
+  </div>
+</section>
+
+<section class="rd-after">
+  <div class="rd-card rd-try">
+    <h3>動手試試</h3>
+    <p class="muted" style="margin-top:0">你今天用 3,000 元買一股飲料店，它現在每股賺 100 元。</p>
+    <p class="rd-q"><label for="gr-g">之後每年多賺</label> <b id="gr-gv">20%</b></p>
+    <input class="rd-range" id="gr-g" type="range" min="0" max="30" step="1" value="20" aria-describedby="gr-out">
+    <div class="rd-scale"><span>0%</span><span>15%</span><span>30%</span></div>
+    <p class="rd-q"><label for="gr-m">10 年後，大家肯付的本益比</label> <b id="gr-mv">15 倍</b></p>
+    <input class="rd-range" id="gr-m" type="range" min="5" max="45" step="1" value="15" aria-describedby="gr-out">
+    <div class="rd-scale"><span>5 倍</span><span>25 倍</span><span>45 倍</span></div>
+    <div class="rd-out" id="gr-out" aria-live="polite"></div>
+    <p class="muted" id="gr-need"></p>
+  </div>
+
+  <div class="rd-card rd-real" id="gr-real">
+    <h3>真實例子</h3>
+    <p>網站追蹤的公司，過去 5 年營收（賣東西收到的錢）平均每年多多少，和現在的本益比：</p>
+    <ul class="gr-rows" id="gr-rows"><li class="muted">載入中…</li></ul>
+    <p id="gr-sum"></p>
+    <p class="muted"><span id="gr-skip"></span>過去長得快，不代表以後也會；最近一年賺得特別少，本益比也會變得很高。想看現在的股價要公司長多快才合理，到個股頁點「成長拆解」，看「現價隱含起始成長率」。不構成投資建議。</p>
+  </div>
+
+  <div class="rd-card rd-quiz">
+    <h3>小測驗</h3>
+    <p class="rd-q">一家公司每年賺的錢都變多，股價卻一直跌。最可能是為什麼？</p>
+    <div class="rd-opts">
+      <button type="button">不可能，賺更多股價一定漲</button>
+      <button type="button" data-ok="1">成長比大家期待的慢</button>
+      <button type="button">公司的股數變少了</button>
+    </div>
+    <p class="rd-why" hidden><b></b>股價裡已經包含大家的期待。期待每年多 20%，結果只有 5%，雖然還是變多，大家肯付的倍數會變低，股價就可能跌。</p>
+  </div>
+
+  <div class="rd-next">
+    <p>賺的錢、倍數、股利、成長都看過了。怎麼把它們合成一個「合理價」？</p>
+    <a href="read-ruler.html">下一篇：合理價量尺，把幾種算法合起來 →</a>
+  </div>
+  <nav class="rd-nav" aria-label="其他文章"><a href="read-yield.html">← 上一篇：殖利率</a><a href="read.html#s2">全部入門文章</a></nav>
+</section>
+</main>
+
+<nav class="tabbar" aria-label="頁面">
+  <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 3.8l8.5 6.7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg>首頁</a>
+  <a href="fair.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>合理價</a>
+  <a href="calendar.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</a>
+  <a href="learn.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
+</nav>
+
+<script src="read.js?v=202612270212"></script>
+<script>
+/* 第二季第 5 篇：成長。圖和動手是固定的例子（現在每股賺 100 元、一股 3,000 元）；真實例子讀 data/history/*.json：近四季營收對大約 5 年前的年化成長、最近收盤價 ÷ 近四季 EPS */
+(() => {
+  const svg = document.getElementById("gr-svg"), NS = "http://www.w3.org/2000/svg", N = 11, BASE = 186, K = 172 / 619.2, S = 580 / N, W = S * 0.74;
+  const el = (n, a) => { const e = document.createElementNS(NS, n); for (const [x, y] of Object.entries(a)) e.setAttribute(x, y); svg.append(e); return e; };
+  const eps = (g, y) => 100 * (1 + g) ** y, X = (i) => 10 + i * S + (S - W) / 2;
+  const bars = Array.from({ length: N }, (_, i) => el("rect", { class: "gr-b" + (i === N - 1 ? " last" : ""), x: X(i), width: W, rx: 3 }));
+  for (let i = 0; i < N; i++) { const h = eps(0.2, i) * K; el("rect", { class: "gr-h", x: X(i), y: BASE - h, width: W, height: h, rx: 3 }); }
+  el("text", { class: "gr-t", x: X(0), y: 210 }).textContent = "今年";
+  el("text", { class: "gr-t", x: X(N - 1) + W, y: 210, "text-anchor": "end" }).textContent = "10 年後";
+  const num = document.getElementById("gr-num"), note = document.getElementById("gr-note");
+  if (window.SVRead?.still()) svg.classList.add("still");
+  function show(st) {
+    const g = +st.dataset.g, [k, v] = st.dataset.num.split("|");
+    bars.forEach((b, i) => { const h = eps(g, i) * K; b.style.y = `${BASE - h}px`; b.style.height = `${h}px`; });
+    svg.classList.toggle("hope", !!st.dataset.hope);
+    num.innerHTML = `${k}<b>${v}</b>`;
+    note.innerHTML = st.dataset.note || "";
+  }
+  show(document.querySelector(".rd-step"));
+  addEventListener("rd:step", (e) => show(e.detail.el));
+
+  // 動手：10 年後的股價＝100 ×（1＋成長）^10 × 本益比，跟買進的 3,000 元比
+  const $ = (id) => document.getElementById(id), gr = $("gr-g"), mr = $("gr-m");
+  function calc() {
+    const g = gr.value / 100, m = +mr.value, p = eps(g, 10) * m, r = p / 3000, need = (3000 / (100 * m)) ** 0.1 - 1;
+    $("gr-gv").textContent = `${gr.value}%`; $("gr-mv").textContent = `${m} 倍`;
+    const d = Math.round((r - 1) * 100);
+    $("gr-out").innerHTML = `${Math.round(p).toLocaleString()} 元<small>10 年後一股・${d === 0 ? "跟買的時候差不多" : r >= 2 ? `是當初的 ${r.toFixed(1)} 倍` : r > 1 ? `賺 ${d}%` : `賠 ${-d}%`}</small>`;
+    $("gr-need").textContent = need > 0 ? `如果 10 年後只值 ${m} 倍，每年至少要多賺 ${(need * 100).toFixed(1)}% 才不會賠。` : `10 年後還有 ${m} 倍的話，就算完全沒成長也不會賠。`;
+  }
+  gr.addEventListener("input", calc); mr.addEventListener("input", calc); calc();
+
+  // 真實例子
+  const Q = window.SV_Q || "", get = (u) => fetch(u + Q, window.SV_OPT).then((x) => x.ok ? x.json() : Promise.reject());
+  const mo = (d) => +d.slice(0, 4) * 12 + +d.slice(5, 7);
+  get("data/summary.json").then(async (S) => {
+    const got = await Promise.all(S.stocks.map((s) => get(`data/history/${s.ticker}.json`).then((h) => {
+      const q = [...(h.quarters || [])].sort((a, b) => a.end.localeCompare(b.end)), a = q.at(-1), p = h.prices.filter((x) => x[1] > 0).at(-1);
+      if (!a || !p) return { t: s.ticker };
+      const off = (x) => Math.abs(mo(x.end) - mo(a.end) + 60), b = q.filter((x) => off(x) <= 2 && x.revenue > 0).sort((x, y) => off(x) - off(y))[0];
+      return { t: s.ticker, g: b ? (a.revenue / b.revenue) ** (1 / 5) - 1 : null, pe: a.eps > 0 ? p[1] / a.eps : null };
+    }).catch(() => ({ t: s.ticker }))));
+    const R = got.filter((x) => x.g != null).sort((a, b) => b.g - a.g), skip = got.filter((x) => x.g == null).map((x) => x.t);
+    if (!R.length) throw 0;
+    const f = (x) => x >= 100 ? Math.round(x).toLocaleString() : x.toFixed(1), pc = (x) => `${x < 0 ? "−" : "+"}${Math.round(Math.abs(x) * 100)}%`;
+    $("gr-rows").innerHTML = `<li class="hd"><span></span><span>營收平均每年</span><span>現在的本益比</span></li>` +
+      R.map((x) => `<li><a href="stock.html#/${x.t}">${x.t}</a><b>${pc(x.g)}</b><em>${x.pe == null ? "還沒賺錢" : `${f(x.pe)} 倍`}</em></li>`).join("");
+    const P = R.filter((x) => x.pe != null), top = P[0], hi = P.reduce((a, b) => (b.pe > a.pe ? b : a));
+    if (top && hi.t !== top.t) $("gr-sum").innerHTML = `${top.t} 過去每年多 <b>${Math.round(top.g * 100)}%</b>，本益比 ${f(top.pe)} 倍；${hi.t} 每年多 ${Math.round(hi.g * 100)}%，本益比卻是 <b>${f(hi.pe)} 倍</b>。股價看的不是過去，是大家對以後的期待。`;
+    if (skip.length) $("gr-skip").textContent = `${skip.join("、")} 的財報不滿 5 年，沒有算進去。`;
+  }).catch(() => { $("gr-rows").innerHTML = `<li class="muted">資料暫時讀不到，請稍後再試。</li>`; });
+})();
+</script>
+<script src="mascot.js?v=202612270212"></script>
+<script src="settings.js?v=202612270212"></script>
+</body>
+</html>

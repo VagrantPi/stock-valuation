@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html class="site" lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>殖利率：每年領回多少｜理財白話文入門</title>
+<meta name="description" content="一股 1,000 元，一年發 40 元股利，殖利率就是 4%。股價腰斬，殖利率反而變 8%，是好事嗎？往下捲就知道。理財白話文入門系列「看懂股價貴不貴」第 4 篇。">
+<meta name="theme-color" content="#F0EBE1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="理財白話文">
+<meta property="og:title" content="殖利率：每年領回多少｜理財白話文入門">
+<meta property="og:description" content="一股 1,000 元，一年發 40 元股利，殖利率就是 4%。股價腰斬，殖利率反而變 8%，是好事嗎？往下捲就知道。理財白話文入門系列「看懂股價貴不貴」第 4 篇。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/read-yield.html">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-read-yield.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="殖利率：每年領回多少。理財白話文入門">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="理財白話文">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=202612270212">
+<link rel="stylesheet" href="read.css?v=202612270212">
+<script>/* "202612270212" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "202612270212"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
+
+<style>
+/* 這篇的圖：上面是一股一年賺的錢，深色是發給你的股利；下面外框是一股的價錢，深色是同一筆股利。深色占外框多少，就是殖利率 */
+.yd-keep { fill: var(--brass); }
+.yd-div { fill: var(--ink); }
+.yd-keep, .yd-div, .yd-box { transition: x .6s, width .6s; }
+.yd-box { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.yd-t { font: 700 16px var(--sans); fill: var(--ink); }
+#yd-p { transition: opacity .5s; } #yd-p.off { opacity: 0; }
+@media (max-width: 720px) { .yd-t { font-size: 22px; } }
+.still .yd-keep, .still .yd-div, .still .yd-box, .still #yd-p { transition: none; }
+/* 真實例子 */
+.yd-rows { list-style: none; margin: 12px 0 4px; padding: 0; }
+.yd-rows li { display: grid; grid-template-columns: 64px 1fr 1fr 1.2fr; align-items: center; gap: 8px; padding: 6px 0; font-family: var(--num); font-size: 14px; border-top: 1px solid var(--grid); }
+.yd-rows li.hd { border: 0; padding: 0 0 2px; font-family: var(--sans); font-size: 12px; color: var(--ink-mut); }
+.yd-rows li > :not(:first-child) { text-align: right; }
+.yd-rows a { color: var(--ink); font-weight: 700; text-decoration: none; } .yd-rows a:hover { text-decoration: underline; }
+.yd-rows b { color: var(--ink); }
+.yd-rows em { font-style: normal; color: var(--ink-2); }
+</style>
+</head>
+<body class="pg-rd">
+<header>
+  <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
+  <span class="statusline">入門・看懂股價貴不貴</span>
+  <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html">學習</a></nav>
+</header>
+<main class="rd" data-id="yield">
+<section class="rd-hero">
+  <a class="rd-back" href="read.html#s2">← 全部文章</a>
+  <div class="rd-kick">入門・看懂股價貴不貴・4／6</div>
+  <h2>殖利率：每年領回多少</h2>
+  <p>一股 1,000 元，一年發 40 元給你，殖利率就是 <span class="rd-big">4</span>%。</p>
+  <div class="rd-meta">約 2 分鐘・往下捲，圖會跟著變</div>
+  <div class="rd-scroll-hint">往下捲</div>
+</section>
+
+<section class="rd-sc" aria-label="股利占股價的百分比，就是殖利率">
+  <figure class="rd-fig" aria-hidden="true">
+    <div class="rd-num" id="yd-num"></div>
+    <svg id="yd-svg" viewBox="0 0 600 220" role="img"></svg>
+    <div class="rd-note" id="yd-note"></div>
+    <div class="rd-legend"><span><i style="background:var(--ink)"></i>發給你的股利</span><span><i style="background:var(--brass)"></i>留在店裡的</span></div>
+  </figure>
+  <div class="rd-steps">
+    <div class="rd-step" data-e="100" data-d="40" data-num="一股一年發給你|40 元" data-note="發多少由公司決定，也可以&lt;em&gt;不發&lt;/em&gt;"><div>早餐店每一股賺 100 元：<b>40</b> 元發給股東，<b>60</b> 元留著開分店。發出來的錢叫<b style="font-family:inherit">股利</b>。</div></div>
+    <div class="rd-step" data-e="100" data-d="40" data-p="1000" data-num="殖利率|4%" data-note="殖利率＝股利 ÷ 股價＝40 ÷ 1,000"><div>一股 <b>1,000</b> 元，一年領 <b>40</b> 元，就是 <b>4%</b>。這個比例叫<b style="font-family:inherit">殖利率</b>。</div></div>
+    <div class="rd-step" data-e="100" data-d="40" data-p="500" data-num="殖利率|8%" data-note="領的錢一樣多，是&lt;em&gt;股價變小了&lt;/em&gt;"><div>股價跌到 <b>500</b> 元，還是領 40 元，殖利率變成 <b>8%</b>。看起來更好，其實是股價腰斬。</div></div>
+    <div class="rd-step" data-e="25" data-d="10" data-p="500" data-num="殖利率|2%" data-note="股利不是利息，&lt;em&gt;沒有人保證&lt;/em&gt;"><div>股價會跌，常常是生意變差。隔年每股只賺 25 元、只發 <b>10</b> 元，殖利率剩 <b>2%</b>。</div></div>
+    <div class="rd-step" data-e="25" data-d="10" data-p="500" data-num="看到很高的殖利率|先問為什麼" data-note="是&lt;em&gt;發得多&lt;/em&gt;，還是&lt;em&gt;跌得多&lt;/em&gt;？"><div>所以殖利率特別高，先別急著買。看看公司賺的錢，撐不撐得住明年的股利。</div></div>
+  </div>
+</section>
+
+<section class="rd-after">
+  <div class="rd-card rd-try">
+    <h3>動手試試</h3>
+    <p class="rd-q"><label for="yd-m">放進去</label> <b id="yd-mv">50 萬</b></p>
+    <input class="rd-range" id="yd-m" type="range" min="10" max="500" step="10" value="50" aria-describedby="yd-out">
+    <div class="rd-scale"><span>10 萬</span><span>255 萬</span><span>500 萬</span></div>
+    <p class="rd-q"><label for="yd-y">殖利率</label> <b id="yd-yv">4%</b></p>
+    <input class="rd-range" id="yd-y" type="range" min="0.5" max="8" step="0.5" value="4" aria-describedby="yd-out">
+    <div class="rd-scale"><span>0.5%</span><span>4.25%</span><span>8%</span></div>
+    <div class="rd-out" id="yd-out" aria-live="polite">2 萬<small>一年領的股利・平均一個月 1,667 元</small></div>
+    <p class="muted">股利不是多送的錢：發股利那天，股價通常會先扣掉差不多的金額。</p>
+  </div>
+
+  <div class="rd-card rd-real" id="yd-real">
+    <h3>真實例子</h3>
+    <p>網站追蹤的公司裡，有發股利的（每股金額是美元）：</p>
+    <ul class="yd-rows" id="yd-rows"><li class="muted">載入中…</li></ul>
+    <p id="yd-sum"></p>
+    <p class="muted">用近四季股利 ÷ 最近一週收盤價。領多少是稅前；台灣人領美股股利，通常會先扣 30% 的稅。以後發多少沒有保證，也不構成投資建議。</p>
+  </div>
+
+  <div class="rd-card rd-quiz">
+    <h3>小測驗</h3>
+    <p class="rd-q">一檔股票的殖利率，從 4% 突然變成 8%。最該先檢查什麼？</p>
+    <div class="rd-opts">
+      <button type="button">趕快買，領兩倍</button>
+      <button type="button" data-ok="1">股價是不是大跌了</button>
+      <button type="button">銀行利率有沒有變</button>
+    </div>
+    <p class="rd-why" hidden><b></b>殖利率＝股利 ÷ 股價。突然變兩倍，很可能是股價腰斬。要先弄清楚為什麼跌，公司還發不發得出一樣的股利。</p>
+  </div>
+
+  <div class="rd-next">
+    <p>有些公司一毛股利都不發，本益比還特別高，為什麼還是有人搶著買？</p>
+    <a href="read-growth.html">下一篇：成長，為什麼貴的也有人買 →</a>
+  </div>
+  <nav class="rd-nav" aria-label="其他文章"><a href="read-pe.html">← 上一篇：本益比</a><a href="read.html#s2">全部入門文章</a></nav>
+</section>
+</main>
+
+<nav class="tabbar" aria-label="頁面">
+  <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 3.8l8.5 6.7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg>首頁</a>
+  <a href="fair.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>合理價</a>
+  <a href="calendar.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</a>
+  <a href="learn.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
+</nav>
+
+<script src="read.js?v=202612270212"></script>
+<script>
+/* 第二季第 4 篇：殖利率。圖和動手是固定的例子；真實例子讀 data/history/*.json：近四季每股股利（dps）÷ 最近一週收盤價，和合理價頁同一個算法 */
+(() => {
+  const svg = document.getElementById("yd-svg"), NS = "http://www.w3.org/2000/svg", X0 = 10, H = 46, UE = 5.8, UP = 0.58; // 上排 1 元＝5.8、下排 1 元＝0.58
+  const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const [x, y] of Object.entries(a)) e.setAttribute(x, y); (p || svg).append(e); return e; };
+  const g1 = el("g", {}), g2 = el("g", { id: "yd-p" }), Y1 = 42, Y2 = 148;
+  const t1 = el("text", { class: "yd-t", x: X0, y: Y1 - 12 }, g1), t2 = el("text", { class: "yd-t", x: X0, y: Y2 - 12 }, g2);
+  const keep = el("rect", { class: "yd-keep", y: Y1, height: H, rx: 3 }, g1), d1 = el("rect", { class: "yd-div", y: Y1, height: H, rx: 3 }, g1);
+  const d2 = el("rect", { class: "yd-div", y: Y2, height: H, rx: 3 }, g2), box = el("rect", { class: "yd-box", y: Y2, height: H, rx: 3 }, g2);
+  const set = (r, x, w) => { r.style.x = `${x}px`; r.style.width = `${w}px`; };
+  const num = document.getElementById("yd-num"), note = document.getElementById("yd-note");
+  if (window.SVRead?.still()) svg.classList.add("still");
+  function show(st) {
+    const e = +st.dataset.e, d = +st.dataset.d, p = +st.dataset.p || 1000, [k, v] = st.dataset.num.split("|");
+    set(d1, X0, d * UE); set(keep, X0 + d * UE + 3, (e - d) * UE - 3);
+    set(box, X0, p * UP); set(d2, X0, d * UP);
+    t1.textContent = `一股一年賺 ${e} 元・發 ${d} 元`;
+    t2.textContent = `一股 ${p.toLocaleString()} 元・領 ${d} 元`;
+    g2.classList.toggle("off", !st.dataset.p);
+    num.innerHTML = `${k}<b>${v}</b>`;
+    note.innerHTML = st.dataset.note || "";
+  }
+  show(document.querySelector(".rd-step"));
+  addEventListener("rd:step", (e) => show(e.detail.el));
+
+  // 動手：投入 × 殖利率
+  const $ = (id) => document.getElementById(id), mr = $("yd-m"), yr = $("yd-y");
+  const money = (x) => x >= 1e4 ? `${+(x / 1e4).toFixed(2)} 萬` : `${Math.round(x).toLocaleString()} 元`;
+  function calc() {
+    const m = +mr.value * 1e4, y = +yr.value, a = m * y / 100;
+    $("yd-mv").textContent = `${mr.value} 萬`; $("yd-yv").textContent = `${y}%`;
+    $("yd-out").innerHTML = `${money(a)}<small>一年領的股利・平均一個月 ${money(a / 12)}</small>`;
+  }
+  mr.addEventListener("input", calc); yr.addEventListener("input", calc); calc();
+
+  // 真實例子
+  const Q = window.SV_Q || "", get = (u) => fetch(u + Q, window.SV_OPT).then((x) => x.ok ? x.json() : Promise.reject());
+  get("data/summary.json").then(async (S) => {
+    const none = [], R = (await Promise.all(S.stocks.map((s) => get(`data/history/${s.ticker}.json`).then((h) => {
+      const q = [...(h.quarters || [])].sort((a, b) => a.end.localeCompare(b.end)), p = h.prices.filter((x) => x[1] > 0).at(-1);
+      const d = q.filter((x) => x.dps != null).at(-1)?.dps || 0, e = q.at(-1)?.eps;
+      if (!(d > 0)) { none.push(s.ticker); return null; }
+      return { t: s.ticker, d, y: d / p[1], pay: e > 0 ? d / e : null };
+    }).catch(() => null)))).filter(Boolean).sort((a, b) => b.y - a.y);
+    if (!R.length) throw 0;
+    $("yd-rows").innerHTML = `<li class="hd"><span></span><span>一股一年發</span><span>殖利率</span><span>賺 100 元發出</span></li>` +
+      R.map((x) => `<li><a href="stock.html#/${x.t}">${x.t}</a><em>${x.d.toFixed(2)}</em><b>${(x.y * 100).toFixed(2)}%</b><em>${x.pay == null ? "—" : `${Math.round(x.pay * 100)} 元`}</em></li>`).join("");
+    const hi = R[0], T = S.stocks.map((x) => x.ticker);
+    none.sort((a, b) => T.indexOf(a) - T.indexOf(b)); // 照追蹤清單的順序，不受載入先後影響
+    let s = `${hi.t} 最高：放 1 萬美元，一年大約領 <b>${Math.round(hi.y * 1e4).toLocaleString()} 美元</b>。`;
+    if (none.length) s += `${none.join("、")} 目前不發股利：有的把錢留著擴大生意，有的還沒賺錢。`;
+    $("yd-sum").innerHTML = s;
+  }).catch(() => { $("yd-rows").innerHTML = `<li class="muted">資料暫時讀不到，請稍後再試。</li>`; });
+})();
+</script>
+<script src="mascot.js?v=202612270212"></script>
+<script src="settings.js?v=202612270212"></script>
+</body>
+</html>

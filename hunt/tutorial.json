@@ -1,0 +1,20 @@
+{
+  "note": "新手教學局（設計文件第 8 項）。固定牌序、只翻晶片信仰者（教學門檻 2 家）、固定題目。華說定稿成本是晶1 原1 專1，所以第 1 回合拿晶圓、原料、專利（原劇本是通路）。",
+  "decks": {
+    "1": ["semi12", "elec11", "cons14", "semi13", "mat11", "fin11"],
+    "2": ["semi22", "cons22", "elec21", "bio21", "fin23", "mat21"],
+    "3": ["semi31", "fin31", "cons31"]
+  },
+  "achs": ["chip"],
+  "off": ["watch", "wave"],
+  "question": "q-semi-umc-1",
+  "script": [
+    { "type": "take3", "inds": ["semi", "mat", "bio"] },
+    { "type": "take2", "ind": "semi" },
+    { "type": "buy", "id": "semi12" },
+    { "type": "take3", "inds": ["semi", "mat", "fin"] },
+    { "type": "buy", "id": "elec11" },
+    { "type": "take2", "ind": "semi" },
+    { "type": "buy", "id": "semi22", "correct": true }
+  ]
+}

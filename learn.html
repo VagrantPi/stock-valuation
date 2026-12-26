@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html class="site" lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>理財遊戲｜理財白話文</title>
+<meta name="description" content="深夜股海猜謎王、自由之路、產業鏈尋寶：用小遊戲學複利、通膨、分散、詐騙話術、現金流與產業鏈。">
+<meta name="theme-color" content="#F0EBE1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="理財白話文">
+<meta property="og:title" content="理財遊戲｜理財白話文">
+<meta property="og:description" content="深夜股海猜謎王、自由之路、產業鏈尋寶：用小遊戲學複利、通膨、分散、詐騙話術、現金流與產業鏈。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/learn.html">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="理財白話文：看懂美股貴不貴，從白話開始">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="理財白話文">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>
+  // 資料提早並行下載：HTML 一解析就開始抓，不等 JS 下載完（JS 有預抓就直接用）
+  // 資料網址帶「發布版本號」：資料一天只在發布時變一次，同版本內可放心快取（service worker 先用快取）。
+  // "202612270212" 由 scripts/publish_pages.sh 換成版本；本機沒換時不加版本、照舊每次重抓。改成即時股價前務必先看 docs/development.md「快取」
+  { const v = "202612270212"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }
+  window.SV_PRE = { summary: fetch("data/summary.json" + SV_Q, SV_OPT).catch(() => null), questions: fetch("learn/questions.json" + SV_Q, SV_OPT).catch(() => null) };
+</script>
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=202612270212">
+<style>
+/* 學習頁：理財遊戲入口（原本的是非滑卡練習已由「深夜股海猜謎王」取代）。 */
+.lv { max-width: 560px; margin: 18px auto 0; }
+.lv h2 { font-size: 26px; line-height: 1.25; color: var(--ink); font-weight: 700; }
+/* 遊戲入口（games.js 依 games.json 重畫）：桌機是 2:3 直式海報牆（精選遊戲 2×2 大卡，上方 tag 與下拉篩選），滑鼠移上去輪播截圖；手機紅果式海報牆。
+   遊戲卡一律用深色底（各遊戲的 --tone），不隨淺色／深色主題切換。 */
+.gx { --W: min(1680px, 100vw - 88px); width: var(--W); margin: 0 0 34px calc(50% - var(--W) / 2); }
+.gx-svg { display: grid !important; place-items: center; } .gx-svg svg { display: block; height: 100%; width: auto; max-width: 100%; }
+.gx-wide { object-fit: cover; }
+.gx-bg { object-fit: cover; filter: blur(22px) brightness(.5) saturate(1.15); transform: scale(1.25); }
+.gx-main { object-fit: contain; }
+.gx-feat, .gx-grid, .gx-fb { display: none; }
+/* 篩選列：tag 按鈕＋兩個下拉（有 JS 才顯示） */
+.gx.js .gx-fb { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 18px; }
+.gx-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.gx-chips button { padding: 6px 14px; border: 1px solid var(--grid); border-radius: 999px; background: var(--surface); color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.gx-chips button:hover { border-color: var(--brass); }
+.gx-chips button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--page); }
+.gx-sel { display: flex; gap: 8px; }
+.gx-sel select { padding: 6px 28px 6px 12px; border: 1px solid var(--grid); border-radius: 8px; background: var(--surface); color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; }
+.gx-empty { margin: 8px 0 0; color: var(--ink-mut); font-size: 14px; }
+/* 遊戲卡：2:3 直式海報牆，依頁面寬度填滿；精選遊戲 2 欄 × 2 列的大卡，其他小卡自動填滿空位 */
+.gx-caps { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); grid-auto-flow: row dense; gap: 16px; }
+.gx-cap { position: relative; display: block; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 12px; color: #f3ecdc; text-decoration: none; isolation: isolate;
+          background: color-mix(in srgb, var(--tone, #17302A) 78%, #000); box-shadow: 0 6px 18px var(--shadow-md);
+          transition: transform .25s cubic-bezier(.2,.8,.3,1), box-shadow .25s ease; }
+.gx-big { grid-column: span 2; grid-row: span 2; border-radius: 16px; }
+.gx-caps.gx-col { grid-template-rows: auto auto; grid-auto-flow: column dense; }
+.gx-cap[hidden] { display: none; }
+.gx-cap:hover, .gx-cap:focus-visible { transform: translateY(-5px); box-shadow: 0 18px 36px var(--shadow-lg); }
+.gx-cap:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
+.gx-cv { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.gx-cv::after { content: ""; position: absolute; inset: 0; pointer-events: none; --sh: color-mix(in srgb, var(--tone, #17302A) 55%, #000);
+                background: linear-gradient(180deg, transparent 12%, color-mix(in srgb, var(--sh) 72%, transparent) 46%, var(--sh) 80%); }  /* 下半部用遊戲主色壓暗，淺色截圖上的字也看得清楚 */
+.gx-cv .gx-bg { display: none; }
+.gx-cv .gx-main { object-fit: cover; object-position: 50% 30%; }
+.gx-cv .gx-svg svg { width: 100%; height: 100%; }
+.gx-shot .gx-sb { object-fit: cover; filter: blur(18px) brightness(.55); transform: scale(1.2); }
+.gx-shot .gx-sf { object-fit: contain; object-position: 50% 14%; }  /* 橫的截圖完整放上半部，下半部留給字 */
+.gx-tx { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 5px; padding: 16px 16px 14px 18px; }
+.gx-cn { text-wrap: balance; font-family: var(--serif); font-weight: 700; font-size: 21px; line-height: 1.15; color: #fbf6ea; text-shadow: 0 2px 12px rgba(0,0,0,.5); }
+.gx-sub { font-size: 13px; font-weight: 600; line-height: 1.45; color: #f0cf86; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+.gx-sub span { display: block; }
+.gx-lb { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+.gx-lb i { padding: 2px 8px; border-radius: 4px; font-style: normal; font-size: 11.5px; color: #f3ecdc; background: rgba(255,255,255,.16); backdrop-filter: blur(6px); }
+.gx-ft { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.gx-ft small { font-size: 12px; color: #ddd4c1; }
+.gx-go { flex: none; padding: 6px 14px; border-radius: 7px; font-weight: 700; font-size: 13px; color: #16211e; background: var(--brass); transition: filter .2s; }
+.gx-cap:hover .gx-go { filter: brightness(1.1); }
+.gx-big .gx-tx { gap: 7px; padding: 24px 24px 22px 26px; }
+.gx-big .gx-cn { font-size: clamp(30px, 2.6vw, 40px); }
+.gx-big .gx-sub { font-size: 15px; }
+.gx-big .gx-lb i { font-size: 12.5px; }
+.gx-big .gx-ft small { font-size: 13px; } .gx-big .gx-go { padding: 9px 20px; font-size: 14px; }
+.gx-cap.play .gx-cv::after { background: linear-gradient(180deg, transparent 30%, color-mix(in srgb, var(--sh) 72%, transparent) 55%, var(--sh) 85%); }  /* 播截圖時露出多一點畫面 */
+/* 小卡平常只留遊戲名和「類型・時間」，海報露出大半；滑鼠移上去或鍵盤選到時，副標、tag、開始玩才往上展開（精選大卡一律全顯示） */
+.gx-cap:not(.gx-big) .gx-cv::after { background: linear-gradient(180deg, transparent 52%, color-mix(in srgb, var(--sh) 70%, transparent) 76%, var(--sh) 96%); }
+.gx-cap:not(.gx-big) .gx-cv::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .3s ease; --sh: color-mix(in srgb, var(--tone, #17302A) 55%, #000);
+                                      background: linear-gradient(180deg, transparent 22%, color-mix(in srgb, var(--sh) 72%, transparent) 50%, var(--sh) 82%); }
+.gx-cap:not(.gx-big) :is(.gx-sub, .gx-lb, .gx-go) { max-height: 0; margin-top: -5px; opacity: 0; overflow: hidden; transition: max-height .3s ease, margin .3s ease, padding .3s ease, opacity .25s ease; }
+.gx-cap:not(.gx-big) .gx-go { padding-block: 0; margin-top: -8px; }
+.gx-cap:not(.gx-big):is(:hover, :focus-visible) .gx-cv::before { opacity: 1; }
+.gx-cap:not(.gx-big):is(:hover, :focus-visible) .gx-sub { max-height: 4.5em; margin-top: 0; opacity: 1; }
+.gx-cap:not(.gx-big):is(:hover, :focus-visible) .gx-lb { max-height: 4em; margin-top: 2px; opacity: 1; }
+.gx-cap:not(.gx-big):is(:hover, :focus-visible) .gx-go { max-height: 3em; margin-top: 0; padding-block: 6px; opacity: 1; }
+.gx-s { position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease, transform 1.2s cubic-bezier(.2,.8,.3,1); }
+.gx-s.on { opacity: 1; }
+.gx-s > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gx-cap:not(.play):hover .gx-s.on { transform: scale(1.04); }  /* 沒有截圖的遊戲：只慢慢放大 */
+.gx-cap.play .gx-s.on { animation: gx-kb 2.4s linear forwards; }  /* 輪播中：每張交叉淡入，同時慢慢放大（Ken Burns） */
+@keyframes gx-kb { from { transform: scale(1); } to { transform: scale(1.07); } }
+.gx-pg { position: absolute; left: 12px; right: 12px; top: 10px; z-index: 3; display: flex; gap: 4px; opacity: 0; transition: opacity .2s; }
+.gx-cap.play .gx-pg { opacity: 1; }
+.gx-pg i { flex: 1; height: 3px; overflow: hidden; border-radius: 2px; background: rgba(255,255,255,.3); }
+.gx-pg i::after { content: ""; display: block; width: 100%; height: 100%; background: #e2c384; transform: scaleX(0); transform-origin: left; }
+.gx-pg i.done::after { transform: scaleX(1); }
+.gx-pg i.cur::after { animation: gx-fill 1.8s linear forwards; }
+@keyframes gx-fill { to { transform: scaleX(1); } }
+@media (max-width: 720px) {
+  .gx { width: auto; margin: 0 0 28px; }
+  .gx-caps, .gx.js .gx-fb, .gx-empty { display: none; }
+  .gx-feat { display: block; max-width: 440px; margin-inline: auto; overflow: hidden; border-radius: 22px; background: var(--tone, #2a170d); }
+  .gx-media { position: relative; display: flex; flex-direction: column; justify-content: flex-end; aspect-ratio: 2 / 3; padding: 18px 20px 12px; overflow: hidden; isolation: isolate; color: #fff; text-decoration: none; }
+  .gx-media:focus-visible { outline: 3px solid var(--brass); outline-offset: -3px; }
+  .gx-m, .gx-m > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .gx-m { z-index: -2; } .gx-m .gx-main { object-fit: cover; object-position: 50% 0; }
+  .gx-media::before { content: ""; position: absolute; inset: 50% 0 0; z-index: -1; background: linear-gradient(180deg, transparent, rgba(20,10,4,.72) 45%, rgba(16,8,3,.92) 90%); }  /* 海報上半是主角，標題壓在下方 */
+  .gx-ov { display: flex; flex-direction: column; }
+  .gx-ov b { font-size: clamp(44px, 14vw, 72px); line-height: 1.05; font-weight: 900; letter-spacing: -.01em; color: #ffd98a; background: linear-gradient(180deg, #fff6dc 12%, #ffcf6b 52%, #f0913c 92%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 3px 0 rgba(60,18,8,.75)) drop-shadow(0 8px 22px rgba(0,0,0,.6)); }
+  .gx-ov span { margin-top: 4px; font-size: 17px; font-weight: 700; text-shadow: 0 1px 8px rgba(0,0,0,.8); }
+  .gx-ov small { order: 1; margin-top: 8px; font-size: 13px; text-align: center; color: #f0ebdd; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+  .gx-ov span, .gx-ov small { -webkit-text-stroke: 4px rgba(43,24,20,.85); paint-order: stroke fill; }
+  .gx-ov i { margin-top: 14px; min-height: 50px; display: grid; place-items: center; border-radius: 16px; background: var(--brass); color: #16211e; font-style: normal; font-size: 16px; font-weight: 700; }
+  .gx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 440px; margin: 16px auto 0; }
+  .gx-grid a { display: flex; flex-direction: column; gap: 2px; text-decoration: none; }
+  .gx-gp { display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; margin-bottom: 6px; overflow: hidden; border-radius: 12px; object-fit: cover; }
+  .gx-gp.gx-svg svg { width: 100%; height: 100%; }
+  .gx-grid b { font-size: 15px; color: var(--ink); } .gx-grid small { font-size: 12px; color: var(--ink-mut); }
+}
+@media (prefers-reduced-motion: reduce) { .gx-cap, .gx-s, .gx-cap :is(.gx-sub, .gx-lb, .gx-go), .gx-cv::before { transition: none; animation: none !important; } .gx-cap:hover, .gx-cap:not(.play):hover .gx-s.on { transform: none; } }
+@media (max-width: 720px) {
+  .lv { margin-top: 10px; } .lv h2 { font-size: 22px; }
+}
+</style>
+</head>
+<body class="pg-lv">
+<header>
+  <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
+  <span class="statusline">理財遊戲</span>
+  <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html" class="on">學習</a></nav>
+</header>
+
+<main class="lv" id="lv">
+  <section id="lv-menu">
+    <section class="gx" id="gx" aria-label="理財遊戲"><div class="gx-fb"><div class="gx-chips" role="group" aria-label="依 tag 篩選"><button type="button" data-label="" aria-pressed="true">全部</button><button type="button" data-label="人生模擬" aria-pressed="false">人生模擬</button><button type="button" data-label="現金流" aria-pressed="false">現金流</button><button type="button" data-label="台股" aria-pressed="false">台股</button><button type="button" data-label="產業鏈" aria-pressed="false">產業鏈</button><button type="button" data-label="猜謎" aria-pressed="false">猜謎</button><button type="button" data-label="看穿話術" aria-pressed="false">看穿話術</button></div><div class="gx-sel"><select data-f="kind" aria-label="類型"><option value="">所有類型</option><option value="理財桌遊">理財桌遊</option><option value="卡牌遊戲">卡牌遊戲</option><option value="猜謎遊戲">猜謎遊戲</option></select><select data-f="span" aria-label="時間"><option value="">不限時間</option><option value="short">10 分鐘內</option></select></div></div><div class="gx-caps"><a class="gx-cap gx-big" href="game.html" data-i="0" data-labels="人生模擬|現金流" data-kind="理財桌遊" data-span="short" style="--tone:#3a200f"><span class="gx-cv"><span class="gx-s on"><img class="gx-bg" src="poster/free-road.webp" alt=""><img class="gx-main" src="poster/free-road.webp" alt="" width="900" height="1350"></span><span class="gx-pg"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span><span class="gx-tx"><b class="gx-cn">自由之路</b><span class="gx-sub"><span>重生 25 歲</span><span>這一世，我要財務自由</span></span><span class="gx-lb"><i>人生模擬</i><i>現金流</i></span><span class="gx-ft"><small>理財桌遊・約 10 分鐘</small><span class="gx-go">開始玩</span></span></span></a><a class="gx-cap" href="hunt.html" data-i="1" data-labels="台股|產業鏈" data-kind="卡牌遊戲" data-span="short" style="--tone:#0f1d3d"><span class="gx-cv"><span class="gx-s on"><img class="gx-bg" src="poster/chain-hunt.webp" alt=""><img class="gx-main" src="poster/chain-hunt.webp" alt="" width="900" height="1350"></span><span class="gx-pg"><i></i><i></i><i></i><i></i></span></span><span class="gx-tx"><b class="gx-cn">產業鏈尋寶</b><span class="gx-sub"><span>收集台股公司，認識六大產業</span></span><span class="gx-lb"><i>台股</i><i>產業鏈</i></span><span class="gx-ft"><small>卡牌遊戲・約 8 分鐘</small><span class="gx-go">開始玩</span></span></span></a><a class="gx-cap" href="quiz.html" data-i="2" data-labels="猜謎|看穿話術" data-kind="猜謎遊戲" data-span="short" style="--tone:#3a0d10"><span class="gx-cv"><span class="gx-s on"><img class="gx-bg" src="promo/night-quiz/poster.jpg" alt=""><img class="gx-main" src="promo/night-quiz/poster.jpg" alt="" width="900" height="1350"></span><span class="gx-pg"><i></i><i></i><i></i><i></i></span></span><span class="gx-tx"><b class="gx-cn">深夜股海猜謎王</b><span class="gx-sub"><span>陪喵董闖六關，看穿理財話術</span></span><span class="gx-lb"><i>猜謎</i><i>看穿話術</i></span><span class="gx-ft"><small>猜謎遊戲・約 6 分鐘</small><span class="gx-go">開始玩</span></span></span></a></div><p class="gx-empty" hidden>沒有符合條件的遊戲。</p><div class="gx-feat" style="--tone:#3a200f"><a class="gx-media" href="game.html" aria-label="開始玩自由之路"><span class="gx-m"><img class="gx-main" src="poster/free-road.webp" alt="" width="900" height="1350"></span><span class="gx-ov"><b>重生 25 歲</b><span>這一世，我要財務自由</span><small>理財桌遊「自由之路」，一局約 10 分鐘</small><i>開始玩</i></span></a></div><div class="gx-grid"><a href="hunt.html"><img class="gx-gp" src="poster/chain-hunt.webp" alt="" width="900" height="1350" loading="lazy"><b>產業鏈尋寶</b><small>卡牌遊戲・約 8 分鐘</small></a><a href="quiz.html"><img class="gx-gp" src="promo/night-quiz/poster.jpg" alt="" width="900" height="1350" loading="lazy"><b>深夜股海猜謎王</b><small>猜謎遊戲・約 6 分鐘</small></a></div></section>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="頁面">
+  <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 3.8l8.5 6.7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg>首頁</a>
+  <a href="fair.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>合理價</a>
+  <a href="calendar.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</a>
+  <a href="learn.html" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
+</nav>
+
+<script src="games.js?v=202612270212"></script>
+<script src="settings.js?v=202612270212"></script>
+</body>
+</html>

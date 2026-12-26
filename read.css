@@ -1,0 +1,96 @@
+/* 入門文章（報導者式捲動故事）：桌機左邊文字卡、右邊固定的圖；手機圖固定在上半部，文字卡從下面捲上來。
+   每段 .rd-step 帶 data-step，read.js 依目前捲到哪一段發 rd:step 事件，該篇自己的腳本換圖。
+   沒有 JS（.rd 沒有 .js）時：不顯示圖，文字全部照常可讀。顏色只用中性的墨色與黃銅色，不借用估值／漲跌／品質的語意色。 */
+.rd { max-width: 1120px; margin: 0 auto; }
+.rd-hero { padding: 40px 0 8px; max-width: 34ch; }
+/* 回目錄：開頭的連結；捲過之後由 read.js 換成右上角固定的小按鈕（.rd-toc） */
+.rd-back { display: inline-block; margin: 0 0 12px; padding: 8px 0; font-size: 14px; font-weight: 600; color: var(--ink-2); text-decoration: none; }
+.rd-back:hover { color: var(--brass-2); text-decoration: underline; }
+.rd-toc { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: 14px; z-index: 3; display: flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 99px;
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--grid), 0 4px 14px var(--shadow-md); font-size: 13.5px; font-weight: 600; color: var(--ink); text-decoration: none; transition: opacity .25s; }
+.rd-toc.off { opacity: 0; visibility: hidden; }
+.rd-kick { font-size: 12.5px; font-weight: 700; letter-spacing: .14em; color: var(--brass-2); }
+.rd-hero h2 { margin: 10px 0 12px; font-family: var(--serif); font-weight: 700; font-size: clamp(30px, 4.2vw, 48px); line-height: 1.25; color: var(--ink); }
+.rd-hero h2::after { content: none; }
+.rd-hero p { margin: 0; font-size: 17px; line-height: 1.75; color: var(--ink-2); }
+.rd-hero .rd-big { font-family: var(--num); font-stretch: 80%; font-weight: 700; font-size: 1.6em; color: var(--brass-2); }
+.rd-meta { margin-top: 14px; font-size: 12.5px; color: var(--ink-mut); }
+.rd-scroll-hint { margin-top: 26px; font-size: 13px; color: var(--ink-mut); display: flex; align-items: center; gap: 8px; }
+.rd-scroll-hint::before { content: ""; width: 1px; height: 26px; background: linear-gradient(var(--brass), transparent); }
+
+/* ── 捲動區 ── */
+.rd-sc { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 0 56px; margin-top: 12px; }
+.rd-fig { grid-column: 2; grid-row: 1; position: sticky; top: 10vh; height: 80vh; align-self: start; display: flex; flex-direction: column; justify-content: center; }
+.rd-steps { grid-column: 1; grid-row: 1; padding: 8vh 0 30vh; }
+.rd-step { min-height: 78vh; display: flex; align-items: center; }
+.rd-step > div { width: 100%; padding: 22px 24px; background: var(--surface); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--grid);
+  font-size: 18px; line-height: 1.75; color: var(--ink); transition: opacity .35s, box-shadow .35s; }
+.rd.js .rd-step > div { opacity: .32; }
+.rd.js .rd-step.on > div { opacity: 1; box-shadow: inset 0 0 0 1px var(--brass), 0 10px 30px var(--shadow-md); }
+.rd-step b { color: var(--brass-2); font-family: var(--num); }
+.rd:not(.js) .rd-fig { display: none; }
+.rd:not(.js) .rd-sc { grid-template-columns: minmax(0, 560px); }
+.rd:not(.js) .rd-step { min-height: 0; margin: 14px 0; }
+.rd:not(.js) .rd-steps { padding: 0; }
+
+/* 圖：SVG 與上方的大數字 */
+.rd-fig svg { width: 100%; height: auto; max-height: 62vh; overflow: visible; }
+.rd-num { font-family: var(--serif); font-weight: 700; font-size: 15px; color: var(--ink-2); min-height: 1.6em; }
+.rd-num b { display: block; font-family: var(--num); font-stretch: 80%; font-size: clamp(34px, 4.6vw, 56px); line-height: 1.05; color: var(--ink); }
+.rd-note { min-height: 2.6em; margin-top: 6px; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.rd-note em { font-style: normal; font-weight: 700; color: var(--brass-2); }
+.rd-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12.5px; color: var(--ink-mut); }
+.rd-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+/* ── 捲動區之後：動手、真實例子、小測驗、下一篇 ── */
+.rd-after { max-width: 640px; margin: 0 auto; display: grid; gap: 22px; padding-bottom: 20px; }
+.rd-card { padding: 22px 24px; background: var(--surface); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--grid); }
+.rd-card h3 { margin: 0 0 4px; font-size: 12.5px; font-weight: 700; letter-spacing: .14em; color: var(--brass-2); }
+.rd-card h3::after { content: none; }
+.rd-card p { margin: 8px 0 0; font-size: 16px; line-height: 1.75; color: var(--ink); }
+.rd-card .muted { font-size: 12.5px; line-height: 1.6; }
+.rd-q { font-family: var(--serif); font-weight: 700; font-size: 19px; line-height: 1.5; color: var(--ink); margin: 4px 0 0; }
+.rd-out { font-family: var(--num); font-stretch: 80%; font-weight: 700; font-size: 40px; line-height: 1.1; color: var(--ink); margin-top: 10px; }
+.rd-out small { font-family: var(--sans); font-weight: 500; font-size: 14px; color: var(--ink-mut); margin-left: 6px; }
+.rd-range { width: 100%; margin: 14px 0 4px; accent-color: var(--brass); height: 28px; }
+.rd-scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-mut); font-family: var(--num); }
+.rd-bar { height: 10px; margin-top: 12px; border-radius: 99px; background: var(--raised); overflow: hidden; }
+.rd-bar span { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--brass); transform-origin: left; transition: transform .35s cubic-bezier(.4,0,.2,1); }
+.rd-opts { display: grid; gap: 8px; margin-top: 14px; }
+.rd-opts button { text-align: left; padding: 12px 14px; border: 0; border-radius: var(--r-md); background: var(--raised); color: var(--ink); font: inherit; font-size: 15.5px; cursor: pointer; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .15s, opacity .2s; }
+.rd-opts button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--brass); }
+.rd-opts button:disabled { cursor: default; }
+.rd-quiz.done .rd-opts button { opacity: .45; }
+.rd-quiz.done .rd-opts .rd-right { opacity: 1; box-shadow: inset 0 0 0 2px var(--brass); font-weight: 700; }
+.rd-quiz.done .rd-opts .rd-wrong { opacity: .7; text-decoration: line-through; }
+.rd-why { margin-top: 12px; }
+.rd-real a, .rd-next a { color: var(--brass-2); font-weight: 600; }
+.rd-real .rd-out { font-size: 34px; }
+.rd-next { text-align: center; padding: 26px 0 6px; }
+.rd-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; padding-top: 14px; border-top: 1px solid var(--grid); }
+.rd-nav a { padding: 10px 0; font-size: 14px; font-weight: 600; color: var(--ink-2); text-decoration: none; }
+.rd-nav a:hover { color: var(--brass-2); text-decoration: underline; }
+.rd-next p { margin: 0 0 6px; font-family: var(--serif); font-weight: 700; font-size: 19px; color: var(--ink); }
+
+@media (max-width: 720px) {
+  .rd-hero { padding: 10px 0 4px; }
+  .rd-back { margin-bottom: 6px; }
+  .rd-hero p { font-size: 16px; }
+  .rd-sc { display: block; margin-top: 4px; }
+  /* 手機：圖黏在上半部（不透明底），文字卡從下面捲上來、捲到圖底下就被蓋住 */
+  .rd.js .rd-fig { position: sticky; top: 0; z-index: 2; height: auto; padding: 10px 0 12px; background: var(--page); box-shadow: 0 10px 14px -12px var(--shadow-md); }
+  .rd-fig svg { max-height: 34vh; }
+  .rd-num { font-size: 13px; } .rd-num b { font-size: 30px; }
+  .rd-note { font-size: 13px; min-height: 2.4em; margin-top: 2px; }
+  .rd-legend { margin-top: 4px; font-size: 11.5px; }
+  .rd-steps { padding: 4vh 0 24vh; }
+  .rd-step { min-height: 62vh; align-items: flex-start; padding-top: 6vh; }
+  .rd-step > div { font-size: 16.5px; padding: 18px 18px; }
+  .rd-card { padding: 18px; }
+  .rd-out { font-size: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rd-step > div, .rd-bar span, .rd-opts button { transition: none; }
+}
+@media (prefers-reduced-motion: reduce) { .rd-toc { transition: none; } }
+@media print { .rd-toc { display: none; } }

@@ -1,0 +1,443 @@
+{
+ "eras": [
+  {
+   "year": 1637,
+   "warn": [
+    "酒館成了交易場，球根喊價越來越高。",
+    "便宜品種也論重量買賣，加入的人變多了。",
+    "一顆名貴球根，抵得上工人好幾年工資。",
+    "先簽約不付錢，說好開花後才交割。",
+    "哈倫的拍賣會上，喊價開始沒人接。"
+   ],
+   "bull": [
+    "火焰紋鬱金香最搶手，一顆要價上千盾。",
+    "一月行情又往上跳，價錢一週比一週高。",
+    "阿克馬的拍賣會，球根照樣拍出高價。",
+    "一磅瑞士種球根，有人出價一千一百盾。",
+    "園藝書介紹上百個品種，收藏家搶著蒐集。",
+    "球根埋在土裡看不到，合約照樣一份份簽。"
+   ],
+   "relic": {
+    "name": "火焰紋鬱金香球根",
+    "text": "花瓣上漂亮的火焰紋，其實是病毒造成的。"
+   },
+   "src": [
+    {
+     "t": "Anne Goldgar, Tulipmania: An Overblown Crisis?（History Today，2007 年 6 月號，網頁 2018-04-17）",
+     "u": "https://www.historytoday.com/miscellanies/tulipmania-overblown-crisis"
+    },
+    {
+     "t": "Fitzwilliam Museum（劍橋大學）, Tulipomania",
+     "u": "https://fitzmuseum.cam.ac.uk/explore-our-collection/highlights/context/stories-and-histories/tulipomania"
+    },
+    {
+     "t": "McClure & Thomas (2017), Explaining the timing of tulipmania's boom and bust, Financial History Review 24(2)",
+     "u": "https://www.cambridge.org/core/journals/financial-history-review/article/explaining-the-timing-of-tulipmanias-boom-and-bust-historical-context-sequestered-capital-and-market-signals/20BEB345A7BB4BF2E84C07F9077361A1"
+    }
+   ]
+  },
+  {
+   "year": 1720,
+   "warn": [
+    "交易巷的咖啡館擠滿人，都在談南海股票。",
+    "從貴族到男僕，只有一點積蓄的人也搶著買。",
+    "公司承諾的海外貿易大利潤，一直沒出現。",
+    "公司借錢給人買自家股票，還能分期付款。",
+    "國會通過《泡沫法》，沒特許的公司不准募股。"
+   ],
+   "bull": [
+    "南海公司接手國債，債主能換成公司股票。",
+    "國會通過換債方案，股價跟著往上走。",
+    "新股開放認購，先付頭期款就能買。",
+    "連國王都買了南海公司的股票。",
+    "股價半年內從一百多鎊漲到上千鎊。",
+    "巴黎、阿姆斯特丹也在漲，新公司一家家冒出。"
+   ],
+   "relic": {
+    "name": "諷刺版畫",
+    "text": "1720年出版的諷刺版畫，把投機畫成轉不停的磨坊。"
+   },
+   "src": [
+    {
+     "t": "Baker Library, Harvard Business School, South Sea Bubble 1720",
+     "u": "https://www.library.hbs.edu/hc/ssb/whatis.html"
+    },
+    {
+     "t": "UK National Archives 部落格，Alice Marples, The South Sea Bubble of 1720（2020）",
+     "u": "https://blog.nationalarchives.gov.uk/the-south-sea-bubble-of-1720"
+    },
+    {
+     "t": "Royal Museums Greenwich, South Sea Bubble",
+     "u": "https://www.rmg.co.uk/stories/maritime-history/south-sea-bubble"
+    },
+    {
+     "t": "Andrew Odlyzko, Isaac Newton and the perils of the financial South Sea（2020 修訂；原文 Notes and Records 73(1), 2019）",
+     "u": "https://www-users.cse.umn.edu/%7Eodlyzko/doc/mania13c.pdf"
+    },
+    {
+     "t": "Yale SOM International Center for Finance, The South Sea Bubble: 14 June 1720（Leydse Courant 剪報，2020-06-26）",
+     "u": "https://som.yale.edu/blog/the-south-sea-bubble-14-june-1720"
+    },
+    {
+     "t": "Ron Harris (1994), The Bubble Act: Its Passage and Its Effects on Business Organization, Journal of Economic History（經 Wikipedia〈Bubble Act〉條目轉引，本次未讀原文）",
+     "u": "https://en.wikipedia.org/wiki/Bubble_Act"
+    },
+    {
+     "t": "Yale SOM International Center for Finance, Looking Back 300 Years at the South Sea Bubble of 1720（2020-02-25，引 Frehen, Goetzmann & Rouwenhorst, JFE 2013）",
+     "u": "https://som.yale.edu/blog/looking-back-300-years-at-the-south-sea-bubble-of-1720"
+    },
+    {
+     "t": "Federal Reserve Bank of New York, Liberty Street Economics, Historical Echoes: South Sea Bubble Deals Speculators a Bad Hand（2011-07-22）",
+     "u": "https://libertystreeteconomics.newyorkfed.org/2011/07/historical-echoes-south-sea-bubble-deals-speculators-a-bad-hand"
+    },
+    {
+     "t": "Harvard Library 特展 South Sea Bubble 1720: Narratives of the First International Crash（2023-02-03 至 10-15，Baker Library）",
+     "u": "https://library.harvard.edu/exhibits/south-sea-bubble-1720-narratives-first-international-crash"
+    }
+   ]
+  },
+  {
+   "year": 1929,
+   "warn": [
+    "大眾雜誌刊出〈人人都該變有錢〉教人買股。",
+    "一般上班族也開始把積蓄投進股市。",
+    "夏天景氣已經放慢，股價還在往上衝。",
+    "只付一成現金，其餘九成向券商借。",
+    "聯準會警告投機借款，紐約貼現率升到6%。"
+   ],
+   "bull": [
+    "美股指數八年漲了六倍。",
+    "汽車、冰箱、洗衣機，新產品一樣接一樣。",
+    "投資信託一家家成立，幫大家集資買股。",
+    "三月小跌後有銀行出手借錢，行情又回來了。",
+    "新型收報機更快，行情消息傳得更快。",
+    "名經濟學家說，股價已站上永久的高原。"
+   ],
+   "relic": {
+    "name": "一段行情紙帶",
+    "text": "崩盤那幾天，紙帶比交易慢了好幾個小時。"
+   },
+   "src": [
+    {
+     "t": "Teaching American History, Everybody Ought to Be Rich（Ladies' Home Journal 1929 年 8 月，一手文件）",
+     "u": "https://teachingamericanhistory.org/document/everybody-ought-to-be-rich"
+    },
+    {
+     "t": "Federal Reserve History, Stock Market Crash of 1929（Richardson 等，2013-11-22）",
+     "u": "https://www.federalreservehistory.org/essays/stock-market-crash-of-1929"
+    },
+    {
+     "t": "Jeff Nilsson, 6 Myths about the Stock Market Crash of 1929, Saturday Evening Post（2019-10-29，引 David M. Kennedy、Galbraith）",
+     "u": "https://www.saturdayeveningpost.com/2019/10/6-myths-about-the-stock-market-crash-of-1929/"
+    },
+    {
+     "t": "PBS American Experience, Optimism in the 1920s（Robert Sobel、Galbraith 訪談）",
+     "u": "https://www.pbs.org/wgbh/americanexperience/features/crash-optimism-1920s/"
+    },
+    {
+     "t": "PBS American Experience, The Crash of 1929: Selected Wall Street Chronology",
+     "u": "https://www.pbs.org/wgbh/americanexperience/features/crash-selected-wall-street-chronology/"
+    },
+    {
+     "t": "Smithsonian National Museum of American History, Stock Ticker（1873）",
+     "u": "https://si.edu/object/stock-ticker%3Anmah_703474"
+    },
+    {
+     "t": "UW News, Documents that changed the world: Delayed stock market ticker tape, October 1929（2017-05-02）",
+     "u": "https://www.washington.edu/news/2017/05/02/documents-that-changed-the-world-delayed-stock-market-ticker-tape-october-1929/"
+    }
+   ]
+  },
+  {
+   "year": 1990,
+   "warn": [
+    "號子櫃檯大排長龍，擠滿看盤的投資人。",
+    "券商一家家開，新開戶的人一批又一批。",
+    "指數三年多漲了十倍，公司獲利跟不上。",
+    "民間存款大搬家，大把游資湧進股市。",
+    "央行調高利率和存款準備率，收緊銀根。"
+   ],
+   "bull": [
+    "新台幣一路升值，外面的錢也想進來。",
+    "指數一路衝過一萬點大關。",
+    "經濟成長率超過8%，景氣一片看好。",
+    "台北房價三年漲了好幾倍。",
+    "金融股最熱門，一股喊到上千元。",
+    "成交量天天爆大，幾乎都是散戶在買賣。"
+   ],
+   "relic": {
+    "name": "一張紙本股票",
+    "text": "那時還是實體交割，買賣要親自跑號子。"
+   },
+   "src": [
+    {
+     "t": "商業周刊，陳慶徽，2020-07-27",
+     "u": "https://www.businessweekly.com.tw/focus/blog/3003302"
+    },
+    {
+     "t": "Michael Fritzell, Speculation in 1980s Taiwan（主要引 Steven Champion, The Great Taiwan Bubble, 1998）",
+     "u": "https://www.asiancenturystocks.com/boombusttaiwan/"
+    },
+    {
+     "t": "Market Histories, Taiwan's Stock Bubble and the 80% Crash of 1990",
+     "u": "https://www.markethistories.com/en/the-taiwan-stock-bubble-how-the-taiex-rose-twelvefold-then-fell-80-percent-1986-1990"
+    },
+    {
+     "t": "Nan-Kuang Chen (2001), Asset price fluctuations in Taiwan: Evidence from stock and real estate prices 1973 to 1992, Journal of Asian Economics 12",
+     "u": "https://homepage.ntu.edu.tw/~ntuperc/docs/publication/2001_02_Chen.pdf"
+    },
+    {
+     "t": "今周刊，2021-01-04",
+     "u": "https://www.businesstoday.com.tw/article/category/80402/post/202101040028/"
+    },
+    {
+     "t": "教育部《重編國語辭典修訂本》「泡沫經濟」",
+     "u": "https://dict.revised.moe.edu.tw/dictView.jsp?ID=23453"
+    },
+    {
+     "t": "陳南光、徐之強〈資產價格與中央銀行政策——台灣的實證分析〉，中央銀行季刊 24 卷 1 期（2002-03）",
+     "u": "https://www.cbc.gov.tw/tw/public/Attachment/832411153971.pdf"
+    },
+    {
+     "t": "工商時報，于國欽〈1990泡沫紀實〉，2024-03-25",
+     "u": "https://www.ctee.com.tw/news/20240325700288-431301"
+    }
+   ]
+  },
+  {
+   "year": 2000,
+   "warn": [
+    "網路聊天室裡，大家互相推薦股票。",
+    "網路券商一天就開出上萬個新帳戶。",
+    "公司還沒賺錢，名字有「.com」就有人搶。",
+    "借錢買股占股市的比率，創近三十年新高。",
+    "聯準會不到一年升息六次，利率到6.5%。"
+   ],
+   "bull": [
+    "科技股為主的指數衝破五千點。",
+    "新股掛牌第一天，股價漲了兩倍多。",
+    "在家上網就能下單，不必再打給營業員。",
+    "券商廣告說：上網投資，讓你變有錢。",
+    "撥接上網走進家庭，上網的人越來越多。",
+    "投資人排隊搶新股，網路公司一家家上市。"
+   ],
+   "relic": {
+    "name": "撥接數據機",
+    "text": "接上電話線才能上網，越來越多家庭連上網路。"
+   },
+   "src": [
+    {
+     "t": "SEC 主委 Arthur Levitt 國家記者俱樂部演講（1999-05-04）",
+     "u": "https://www.sec.gov/news/speech/speecharchive/1999/spch274.htm"
+    },
+    {
+     "t": "NPR, A Decade Later, Nasdaq Is Half Its All-Time High（2010-03-10）",
+     "u": "https://www.npr.org/2010/03/10/124537450/a-decade-later-nasdaq-is-half-its-all-time-high"
+    },
+    {
+     "t": "Ofek & Richardson, DotCom Mania: The Rise and Fall of Internet Stock Prices（NBER w8630；Journal of Finance 58(3), 2003）",
+     "u": "https://www.nber.org/papers/w8630"
+    },
+    {
+     "t": "Simon Kwan, Margin Requirements as a Policy Tool?, FRBSF Economic Letter 2000-09（2000-03-24）",
+     "u": "https://www.frbsf.org/research-and-insights/publications/economic-letter/2000/03/margin-requirements-as-a-policy-tool/"
+    },
+    {
+     "t": "Board of Governors of the Federal Reserve System, Open Market Operations 歷史紀錄",
+     "u": "https://www.federalreserve.gov/monetarypolicy/openmarket_archive.htm"
+    },
+    {
+     "t": "CBS News, Almanac: The dot-com bubble（2019-03-10）",
+     "u": "https://cbsnews.com/news/almanac-the-dot-com-bubble"
+    },
+    {
+     "t": "Science Museum Group Collection, 56K external modem（約 1995）",
+     "u": "https://collection.sciencemuseumgroup.org.uk/objects/co8103427/jetway-56k-external-modem-modem"
+    }
+   ]
+  }
+ ],
+ "terms": [
+  {
+   "id": "G01",
+   "term": "未實現損益",
+   "alias": "帳面獲利",
+   "def": "還沒賣出前，帳面上算出來的賺或賠。",
+   "ex": "帳面12還在場上，一崩盤就歸零。",
+   "org": "證交所",
+   "src": [
+    {
+     "t": "臺灣證券交易所 證好學〈使用槓桿要留意，信用交易有風險〉（2025-06-25）",
+     "u": "https://academy.twse.com.tw/article/8a822112973f35220197a4e40b070004"
+    }
+   ]
+  },
+  {
+   "id": "G02",
+   "term": "已實現損益",
+   "alias": "落袋",
+   "def": "賣出結清之後，真正落袋的賺或賠。",
+   "ex": "出場後12進了帳戶，之後崩盤也拿不走。",
+   "org": "證交所",
+   "src": [
+    {
+     "t": "臺灣證券交易所 證好學〈使用槓桿要留意，信用交易有風險〉（2025-06-25）",
+     "u": "https://academy.twse.com.tw/article/8a822112973f35220197a4e40b070004"
+    }
+   ]
+  },
+  {
+   "id": "G03",
+   "term": "停利",
+   "alias": "獲利了結",
+   "def": "有賺錢時，照事先想好的點賣出收回獲利。",
+   "ex": "帳面到10就出場，不等最高點。",
+   "org": "投信投顧公會",
+   "src": [
+    {
+     "t": "投信投顧公會 基金推廣專區 周德龍〈定額不定時 提高台股投資勝率〉",
+     "u": "https://www.sitca.org.tw/ROC/FundPromote/sp1111.aspx"
+    }
+   ]
+  },
+  {
+   "id": "G04",
+   "term": "停利單",
+   "alias": "",
+   "def": "事先設好條件，價格一到就自動送出的賣出委託。",
+   "ex": "開局設10，帳面一到10就自動替你出場。",
+   "org": "期交所",
+   "src": [
+    {
+     "t": "臺灣期貨交易所《臺灣期貨市場》Vol.8（2006-01）段昌文、林蒼祥〈選擇權市場開放停損委託之可行性分析(上)〉",
+     "u": "https://www.taifex.com.tw/file/taifex/CHINESE/10/biomoth/%E9%81%B8%E6%93%87%E6%AC%8A%E5%B8%82%E5%A0%B4%E9%96%8B%E6%94%BE%E5%81%9C%E6%90%8D%E5%A7%94%E8%A8%97%E4%B9%8B%E5%8F%AF%E8%A1%8C%E6%80%A7%E5%88%86%E6%9E%90(%E4%B8%8A.pdf"
+    },
+    {
+     "t": "臺灣期貨交易所 交易人問答〈期交所為何無停損委託？〉",
+     "u": "https://www.taifex.com.tw/cht/9/tradersQATrading"
+    }
+   ]
+  },
+  {
+   "id": "G05",
+   "term": "從眾",
+   "alias": "羊群效應",
+   "def": "看別人怎麼做就跟著做，不靠自己判斷。",
+   "ex": "三個對手都續抱，你也跟著不走。",
+   "org": "中央銀行",
+   "src": [
+    {
+     "t": "中央銀行 貨幣金融知識專區〈羊群效應是什麼？央行報您知！〉（2020-12-01）",
+     "u": "https://knowledge.cbc.gov.tw/front/knowledge/09DFC3E1-BA33-EB11-80EB-000C29A1B907"
+    },
+    {
+     "t": "吳明澤、許至廷〈新冠肺炎是否強化股市從眾效應?〉，證券市場發展季刊 139 期（2023-09）",
+     "u": "https://www.sfi.org.tw/files/857/%E6%96%B0%E5%86%A0%E8%82%BA%E7%82%8E%E6%98%AF%E5%90%A6%E5%BC%B7%E5%8C%96%E8%82%A1%E5%B8%82%E5%BE%9E%E7%9C%BE%E6%95%88%E6%87%89.pdf"
+    }
+   ]
+  },
+  {
+   "id": "G06",
+   "term": "擁擠交易",
+   "alias": "",
+   "def": "太多人站在同一邊，要走時大家擠同一個出口。",
+   "ex": "四人同一張出場，零頭要分成四份。",
+   "org": "國際中央銀行期刊",
+   "src": [
+    {
+     "t": "Lasse Pedersen (2009), When Everyone Runs for the Exit, International Journal of Central Banking 5(4)",
+     "u": "https://nber.org/papers/w15297"
+    }
+   ]
+  },
+  {
+   "id": "G07",
+   "term": "泡沫",
+   "alias": "泡沫經濟",
+   "def": "大量資金湧入推高價格，資金一走就破。",
+   "ex": "五個時代都是先大漲，再突然崩跌。",
+   "org": "教育部",
+   "src": [
+    {
+     "t": "教育部《重編國語辭典修訂本》「泡沫經濟」",
+     "u": "https://dict.revised.moe.edu.tw/dictView.jsp?ID=23453"
+    }
+   ]
+  },
+  {
+   "id": "G08",
+   "term": "崩盤",
+   "alias": "",
+   "def": "股票被大量賣出，市場價格持續大跌。",
+   "ex": "同一種警訊亮第二次，在場的人帳面歸零。",
+   "org": "教育部",
+   "src": [
+    {
+     "t": "教育部《重編國語辭典修訂本》「崩盤」",
+     "u": "https://dict.revised.moe.edu.tw/dictView.jsp?ID=17308"
+    }
+   ]
+  },
+  {
+   "id": "G09",
+   "term": "熱錢",
+   "alias": "游資",
+   "def": "快速流動、追求短期獲利的大筆資金。",
+   "ex": "遊戲名「熱錢行情」：錢湧進來，也會一下抽走。",
+   "org": "教育部",
+   "src": [
+    {
+     "t": "教育部《重編國語辭典修訂本》「熱錢」",
+     "u": "https://dict.revised.moe.edu.tw/dictView.jsp?ID=135282"
+    },
+    {
+     "t": "教育部《重編國語辭典修訂本》「泡沫經濟」",
+     "u": "https://dict.revised.moe.edu.tw/dictView.jsp?ID=23453"
+    }
+   ]
+  }
+ ],
+ "lines": {
+  "L-unreal-1": "你帳面最高到{peak}，沒出場，崩盤後全部歸零。",
+  "L-unreal-2": "帳面上的數字會跳動，出場前都還不算你的。",
+  "L-unreal-3": "還在場上的{n}只是帳面獲利，崩盤就會消失。",
+  "L-real-1": "你出場拿到{x}，已經進帳戶，後面崩盤也拿不走。",
+  "L-real-2": "放進帳戶的才是真的賺到，這叫已實現獲利。",
+  "L-tp-1": "你在帳面{x}時出場，替這一波收了尾。",
+  "L-tp-2": "停利不是賣在最高點，是在還來得及時收回。",
+  "L-tpo-1": "停利單在帳面到{s}時替你出場，不必當下猶豫。",
+  "L-tpo-2": "你設的停利點{s}還沒到，崩盤就先來了。",
+  "L-tpo-3": "停利單是事先定好的紀律，不一定賣在最好的點。",
+  "L-risk-1": "這波已亮{k}種黃燈，下一張出事的機會比開局高。",
+  "L-risk-2": "前面賺得多，不會讓下一張比較安全。",
+  "L-risk-3": "每多翻一張，牌堆裡的地雷就離你更近一點。",
+  "L-herd-1": "你跟著大家續抱到最後，大家一起崩盤。",
+  "L-herd-2": "別人還在場，不代表這裡比較安全。",
+  "L-herd-3": "只有你出場，紀念品「{item}」歸你。",
+  "L-crowd-1": "大家擠在同一張出場，零頭只能分成好幾份。",
+  "L-crowd-2": "你比別人早一步走，零頭不用跟人分。",
+  "L-crowd-3": "出口太擠時，每個人分到的都變少。",
+  "L-bubble-1": "價格越漲越快，背後的東西卻沒有變多。",
+  "L-bubble-2": "這波漲勢靠的是大家相信還會再漲。",
+  "L-sign-1": "這波出現「{徵兆}」：亮一次是黃燈，兩次就崩盤。",
+  "L-sign-2": "歷史上的泡沫，常常好幾個徵兆一起出現。",
+  "L-crash-1": "同一種警訊亮第二次，還在場的人帳面歸零。",
+  "L-crash-2": "崩盤來得很快，留在場上的人來不及走。",
+  "L-lev-1": "融資卡讓你多分一份，崩盤時也多賠一份。",
+  "L-lev-2": "槓桿放大的是結果，不分好壞。",
+  "L-margin-1": "融資是借錢來買，借的錢要先付利息{i}。",
+  "L-margin-2": "這波扣掉利息，融資其實只多賺{n}。",
+  "L-call-1": "崩盤後要從帳戶補回{n}，這就是追繳。",
+  "L-call-2": "追繳會吃掉你之前已經落袋的錢。",
+  "T-early": "你在第{a}張出場拿到{x}；第{b}張走可拿{y}，第{c}張就崩盤了。",
+  "T-best": "你在第{a}張出場拿到{x}，正好是事後看最好的點。",
+  "T-late": "你在第{a}張出場拿到{x}；早一步在第{b}張走可拿{y}。",
+  "T-crash": "你續抱到第{c}張崩盤，帳面{p}歸零；第{b}張走可拿{y}。",
+  "T-order-hit": "停利單在第{a}張替你出場拿{x}；事後最佳是第{b}張的{y}。",
+  "T-order-miss": "你的停利點{s}還沒到，第{c}張就崩盤了。",
+  "T-nocrash": "這波沒有崩盤；你在第{a}張拿到{x}，最多可拿{y}。",
+  "T-solo": "只有你在第{a}張出場，零頭和紀念品都歸你。",
+  "T-caveat": "最佳點要事後才看得到，當下沒人知道下一張。"
+ },
+ "checked": "2026-12-21"
+}
