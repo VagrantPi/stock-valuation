@@ -19,7 +19,7 @@ const KEY = "sv.yue", FRESH = () => ({ v: 1, ok: false, name: "", pro: false, st
 let D = FRESH();
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o?.v === 1) D = { ...FRESH(), ...o, set: { ...FRESH().set, ...o.set } }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch {} };
-const me = () => D.name || C.H05;
+const me = () => D.name || C.H04;
 const sysStill = matchMedia("(prefers-reduced-motion: reduce)");
 const still = () => D.set.still ?? sysStill.matches;
 const cleared = (n) => (D.stars[n] || 0) > 0;
@@ -78,7 +78,7 @@ function home() {
   const n = nextCh(), done = Object.keys(D.stars).length;
   $("s-home").innerHTML = `<div class="bar"><span style="flex:1"></span><button type="button" class="lk" id="h-rule">${C.C15}</button><button type="button" class="lk" id="h-set">${C.C16}</button></div>
     <h1 class="logo">${C.H01}</h1><p class="tag">${C.H02}<b>試玩版</b></p><div class="gap"></div>
-    <label class="name"><span>${C.H03}</span><input id="h-name" maxlength="8" value="${esc(D.name)}" placeholder="${C.H05}" autocomplete="off"></label>
+    <label class="name"><span>${C.H03}</span><input id="h-name" maxlength="8" value="${esc(D.name)}" placeholder="${C.H04}" autocomplete="off"></label>
     <div class="stack"><button type="button" class="btn pri" id="h-go">${!D.pro ? C.H07 : n ? C.H08.replace("{n}", n) : C.H09}</button>${done && n ? `<button type="button" class="btn" id="h-map">${C.H09}</button>` : ""}
     <div class="two"><button type="button" class="btn" disabled>${C.H10}<small>${WIP}</small></button><button type="button" class="btn" disabled>${C.H12}<small>${WIP}</small></button></div></div>${DISC}`;
   $("h-name").onchange = (e) => { D.name = e.target.value.trim().slice(0, 8); save(); };
