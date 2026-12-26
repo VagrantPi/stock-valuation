@@ -1,4 +1,4 @@
-/** 街上版的畫面：一條街、買和賣兩個按鈕、三關。依據都用看的，學習在崩盤後自動演出來。規則在 bubble-street.js。 */
+/** 街上版的畫面：一條街、一個按鈕、三關。依據都用看的，學習在崩盤後自動演出來。規則在 bubble-street.js。 */
 import * as R from "./bubble-street.js";
 import { NEW, STOPS } from "./bubble-new.js";
 
@@ -18,7 +18,7 @@ const inner = (no) => `<g class="k-b">${body("var(--k)")}<g class="k-want"><path
   <g class="k-sign"><path d="M15 26v-46" stroke="#4A3220" stroke-width="3"/><rect x="2" y="-42" width="27" height="23" rx="2" fill="#F2B84B" stroke="#1B1F22" stroke-width="1.200"/><text x="15.500" y="-25" text-anchor="middle">賣</text></g>
   <g class="k-loan"><path d="M15 26v-40" stroke="#4A3220" stroke-width="3"/><circle cx="15" cy="-28" r="15" fill="#B3261E" stroke="#fff" stroke-width="2"/><text x="15" y="-22" text-anchor="middle">借</text></g></g>`;
 const cls = (p) => `k-p ${p.st}${p.loan ? " loan" : ""}`;
-const at = (p) => { const q = SPOT(p.spot); return `translate(${q.x}px,${q.y}px) scale(${q.s})`; };
+const at = (p) => { const q = SPOT(p.id); return `translate(${q.x}px,${q.y}px) scale(${q.s})`; };
 const SKY = (a, b) => `<defs><linearGradient id="k-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect y="-150" width="360" height="500" fill="url(#k-sky)"/>`;
 const win = (list, w = 7, h = 10) => `<g fill="#F2B84B">${list.map(([x, y]) => `<path d="M${x} ${y}h${w}v${h}h${-w}z"/>`).join("")}</g>`;
 const SHIP = `<path d="M70 26C150-22 330-20 420 14c-60 34-250 44-350 12z" fill="#2B343B"/><path d="M70 26c110 14 250 10 350-12-60 34-250 44-350 12z" fill="#1A2126"/><path d="M196 38h70l-9 15h-52z" fill="#14191D"/>${win([[210, 42], [224, 42], [238, 42]], 6, 5)}${win([[150, 20], [176, 21], [202, 21], [228, 21], [254, 20], [280, 18]], 4, 4)}`;
@@ -32,72 +32,61 @@ const door = (n) => Array.from({ length: n }, (_, i) => `<g transform="translate
 const star = (n) => `<span class="k-star" role="img" aria-label="${F("NK-stars", { n })}">${[1, 2, 3].map((i) => `<i class="${i <= n ? "y" : ""}">★</i>`).join("")}</span>`;
 
 export function createStreet({ $, show, sfx, buzz, isOpen, still, disc, saved, onEnd, settings, sources }) {
-  let run = 0, S = null, no = 0, timer = null, fast = false;
+  let run = 0, S = null, no = 0, timer = null;
   const sleep = (ms) => new Promise((r) => { timer = setTimeout(r, ms); });
   const awake = async () => { while (document.hidden || isOpen()) await sleep(200); };
+  const busy = (t, on) => { const b = $("k-sell"); b.classList.toggle("on", !!on); $("k-st").textContent = t; };
 
   function draw() {
-    show("street"); $("s-street").classList.remove("crash", "dip");
+    show("street"); $("s-street").classList.remove("crash");
     $("s-street").innerHTML = `<div class="k-top"><div class="k-goal"><b>${NEW[LV[no].name]}</b> <span>${NEW["NK-goal"]}</span></div><button type="button" class="lk" id="k-set">${NEW["NK-set"]}</button></div>
       <div class="k-price"><small id="k-pl">${NEW["NK-price"]}</small><b id="k-x">${R.START}</b></div>
-      <div class="k-view" id="k-view" data-lv="${no}"><svg viewBox="0 -150 360 500" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${NEW["NK-alt"]}">${BACK[no]()}<g id="k-door"></g><g id="k-ps"></g><g id="k-me" transform="translate(180 312)"><ellipse cy="32" rx="30" ry="6" fill="#0006"/><g transform="scale(1.150)">${body("#8E3F22")}</g><g id="k-fl"></g><text y="-24" x="0" text-anchor="middle" class="k-you">${NEW["NK-you"]}</text></g></svg><svg id="k-live" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path/></svg><button type="button" id="k-fast" hidden>${NEW["NK-fast"]}</button><div id="k-msg" hidden></div></div>
+      <div class="k-view" id="k-view" data-lv="${no}"><svg viewBox="0 -150 360 500" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${NEW["NK-alt"]}">${BACK[no]()}<g id="k-door"></g><g id="k-ps"></g><g id="k-me" transform="translate(180 312)"><ellipse cy="32" rx="30" ry="6" fill="#0006"/><g transform="scale(1.150)">${body("#8E3F22")}</g><g id="k-fl"></g><text y="-24" x="0" text-anchor="middle" class="k-you">${NEW["NK-you"]}</text></g></svg><div id="k-msg" hidden></div></div>
       <div class="k-bar" id="k-bar"><span class="w"><b id="k-w"></b> ${NEW["NK-want"]}</span><span class="h">${NEW[LV[no].side]} <b id="k-h"></b></span></div>
-      <div class="k-me"><span>${NEW["NK-cash"]} <b id="k-cash"></b></span><span>${NEW["NK-hold"]} <span id="k-lots"></span></span></div>
-      <div class="k-act"><button type="button" class="btn" id="k-buy"></button><button type="button" class="btn pri" id="k-sell"></button></div>${disc}`;
-    fast = false; $("k-set").onclick = settings; $("k-fast").onclick = () => { fast = true; sfx("tap"); paint(); };
-    for (const k of ["buy", "sell"]) $("k-" + k).onclick = () => { if (!$("k-msg").hidden || fast || !R[k](S)) return; sfx(k === "buy" ? "tap" : "out"); buzz(20); paint(); };
+      <button type="button" class="btn pri" id="k-sell"><span id="k-st"></span><span id="k-lots"></span></button>${disc}`;
+    $("k-set").onclick = settings;
+    $("k-sell").onclick = () => { if (!$("k-msg").hidden || !R.ask(S)) return; sfx("tap"); paint(); };
     paint();
   }
   function paint() {
-    const w = R.wants(S).length, h = no === 1 ? R.loans(S) : no === 2 ? S.gate : R.sellers(S), stop = !$("k-msg").hidden || fast;
-    $("k-w").textContent = w; $("k-h").textContent = h; $("k-bar").style.setProperty("--w", w + h ? w / (w + h) : 0); $("k-x").textContent = S.price; $("k-cash").textContent = S.cash;
-    const box = $("k-ps"), here = new Set(S.people.map((p) => "k-" + p.id));
-    for (const e of [...box.children]) if (!here.has(e.id) && !e.classList.contains("gone")) { e.classList.add("gone"); setTimeout(() => e.remove(), 500); }
-    for (const p of S.people) { let e = $("k-" + p.id); if (!e) { box.insertAdjacentHTML("beforeend", `<g id="k-${p.id}" data-r="${p.spot % 5}" style="transform:${!S.beat ? at(p) : no === 2 ? "translate(54px,118px) scale(.6)" : `translate(${p.spot % 2 ? 390 : -30}px,${SPOT(p.spot).y}px) scale(.7)`}">${inner(no)}</g>`); e = $("k-" + p.id); e.getBoundingClientRect(); } e.setAttribute("class", cls(p)); e.style.transform = at(p); }
-    [...box.children].sort((a, b) => a.dataset.r - b.dataset.r).forEach((e, i) => { if (box.children[i] !== e) box.insertBefore(e, box.children[i]); });
-    $("k-door").innerHTML = no === 2 ? door(S.gate) : ""; $("k-fl").innerHTML = Array.from({ length: S.hold }, (_, i) => `<g transform="translate(${26 + i * 17} ${-8 + i * 3}) scale(1.250)">${item(no)}</g>`).join("");
-    $("k-lots").innerHTML = Array.from({ length: R.LOTS }, (_, i) => `<i class="${i < S.hold ? "y" : ""}"></i>`).join("");
-    const n = S.line.length, top = Math.max(...S.line) * 1.05; $("k-live").firstChild.setAttribute("d", "M" + S.line.map((p, i) => `${(i * 100 / Math.max(24, n - 1)).toFixed(1)} ${(29 - p / top * 28).toFixed(1)}`).join("L"));
-    const put = (id, ok, a, b) => { const e = $(id); e.disabled = stop || !ok; e.innerHTML = `${a}<small>${b}</small>`; };
-    put("k-buy", R.canBuy(S), NEW["NK-buy"], S.over ? "—" : S.hold >= R.LOTS ? NEW["NK-full"] : S.cash < S.price ? NEW["NK-poor"] : F("NK-pay", { x: S.price }));
-    put("k-sell", R.canSell(S), NEW["NK-sell"], S.over ? "—" : !S.hold ? NEW["NK-zero"] : !w ? NEW["NK-none"] : F("NK-get", { x: S.price }));
-    $("k-fast").hidden = stop || S.over || S.hold > 0 || !S.log.length;
+    const w = R.wants(S).length, h = no === 1 ? R.loans(S) : no === 2 ? S.gate : R.sellers(S), left = R.LOTS - S.sold.length;
+    $("k-w").textContent = w; $("k-h").textContent = h; $("k-bar").style.setProperty("--w", w + h ? w / (w + h) : 0); $("k-x").textContent = S.price;
+    const box = $("k-ps"); for (const p of S.people) { let e = $("k-" + p.id); if (!e) { box.insertAdjacentHTML("beforeend", `<g id="k-${p.id}" style="transform:${S.beat ? "translate(54px,118px) scale(.6)" : at(p)}">${inner(no)}</g>`); e = $("k-" + p.id); e.getBoundingClientRect(); } e.setAttribute("class", cls(p)); e.style.transform = at(p); }
+    [...box.children].sort((a, b) => a.id.slice(2) % 5 - b.id.slice(2) % 5).forEach((e, i) => { if (box.children[i] !== e) box.insertBefore(e, box.children[i]); });
+    $("k-door").innerHTML = no === 2 ? door(S.gate) : ""; $("k-fl").innerHTML = Array.from({ length: left }, (_, i) => `<g transform="translate(${26 + i * 17} ${-8 + i * 3}) scale(1.250)">${item(no)}</g>`).join("");
+    $("k-lots").innerHTML = Array.from({ length: R.LOTS }, (_, i) => `<i class="${i < S.sold.length ? "done" : i < S.sold.length + S.pending ? "wait" : ""}">${S.sold[i]?.x ?? ""}</i>`).join("");
+    if (S.over || (!w && !S.gate && left)) busy(left ? NEW["NK-none"] : NEW["NK-done"]); else if (S.pending) busy(NEW["NK-call"], 1); else busy(left ? F("NK-sell", { n: left }) : NEW["NK-done"]);
+    $("k-sell").disabled = S.over || !$("k-msg").hidden || !(left - S.pending) || (!w && !S.gate);
   }
   /** 疊在街上的一塊。按鈕可以晚一點才出現（等動畫演完）。 */
-  const msg = (html, btns, late = 0) => new Promise((res) => { const m = $("k-msg"); m.innerHTML = html + `<div class="k-go${late ? " later" : ""}">${btns.map(([t, , c = "pri"], i) => `<button type="button" class="${c === "lk" ? "lk" : "btn " + c}" data-i="${i}">${t}</button>`).join("")}</div>`; m.hidden = false; $("k-buy").disabled = $("k-sell").disabled = true;
+  const msg = (html, btns, late = 0) => new Promise((res) => { const m = $("k-msg"); m.innerHTML = html + `<div class="k-go${late ? " later" : ""}">${btns.map(([t, , c = "pri"], i) => `<button type="button" class="${c === "lk" ? "lk" : "btn " + c}" data-i="${i}">${t}</button>`).join("")}</div>`; m.hidden = false; $("k-sell").disabled = true;
     m.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { sfx("tap"); m.hidden = true; paint(); res(btns[+b.dataset.i][1]); })); const go = m.querySelector(".k-go"), up = () => { go.classList.remove("later"); m.querySelector(".k-go .btn")?.focus({ preventScroll: true }); }; late ? setTimeout(up, late) : up(); });
 
   async function street(my) {
     while (!S.over) {
-      await sleep(fast ? 130 : 1180); await awake(); if (my !== run) return;
-      const o = R.step(S); paint();
+      const w = R.wants(S).length, calm = !S.pending && (no === 1 ? R.loans(S) < w * .5 : no === 2 ? S.beat < 4 : w > S.people.length * .5), busyNow = S.sold.length >= R.LOTS;
+      await sleep(busyNow ? 300 : calm ? 750 : 1250); await awake(); if (my !== run) return;
+      const n = S.sold.length, o = R.step(S); paint();
       if (o.crash) { $("k-pl").textContent = NEW[{ empty: "NK-c0", loan: "NK-c1", gate: "NK-c2" }[S.why]]; $("s-street").classList.add("crash"); sfx("crash"); buzz([40, 60, 40]); await sleep(1300); return; }
-      $("k-pl").textContent = o.dip ? o.out ? F("NK-dip", { n: o.out }) : NEW["NK-dip0"] : NEW["NK-price"]; $("s-street").classList.toggle("dip", o.dip);
-      if (!fast) sfx(o.dip ? "haz" : "flip");
+      $("k-pl").textContent = o.dip ? o.out.length ? F("NK-dip", { n: o.out.length }) : NEW["NK-dip0"] : NEW["NK-price"]; $("s-street").classList.toggle("dip", o.dip);
+      if (S.sold.length > n) { sfx("out"); buzz(30); } else if (o.dip) sfx("haz"); else if (!busyNow) sfx("flip");
     }
-  }
-  /** 結果下面那一句：先講這次怎麼了；過關就講離下一顆星多遠。 */
-  function tip(st) {
-    const got = R.gain(S), b = S.log.filter((x) => x.k === "buy").at(-1);
-    if (st === 3) return F("NK-best", { b: R.best(S) }); if (st) return F("NK-more", { b: R.best(S), x: R.need(S, st + 1) - got, n: st + 1 });
-    if (!b) return NEW["NK-nobuy"]; if (!S.lost) return NEW["NK-low"];
-    return (S.beat - b.i <= 8 ? F("NK-late", { x: b.x }) : F("NK-lost", { n: S.lost })) + "<br>" + F(LV[no].why, { n: R.loans(S) });
   }
   /** 崩盤後在同一個畫面演：先畫你這局的價錢線和賣點，再換成真實的走勢與數字。 */
   function graph() {
-    const W = 280, H = 122, L = LV[no], n = S.line.length - 1, x = (i) => 8 + i * 180 / n, hi = Math.max(...S.line), y = (p) => H - 24 - p / hi * (H - 46), mine = S.line.map((p, i) => `${x(i).toFixed(1)} ${y(p).toFixed(1)}`).join("L");
+    const W = 280, H = 122, L = LV[no], n = S.line.length - 1, x = (i) => 8 + i * 180 / n, y = (p) => H - 24 - p / S.top * (H - 46), mine = S.line.map((p, i) => `${x(i).toFixed(1)} ${y(p).toFixed(1)}`).join("L");
     const base = H - 24, top = 22, low = base - (base - top) * (1 - L.fall), real = `M8 ${base - 12}C70 ${base - 14} 110 ${top + 30} 150 ${top}C166 ${top + 8} 172 ${top + 26} 186 ${top + 34}S214 ${low - 8} 262 ${low}`;
-    return `<svg class="k-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${NEW[L.fact]}"><g class="a"><path d="M${mine}"/>${S.log.map((s) => `<circle class="${s.k}" cx="${x(s.i)}" cy="${y(s.x)}" r="5"/>`).join("")}<text x="${W / 2}" y="${H - 4}" text-anchor="middle">${NEW["NK-mine"]}</text></g><g class="b"><path d="${real}" pathLength="1"/><text x="${W / 2}" y="${H - 4}" text-anchor="middle">${F("NK-true", { n: NEW[L.idx] })}</text>${L.real ? `<text class="n" x="150" y="${top - 6}" text-anchor="middle">${L.real[0]}</text><text class="n" x="${W - 2}" y="${low - 9}" text-anchor="end">${L.real[1]}</text>` : ""}</g></svg>`;
+    return `<svg class="k-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${NEW[L.fact]}"><g class="a"><path d="M${mine}"/>${S.sold.map((s) => `<circle cx="${x(s.beat - 1)}" cy="${y(s.x)}" r="5"/>`).join("")}<text x="${W / 2}" y="${H - 4}" text-anchor="middle">${NEW["NK-mine"]}</text></g><g class="b"><path d="${real}" pathLength="1"/><text x="${W / 2}" y="${H - 4}" text-anchor="middle">${F("NK-true", { n: NEW[L.idx] })}</text>${L.real ? `<text class="n" x="150" y="${top - 6}" text-anchor="middle">${L.real[0]}</text><text class="n" x="${W - 2}" y="${low - 9}" text-anchor="end">${L.real[1]}</text>` : ""}</g></svg>`;
   }
   async function level(my, seed) {
     for (let k = 0; ; k++) {
       S = R.newStreet(`${seed}/${no}/${k}`, no); draw(); const L = LV[no];
       const pic = (c, t) => `<figure><svg viewBox="-20 -46 64 80" aria-hidden="true"><g class="k-p ${c}">${inner(no)}</g></svg><figcaption>${NEW[t]}</figcaption></figure>`;
-      if (!k) { await msg(`<h1>${NEW[L.name]}</h1><div class="k-key">${no === 2 ? `<figure><svg viewBox="0 30 112 108" aria-hidden="true"><path d="M0 34h112v102H0z" fill="#3A464D"/><path d="M12 64h84v72H12z" fill="#F2D08A"/>${door(3)}</svg><figcaption>${NEW["NK-gate"]}</figcaption></figure>` : pic("want", "NK-want") + (no ? pic("has loan", "NK-loan") : pic("has", "NK-has"))}</div>${no ? "" : `<p class="k-tip">${NEW["NK-rule"]}</p>`}<p>${NEW[L.how]}</p>`, [[NEW["NK-start"], 1]]); if (my !== run) return; }
+      if (!k) { await msg(`<h1>${NEW[L.name]}</h1><div class="k-key">${no === 2 ? `<figure><svg viewBox="0 30 112 108" aria-hidden="true"><path d="M0 34h112v102H0z" fill="#3A464D"/><path d="M12 64h84v72H12z" fill="#F2D08A"/>${door(3)}</svg><figcaption>${NEW["NK-gate"]}</figcaption></figure>` : pic("want", "NK-want") + (no ? pic("has loan", "NK-loan") : pic("has", "NK-has"))}</div><p>${NEW[L.how]}</p>`, [[NEW["NK-start"], 1]]); if (my !== run) return; }
       await street(my); if (my !== run) return;
-      const st = R.stars(S), got = R.gain(S), slow = still() ? 0 : 3000; if (st) sfx("stamp"); onEnd({ no, st });
+      const st = R.stars(S), pct = Math.floor(R.share(S) * 100), slow = still() ? 0 : 3000; if (st) sfx("stamp"); onEnd({ no, st });
       for (let first = true; ; first = false) {
-        const v = await msg(`<h1>${got ? F(got > 0 ? "NK-won" : "NK-lose", { x: Math.abs(got) }) : NEW["NK-even"]}${star(st)}</h1>${tip(st) && `<p class="k-tip">${tip(st)}</p>`}<div class="k-play${first && slow ? "" : " end"}">${graph()}<p>${NEW[L.fact]}</p></div>`,
+        const v = await msg(`<h1>${F("NK-got", { x: pct })}${star(st)}</h1>${st ? "" : `<p class="k-tip">${S.sold.length < R.LOTS ? F(S.why === "empty" ? "NK-w0" : L.why, { n: R.loans(S) }) : F("NK-early", { x: S.top })}</p>`}<div class="k-play${first && slow ? "" : " end"}">${graph()}<p>${NEW[L.fact]}</p></div>`,
           [[st ? (no === 2 ? NEW["NK-result"] : F("NK-next", { n: NEW[LV[no + 1].name] })) : NEW["NK-again"], 1], [NEW["NK-real"], 2, "lk"]], first ? slow : 0);
         if (my !== run) return; if (v === 1) break; await sources(NEW[L.name], STOPS[L.stop]);
       }
