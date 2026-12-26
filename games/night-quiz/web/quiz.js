@@ -268,9 +268,10 @@ async function level(lv) {
       `<ul class="nq-list">${lv.pairs.map((p) => `<li><b>${esc(p.l)}</b>${esc(p.why)}</li>`).join("")}</ul>`);
     if (res.bust) return "bust";
   } else {
-    for (let i = 0; i < lv.qs.length; i++) {
-      const q = lv.qs[i];
-      $("nq-prog").textContent = `${i + 1} / ${lv.qs.length}`;
+    const order = R.dealOrder(lv.qs, lv.freeRounds || 0);  // 出題順序每次重洗（題號 i 維持原本的，錯題紀錄才對得上）
+    for (let k = 0; k < order.length; k++) {
+      const i = order[k], q = lv.qs[i];
+      $("nq-prog").textContent = `${k + 1} / ${lv.qs.length}`;
       const { r, res, extra } = await ask(lv, q, i);
       store();
       await reveal({ ...r, delta: res.delta }, q.why, extra + (q.hist || (q.t || lv.type) === "kline" ? `<small class="nq-histline">${esc(C.disclaimer.history)}</small>` : ""));
@@ -384,7 +385,7 @@ async function boss(lv) {
   for (;;) {
     setBg(`boss-${lv.who}`);  // 頭目專屬背景（輸了重打也換回來）；下一關的開場對話會換回舞台
     const b = R.newBoss(C);
-    let queue = lv.qs.map((_, i) => i), result = null;
+    let queue = R.dealOrder(lv.qs), result = null;  // 回合順序每次重洗；反轉回合留在最後
     clearBar(); bossBar(who, b);
     while (!result) {
       const i = queue.shift();

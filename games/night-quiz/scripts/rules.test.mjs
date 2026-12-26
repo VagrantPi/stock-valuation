@@ -136,3 +136,15 @@ test('錯題回顧：重玩第 2 章後回到重玩前的進度，答對率留�
   assert.equal(s.ch, 6); assert.equal(s.lv, 4); assert.equal(s.cash, 30000); assert.equal(s.back, undefined);
   assert.equal(s.res['2-1-0'], true);
 });
+
+test('出題順序：每次重洗，教學輪留最前、反轉回合留最後，題號不重不漏', () => {
+  const qs = [{}, {}, {}, {}, { turn: '反轉' }];
+  const seen = new Set();
+  for (let n = 0; n < 200; n++) {
+    const o = R.dealOrder(qs, 1);
+    assert.deepEqual([...o].sort(), [0, 1, 2, 3, 4]);
+    assert.equal(o[0], 0); assert.equal(o[4], 4);
+    seen.add(o.join(','));
+  }
+  assert.ok(seen.size > 1, '順序要會變');
+});

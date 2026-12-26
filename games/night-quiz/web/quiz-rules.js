@@ -123,6 +123,17 @@ export function nextLevel(s, levels) {
   return true;
 }
 
+/**
+ * 一關的出題順序：每次重洗，讓玩家背不了順序。
+ * 前 keepFirst 題（教學輪）留在最前面；有 turn 的題目（第五章反轉回合）留在最後。回傳原本的題號陣列。
+ */
+export function dealOrder(qs, keepFirst = 0, rnd = Math.random) {
+  const idx = qs.map((_, i) => i);
+  const head = idx.slice(0, keepFirst), rest = idx.slice(keepFirst);
+  const last = rest.filter((i) => qs[i].turn), mid = rest.filter((i) => !qs[i].turn);
+  return [...head, ...shuffle(mid, rnd), ...last];
+}
+
 /** 洗牌（Math.random；只用在畫面排列，不影響計分）。 */
 export function shuffle(a, rnd = Math.random) {
   a = a.slice();

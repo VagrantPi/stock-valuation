@@ -38,7 +38,11 @@ function tools(ctx, T, lv, extra = {}) {
 const note = (lv) => (lv?.note ? `<p class="nq-note">${esc(lv.note)}</p>` : "");
 
 /** 選項題共用：是非、三選一、四選一、反駁戰、誰在說謊都是「點一個按鈕」。who＝每個選項前面的說話者名字（可省略）。 */
-function choice(ctx, { q, opts, a, sec, cls = "", head = "", cut = false, lv = null, who = null }) {
+function choice(ctx, { q, opts, a, sec, cls = "", head = "", cut = false, lv = null, who = null, mix = false }) {
+  if (mix) {  // 選項每次重洗（說話者跟著選項走），正解位置背不起來
+    const ord = ctx.shuffle(opts.map((_, i) => i));
+    opts = ord.map((i) => opts[i]); if (who) who = ord.map((i) => who[i]); a = ord.indexOf(a);
+  }
   const P = ctx.panel;
   P.innerHTML = `${head}${note(lv)}<p class="nq-q">${esc(q)}</p><div class="nq-opts ${cls}">${opts.map((o, i) =>
     `<button type="button" class="nq-opt" data-i="${i}"><i>${i + 1}</i><span>${who ? `<b class="nq-by">${esc(who[i])}</b>` : ""}${esc(o)}</span></button>`).join("")}</div>`;
@@ -68,7 +72,7 @@ export const tf = (ctx, q, lv) => choice(ctx, { q: q.q, opts: ["對", "錯"], a:
 /** 三選一：選項在關卡上（例：利多／利空／雜訊）。 */
 export const tri = (ctx, q, lv) => choice(ctx, { q: q.q, opts: lv.opts, a: q.a, sec: lv.sec, cls: "three", lv });
 /** 四選一：第一章可用「刪去兩個」。 */
-export const mc = (ctx, q, lv) => choice(ctx, { q: q.q, opts: q.opts, a: q.a, sec: lv.sec, cut: true, lv });
+export const mc = (ctx, q, lv) => choice(ctx, { q: q.q, opts: q.opts, a: q.a, sec: lv.sec, cut: true, lv, mix: true });
 
 /** 反駁戰一回合：正解混進三個錯誤選項。 */
 export function rebut(ctx, q, lv, who) {
@@ -80,7 +84,7 @@ export function rebut(ctx, q, lv, who) {
 /** 誰在說謊：三人各說一句；說話的人每題隨機排（說錯的人不固定是誰），題目有 by 就照 by。 */
 export function liar(ctx, q, lv, names) {
   const who = (q.by || ctx.shuffle(lv.speakers)).map((k) => names[k]);  // 最終章固定說話者（by），其他章隨機
-  return choice(ctx, { q: "三句話裡只有一句錯，是誰說錯？", opts: q.says, a: q.a, sec: lv.sec, cls: "liar", lv, who });
+  return choice(ctx, { q: "三句話裡只有一句錯，是誰說錯？", opts: q.says, a: q.a, sec: lv.sec, cls: "liar", lv, who, mix: true });
 }
 
 /** 信心下注：先在 stakeSec 秒內選押多少（時間到押最小的），再四選一。回傳 { ok, stake, timeout }。 */
@@ -98,7 +102,7 @@ export async function stake(ctx, q, lv, options) {
     T.done.then(() => finish(options.find((o) => o.ok).v));
     ctx.itemBar({});  // 延長 5 秒只能在作答時用
   });
-  const r = await choice(ctx, { q: q.q, opts: q.opts, a: q.a, sec: lv.sec, lv, head: `<p class="nq-bet">押注 ${(v / 10000).toLocaleString()} 萬</p>` });
+  const r = await choice(ctx, { q: q.q, opts: q.opts, a: q.a, sec: lv.sec, lv, mix: true, head: `<p class="nq-bet">押注 ${(v / 10000).toLocaleString()} 萬</p>` });
   return { ...r, stake: v };
 }
 
