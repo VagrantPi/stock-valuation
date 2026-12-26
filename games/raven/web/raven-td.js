@@ -258,7 +258,7 @@ async function menu() {
   const act = await sheet(`<h2>第 ${s.level + 1} 關　${esc(T.LEVELS[s.level].name)}</h2><div class="btns">${btn("x", W.resume, "go")}${btn("redo", W.redo)}${btn("home", W.home)}${btn("codex", W.codex)}${btn("set", W.set)}</div>`, { cancel: "x" });
   if (act === "codex") await codex(); if (act === "set") await settings();
   // 從年度中間跳走：記下要去哪裡，重新載入最乾淨
-  if (act === "redo") { save.goto = s.level; snap = null; s = null; store(); location.reload(); } if (act === "home") { save.goto = "map"; store(); location.reload(); }
+  if (act === "redo") { save.goto = s.level; const now = s; snap = null; s = null; store(); s = now; location.reload(); } if (act === "home") { save.goto = "map"; store(); location.reload(); }
 }
 let go = null;
 /** 玩一關，從 s 現在的年初開始。 */
