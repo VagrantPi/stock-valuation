@@ -32,7 +32,7 @@
         <label><input type="radio" name="bd" value="shijukara"><span>白頰</span></label>
         <label><input type="radio" name="bd" value="yamagara"><span>赤腹</span></label>
         <label><input type="radio" name="bd" value="off"><span>不顯示</span></label></div>
-        <p class="muted" style="margin:-8px 0 16px">右下角的小鳥：點牠會說話，拖走牠會躲到右邊，點頭探出來、往左拖就回來。</p></fieldset>` : ""}
+        <p class="muted" style="margin:-8px 0 16px">右下角的小鳥：點牠會說話，也可以拖到任何地方放；拖到左右邊緣，牠會躲起來只露出臉。</p></fieldset>` : ""}
       <fieldset><legend>安裝成 App</legend><div class="st-install" id="st-install"></div></fieldset>
       <div style="text-align:right"><button class="st-done">完成</button></div>
     </form>`;

@@ -1,8 +1,8 @@
 // 山雀小幫手：網站吉祥物（只放主網站頁面；學習頁與遊戲頁不載入）
 // - 平常坐在右下角（手機在底部分頁列上方），點一下說一句話：白話小知識／推薦入門文章／啾／依頁面說話，隨機出現
-// - 拖走＝趕走：小跑步到放開那個高度的視窗右緣躲起來，只露出頭；點頭會探出來，把頭往左拖出來就回到右下角
+// - 拖到哪裡放開就停在哪裡（換頁也記得）；拖到碰到左右邊緣會被吸過去，躲著只露出臉，點一下會探出來，拖出來就停在新位置
 // - 存 localStorage：sv.bird（shimaenaga 銀喉長尾山雀，預設／shijukara 白頰山雀／yamagara 赤腹山雀／off 不顯示）、
-//   sv.mascot（{ h: 1 躲著, y: 躲的高度佔視窗高度的比例 }）
+//   sv.mascot（{ m: sit 右下角｜free 自己擺的位置｜hide 躲著, x: 中心佔視窗寬度的比例, y: 上緣佔視窗高度的比例, s: 躲在哪邊 l｜r }）
 // - <html data-bird> 讓 settings.js 在設定面板加「山雀小幫手」；設定改了會發 sv:bird 事件
 (() => {
   const root = document.documentElement;
@@ -79,6 +79,8 @@
 .svb.run .l2 { animation: svb-leg .2s infinite alternate-reverse ease-in-out; }
 .svb.drag .wl { animation: svb-flap-l .14s infinite alternate ease-in-out; }
 .svb.drag .wr { animation: svb-flap-r .14s infinite alternate ease-in-out; }
+.svb svg { transition: scale .15s; }
+.svb.near svg { scale: 1.16 .86; }
 .svb.drag .lg { transform: translateY(-2px); }
 .svb.slide { transition: left .35s cubic-bezier(.3,.7,.3,1); }
 @keyframes svb-blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.12); } }
@@ -122,31 +124,46 @@
   const NAME = { shijukara: "白頰山雀", yamagara: "赤腹山雀", shimaenaga: "銀喉長尾山雀" };
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const PEEK = () => (el.offsetWidth * 0.52), OUT = () => (el.offsetWidth * 0.8);
-  let st = { h: 0, y: 0.5 };
-  try { st = { ...st, ...JSON.parse(get("sv.mascot", "{}")) }; } catch {}
-  const save = () => put("sv.mascot", JSON.stringify({ h: st.h ? 1 : 0, y: +st.y.toFixed(3) }));
+  let st = { m: "sit", x: 0.5, y: 0.5, s: "r" };
+  try {
+    const o = JSON.parse(get("sv.mascot", "{}"));
+    st = { ...st, ...o, m: ["sit", "free", "hide"].includes(o.m) ? o.m : o.h ? "hide" : "sit" };  // 舊格式 { h, y } 是躲在右邊
+  } catch {}
+  const save = () => put("sv.mascot", JSON.stringify({ m: st.m, x: +st.x.toFixed(3), y: +st.y.toFixed(3), s: st.s }));
 
   function draw() {
     const b = root.dataset.bird;
     el.hidden = b === "off";
     if (b === "off") { closeSay(); return; }
     el.querySelector(".fl").innerHTML = svg(b);
-    el.setAttribute("aria-label", st.h ? `${NAME[b]}躲在右邊，點一下讓牠探頭，按 Enter 讓牠回來` : `${NAME[b]}小幫手，點一下聽牠說話，拖走讓牠躲起來`);
+    el.setAttribute("aria-label", st.m === "hide" ? `${NAME[b]}躲在邊邊，點一下讓牠探頭，按 Enter 讓牠回到右下角` : `${NAME[b]}小幫手，點一下聽牠說話，可以拖到任何地方，拖到左右邊緣牠會躲起來`);
   }
 
   // 躲的高度：避開頁首（上方 70px）與手機底部分頁列
   const topBound = () => 70;
   const botBound = () => innerHeight - el.offsetHeight - (matchMedia("(max-width: 720px)").matches ? 76 : 12);
   const clampY = (y) => Math.max(topBound(), Math.min(botBound(), y));
+  // 臉朝頁面中間：在左半邊時整隻翻面
+  const face = () => { const r = el.getBoundingClientRect(); el.classList.toggle("face-r", r.left + r.width / 2 < innerWidth / 2); };
   function placeHidden(peek) {
+    const show = peek ? OUT() : PEEK();
     el.classList.add("free", "hid");
     el.style.top = clampY(st.y * innerHeight) + "px";
-    el.style.left = innerWidth - (peek ? OUT() : PEEK()) + "px";
+    el.style.left = (st.s === "l" ? show - el.offsetWidth : innerWidth - show) + "px";
+    el.classList.toggle("face-r", st.s === "l");
+  }
+  function placeFree() {
+    el.classList.remove("hid");
+    el.classList.add("free");
+    el.style.left = Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, st.x * innerWidth - el.offsetWidth / 2)) + "px";
+    el.style.top = Math.max(4, Math.min(botBound(), st.y * innerHeight)) + "px";
+    face();
   }
   function placeSit() {
-    el.classList.remove("free", "hid", "peek");
+    el.classList.remove("free", "hid", "face-r");
     el.style.left = el.style.top = "";
   }
+  const place = () => ({ sit: placeSit, free: placeFree, hide: () => placeHidden(false) })[st.m]();
   // 從現在的位置跑到新位置（FLIP：先量、換位置、再用 transform 從舊位置跑過去）
   function runTo(apply, done) {
     const a = el.getBoundingClientRect();
@@ -164,19 +181,35 @@
     el.style.transition = `transform ${ms}ms cubic-bezier(.35,.1,.4,1)`;
     el.style.transform = "";
     let end = false;
-    const fin = () => { if (end) return; end = true; el.classList.remove("run", "face-r"); el.style.transition = ""; done?.(); };
+    const fin = () => { if (end) return; end = true; el.classList.remove("run"); el.style.transition = ""; face(); done?.(); };
     el.addEventListener("transitionend", fin, { once: true });
     setTimeout(fin, ms + 80);
   }
-  const hide = (y) => { st.h = 1; st.y = clampY(y) / innerHeight; save(); closeSay(); runTo(() => placeHidden(false)); draw(); };
-  const comeBack = () => { st.h = 0; save(); runTo(placeSit, () => anim("hop")); draw(); };
+  // 被吸走：身體拉長、加速衝出邊緣，再彈回來露出臉
+  let busy = false;
+  function suck(side, y) {
+    st.m = "hide"; st.s = side; st.y = clampY(y) / innerHeight;
+    save(); closeSay(); draw();
+    if (still.matches) { placeHidden(false); return; }
+    busy = true;
+    const w = el.offsetWidth, dir = side === "l" ? -1 : 1, left = el.getBoundingClientRect().left;
+    const dx = side === "l" ? -left - w * 1.4 : innerWidth - left + w * 0.4;
+    el.querySelector(".fl").animate([{ scale: "1 1" }, { scale: "1.3 .75", offset: 0.4 }, { scale: "1.8 .3" }], { duration: 320, easing: "ease-in" });
+    el.animate([{ translate: "0 0" }, { translate: `${-dir * 8}px 0`, offset: 0.25 }, { translate: `${dx}px 0` }], { duration: 320, easing: "cubic-bezier(.5,0,.9,.5)" })
+      .finished.catch(() => {}).then(() => {
+        placeHidden(false);
+        el.animate([{ translate: `${dir * w * 0.6}px 0` }, { translate: `${dir * w * 0.6}px 0`, offset: 0.25 }, { translate: `${-dir * 9}px 0`, offset: 0.7 }, { translate: "0 0" }], { duration: 560, easing: "ease-out" });
+        busy = false;
+      });
+  }
+  const comeBack = () => { st.m = "sit"; save(); runTo(placeSit, () => anim("hop")); draw(); };
   const anim = (c) => { if (still.matches) return; el.classList.remove(c); void el.offsetWidth; el.classList.add(c); setTimeout(() => el.classList.remove(c), 950); };
 
   // 說話時：瞇眼張嘴、舉翅膀跳一下，一會兒就放下
   let joyT = 0;
   const joy = () => { el.classList.add("joy"); clearTimeout(joyT); joyT = setTimeout(() => el.classList.remove("joy"), 1500); anim("hop"); };
   // 坐著沒事時偶爾歪一下
-  setInterval(() => { if (!st.h && !down && !document.hidden && !el.hidden && !/run|hop|joy/.test(el.className)) anim("tilt"); }, 11000);
+  setInterval(() => { if (st.m !== "hide" && !busy && !down && !document.hidden && !el.hidden && !/run|hop|joy/.test(el.className)) anim("tilt"); }, 11000);
 
   // ── 說話 ──
   let sayT = 0;
@@ -184,11 +217,16 @@
   function show(html, cls = "") {
     say.className = "svb-say " + cls;
     say.innerHTML = html;
-    if (!st.h) joy();
+    if (st.m !== "hide") joy();
     const r = el.getBoundingClientRect();
-    say.style.right = Math.max(12, innerWidth - r.right + 4) + "px";
-    say.style.bottom = innerHeight - r.top + 6 + "px";
-    say.style.left = "auto";
+    // 泡泡放上面，上面放不下就放下面；鳥在左半邊時靠左對齊
+    const L = r.left + r.width / 2 < innerWidth / 2, up = r.top > say.offsetHeight + 14;
+    say.style.left = L ? Math.max(12, r.left + 4) + "px" : "auto";
+    say.style.right = L ? "auto" : Math.max(12, innerWidth - r.right + 4) + "px";
+    say.style.bottom = up ? innerHeight - r.top + 6 + "px" : "auto";
+    say.style.top = up ? "auto" : r.bottom + 6 + "px";
+    say.style.borderRadius = [up || !L ? 14 : 4, up || L ? 14 : 4, up && !L ? 4 : 14, up && L ? 4 : 14].map((v) => v + "px").join(" ");
+    say.style.transformOrigin = `${up ? "bottom" : "top"} ${L ? "left" : "right"}`;
     requestAnimationFrame(() => say.classList.add("on"));
     clearTimeout(sayT);
     sayT = setTimeout(closeSay, 9000);
@@ -253,14 +291,16 @@
     el.classList.add("slide");
     placeHidden(true);
     anim("tilt");
-    if (hints++ < 2) setTimeout(() => show(`<p>想要我回來，就把我往左拖出來。</p>`), 250);
-    peekT = setTimeout(() => { if (st.h && !drag) placeHidden(false); }, 2600);
+    if (hints++ < 2) setTimeout(() => show(`<p>想要我出來，把我拖出來就好。</p>`), 250);
+    peekT = setTimeout(() => { if (st.m === "hide" && !drag) placeHidden(false); }, 2600);
   }
 
   // ── 拖曳：移動超過 6px 才算拖，不然當成點一下 ──
   let down = null, drag = false;
+  // 碰到左右邊緣（6px 內）就算靠邊；右下角的預設位置離邊 12px 以上，不會誤觸
+  const edge = (x) => (x < 6 ? "l" : x + el.offsetWidth > innerWidth - 6 ? "r" : "");
   el.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || busy) return;
     const r = el.getBoundingClientRect();
     down = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, id: e.pointerId };
     drag = false;
@@ -276,29 +316,35 @@
       el.classList.remove("slide", "hid");
       el.classList.add("free", "drag");
     }
-    el.style.left = Math.min(innerWidth - 20, Math.max(-20, down.l + dx)) + "px";
+    const w = el.offsetWidth, x = Math.min(innerWidth - w * 0.6, Math.max(-w * 0.4, down.l + dx));
+    el.style.left = x + "px";
     el.style.top = Math.min(innerHeight - 30, Math.max(0, down.t + dy)) + "px";
+    el.classList.toggle("near", !!edge(x));
+    face();
   });
   const up = (e) => {
     if (!down || e.pointerId !== down.id) return;
-    const wasDrag = drag, moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+    const wasDrag = drag, r = el.getBoundingClientRect();
     down = null; drag = false;
-    el.classList.remove("drag");
-    if (!wasDrag) { if (e.type === "pointerup") st.h ? peek() : speak(); return; }
-    const y = el.getBoundingClientRect().top;
-    if (st.h) e.clientX < innerWidth - 110 ? comeBack() : hide(y);
-    else moved > 50 ? hide(y) : (st.h = 0, runTo(placeSit));
+    el.classList.remove("drag", "near");
+    if (!wasDrag) { if (e.type === "pointerup") st.m === "hide" ? peek() : speak(); return; }
+    const x = parseFloat(el.style.left), side = edge(x);
+    if (side) { suck(side, r.top); return; }
+    st.m = "free"; st.x = (x + el.offsetWidth / 2) / innerWidth; st.y = parseFloat(el.style.top) / innerHeight;
+    save(); placeFree(); draw(); anim("hop");
   };
   el.addEventListener("pointerup", up);
   el.addEventListener("pointercancel", up);
+  // 鳥一移開，瀏覽器會以為在拖鳥底下的連結（例如股票卡片），因而中斷我們的拖曳
+  document.addEventListener("dragstart", (e) => { if (down) e.preventDefault(); }, true);
   // 鍵盤：Enter／空白鍵。坐著時說話，躲著時回來
-  el.addEventListener("click", (e) => { if (e.detail === 0) st.h ? comeBack() : speak(); });
+  el.addEventListener("click", (e) => { if (e.detail === 0) st.m === "hide" ? comeBack() : speak(); });
   el.addEventListener("contextmenu", (e) => e.preventDefault());
 
-  addEventListener("resize", () => { if (st.h && !drag) placeHidden(false); });
+  addEventListener("resize", () => { if (!drag && !busy) place(); });
   addEventListener("sv:bird", draw);
   addEventListener("storage", (e) => { if (e.key === "sv.bird") { root.dataset.bird = e.newValue || BIRDS[0]; draw(); } });
 
   draw();
-  if (st.h) placeHidden(false);
+  place();
 })();
