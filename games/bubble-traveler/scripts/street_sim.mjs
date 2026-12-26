@@ -1,19 +1,28 @@
-// 街上版模擬：每關看對線索的人要明顯贏過用舊招和亂按的人。沒達標會失敗。
+// 街上版模擬：看對線索的人要明顯贏過用舊招、固定價錢、只看漲跌和亂按的人。沒達標會失敗。
 import * as R from "../web/bubble-street.js";
 import { rngOf } from "../web/bubble-rules.js";
-const N = 3000, W = (S) => R.wants(S).length, need = (S, n) => { while (S.sold.length + S.pending < n && R.ask(S)); };
-/** 看對線索：危險越高賣越多。 */
-const read = [
-  (S) => W(S) <= 6 && need(S, 3),  // 想買的人快沒了
-  (S) => W(S) - R.loans(S) <= 5 && need(S, 3),  // 借錢的人快追上想買的人
-  (S) => { S.quiet = S.gate ? 0 : (S.quiet || 0) + 1; if (S.quiet >= 2) need(S, 3); }];  // 車站沒有人再來，多等一拍
-const plans = { "看對線索": (S) => read[S.no](S), "剩 5 個就全賣": (S) => W(S) <= 5 && need(S, 3), ...Object.fromEntries([160, 180, 200, 220, 250, 300].map((x) => [`漲到 ${x} 就全賣`, (S) => S.price >= x && need(S, 3)])), "等 8 拍就全賣": (S) => S.beat >= 8 && need(S, 3), "亂按": (S, r) => r() < .22 && R.ask(S), "一開始就賣": (S) => need(S, 3), "一直等": () => {} };
+const N = +process.env.N || 3000, W = (S) => R.wants(S).length, all = (f, S) => { while (f(S)); };
+/** 三關各自的線索：要崩了嗎。 */
+export const danger = [(S) => W(S) <= 6, (S) => R.loans(S) >= W(S), (S) => !S.gate];
+const cue = (d) => (S) => { if (d(S)) { S.quit = S.hold > 0 || S.quit; all(R.sell, S); } else if (!S.quit || W(S) >= 8) { S.quit = false; all(R.buy, S); } };
+const once = (stop) => (S) => { if (!S.done && !S.beat) all(R.buy, S); if (!S.done && stop(S)) { all(R.sell, S); S.done = !S.hold; } };
+const last = (S) => S.line.at(-1) / (S.line.at(-2) || S.line[0]);
+const plans = {
+  "看對線索": (S) => cue(danger[S.no])(S), "看線索但慢一拍": (S) => { const d = danger[S.no](S), was = S.was; S.was = d; if (was) R.sell(S); else if (!d) R.buy(S); },
+  "第 1 關的打法": cue(danger[0]),
+  ...Object.fromEntries([130, 160, 200, 250, 300, 400].map((x) => [`漲到 ${x} 就賣`, once((S) => S.price >= x)])),
+  ...Object.fromEntries([10, 20, 28, 35].map((x) => [`等 ${x} 拍就賣`, once((S) => S.beat >= x)])),
+  "一跌就賣、一漲就買": (S) => (last(S) < 1 ? all(R.sell, S) : all(R.buy, S)), "大跌就賣、一漲就買": (S) => (last(S) < .9 ? all(R.sell, S) : last(S) > 1 && all(R.buy, S)),
+  "大跌就買、漲三成就賣": (S) => { if (last(S) < .9 || !S.beat) { all(R.buy, S); S.b = S.price; } else if (S.price >= S.b * 1.3) all(R.sell, S); },
+  "亂按": (S, r) => { const x = r(); if (x < .25) R.buy(S); else if (x < .5) R.sell(S); }, "狂按": (S) => { if (S.beat % 2) all(R.sell, S); else all(R.buy, S); },
+  "一直抱": once(() => false), "不動": () => {} };
 let bad = 0;
 for (const [name, f] of Object.entries(plans)) {
-  const out = []; for (let no = 0; no < 3; no++) { let win = 0, st = [0, 0, 0, 0], sum = 0, beats = 0, top = 0, ppl = 0; for (let i = 0; i < N; i++) { const S = R.newStreet(`g${i}`, no), r = rngOf(`g${i}`, name); while (!S.over) { f(S, r); R.step(S); } const s = R.stars(S); st[s]++; win += s > 0; sum += R.share(S) * 100; beats += S.beat; top += S.top; ppl = Math.max(ppl, S.people.length); }
-    const w = win / N * 100; out.push(w); console.log(`${name} 第 ${no + 1} 關：過關 ${w.toFixed(0)}%（一二三星 ${st.slice(1).map((x) => (x / N * 100).toFixed(0)).join("／")}）　平均賣到最高價 ${(sum / N).toFixed(0)}%　最高價 ${(top / N).toFixed(0)}　${(beats / N).toFixed(1)} 拍　最多 ${ppl} 人`); }
-  // 舊招（第 1 關的打法）在第 2、3 關、固定價錢、固定時間都不能通吃
-  const ok = name === "看對線索" ? out.every((w) => w >= 65 && w <= 90) : name.startsWith("剩") ? out[1] <= 35 && out[2] <= 35 : /漲到|等 8/.test(name) ? out.every((w) => w <= 40) : name === "亂按" ? out.every((w) => w <= 15) : out.every((w) => w <= 5);
-  if (!ok) { bad = 1; console.error("  ✗ 沒達到目標"); }
+  const one = [], two = [], txt = []; for (let no = 0; no < 3; no++) { const st = [0, 0, 0, 0], beats = [], tops = []; let sh = 0;
+    for (let i = 0; i < N; i++) { const S = R.newStreet(`g${i}`, no), r = rngOf(`g${i}`, name); while (!S.over) { f(S, r); R.step(S); } st[R.stars(S)]++; beats.push(S.beat); tops.push(Math.max(...S.line)); sh += R.gain(S) / R.best(S); }
+    const q = (a, p) => a.sort((x, y) => x - y)[Math.floor(p * (N - 1))]; one.push((N - st[0]) / N * 100); two.push((st[2] + st[3]) / N * 100);
+    txt.push(`${one[no].toFixed(0)}/${two[no].toFixed(0)}/${(st[3] / N * 100).toFixed(0)}（${(sh / N * 100).toFixed(0)}%）`); if (name === "不動") txt[no] += ` 拍數 ${[.05, .5, .95].map((p) => q(beats, p))}　最高價 ${[.05, .5, .95].map((p) => q(tops, p))}`; }
+  const ok = name === "看對線索" ? one.every((x) => x >= 80) && two.every((x) => x >= 55) : /慢一拍/.test(name) ? one.every((x) => x >= 80) && two.every((x) => x >= 35 && x <= 85) : name === "第 1 關的打法" ? two[1] <= 35 && two[2] <= 35 : /按/.test(name) ? one.every((x) => x <= 55) && two.every((x) => x <= 15) : /抱|不動/.test(name) ? one.every((x) => !x) : two.every((x) => x <= 35);
+  console.log(`${ok ? "✓" : "✗"} ${name}：一星以上/二星以上/三星（平均賺到最佳的幾成）　${txt.join("　")}`); if (!ok) bad = 1;
 }
 process.exit(bad);

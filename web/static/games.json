@@ -20,8 +20,8 @@
     "desc": "把數字牌排成順子或同數群，一章一個殘局。學定期定額、分批投入、分散投資與緊急預備金。",
     "kind": "數字牌解謎", "minutes": null, "players": "單人", "labels": ["定期定額", "分散投資"], "tone": "#1D1824",
     "poster": null, "wide": null, "shots": [], "show": false, "dev": true },
-  { "id": "bubble-traveler", "href": "bubble.html", "name": "泡沫時光旅人", "hook": "試玩版", "tag": "還有人想買，才賣得掉",
-    "desc": "價錢越漲越高，什麼時候賣？看街上的人決定。三個年代，三種崩盤的原因。",
-    "kind": "時機", "minutes": 2, "players": "單人", "labels": ["泡沫", "從眾"], "tone": "#1F2A44",
+  { "id": "bubble-traveler", "href": "bubble.html", "name": "泡沫時光旅人", "hook": "試玩版", "tag": "跌了，是休息還是崩盤？",
+    "desc": "價錢漲漲跌跌，何時買、何時賣？看街上的人決定。三個年代，三種崩盤的原因。",
+    "kind": "時機", "minutes": 4, "players": "單人", "labels": ["泡沫", "從眾"], "tone": "#1F2A44",
     "poster": null, "wide": null, "shots": [], "show": false, "dev": true }
 ]
