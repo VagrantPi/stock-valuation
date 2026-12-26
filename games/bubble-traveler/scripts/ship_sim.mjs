@@ -1,17 +1,21 @@
-// 飛船版模擬：看路上有沒有人跑來的人，要明顯贏過不看的人。沒達標會失敗。
+// 飛船版模擬：三關都要「看懂這一關」明顯贏過「只看路上有沒有人」和亂按。沒達標會失敗。
 import * as R from "../web/bubble-ship.js";
 import { rngOf } from "../web/bubble-rules.js";
-const N = 2000, late = (f, s) => { const q = []; return (F, t) => { q.push(f(F, t)); return q.length > s / R.DT ? q.shift() : true; }; };
-const see = (F, t) => R.coming(F, t) > 0, plans = {
-  "看路上，反應 0.3 秒": () => late(see, .3), "看路上，反應 0.8 秒": () => late(see, .8), "看路上，反應 1.5 秒": () => late(see, 1.5),
-  "船開始掉才下、升了才上": () => { let was = 100, h = []; return (F, t) => { const p = F.p[Math.round(t / R.DT)]; h.push(p); const o = h.length > 14 ? h.at(-8) : 100; const r = p >= o; return r; }; },
-  "人快到才上、最後一個推完就下": () => late((F, t) => F.at.some((x) => x > t && x - t < .9), .25),
+const N = +process.env.N || 2000;
+/** 每一波何時上、何時下，加上人的誤差。 */
+const waves = (b, l) => (r, F) => { const W = []; for (const m of F.men) (W[m.w] ||= []).push(m); const S = W.map((a) => [b(a[0], r), l(a.at(-1), r)]); return (F, t) => S.some(([a, z]) => t >= a && t < z); };
+const plans = {
+  // 看懂：看到最後一個人後面沒有人了，就在他推船前後下船；新的一波跑近了才上
+  "看懂，反應 0.3 秒": waves((m, r) => m.x - .7 + r() * .7, (m, r) => m.x - .3 + r() * .5), "看懂，反應 0.8 秒": waves((m, r) => m.x - .8 + r() * 1.2, (m, r) => m.x - .7 + r() * 1.1),
+  // 只看路上：有人就上、路空了才下
+  "只看路上，反應 0.3 秒": waves((m, r) => m.x - m.run + .3 + r() * .2, (m, r) => m.x + .3 + r() * .2), "只看路上，反應 0.8 秒": waves((m, r) => m.x - m.run + .8 + r() * .2, (m, r) => m.x + .8 + r() * .2),
   "一直按著": () => () => true, "都不按": () => () => false, ...Object.fromEntries([10, 20, 30, 40].map((s) => [`按 ${s} 秒就放`, () => (F, t) => t < s])),
   "亂按": (r) => { let on = false, n = 0; return (F, t) => { if (t >= n) { on = !on; n = t + .4 + r() * 1.6; } return on; }; } };
-let bad = 0; const len = [];
-for (const [name, make] of Object.entries(plans)) { const st = [0, 0, 0, 0]; let fell = 0, sh = 0;
-  for (let i = 0; i < N; i++) { const F = R.flight("s" + i), G = R.newGame(F), f = make(rngOf("s" + i, name)); while (!G.over) { G.on = f(F, G.k * R.DT); R.tick(G); } st[R.stars(G)]++; fell += G.fell; sh += G.score / F.best; if (name === "都不按") len.push(F.end, 0); }
-  const a = [1, 2, 3].map((n) => st.slice(n).reduce((x, y) => x + y, 0) / N * 100), ok = /0\.3/.test(name) ? a[1] >= 80 : /0\.8|1\.5/.test(name) ? a[0] >= 90 && a[1] >= 50 : /人快到/.test(name) ? a[2] >= 40 : name === "亂按" ? a[0] <= 20 : /一直|都不/.test(name) ? !a[0] : /^按/.test(name) ? a[1] <= 35 : true;
-  console.log(`${ok ? "✓" : "✗"} ${name}：一星以上 ${a.map((x) => x.toFixed(0)).join("／")}　墜落 ${(fell / N * 100).toFixed(0)}%　平均賺到 ${(sh / N * 100).toFixed(0)}%`); if (!ok) bad = 1; }
-const L = len.filter(Boolean).sort((a, b) => a - b); console.log("一局幾秒", [.05, .5, .95].map((q) => L[Math.floor(q * L.length)].toFixed(0)).join("／"), "最高", Math.max(...Array.from({ length: 300 }, (_, i) => Math.max(...R.flight("s" + i).p))).toFixed(0));
+let bad = 0;
+for (const [name, make] of Object.entries(plans)) { const A = [], txt = [];
+  for (let no = 0; no < 3; no++) { const st = [0, 0, 0, 0], P = []; let fell = 0, sh = 0; for (let i = 0; i < N; i++) { const F = R.flight("s" + i, no), G = R.newGame(F), f = make(rngOf("s" + i, name), F); while (!G.over) { G.on = f(F, G.k * R.DT); R.tick(G); } st[R.stars(G)]++; fell += G.fell; sh += G.score / F.best; P.push(G.score / F.best); }
+    A.push([1, 2, 3].map((n) => st.slice(n).reduce((x, y) => x + y, 0) / N * 100)); txt.push(`${A[no].map((x) => x.toFixed(0)).join("／")}（墜 ${(fell / N * 100).toFixed(0)}%，賺 ${(sh / N * 100).toFixed(0)}%${process.env.Q ? "，分布 " + (P.sort((x, y) => x - y), [.1, .3, .5, .7, .9].map((q) => (P[Math.floor(q * N)] * 100).toFixed(0))) : ""}）`); }
+  const ok = /看懂.*0\.3/.test(name) ? A.every((a) => a[0] >= 95 && a[1] >= 60 && a[1] <= 90 && a[2] >= 10 && a[2] <= 45) : /看懂/.test(name) ? A.every((a) => a[0] >= 80 && a[1] >= 25 && a[1] <= 65) : /只看/.test(name) ? A.slice(1).every((a) => a[0] >= 50 && a[1] <= 25 && a[2] <= 5) : name === "亂按" ? A.every((a, i) => a[0] <= (i ? 15 : 20) && a[1] <= 5) : /一直|都不/.test(name) ? A.every((a) => !a[0]) : A.every((a) => a[1] <= 35);
+  console.log(`${ok ? "✓" : "✗"} ${name}：${txt.join("　")}`); if (!ok) bad = 1; }
+for (let no = 0; no < 3; no++) { const L = [], T = [], q = (a, x) => a.sort((m, n) => m - n)[Math.floor(x * (a.length - 1))].toFixed(0); for (let i = 0; i < 1000; i++) { const F = R.flight("s" + i, no); L.push(F.end); T.push(Math.max(...F.p)); } console.log(`第 ${no + 1} 關 秒數 ${[.05, .5, .95].map((x) => q(L, x)).join("／")}　最高 ${[.05, .5, .95, 1].map((x) => q(T, x)).join("／")}`); }
 process.exit(bad);

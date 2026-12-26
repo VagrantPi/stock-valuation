@@ -3,7 +3,7 @@
 本檔路徑都相對於 `games/bubble-traveler/`。動手前先讀 `SPEC.md` 相關段落與 `TODO.md`。
 
 - 規則有疑問以 `SPEC.md` 為準；改規則先改 `SPEC.md`。定稿之間有衝突時，以 `design/00-spec.md` 最後一節「12-22 定案」為準。
-- 主玩法是飛船版：規則只寫在 `web/bubble-ship.js`、畫面在 `web/bubble-ship-ui.js`；改了要跑 `ship.test.mjs`、`ship_sim.mjs`、`check_data.mjs`、`smoke_ship.mjs`。**一個動作、一個數字、一件要看的事**，不要為了回應回饋再加按鈕或數字。
+- 主玩法是飛船版：規則只寫在 `web/bubble-ship.js`、畫面在 `web/bubble-ship-ui.js`；改了要跑 `ship.test.mjs`、`ship_sim.mjs`、`check_data.mjs`、`smoke_ship.mjs`。三個年代的街景在 `web/bubble-scene.js`，和街上版共用。**一個動作、一個數字、一件要看的事**，不要為了回應回饋再加按鈕或數字。
 - 街上版（`?street=1`）：規則只寫在 `web/bubble-street.js`、畫面在 `web/bubble-street-ui.js`；改了要跑 `street.test.mjs`、`street_sim.mjs`、`check_data.mjs`、`smoke_street.mjs`。**不加對白、不加說明文字**，要表達什麼先想能不能用看的。
 - 故事版（`?tale=1`）的規則只寫在 `web/bubble-tale.js`、劇情只寫在 `web/bubble-1637.js`；改了要跑 `tale.test.mjs`、`tale_sim.mjs`、`check_data.mjs`、`smoke_tale.mjs`。畫面一次只給一件事，最多四塊；阿研不說「現在該賣／該等」。
 - 舊牌桌（`?old=1`）規則只寫在 `web/bubble-rules.js`、對手只寫在 `web/bubble-bots.js`：純計算，不碰 DOM、不讀時間、不用 `Math.random`。改了要跑 `rules.test.mjs` 和 `sim.mjs`。

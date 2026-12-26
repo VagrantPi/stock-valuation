@@ -21,7 +21,7 @@
     "kind": "數字牌解謎", "minutes": null, "players": "單人", "labels": ["定期定額", "分散投資"], "tone": "#1D1824",
     "poster": null, "wide": null, "shots": [], "show": false, "dev": true },
   { "id": "bubble-traveler", "href": "bubble.html", "name": "泡沫時光旅人", "hook": "試玩版", "tag": "墜落前，記得下船",
-    "desc": "按住上船、放開下船。船被後面的人推高，沒有人來就會墜落。",
-    "kind": "時機", "minutes": 1, "players": "單人", "labels": ["泡沫", "從眾"], "tone": "#1F2A44",
+    "desc": "按住上船、放開下船。船被後面的人推高，沒有人來就會墜落。三個年代，越飛越難。",
+    "kind": "時機", "minutes": 3, "players": "單人", "labels": ["泡沫", "從眾"], "tone": "#1F2A44",
     "poster": null, "wide": null, "shots": [], "show": false, "dev": true }
 ]

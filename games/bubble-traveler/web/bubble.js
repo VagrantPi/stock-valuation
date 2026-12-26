@@ -173,8 +173,10 @@ async function ending(first = null) {
 // ───────── 飛船版（2026-12-27 起的主玩法；街上版在 ?street=1、故事版在 ?tale=1、舊牌桌在 ?old=1）─────────
 const Q = new URLSearchParams(location.search), OLD = Q.has("old"), TOLD = Q.has("tale"), STREET = Q.has("street");
 const realSrc = (name, x) => ask(`<h2>${name}</h2><p>${x.end}</p><p class="sm">${NEW["NK-note"]}</p>${srcList(x.src, "2026-12-25")}`, [[NEW["NA-ok"], 0]], 0);
-const ship = createShip({ $, show, sfx, buzz, isOpen, still, disc: DISC, settings: () => settings(), saved: () => D.ship || { n: 0, st: 0 }, speed: Math.min(8, +Q.get("speed") || 1),
-  onEnd: ({ st }) => { D.ship = { n: (D.ship?.n || 0) + 1, st: Math.max(D.ship?.st || 0, st) }; save(); }, sources: realSrc });
+/** 三關各自最好的星星；第一版只有一關，存的是一個數字。 */
+const shipSt = () => [0, 1, 2].map((i) => (Array.isArray(D.ship?.st) ? D.ship.st[i] : i ? 0 : D.ship?.st) || 0);
+const ship = createShip({ $, show, sfx, buzz, isOpen, still, disc: DISC, settings: () => settings(), saved: () => ({ n: D.ship?.n || 0, st: shipSt() }), speed: Math.min(8, +Q.get("speed") || 1),
+  onEnd: ({ no, st }) => { const a = shipSt(); a[no] = Math.max(a[no], st); D.ship = { n: (D.ship?.n || 0) + 1, st: a }; save(); }, sources: realSrc });
 const street = createStreet({ $, show, sfx, buzz, isOpen, still, disc: DISC, settings: () => settings(), saved: () => [0, 1, 2].map((i) => D.street?.st?.[i] || 0),
   onEnd: ({ no, st }) => { const a = [0, 1, 2].map((i) => D.street?.st?.[i] || 0); a[no] = Math.max(a[no], st); D.street = { n: (D.street?.n || 0) + 1, st: a }; save(); },
   sources: realSrc });
