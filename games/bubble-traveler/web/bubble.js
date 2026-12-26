@@ -171,9 +171,9 @@ async function ending(first = null) {
 
 // ───────── 街上版（2026-12-26 起的主玩法；故事版在 ?tale=1、舊牌桌在 ?old=1）─────────
 const Q = new URLSearchParams(location.search), OLD = Q.has("old"), TOLD = Q.has("tale");
-const street = createStreet({ $, show, sfx, buzz, isOpen, disc: DISC, settings: () => settings(),
-  onEnd: ({ t, win }) => { D.street = { n: (D.street?.n || 0) + 1, best: Math.max(D.street?.best || 0, t), win: win || !!D.street?.win }; save(); },
-  about: () => ask(`<h2>${NEW["NA-real2"]}</h2>${TALE.real.map((x) => `<p>${x}</p>`).join("")}<p class="sm">${NEW["NK-note"]}</p>${srcList(TALE.src, "2026-12-25")}`, [[NEW["NA-ok"], 0]], 0) });
+const street = createStreet({ $, show, sfx, buzz, isOpen, still, disc: DISC, settings: () => settings(), saved: () => [0, 1, 2].map((i) => D.street?.st?.[i] || 0),
+  onEnd: ({ no, st }) => { const a = [0, 1, 2].map((i) => D.street?.st?.[i] || 0); a[no] = Math.max(a[no], st); D.street = { n: (D.street?.n || 0) + 1, st: a }; save(); },
+  sources: (name, x) => ask(`<h2>${name}</h2><p>${x.end}</p><p class="sm">${NEW["NK-note"]}</p>${srcList(x.src, "2026-12-25")}`, [[NEW["NA-ok"], 0]], 0) });
 const tale = createTale({ $, show, sfx, buzz, me: () => esc(me()), name, ask, srcList: (...a) => srcList(...a), disc: DISC, home: () => home(), onEnd: (r) => { D.tale = { n: (D.tale?.n || 0) + 1, ...r }; save(); } });
 const taleSeed = () => new URLSearchParams(location.search).get("seed") || `${Date.now()}-${Math.random()}`;
 async function front() {
