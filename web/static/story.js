@@ -37,7 +37,7 @@
   }
   const txt = (p, cls, a = {}, t = "") => { const e = el("text", { class: cls, ...a }, p); e.textContent = t; return e; };
   /** 固定畫面的外框（第 3 篇起）：天空、太陽、兩層山、地面、上方數字、說明、圖例和節奏都在這裡，各篇只畫自己的東西。
-   *  o.ground＝[桌機, 收尾, 手機]（地平線占畫面高度的比例）；o.sun＝太陽 x（0～1，不放就省略）
+   *  o.ground＝[桌機, 收尾, 手機]（地平線占畫面高度的比例）；o.low＝手機橫放時的收尾；o.sun＝太陽 x（0～1，不放就省略）
    *  o.init(c)＝建立圖形，放進 c.g；o.layout(c)＝改尺寸時重算；o.draw(c)＝每次捲動，回傳 [數字 key, 數字 html]，沒變就不重寫
    *  c：W H m（手機）bn（banner 尺寸）u（段落位置）uc（鏡頭用的位置，最後一段很快移到中間再停）v（最後一段的進度 0～1）n E
    *     gy（地平線）cx（可用範圍中心）cw（可用寬度，避開文字那一側）zone(w)＝開場→內文→收尾的寬度內插 */
@@ -56,7 +56,7 @@
       const pad = Math.max(W * .05, W / 2 - 600), card = Math.min(400, W * .4), a = m ? 14 : pad * .8, b = m ? W - 14 : W - pad - card - 34;
       c.main = left && !m ? [W - b, W - a] : [a, b]; c.capB = m ? 104 : H < 520 ? 92 : H * .05 + 142;
       const [d, e, mo] = o.ground || [.76, .66, .8];
-      c.g0 = bn.h * .84; c.g1 = H * (m ? mo : d); c.g2 = H * (m ? mo : H < 520 ? Math.min(e, .58) : e);
+      c.g0 = bn.h * .84; c.g1 = H * (m ? mo : d); c.g2 = H * (m ? mo : H < 520 ? o.low || Math.min(e, .58) : e);
       m1.setAttribute("d", hill(W * 1.4, H * .34, W / 5 + 60, o.seed || 3, H)); m2.setAttribute("d", hill(W * 1.6, H * .19, W / 7 + 40, (o.seed || 3) * 2.3, H));
       ready = true; o.layout?.(c); if (U >= 0) draw(U);
     }
