@@ -33,27 +33,10 @@
 <script>/* "__V__" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "__V__"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
 
 <style>
-/* 這篇的圖：AXP 2016/12～2026/12 每週收盤，1 萬美元一直抱著的價值；捲到不同段落時標出漲最多的 10 週、2020 年那兩組「大跌→大漲」，最後疊上「錯過最好 10 週」的線 */
-.hd-clip rect { transition: width 1.2s cubic-bezier(.4,0,.2,1); }
-.hd-hold { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; transition: opacity .45s, d .9s cubic-bezier(.4,0,.2,1); }
-.hd-miss { fill: none; stroke: var(--brass-2); stroke-width: 2.6; stroke-linejoin: round; opacity: 0; transition: opacity .5s, d .9s cubic-bezier(.4,0,.2,1); }
-#hd-svg[data-s="miss"] .hd-miss, #hd-svg[data-s="both"] .hd-miss { opacity: 1; }
-#hd-svg[data-s="miss"] .hd-hold { opacity: .35; }
-.hd-best { fill: var(--brass-2); stroke: var(--page); stroke-width: 1.5; opacity: 0; transition: opacity .4s, cx .9s cubic-bezier(.4,0,.2,1), cy .9s cubic-bezier(.4,0,.2,1); }
-#hd-svg[data-s="best"] .hd-best, #hd-svg[data-s="pair"] .hd-best.pair { opacity: 1; }
-.hd-worst { fill: var(--page); stroke: var(--ink); stroke-width: 2; opacity: 0; transition: opacity .4s, cx .9s cubic-bezier(.4,0,.2,1), cy .9s cubic-bezier(.4,0,.2,1); }
-#hd-svg[data-s="pair"] .hd-worst { opacity: 1; }
-.hd-band { fill: var(--brass); opacity: 0; transition: opacity .4s; }
-#hd-svg[data-s="pair"] .hd-band { opacity: .16; }
-#hd-svg[data-s="pair"] .hd-one, #hd-svg[data-s="pair"] .hd-tag { opacity: 0; }
-.hd-one { transition: opacity .4s; }
-.hd-ax { stroke: var(--axis); stroke-width: 1; } .hd-one { stroke: var(--axis); stroke-dasharray: 3 4; }
-.hd-lb { font: 600 12px var(--num); fill: var(--ink-mut); }
-.hd-tag { font: 700 14px var(--num); opacity: 0; transition: opacity .4s .5s; }
-.hd-tag.h { fill: var(--ink); } .hd-tag.m { fill: var(--brass-2); }
-#hd-svg[data-s="hold"] .hd-tag.h, #hd-svg[data-s="best"] .hd-tag.h, #hd-svg[data-s="miss"] .hd-tag.m, #hd-svg[data-s="both"] .hd-tag { opacity: 1; }
-@media (max-width: 720px) { .hd-lb { font-size: 18px; } .hd-tag { font-size: 22px; } }
-.still .hd-one, .still .hd-clip rect, .still .hd-hold, .still .hd-miss, .still .hd-best, .still .hd-worst, .still .hd-band, .still .hd-tag { transition: none; }
+/* 這篇是「資料報導」：單欄內文，四張同樣大小、同樣畫法的圖（版面在 read.css 的 .rd-data）。圖都是 AXP 2016/12～2026/12 的每週收盤 */
+.hd-hold { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; } .hd-miss { fill: none; stroke: var(--brass-2); stroke-width: 3; stroke-linejoin: round; }
+.hd-best { fill: var(--brass-2); stroke: var(--surface); stroke-width: 1.5; } .hd-worst { fill: var(--surface); stroke: var(--ink); stroke-width: 2.2; }
+.hd-band { fill: var(--brass); opacity: .16; }
 /* 動手：2020 年上半年的小圖，標出賣掉和買回的那週 */
 #hd-try { display: block; width: 100%; height: auto; margin: 6px 0 2px; }
 #hd-try .ln { fill: none; stroke: var(--ink); stroke-width: 2; }
@@ -83,22 +66,37 @@
   <p class="rd-dek">1 萬美元抱 10 年，變 <span class="rd-big">4</span> 萬。只錯過其中 10 週，連 1 萬都不到。</p>
 </section>
 <figure class="rd-banner"><img src="banner/hold.svg" alt="" width="1200" height="675" fetchpriority="high"></figure>
-<div class="rd-scroll-hint">往下捲，圖會跟著變</div>
 
-<section class="rd-sc" aria-label="一直抱著和錯過最好 10 週，結果差多少">
-  <figure class="rd-fig" aria-hidden="true">
-    <div class="rd-num" id="hd-num"></div>
-    <svg id="hd-svg" viewBox="0 0 600 340" role="img"></svg>
-    <div class="rd-note" id="hd-note"></div>
-    <div class="rd-legend"><span><i style="background:var(--ink)"></i>一直抱著</span><span><i style="background:var(--brass-2)"></i>錯過最好的 10 週</span></div>
+<section class="rd-data" aria-label="一直抱著和錯過最好 10 週，結果差多少">
+  <p>2016 年 12 月，用 <b>1 萬美元</b>買美國運通（AXP），10 年都不動。</p>
+  <figure>
+    <figcaption>一直抱著 10 年<b id="hd-n1">4.0 萬美元</b></figcaption>
+    <svg id="hd-g1" viewBox="0 0 640 300" aria-hidden="true"></svg>
+    <div class="rd-legend"><span><i style="background:var(--ink)"></i>一直抱著</span></div>
+    <small>資料：美國運通每週收盤價，2016 年 12 月～2026 年 12 月，不含股利。縱軸單位是萬美元。</small>
   </figure>
-  <div class="rd-steps">
-    <div class="rd-step" data-s="hold" data-note="這是美國運通真的股價，每週一個點"><div>2016 年 12 月，用 <b>1 萬美元</b>買美國運通（AXP），10 年都不動。</div></div>
-    <div class="rd-step" data-s="best" data-note="10 週，只佔全部的 &lt;em&gt;2%&lt;/em&gt;"><div>10 年有 <b>521</b> 週。圖上的點，是漲最多的 <b>10</b> 週。</div></div>
-    <div class="rd-step" data-s="pair" data-note="空心圈是跌最慘的週，實心點是漲最多的週"><div>漲最多的兩週，就緊跟在跌最慘的週後面：<b>2020 年 3 月底、4 月初</b>。</div></div>
-    <div class="rd-step" data-s="miss" data-note="比當初放進去的 1 萬 &lt;em&gt;還少&lt;/em&gt;"><div>大跌時嚇得賣掉、等穩了再買回來，很容易就錯過這幾週。</div></div>
-    <div class="rd-step" data-s="both" data-note="521 週裡，只差了 &lt;em&gt;10 週&lt;/em&gt;"><div>抱著：<b>4 萬</b>。錯過最好的 10 週：<b>不到 1 萬</b>。進進出出，很難剛好躲過跌、又接到漲。</div></div>
-  </div>
+  <p>10 年有 <b>521</b> 週。下面圖上的點，是漲最多的 <b>10</b> 週，只佔全部的 <b>2%</b>。</p>
+  <figure>
+    <figcaption>漲最多的週<b id="hd-n2">10 / 521</b></figcaption>
+    <svg id="hd-g2" viewBox="0 0 640 300" aria-hidden="true"></svg>
+    <div class="rd-legend"><span><i style="background:var(--ink)"></i>一直抱著</span><span><i style="background:var(--brass-2);border-radius:50%"></i>漲最多的 10 週</span></div>
+    <small>資料：美國運通每週收盤價，2016 年 12 月～2026 年 12 月，不含股利。縱軸單位是萬美元。</small>
+  </figure>
+  <p>漲最多的兩週，就緊跟在跌最慘的週後面：<b>2020 年 3 月底、4 月初</b>。</p>
+  <figure>
+    <figcaption><span id="hd-t3">2020 年 3 月底那週</span><b id="hd-n3">—</b></figcaption>
+    <svg id="hd-g3" viewBox="0 0 640 300" aria-hidden="true"></svg>
+    <div class="rd-legend"><span><i style="background:none;box-shadow:inset 0 0 0 2px var(--ink);border-radius:50%"></i>跌最慘的週</span><span><i style="background:var(--brass-2);border-radius:50%"></i>漲最多的週</span></div>
+    <small>把上一張圖的 2020 年上半年放大來看，縱軸也跟著放大。<span id="hd-s3"></span></small>
+  </figure>
+  <p>大跌時嚇得賣掉、等穩了再買回來，很容易就錯過這幾週。</p>
+  <p>抱著：<b>4 萬</b>。錯過最好的 10 週：<b>不到 1 萬</b>，比當初放進去的還少。進進出出，很難剛好躲過跌、又接到漲。</p>
+  <figure>
+    <figcaption>抱著和錯過 10 週<b id="hd-n4">—</b></figcaption>
+    <svg id="hd-g4" viewBox="0 0 640 300" aria-hidden="true"></svg>
+    <div class="rd-legend"><span><i style="background:var(--ink)"></i>一直抱著</span><span><i style="background:var(--brass-2)"></i>錯過最好的 10 週</span></div>
+    <small>資料：美國運通每週收盤價，2016 年 12 月～2026 年 12 月，不含股利。縱軸單位是萬美元。「錯過」是假設那 10 週剛好沒有持股。</small>
+  </figure>
 </section>
 
 <section class="rd-after">
@@ -150,8 +148,10 @@
 
 <script src="articles.js"></script>
 <script src="read.js"></script>
+<script src="mascot.js"></script>
+<script src="story.js"></script>
 <script>
-/* 第 5 篇：抱著還是進進出出。圖和動手都讀 data/history/AXP.json，捲動的故事固定用 2016-12-19～2026-12-14 這 10 年（數字不會隨每天更新而變，和段落文字一致）；
+/* 第 5 篇：抱著還是進進出出。資料報導版型，四張圖和動手都讀 data/history/AXP.json，內文的圖固定用 2016-12-19～2026-12-14 這 10 年（數字不會隨每天更新而變，和段落文字一致）；
    真實例子取每檔最近 10 年（資料不滿 10 年的不算） */
 (() => {
   const FROM = "2016-12-19", TO = "2026-12-14", K = 10, Q = window.SV_Q || "";
@@ -167,8 +167,7 @@
     r.forEach((v, i) => { hold.push(hold.at(-1) * v); miss.push(miss.at(-1) * (top.has(i) ? 1 : v)); });
     return { r, top, hold, miss };
   };
-  const svg = $("hd-svg"), still = window.SVRead?.still();
-  if (still) svg.classList.add("still");
+  window.SVStory.quizPal(); window.SVBird.away(true);
 
   get("data/history/AXP.json").then((h) => {
     const all = h.prices.filter((x) => x[1] > 0), p = all.filter((x) => x[0] >= FROM && x[0] <= TO);
@@ -176,49 +175,28 @@
     const worst = new Set(S.r.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]).slice(0, K).map((x) => x[1]));
     // 「大跌→大漲」：最好的週，前一週剛好是最差的 10 週之一
     const pair = new Set([...S.top].filter((i) => worst.has(i - 1)));
-    const X0 = 20, W = 500, Y0 = 300, H = 270, YM = Math.max(...S.hold) * 1.05;
-    const y20 = p.findIndex((x) => x[0] >= "2020-02-17"), y20e = p.findIndex((x) => x[0] >= "2020-04-20");
-    // 顯示範圍 [a, b]（週的序號）和縱軸上限；放大時只看 2019 年底～2020 年中，縱軸也跟著縮
-    const FULL = { a: 0, b: n, lo: 0, hi: YM }, ZA = Math.max(0, y20 - 14), ZB = Math.min(n, y20e + 14);
-    const zv = S.hold.slice(ZA, ZB + 1), ZOOM = { a: ZA, b: ZB, lo: Math.min(...zv) * 0.85, hi: Math.max(...zv) * 1.08 };
-    let V = FULL;
-    const X = (i) => X0 + ((i - V.a) / (V.b - V.a)) * W, Y = (v) => Y0 - ((v - V.lo) / (V.hi - V.lo)) * H;
-    const d = (s) => s.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join("");
-    const cp = el("clipPath", { id: "hd-cp", class: "hd-clip" }, el("defs", {}, svg)), cr = el("rect", { x: X0 - 3, y: 0, width: 0, height: 340 }, cp);
-    const band = el("rect", { class: "hd-band", y: 20, height: Y0 - 20 }, svg);
-    el("line", { class: "hd-ax", x1: X0, x2: X0 + W, y1: Y0 + .5, y2: Y0 + .5 }, svg);
-    el("line", { class: "hd-one", x1: X0, x2: X0 + W, y1: Y(1), y2: Y(1) }, svg);
-    const g = el("g", { "clip-path": "url(#hd-cp)" }, svg);
-    const ph = el("path", { class: "hd-hold" }, g), pm = el("path", { class: "hd-miss" }, g);
-    const dots = [...[...S.top].map((i) => [el("circle", { class: "hd-best" + (pair.has(i) ? " pair" : ""), r: 5.5 }, g), i + 1]),
-                  ...[...pair].map((i) => [el("circle", { class: "hd-worst", r: 5.5 }, g), i])];
-    const tag = (c, v, t) => { const e = el("text", { class: "hd-tag " + c, x: X0 + W + 6, y: Y(v) + 5 }, svg); e.textContent = t; };
-    tag("h", S.hold[n], `${(S.hold[n]).toFixed(1)} 萬`); tag("m", S.miss[n], `${S.miss[n].toFixed(2)} 萬`);
-    const lb = (a) => el("text", { class: "hd-lb", y: Y0 + 22, "text-anchor": a }, svg);
-    const L1 = lb("start"), L2 = lb("end"), L3 = lb("middle");
-    const ym = (i) => `${p[i][0].slice(0, 4)} 年${V === ZOOM ? ` ${+p[i][0].slice(5, 7)} 月` : ""}`;
-    function draw(v) {
-      V = v;
-      ph.style.d = `path("${d(S.hold)}")`; pm.style.d = `path("${d(S.miss)}")`;
-      dots.forEach(([c, i]) => { c.style.cx = `${X(i)}px`; c.style.cy = `${Y(S.hold[i])}px`; });
-      band.setAttribute("x", X(y20)); band.setAttribute("width", X(y20e) - X(y20));
-      L1.setAttribute("x", X0); L1.textContent = ym(v.a); L2.setAttribute("x", X0 + W); L2.textContent = ym(v.b);
-      L3.setAttribute("x", (X(y20) + X(y20e)) / 2); L3.textContent = v === ZOOM ? "" : "2020";
+    const a20 = Math.max(0, p.findIndex((x) => x[0] >= "2020-01-06")), b20 = p.findIndex((x) => x[0] >= "2020-06-29"), big = [...pair].sort((a, b) => S.r[b] - S.r[a])[0];
+    // 四張圖共用：lines＝要畫的線、dots＝[週, class]、a～b＝顯示哪幾週；縱軸刻度 ticks，單位萬美元
+    function chart(id, { lines, dots = [], a = 0, b = n, lo = 0, hi = 5, ticks = [0, 1, 2, 3, 4, 5], band, xt, tags = [] }) {
+      const g = $(id), L = 44, R = 570, T = 14, B = 262, X = (i) => L + (i - a) / (b - a) * (R - L), Y = (v) => B - (v - lo) / (hi - lo) * (B - T);
+      const t = (x, y, s, an, c = "") => { const e = el("text", { x, y, "text-anchor": an, class: c }, g); e.textContent = s; };
+      ticks.forEach((v) => { el("line", { class: v === 1 && !lo ? "one" : "gl", x1: L, x2: R, y1: Y(v), y2: Y(v) }, g); t(L - 9, Y(v) + 5, v, "end"); });
+      if (band) el("rect", { class: "hd-band", x: X(band[0]), width: X(band[1]) - X(band[0]), y: T, height: B - T }, g);
+      const w = el("g", { class: "draw" }, g);
+      lines.forEach(([s, c]) => el("path", { class: c, d: s.slice(a, b + 1).map((v, i) => `${i ? "L" : "M"}${X(a + i).toFixed(1)} ${Y(v).toFixed(1)}`).join("") }, w));
+      dots.forEach(([i, c]) => el("circle", { class: c, r: 6, cx: X(i), cy: Y(S.hold[i]) }, w));
+      xt.forEach(([i, s, an]) => t(X(i), B + 26, s, an || "middle")); tags.forEach(([v, s, c]) => t(R + 8, Y(v) + 5, s, "start", c));
     }
-    draw(FULL);
-    const big = [...pair].sort((a, b) => S.r[b] - S.r[a])[0];
-    const NUM = {
-      hold: ["一直抱著 10 年", usd(W0 * S.hold[n])], best: ["漲最多的週", `${K} / ${n}`],
-      pair: [`2020 年 ${md(p[big + 1][0])} 那週`, `+${((S.r[big] - 1) * 100).toFixed(1)}%`],
-      miss: [`錯過最好的 ${K} 週`, usd(W0 * S.miss[n])], both: ["抱著 vs 錯過 10 週", `差 ${(S.hold[n] / S.miss[n]).toFixed(1)} 倍`] };
-    const show = (st) => {
-      const k = st.dataset.s; svg.dataset.s = k; cr.style.width = `${W + 6}px`;
-      const want = k === "pair" ? ZOOM : FULL; if (want !== V) draw(want);
-      const [a, b] = NUM[k]; $("hd-num").innerHTML = `${a}<b>${b}</b>`;
-      $("hd-note").innerHTML = k === "pair" ? `前一週剛跌掉 <em>${((1 - S.r[big - 1]) * 100).toFixed(0)}%</em>。空心圈是跌最慘的週，實心點是漲最多的週` : st.dataset.note || "";
-    };
-    addEventListener("rd:step", (e) => show(e.detail.el));
-    const cur = document.querySelector(".rd-step.on"); if (cur) show(cur);
+    const yr = [2018, 2020, 2022, 2024, 2026].map((y) => [p.findIndex((x) => x[0] >= `${y}-01-01`), y]), hold = [S.hold, "hd-hold"], miss = [S.miss, "hd-miss"], end = [S.hold[n], `${S.hold[n].toFixed(1)} 萬`, "k"];
+    const best = [...S.top].map((i) => [i + 1, "hd-best"]);
+    chart("hd-g1", { lines: [hold], xt: yr, tags: [end] });
+    chart("hd-g2", { lines: [hold], dots: best, xt: yr, tags: [end] });
+    const mon = [2, 3, 4, 5, 6].map((m) => [p.findIndex((x) => x[0] >= `2020-0${m}-01`), `${m} 月`]);
+    chart("hd-g3", { lines: [hold], dots: [...[...pair].filter((i) => i >= a20 && i < b20).flatMap((i) => [[i, "hd-worst"], [i + 1, "hd-best"]])], a: a20, b: b20, lo: .8, hi: 2, ticks: [.8, 1.2, 1.6, 2], xt: mon });
+    chart("hd-g4", { lines: [hold, miss], xt: yr, tags: [end, [S.miss[n], `${S.miss[n].toFixed(2)} 萬`, "m"]] });
+    $("hd-n1").textContent = usd(W0 * S.hold[n]); $("hd-n2").textContent = `${K} / ${n}`;
+    $("hd-t3").textContent = `2020 年 ${md(p[big + 1][0])} 那週`; $("hd-n3").textContent = `+${((S.r[big] - 1) * 100).toFixed(1)}%`;
+    $("hd-s3").textContent = `前一週剛跌掉 ${((1 - S.r[big - 1]) * 100).toFixed(0)}%。`; $("hd-n4").textContent = `差 ${(S.hold[n] / S.miss[n]).toFixed(1)} 倍`;
 
     // 動手：2020/1/27～6/29，選賣掉與買回的週（買回不能早於賣掉）
     const T = all.filter((x) => x[0] >= "2020-01-27" && x[0] <= "2020-06-29"), m = T.length - 1, P0 = T[0][1];
@@ -259,7 +237,6 @@
   }).catch(() => { $("hd-rows").innerHTML = `<tr><td class="muted" colspan="4">資料暫時讀不到，請稍後再試。</td></tr>`; });
 })();
 </script>
-<script src="mascot.js"></script>
 <script src="settings.js"></script>
 </body>
 </html>

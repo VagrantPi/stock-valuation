@@ -167,6 +167,21 @@
   .full .rd-cap .rd-note { min-height: 0; }
   .full .rd-legend { bottom: 6px; gap: 2px 12px; font-size: 11px; }
 }
+/* 資料報導：單欄內文，同一種圖重複幾次。標題、圖例、來源的位置每張都一樣；圖捲進畫面時由左往右畫出來（read.js 加 .on） */
+.rd-data { max-width: 640px; margin: 44px auto 20px; }
+.rd-data > p { font-size: 18px; line-height: 1.95; color: var(--ink); margin: 0 0 22px; }
+.rd-data > p b { font-family: var(--num); font-size: 1.1em; color: var(--brass-2); }
+.rd-data figure { margin: 6px 0 52px; padding: 18px 20px 14px; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--grid); }
+.rd-data figcaption { font-family: var(--serif); font-weight: 700; font-size: 15px; color: var(--ink-2); }
+.rd-data figcaption b { display: block; margin-top: 2px; font-family: var(--num); font-stretch: 80%; font-size: 38px; line-height: 1.1; color: var(--ink); }
+.rd-data svg { display: block; width: 100%; height: auto; margin-top: 10px; overflow: visible; }
+.rd-data svg text { font: 600 13px var(--num); fill: var(--ink-mut); } .rd-data svg text.k { font-weight: 700; font-size: 15px; fill: var(--ink); } .rd-data svg text.m { font-weight: 700; font-size: 15px; fill: var(--brass-2); }
+.rd-data .gl { stroke: var(--grid); } .rd-data .one { stroke: var(--ink-mut); stroke-dasharray: 3 4; }
+.rd-data small { display: block; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--grid); font-size: 12.5px; line-height: 1.7; color: var(--ink-mut); }
+.rd-data .draw { clip-path: inset(-10px 100% -10px -10px); transition: clip-path 1.6s cubic-bezier(.4,0,.2,1); } .rd-data .on .draw { clip-path: inset(-10px -10px -10px -10px); }
+@media (prefers-reduced-motion: reduce) { .rd-data .draw { clip-path: none; transition: none; } }
+@media print { .rd-data .draw { clip-path: none; } }
+@media (max-width: 720px) { .rd-data { margin-top: 30px; } .rd-data > p { font-size: 17px; } .rd-data figure { padding: 16px 12px 12px; margin-bottom: 40px; } .rd-data figcaption b { font-size: 32px; } .rd-data svg text { font-size: 20px; } .rd-data svg text.k, .rd-data svg text.m { font-size: 21px; } }
 /* 共用場景（story.js 的 scene()）：配色由 body 的 class 選；深色模式都換成夜景 */
 .pal { --sky1: #E2DACA; --sky2: #F7F2E8; --mt1: #DCD3C2; --mt2: #CFC5B1; --gr1: #F3ECDD; --gr2: #E3D9C4; --sun: #FFF6DF; --leaf: #6F8A6B; --leaf2: #8DA487; --trunk: #80591A; }
 .pal.sage { --sky1: #C3CFC0; --sky2: #F0F1E6; --mt1: #C6D1C2; --mt2: #B4C3B1; --gr1: #E9EDDD; --gr2: #D3DCC8; }

@@ -26,6 +26,10 @@
   // 一開始還沒捲到任何一段時，先顯示第一段的圖
   requestAnimationFrame(() => cur < 0 && set(0));
 
+  // 資料報導的圖：捲到一半進畫面時畫出來（只畫一次）
+  const figs = rd.querySelectorAll(".rd-data figure");
+  if (figs.length) { const fo = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("on"); fo.unobserve(e.target); } }), { threshold: .45 }); figs.forEach((f) => fo.observe(f)); }
+
   const full = rd.querySelector(".rd-sc.full");
   if (full) {
     const items = [full, ...full.querySelectorAll(".rd-step")];
