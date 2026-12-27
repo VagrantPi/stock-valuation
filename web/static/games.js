@@ -71,7 +71,7 @@
   }
   function html(list) {
     const fi = Math.max(0, list.findIndex((g) => g.featured));
-    list = list.map((g, i) => ({ ...g, _big: i === fi && list.length > 1 }));
+    list = list.map((g, i) => ({ ...g, _big: i === fi }));  // 只有一個遊戲時也用大卡，不然整頁只剩一張小卡
     return bar(list) + `<div class="gx-caps">${list.map(cap).join("")}</div><p class="gx-empty" hidden>沒有符合條件的遊戲。</p>` + feat(list[0])
       + (list.length > 1 ? `<div class="gx-grid">${list.slice(1).map((g) =>
         `<a href="${esc(g.href)}">${art(g, "gx-gp", true)}<b>${esc(g.name)}</b><small>${esc(tags(g).slice(0, 2).join("・"))}</small></a>`).join("")}</div>` : "");
