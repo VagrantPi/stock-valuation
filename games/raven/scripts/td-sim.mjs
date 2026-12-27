@@ -1,11 +1,13 @@
-// 塔防的數字門檻：十關 × 普通／困難，每種玩法玩很多局，沒過就以錯誤碼結束。
-// 用法：node scripts/td-sim.mjs [局數，預設 300] [只跑第幾關] [從哪個種子開始，換一批沒調過的複驗用]；第 11 項是「每種建築、每個二選一都有用」
+// 塔防的數字門檻：二十關 × 普通／困難，每種玩法玩很多局，沒過就以錯誤碼結束。
+// 用法：node scripts/td-sim.mjs [局數，預設 300] [只跑第幾關] [從哪個種子開始，換一批沒調過的複驗用]；關數填 99 是「每種建築、每個二選一都有用」
 import * as R from "../web/raven-td-rules.js";
 import * as P from "./td-players.mjs";
 /** 每關要教的事：不照做會怎樣。[說明, 一般人改成怎麼玩]；"loki"＝聽洛基的。 */
 export const LESSON = {
   home: [], herd: [["聽洛基賣光", "loki"]], roof: [["不蓋工具棚", { skip: ["shed"] }]], pact: [["不買保險", { skip: ["pact", "comp"] }]], basket: [["只押牧場", { skip: ["field", "ship"] }]],
   wolf: [["只存錢不投資", { farms: 0 }]], debt: [["不借糧硬撐", { loan: false }], ["借了不還", { lazy: true }]], deal: [["保險不升級", { skip: ["more", "less"] }]], fair: [["聽洛基追高", "loki"]], winter: [["聽洛基賣光", "loki"]],
+  idle: [["錢全拿去投資不留", { farms: 4, keep: 0, goal: false }]], boat: [["沒把大筆支出留下來", { goal: false, farms: 4 }]], flock: [["第 4 年才開始投資", { late: 4 }]], cut: [["只看賺多少、不看抽成", { skip: ["field"] }]], feast: [["年年辦宴會", "loki"]],
+  recipe: [["把錢交給洛基", "loki"]], notes: [["借貴的那張", { giant: true }]], sea: [["只押商船", { skip: ["ranch", "field"] }]], rest: [["只存錢不投資", { farms: 0 }]], heir: [["聽洛基賣光", "loki"]],
 };
 export function check(i, n, hard, from = 50000) {
   P.setHard(hard); const id = R.LEVELS[i].id, f = (p, { m = n, loki = false, cash = [true] } = {}) => cash.map((c) => { P.reseed(99); const [win, three] = P.rate(i, p, m, c, from, loki); return { win, three }; }).sort((a, b) => b.win - a.win)[0], both = { cash: [true, false] };
@@ -32,6 +34,6 @@ export function useful(n, from = 50000) {
 if (process.argv[1].endsWith("td-sim.mjs")) {
   const n = +process.argv[2] || 300, only = +process.argv[3] || 0, from = +process.argv[4] || 50000; let ok = true;
   R.LEVELS.forEach((l, i) => { if (only && only !== i + 1) return; for (const hard of [false, true]) { const { o, c } = check(i, n, hard, from); console.log(`第 ${i + 1} 關 ${l.id}　${hard ? "困難" : "普通"}　` + Object.entries(o).map(([k, v]) => `${k} ${Math.round(v.win)}/${Math.round(v.three)}`).join("・")); for (const [t, x] of c) { if (x < 0) console.log("  ✗", t, `差 ${(-x).toFixed(1)}`); ok &&= x >= 0; } } });
-  if (!only || only === 11) for (const [k, [v, at]] of Object.entries(useful(Math.min(n, 100), from))) { const need = R.CFG[k] ? 10 : 3, good = v >= need; console.log(good ? "✓" : "✗", k, `最多差 ${Math.round(v)}（${at}）`); ok &&= good; }
+  if (!only || only === 99) for (const [k, [v, at]] of Object.entries(useful(Math.min(n, 100), from))) { const need = R.CFG[k] ? 10 : 3, good = v >= need; console.log(good ? "✓" : "✗", k, `最多差 ${Math.round(v)}（${at}）`); ok &&= good; }
   console.log(ok ? "門檻都過了" : "有門檻沒過"); process.exit(ok ? 0 : 1);
 }

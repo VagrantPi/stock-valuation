@@ -60,11 +60,12 @@ function house(G, cx, gy, z = 1, snow = false, wall = snow ? "f" : "w") {
   for (let j = 0; j < 13 * z; j++) for (let x = -17 * z; x <= 17 * z; x++) set(G, cx + x, gy - 13 * z + j, Math.abs(x) < 4 * z && j > 3 * z ? "K" : wall);
 }
 function hills(G, o, cols, y, snow) { const e = Math.ceil(o / 19); for (let i = -e; i < 6 + e; i++) { const cx = o + 4 + i * 19, H = 16 + (((i * 7) % 5 + 5) % 5) * 3; for (let j = 0; j < H; j++) for (let x = -j; x <= j; x++) set(G, cx + x, y - H + j, j < (snow ? 11 : 4) ? "w" : "d"); } }
-/** 織毯上的人：正面站姿，斗篷是三角形。c＝斗篷顏色，hair＝頭髮，kind："elder" 長鬍子｜"chief" 寬肩、金腰帶｜"wizard" 尖帽。不畫牛角盔。 */
+/** 織毯上的人：正面站姿，斗篷是三角形。c＝斗篷顏色，hair＝頭髮，kind："ida" 兩條辮子｜"elder" 長鬍子｜"chief" 寬肩、金腰帶｜"wizard" 尖帽。不畫牛角盔。 */
 function person(G, cx, gy, c, hair, kind) {
   for (let j = 0; j < 26; j++) { const h = Math.round((kind === "chief" ? 7 : 4) + j * 0.32); for (let x = -h; x <= h; x++) set(G, cx + x, gy - 28 + j, Math.abs(x) === h ? "k" : j > 21 && (x + 40) % 4 < 2 ? "w" : c); }
   rect(G, cx - 4, gy - 2, 3, 2, "o"); rect(G, cx + 2, gy - 2, 3, 2, "o");
   rect(G, cx - 5, gy - 40, 11, 12, hair); rect(G, cx - 3, gy - 38, 7, 8, "w"); set(G, cx - 2, gy - 35, "k"); set(G, cx + 2, gy - 35, "k");
+  if (kind === "ida") for (const x of [-7, 6]) { rect(G, cx + x, gy - 36, 2, 15, hair); rect(G, cx + x, gy - 23, 2, 2, "y"); }
   if (kind === "elder") for (let j = 0; j < 9; j++) for (let x = -3 + (j >> 1); x <= 3 - (j >> 1); x++) set(G, cx + x, gy - 32 + j, "f");
   if (kind === "chief") { rect(G, cx - 3, gy - 32, 7, 5, hair); rect(G, cx - 10, gy - 14, 21, 2, "y"); }
   if (kind === "wizard") { for (let j = 0; j < 14; j++) for (let x = -(j >> 1); x <= j >> 1; x++) set(G, cx + x, gy - 53 + j, "d"); rect(G, cx - 9, gy - 40, 19, 2, "d"); }
@@ -109,6 +110,18 @@ const SCENES = {
   giant(G, o, gy, w) { hills(G, o, w, gy - 24, true); house(G, o + 20, gy, 1, true); const z = Math.min(2, (gy - 12) / 42); giant(G, o + 68, gy, z); snowfall(G, gy); },
   contract(G, o, gy) { person(G, o + 14, gy, "r", "o", "chief"); person(G, o + 86, gy, "b", "o"); rect(G, o + 32, gy - 46, 36, 44, "k"); rect(G, o + 33, gy - 45, 34, 42, "w"); [["y", 24], ["y", 24], ["b", 12]].forEach(([c, n], i) => rect(G, o + 38, gy - 38 + i * 9, n, 3, c)); gem(G, o + 60, gy - 11, 4, "r"); },
   market(G, o, gy, w) { sea(G, gy, w, 3); put(G, ART.ship, o + 4, gy - 42, "o", 3); put(G, ART.ship, o + 58, gy - 42, "o", 3); if (gy > 88) put(G, ART.ship, o + 31, gy - 80, "o", 3); [["r", 40], ["g", 54]].forEach(([c, x]) => person(G, o + x, gy, c, "o")); },
+  ida(G, o, gy, w) { hills(G, o, w, gy - 30); person(G, o + 32, gy, "y", "r", "ida"); person(G, o + 68, gy, "b", "o"); },
+  idle(G, o, gy, w) { hills(G, o, w, gy - 30, true); for (let y = gy - 22; y < gy; y++) for (let x = 0; x < w; x++) set(G, x, y, (x + y * 3) % 23 < 2 ? "w" : "f"); put(G, ART.ship.slice(7), o + 8, gy - 26, "o", 3); put(G, ART.ship.slice(7), o + 56, gy - 26, "o", 3); snowfall(G, gy - 26); },
+  newboat(G, o, gy) { put(G, ART.ship.slice(8), o + 8, gy - 27, "o", 5); for (let i = 0; i < 7; i++) rect(G, o + 14 + i * 7, gy - 34, 2, 14, "y"); rect(G, o + 12, gy - 12, 3, 12, "k"); rect(G, o + 58, gy - 12, 3, 12, "k"); person(G, o + 84, gy, "r", "o", "chief"); },
+  fold(G, o, gy, w) { hills(G, o, w, gy - 30); [[14, 0], [52, 0]].forEach(([x]) => put(G, FACE, o + x, gy - 24, "w", 3)); for (let x = 4; x < 96; x += 12) rect(G, o + x, gy - 17, 3, 17, "o"); rect(G, o + 4, gy - 13, 87, 2, "o"); rect(G, o + 4, gy - 6, 87, 2, "o"); },
+  shepherd(G, o, gy) { person(G, o + 24, gy, "g", "k"); rect(G, o + 38, gy - 44, 2, 44, "o"); rect(G, o + 38, gy - 46, 7, 2, "o"); rect(G, o + 43, gy - 44, 2, 5, "o"); put(G, FACE, o + 52, gy - 21, "w", 3); put(G, ART.sack, o + 86, gy - 14, "y", 2); if (gy > 88) put(G, FACE, o + 56, gy - 44, "w", 2); },
+  feast(G, o, gy) { person(G, o + 22, gy - 8, "y", "r", "ida"); person(G, o + 50, gy - 8, "r", "o", "chief"); person(G, o + 78, gy - 8, "b", "o"); rect(G, o + 6, gy - 20, 88, 5, "o"); rect(G, o + 12, gy - 15, 4, 15, "o"); rect(G, o + 84, gy - 15, 4, 15, "o"); [[14, "r"], [32, "y"], [60, "r"], [82, "y"]].forEach(([x, c]) => { gem(G, o + x, gy - 24, 4, c); rect(G, o + x - 6, gy - 21, 13, 1, "w"); }); },
+  recipe(G, o, gy) { rect(G, 0, 7, G[0].length, gy - 7, "k"); const y0 = 14, n = gy - 4 - y0; for (let y = y0; y < gy - 4; y++) { const t = (y - y0) / n, c = o + 66 + 8 * Math.sin(t * 7.2) * (1 - t * 0.3), h = Math.sin(Math.PI * t ** 0.62) ** 1.3 * 11; for (let x = Math.round(c - h); x <= Math.round(c + h); x++) set(G, x, y, x <= c - h + 1 || x >= c + h - 1 ? "r" : "K"); }
+    const y = Math.round(y0 + n * 0.3), x = Math.round(o + 66 + 8 * Math.sin(0.3 * 7.2) * 0.91); for (const [a, b] of [[-4, -1], [-3, 0], [-2, 1], [-1, 1], [0, 1], [1, 1], [2, 0], [3, -1], [4, -2]]) set(G, x + a, y + b, "w"); gem(G, o + 28, gy - 15, 13, "y"); gem(G, o + 28, gy - 13, 8, "g"); rect(G, o + 25, gy - 36, 7, 10, "y"); rect(G, o + 24, gy - 39, 9, 3, "o"); },
+  notes(G, o, gy) { [[8, "b", 1], [54, "r", 5]].forEach(([x, c, n]) => { rect(G, o + x, gy - 52, 38, 50, "k"); rect(G, o + x + 1, gy - 51, 36, 48, "w"); for (let i = 0; i < 2; i++) rect(G, o + x + 6, gy - 45 + i * 6, 26, 2, "k"); for (let i = 0; i < n; i++) rect(G, o + x + 6 + i * 5, gy - 14 - i * 4, 4, 6 + i * 4, c); }); },
+  storm(G, o, gy, w) { sea(G, gy, w, 7); [[-18, 0, 9], [-4, -5, 12], [12, 0, 10]].forEach(([x, b, r]) => gem(G, o + 56 + x, 26 + b, r, "d")); for (let i = 0; i < 14; i++) rect(G, o + 30 + i * 4, 40 + (i % 3) * 4, 1, 6, "b"); put(G, ART.ship, o + 10, gy - 48, "o", 3); },
+  rest(G, o, gy) { house(G, o + 26, gy); person(G, o + 62, gy, "o", "f", "elder"); rect(G, o + 84, gy - 26, 2, 26, "o"); rect(G, o + 79, gy - 28, 12, 7, "f"); },
+  handover(G, o, gy) { person(G, o + 22, gy, "b", "f"); person(G, o + 78, gy, "y", "r", "ida"); const y = gy - 24; gem(G, o + 50, y - 6, 6, "y"); gem(G, o + 50, y - 6, 2, "n"); rect(G, o + 49, y, 3, 16, "y"); rect(G, o + 52, y + 8, 5, 3, "y"); rect(G, o + 52, y + 13, 5, 3, "y"); },
   dawn(G, o, gy, w) { gem(G, o + 74, gy - 46, 14, "y"); hills(G, o, w, gy - 24, true); house(G, o + 34, gy, 1, true); },
   spring(G, o, gy, w) { gem(G, o + 20, 28, 10, "y"); hills(G, o, w, gy - 24); for (let y = gy - 24; y < gy; y++) for (let x = 0; x < w; x++) set(G, x, y, hash(x, y) > 0.985 ? "y" : "g"); house(G, o + 36, gy - 8); person(G, o + 64, gy - 2, "b", "o"); put(G, FACE, o + 76, gy - 16, "w", 2); },
 };
@@ -129,13 +142,16 @@ export function scene(cv, name, icons, cols = SW) {
 /* ── 峽灣地圖（關卡選擇） ── */
 /** 十個節點在圖上的位置（0～1），由下往上來回三趟，走向北邊的大寒冬。 */
 export const NODES = [[0.17, 0.86], [0.49, 0.89], [0.82, 0.83], [0.83, 0.62], [0.51, 0.66], [0.18, 0.61], [0.17, 0.39], [0.5, 0.43], [0.82, 0.37], [0.5, 0.17]];
-/** open＝開放到第幾關（0 起算）；spring＝結局後，雪化了。 */
-export function world(cv, open, spring) {
+/** 第二章的節點左右相反，兩張地圖一眼分得出來。 */
+export const NODES2 = NODES.map(([x, y]) => [1 - x, y]);
+/** open＝這一章開放到第幾關（0 起算，-1＝還沒開）；spring＝結局後，雪化了；ch＝第幾章（0 起算），第二章是春天的海岸。 */
+export function world(cv, open, spring, ch = 0) {
   const cols = Math.max(110, Math.round((cv.clientWidth / cv.clientHeight) * 130)), h = Math.floor(cv.clientHeight / (cv.clientWidth / cols)), G = grid(cols, h);
-  const shore = (y) => Math.round(cols * (0.5 + 0.13 * Math.sin((y / h) * 9 + 0.6)));  // 峽灣：一條彎彎的水
-  for (let y = Math.round(h * 0.26); y < h; y++) { const c = shore(y), w = 5 + Math.round((y / h) * 7); for (let x = -w; x <= w; x++) set(G, c + x, y, (y + Math.floor((c + x) / 3)) % 7 === 0 ? "b" : "d"); }
-  const step = 21; for (let i = 0; i * step < cols + step; i++) { const H = 13 + ((i * 7) % 5) * 2, y = Math.round(h * 0.13) + 9; for (let j = 0; j < H; j++) for (let x = -j; x <= j; x++) set(G, i * step + 4 + x, y - H + j + 4, spring ? (j < 3 ? "w" : "g") : j < 9 ? "w" : "f"); }
-  const p = NODES.map(([x, y]) => [x * cols, y * h]);
+  const shore = (y) => Math.round(cols * (0.5 + 0.13 * Math.sin((y / h) * 9 + 0.6) * (ch ? -1 : 1)));  // 峽灣：一條彎彎的水
+  for (let y = Math.round(h * 0.26); y < h; y++) { const c = shore(y), w = (ch ? 11 : 5) + Math.round((y / h) * 7); for (let x = -w; x <= w; x++) set(G, c + x, y, (y + Math.floor((c + x) / 3)) % 7 === 0 ? "b" : "d"); }
+  const step = 21; for (let i = 0; i * step < cols + step; i++) { const H = 13 + ((i * 7) % 5) * 2, y = Math.round(h * 0.13) + 9; for (let j = 0; j < H; j++) for (let x = -j; x <= j; x++) set(G, i * step + 4 + x, y - H + j + 4, spring || ch ? (j < 3 ? "w" : "g") : j < 9 ? "w" : "f"); }
+  if (ch) { const c = shore(h * 0.53); put(G, ART.ship, c - 6, Math.round(h * 0.52), "o"); if (spring) gem(G, Math.round(cols * 0.82), Math.round(h * 0.16), 7, "y"); }
+  const p = (ch ? NODES2 : NODES).map(([x, y]) => [x * cols, y * h]);
   for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, d] = p[i], n = Math.hypot(c - a, d - b); for (let t = 0; t < n; t += 4) rect(G, Math.round(a + ((c - a) * t) / n), Math.round(b + ((d - b) * t) / n), 2, 2, i <= open ? "y" : "f"); }
   trimTop(G, 0); trimTop(G, h - 7); weave(cv, G);
 }

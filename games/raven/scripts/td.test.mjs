@@ -19,7 +19,7 @@ test("每關的資料完整：年數和波次一樣長、每塊空地顧得到�
   l.slots.forEach(([x, y], i) => { let seen = 0, gap = 99; l.roads.forEach((_, r) => { for (let q = 0; q <= 100; q++) { if (R.covers(k, i, r, q)) seen++; if (Math.abs(q - y) <= 10) gap = Math.min(gap, Math.abs(R.roadX(k, r, q) - x)); } });
     assert.ok(seen > 10, `${l.id} ${i} 顧不到路`); assert.ok(gap >= 13, `${l.id} ${i} 離路 ${gap}`); l.slots.forEach(([a, b], j) => assert.ok(i === j || Math.abs(a - x) >= 16 || Math.abs(b - y) >= 21, `${l.id} ${i} ${j} 重疊`)); });
 }));
-test("什麼都不蓋，十關都輸", () => V.forEach((_, k) => { for (let i = 0; i < 100; i++) assert.equal(R.stars(play(k, i, () => {})), 0); }));
+test("什麼都不蓋，每關都輸", () => V.forEach((_, k) => { for (let i = 0; i < 100; i++) assert.equal(R.stars(play(k, i, () => {})), 0); }));
 test("錢不夠、還沒開放、這關沒有、已經有東西的地都蓋不了", () => {
   assert.equal(R.build(at(L.home, 1, C.granary.cost - 1), 0, "granary"), false); assert.equal(R.build(at(L.home, 4), 0, "ranch"), false);
   assert.equal(R.build(at(L.herd, 1), 0, "ranch"), false); assert.equal(R.build(at(L.herd, 2), 0, "ranch"), true);
@@ -97,4 +97,39 @@ test("付現修：錢夠、意外在路上才行，比先補糧貴", () => V.for
 }));
 test("每塊空地只顧一條路，每條路至少兩塊地", () => V.forEach((l, k) => { const own = l.slots.map((_, i) => { const c = l.roads.map((_, r) => { let n = 0; for (let y = 0; y <= 100; y++) n += R.covers(k, i, r, y); return n; }); assert.ok(c.filter((n) => n > 8).length === 1, `${l.id} ${i} 顧得到兩條路：${c}`); return c.indexOf(Math.max(...c)); });
   l.roads.forEach((_, r) => assert.ok(own.filter((x) => x === r).length >= 2, `${l.id} 第 ${r} 條路空地太少`)); }));
-test("十關都有普通和困難；普通搬家不用錢", () => { assert.equal(V.length, 10); assert.ok(V.every((l) => l.easy)); const s = at(L.home); s.hard = false; put(s, 0, "granary"); s.money = 0; assert.equal(R.move(s, 0, 3), true); assert.equal(s.money, 0); });
+test("二十關都有普通和困難；普通搬家不用錢", () => { assert.equal(V.length, 20); assert.ok(V.every((l) => l.easy)); const s = at(L.home); s.hard = false; put(s, 0, "granary"); s.money = 0; assert.equal(R.move(s, 0, 3), true); assert.equal(s.money, 0); });
+
+// ── 第二章的新規則 ──
+test("停工：薪水是 0、牧場也停，生活費照付，付不出就拆長屋；洛基不來", () => {
+  const { bad } = V[L.idle], go = (money) => { const s = at(L.idle, bad.from[0] - 1); s.cold = bad.from[0]; put(s, 0, "ranch"); const a = next(s); Object.assign(s, { money, house: C.house }); return [s, a]; };
+  const [s, a] = go(bad.live + 3); assert.equal(a.salary, 0); assert.equal(a.got.ranch, 0); assert.equal(R.lokiYear(s), false); assert.equal(R.goalDue(s), bad.live); assert.equal(R.start(s), 0); assert.equal(s.money, 3); assert.equal(s.house, C.house);
+  const [t] = go(bad.live - bad.per * 2); assert.equal(R.start(t), 2); assert.equal(t.money, 0); assert.equal(t.house, C.house - 2); assert.equal(R.start(t), 0);
+});
+test("新船：只有那一年要付，付不夠每少一份拆一格", () => {
+  const { goal } = V[L.boat]; assert.equal(R.goalDue(at(L.boat, goal.year - 1)), 0); assert.equal(R.goalDue(at(L.boat, goal.year + 1)), 0);
+  const s = at(L.boat, goal.year, goal.cost - goal.per - 1); assert.equal(R.start(s), 2); assert.equal(s.stats.goal, 2); assert.equal(s.money, 0);
+});
+test("老羊圈：放越久生越多，拆掉重蓋從頭算", () => {
+  const s = at(L.flock, 1), { age } = V[L.flock]; s.cold = 99; put(s, 0, "ranch"); const pay = (k) => Math.round(C.ranch.pay * (1 + age * k)); for (const k of [0, 1, 2]) assert.equal(next(s).got.ranch, pay(k)); assert.ok(pay(2) > pay(0));
+  R.sell(s, 0); s.money = 99; R.build(s, 0, "ranch"); assert.equal(next(s).got.ranch, pay(0));
+});
+test("抽成：牧場生得比麥田多，扣掉抽成反而比較少", () => {
+  const s = at(L.cut, 1, 0); put(s, 0, "ranch"); const a = next(s), t = at(L.cut, 1, 0); put(t, 0, "field"); const b = next(t);
+  assert.ok(a.got.ranch > b.got.field); assert.equal(b.cut, 0); assert.ok(a.got.ranch - a.cut < b.got.field); assert.equal(s.money, a.salary + a.got.ranch - a.cut);
+});
+test("宴會：先拿禮金，之後每年都要花；不答應就沒事", () => {
+  const { feast, raise, salary } = V[L.feast], s = at(L.feast, feast.year, 20); assert.ok(R.lokiYear(s)); R.lokiYes(s); assert.equal(s.money, 20 + feast.gift); const a = next(s); assert.equal(a.feast, feast.cost); assert.equal(a.salary, salary + raise.add); assert.equal(s.money, 20 + feast.gift + a.salary - feast.cost);
+  s.money = 0; s.foes = []; assert.ok(next(s).feast <= feast.cost && s.money >= 0); assert.equal(next(at(L.feast, 2)).feast, 0);
+});
+test("祕方：第一次真的還兩倍，第二次全沒了", () => {
+  const { scam } = V[L.recipe], s = at(L.recipe, scam.year, 20); assert.equal(R.lokiYes(s), scam.ask); assert.equal(s.money, 20 - scam.ask); const a = next(s); assert.equal(a.gain, scam.ask * 2); assert.ok(R.lokiYear(s)); const m = s.money; assert.equal(R.lokiYes(s), m); assert.equal(s.money, 0); assert.equal(s.lost, m); assert.equal(next(s).gain, 0); assert.equal(R.lokiYear(s), false);
+});
+test("兩張借據：各記各的，利息不同，沒還清一起算；只有一張的關借不到便宜的", () => {
+  const { loan, cheap } = V[L.notes], s = at(L.notes, 1, 0); assert.ok(R.borrow(s, "cheap") && R.borrow(s)); assert.equal(s.money, cheap.lot + loan.lot); assert.equal(next(s).interest, Math.ceil(cheap.lot * cheap.rate) + Math.ceil(loan.lot * loan.rate)); assert.equal(R.debtHit(s), Math.ceil((s.debt + s.soft) / loan.per));
+  s.money = 99; const d = s.debt; R.repay(s, "cheap"); assert.equal(s.debt, d); while (R.repay(s, "cheap")); while (R.repay(s)); assert.equal(R.debtHit(s), 0); while (R.borrow(s, "cheap")); assert.ok(s.soft <= cheap.max); assert.equal(R.canBorrow(at(L.debt, 1), "cheap"), false);
+});
+test("同一片海：風暴那兩年薪水變少、商船沒收入，麥田照常", () => {
+  const { bad, salary } = V[L.sea], s = at(L.sea, bad.from[0] - 1); s.cold = bad.from[0]; put(s, 0, "ship"); put(s, 1, "field"); for (let k = 0; k < bad.len; k++) { const a = next(s); assert.equal(a.got.ship, 0); assert.equal(a.got.field, C.field.pay); assert.equal(a.salary, Math.round(salary * bad.pay)); } assert.equal(next(s).salary, salary);
+});
+test("放下斧頭：第 retire 年起沒有薪水", () => { const { retire, salary } = V[L.rest]; assert.equal(next(at(L.rest, retire - 2)).salary, salary); assert.equal(next(at(L.rest, retire - 1)).salary, 0); });
+test("傳下去：壞年頭來兩次，洛基兩次都來", () => { for (let k = 0; k < 20; k++) { const s = R.newGame(L.heir, k * 7919, true), l = V[L.heir], y = []; for (s.year = 1; s.year <= l.years; s.year++) if (R.plagued(s)) y.push([s.year, R.lokiYear(s)]); assert.equal(y.filter((x) => x[1]).length, 2); assert.ok(y.length >= 3 && s.cold2 >= s.cold + l.bad.len); } });

@@ -1,4 +1,4 @@
-// 塔防版冒煙測試：Playwright＋假時鐘，第一次玩，從封面、序章、教學一路打贏十關到結局；再把每種建築和升級都點一遍、輸一局、續玩、舊存檔升級、圖鑑、設定。
+// 塔防版冒煙測試：Playwright＋假時鐘，第一次玩，從封面、序章、教學一路打贏二十關到兩個結局；再把每種建築和升級都點一遍、輸一局、續玩、舊存檔升級、圖鑑、設定。
 // 用法：node td-smoke.mjs [網址] [截圖資料夾] [寬x高]；網址預設 http://127.0.0.1:8797/raven-td.html
 import { chromium } from "playwright";
 import * as M from "./td-players.mjs";
@@ -68,13 +68,13 @@ async function game(lv, list, { stop, name = "L" + (lv + 1), then = "map" } = {}
     }
     // 年初：照清單蓋，錢不夠就等明年
     await shot(`${name}-plan${x.year}`);
-    while (list[0]?.[0] === x.year) { const [, k, i, j] = list.shift(); if (k === "borrow" || k === "repay") { await click(`#panel [data-act="${k}"]`); await shot(name + "-" + k); continue; }
+    while (list[0]?.[0] === x.year) { const [, k, i, j] = list.shift(); if (k === "borrow" || k === "repay") { if (LEVELS[lv].cheap) { await click('#panel [data-act="notes"]'); await shot(name + "-notes"); await click(`#dlg [data-act="${k}-${i || ""}"]`); await tick(); await click('#dlg [data-act="x"]'); await tick(); continue; } await click(`#panel [data-act="${k}"]`); await shot(name + "-" + k); continue; }
       await pick(i, k, `${name}-pop${x.year}`); if (k === "move") { await shot(name + "-moving"); await click(`.slot[data-i="${j}"]`); } }
     await click('#panel [data-act="go"]');
   }
   throw new Error(name + " 沒玩完");
 }
-const seed = +(process.argv[5] || 31), stars = [], got = {};
+const seed = +(process.argv[5] || 55), stars = [], got = {};
 await page.goto(URL_ + "?seed=" + seed); await page.waitForSelector("#intro");
 M.setHard(false);
 // 每關先用規則算好這個種子最好的打法，畫面上玩出來的星星要一樣
@@ -87,15 +87,17 @@ for (let lv = 0; lv < LEVELS.length; lv++) {
 }
 await shot("map-spring"); if (stars.some((n) => !n)) errors.push("照好的打法沒有贏：" + stars);
 // 圖鑑、設定
-await click('#intro [data-act="codex"]'); await page.locator("#dlg summary").first().click(); await shot("codex"); if (await page.locator("#dlg .lockd").count()) errors.push("十關都過了，圖鑑還有鎖"); await click('#dlg [data-act="x"]'); await tick();
+const node = async (n) => { await click(`[data-ch="${Math.floor(n / 10)}"]`); await click(`.node[data-n="${n}"]`); };
+await click('[data-ch="0"]'); await shot("map-ch1");
+await click('#intro [data-act="codex"]'); await page.locator("#dlg summary").first().click(); await shot("codex"); if (await page.locator("#dlg .lockd").count()) errors.push("全部都過了，圖鑑還有鎖"); await click('#dlg [data-act="x"]'); await tick();
 await click('#intro [data-act="set"]'); await shot("settings"); await click('#dlg [data-act="sound"]'); await tick(); if ((await st()).save.sound !== false) errors.push("聲音關不掉"); await click('#dlg [data-act="x"]'); await tick();
 // 困難：第 1 關切過去玩一局，星星另外記；再切回普通
-await click('.node[data-n="0"]'); await click('#intro [data-act="hard"]'); await shot("map-hard"); M.setHard(true);
+await node(0); await click('#intro [data-act="hard"]'); await shot("map-hard"); M.setHard(true);
 const hard = best(0); await click("#intro .go"); await tick(); if (!(await st()).save.s.hard) errors.push("沒有進到困難");
 const hr = await game(0, hard[1], { name: "hard" }), hs = (await st()).save; if (hr.stars !== hard[0] || hs.hard[0] !== hard[0]) errors.push(`困難：畫面 ${hr.stars} 星、存檔 ${hs.hard[0]}、規則算 ${hard[0]}`); if (hs.stars[0] < stars[0]) errors.push("困難蓋掉了普通的星星");
-await click('.node[data-n="0"]'); await click('#intro [data-act="easy"]'); if ((await st()).save.mode) errors.push("切不回普通");
+await node(0); await click('#intro [data-act="easy"]'); if ((await st()).save.mode) errors.push("切不回普通");
 // 輸一局再重來；選單回地圖、接著玩、重新整理
-await click('.node[data-n="1"]'); await click("#intro .go"); const lose = await game(1, [], { then: "again", name: "lose" }); if (lose.stars) errors.push("什麼都不蓋居然贏");
+await node(1); await click("#intro .go"); const lose = await game(1, [], { then: "again", name: "lose" }); if (lose.stars) errors.push("什麼都不蓋居然贏");
 await game(1, PLAN[1][1], { name: "re", stop: (x) => x.year === 3 && !x.run && !x.intro && !x.dlg }); const m = (await st()).save.s;
 await page.reload(); await page.waitForSelector(".slot"); await tick(); let y = await st(); if (y.year !== 3 || y.run || y.save.s.year !== m.year || y.save.s.money !== m.money) errors.push("重新整理沒有回到第 3 年年初");
 await click("#menu"); await shot("menu"); await click('#dlg [data-act="home"]'); await page.waitForSelector(".world"); await tick(); await shot("map-mid"); if (!(await page.locator("#intro .go").innerText()).includes("第 3 年")) errors.push("地圖沒有接著玩"); await click("#intro .go"); await tick(); y = await st(); if (y.year !== 3) errors.push("接著玩不是第 3 年");
@@ -107,10 +109,13 @@ for (const t of [...types].sort((a, b) => (CFG[b].kind === "insure") - (CFG[a].k
 await shot("all-built"); await click('.slot[data-i="0"]'); await shot("all-own"); await page.keyboard.press("Escape");
 // 上一版（五關）的存檔：星星照關卡代號對過去
 await page.evaluate(() => localStorage.setItem("sv.raven-td", JSON.stringify({ records: [], taught: [], stars: [3, 2, 1, 0, 0], hard: [1, 0, 0, 0, 0], open: 3, seen: ["prologue", "open0", "open3"], story: true, s: { v: 5, phase: "plan" } }))); await page.reload(); await page.waitForSelector(".world"); await click('#intro [data-act="hard"]'); let q = (await st()).save;
-if (q.stars.join() !== "3,2,0,1,0,0,0,0,0,0" || q.hard[0] !== 1 || q.open !== 5 || !q.seen.includes("open-wolf")) errors.push("上一版存檔沒對好：" + JSON.stringify([q.stars, q.hard, q.open, q.seen]));
+if (q.stars.join() !== "3,2,0,1" + ",0".repeat(16) || q.hard[0] !== 1 || q.open !== 5 || !q.seen.includes("open-wolf")) errors.push("上一版存檔沒對好：" + JSON.stringify([q.stars, q.hard, q.open, q.seen]));
+// 十關版的存檔：打贏過大寒冬，第 11 關直接開
+const ten = LEVELS.slice(0, 10).map((l) => l.id); await page.evaluate((ids) => localStorage.setItem("sv.raven-td", JSON.stringify({ records: [], taught: [], stars: Array(10).fill(2), hard: Array(10).fill(0), open: 9, seen: ["prologue"], ids })), ten); await page.reload(); await page.waitForSelector(".world"); await click('#intro [data-act="hard"]'); q = (await st()).save;
+if (q.open !== 10 || q.stars.length !== 20 || q.hard.length !== 20 || !(await page.locator("#intro .go").innerText()).includes("第 11 關") || await page.locator("#intro .go").isDisabled()) errors.push("十關版存檔沒有開第 11 關：" + JSON.stringify([q.open, q.stars])); await shot("map-ch2-new");
 // 更舊的存檔升級：紀錄留著，從封面重來
 await page.evaluate(() => localStorage.setItem("sv.raven-td", JSON.stringify({ records: [{ stars: 2 }], taught: ["slot"], story: true, s: { v: 2, phase: "plan" } }))); await page.goto(URL_); await page.waitForSelector(".cover"); await click("#intro .go"); await click(".skip"); await page.waitForSelector(".story"); await click(".skip"); await page.waitForSelector("#spot"); y = await st(); if (y.save.records.length !== 1 || y.save.s.level !== 0) errors.push("舊存檔沒有升級好");
-if (spots.filter((x) => x !== "fork").join() !==  /* 二選一的教學要有擴建過的建築才出現 */ "busy,slot,granary,save,shift,up,ranch,shed,insure,basket,ice,price,loan,deal,fair") errors.push("教學順序不對：" + spots);
+if (spots.filter((x) => x !== "fork").join() !==  /* 二選一的教學要有擴建過的建築才出現 */ "busy,slot,granary,save,shift,up,ranch,shed,insure,basket,ice,price,loan,deal,fair,idle,goal,age,cut,notes,sea,retire") errors.push("教學順序不對：" + spots);
 console.log({ "每關 [星, 累計點幾下]": JSON.stringify(got), 故事幾格: told.length, 開始前: first, 輸在第幾年: lose.year }); await browser.close();
 if (bad.length) console.log("版面問題：\n" + bad.join("\n")); if (errors.length) console.log("錯誤：\n" + errors.join("\n"));
 if (errors.length || bad.length) process.exit(1); console.log("通過");
