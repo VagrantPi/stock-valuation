@@ -1,5 +1,7 @@
 // 入門文章（報導者式捲動故事）共用框架：
 // - 追蹤目前捲到哪一段（.rd-step[data-step]），標上 .on，並發 rd:step 事件（detail: { el, i }）讓該篇自己的腳本換圖
+// - 滿版場景（.rd-sc.full）：另外發 rd:progress（detail.u：連續的段落位置，0＝開場、1＝第一段的文字在閱讀位置、1.5＝第一二段中間…），
+//   讓場景跟著捲動連續變化；.rd-step[data-side] 決定文字在左 l／中 c／右 r
 // - 小測驗（.rd-quiz：button[data-ok="1"] 是正解，答完顯示 .rd-why）
 // - 讀過紀錄：捲到 .rd-after（文章最後）就記在 localStorage 的 sv.read（{ 文章 id: 時間 }），目錄頁用來標「讀過了」
 // - 回目錄：.rd-back（開頭）和 .rd-nav（結尾：上一篇、全部入門文章）寫在 HTML；讀到一半的「目錄」按鈕 .rd-toc 由這裡產生
@@ -23,6 +25,37 @@
   steps.forEach((s) => io.observe(s));
   // 一開始還沒捲到任何一段時，先顯示第一段的圖
   requestAnimationFrame(() => cur < 0 && set(0));
+
+  const full = rd.querySelector(".rd-sc.full");
+  if (full) {
+    const items = [full.querySelector(".rd-hero"), ...full.querySelectorAll(".rd-step")];
+    let S = [], raf = 0;
+    // 每一段「文字停在閱讀位置」時的捲動高度：左右＝畫面中間、置中＝畫面下方、手機＝場景下方
+    const measure = () => {
+      const H = innerHeight, m = matchMedia("(max-width: 720px)").matches;
+      S = items.map((x, k) => {
+        if (!k) return full.getBoundingClientRect().top + scrollY;
+        const r = x.firstElementChild.getBoundingClientRect();
+        return r.top + r.height / 2 + scrollY - H * (m ? 0.72 : x.dataset.side === "c" ? 0.79 : 0.52);
+      });
+      tick();
+    };
+    const tick = () => {
+      raf = 0;
+      const y = scrollY;
+      let k = 0;
+      while (k < S.length - 2 && y >= S[k + 1]) k++;
+      const f = Math.max(0, Math.min(1, (y - S[k]) / (S[k + 1] - S[k]))), u = k + f;
+      // 置中的文字往上捲時會壓到主角，先淡出
+      items.forEach((x, n) => { if (x.dataset.side === "c") x.firstElementChild.style.opacity = matchMedia("(max-width: 720px)").matches ? "" : Math.max(0, Math.min(1, 1 - (u - n - 0.08) / 0.12)); });
+      dispatchEvent(new CustomEvent("rd:progress", { detail: { u } }));
+    };
+    addEventListener("scroll", () => { raf ||= requestAnimationFrame(tick); }, { passive: true });
+    addEventListener("resize", measure);
+    addEventListener("load", measure);
+    document.fonts?.ready.then(measure);
+    requestAnimationFrame(measure);
+  }
 
   rd.querySelectorAll(".rd-quiz").forEach((q) => q.addEventListener("click", (e) => {
     const b = e.target.closest("button");

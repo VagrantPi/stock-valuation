@@ -94,3 +94,48 @@
 }
 @media (prefers-reduced-motion: reduce) { .rd-toc { transition: none; } }
 @media print { .rd-toc { display: none; } }
+
+/* ── 滿版場景（.rd-sc.full）：場景固定、佔滿視窗，文字卡依 data-side 從左／中／右捲過去。場景由各篇自己畫 ── */
+.pg-rd:has(.rd-sc.full) { overflow-x: clip; }
+.js .rd-sc.full { display: grid; grid-template-columns: 100%; width: 100vw; margin: 0 0 40px calc(50% - 50vw); }
+.js .full .rd-fig { grid-area: 1 / 1; top: 0; height: 100vh; height: 100svh; display: block; overflow: hidden; }
+.js .full .rd-fig > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; }
+.js .full .rd-steps { grid-area: 1 / 1; position: relative; z-index: 1; padding: 0 max(5vw, 50vw - 600px) 60vh; pointer-events: none; }
+.js .full .rd-steps > * > * { pointer-events: auto; }
+.js .full .rd-hero { height: 100vh; height: 100svh; max-width: none; padding: 5vh 0 0; text-align: center; }
+.js .full .rd-hero > * { margin-left: auto; margin-right: auto; }
+.js .full .rd-hero h2 { display: block; max-width: 16em; margin: 10px auto 12px; text-wrap: balance; }
+.js .full .rd-scroll-hint { justify-content: center; margin-top: 14px; }
+.js .full .rd-step { min-height: 135vh; }
+.js .full .rd-step > div { width: min(400px, 40vw); opacity: 1; box-shadow: inset 0 0 0 1px var(--grid), 0 10px 30px var(--shadow-md); }
+.js .full .rd-step[data-side="r"] { justify-content: flex-end; }
+.js .full .rd-step[data-side="c"] { justify-content: center; }
+.js .full .rd-step[data-side="c"] > div { width: min(560px, 80vw); text-align: center; text-wrap: balance; }
+/* 場景上方的數字與說明，跟著主角左右移動（left 由各篇設定） */
+.full .rd-cap { position: absolute; top: 5vh; left: 50%; width: min(400px, 44vw); transform: translateX(-50%); text-align: center; transition: opacity .3s; }
+.full .rd-legend { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; justify-content: center; color: var(--ink-2); transition: opacity .3s; }
+
+/* 捲動區之後的卡片左中右錯開，山雀站在空的那一邊 */
+.rd-pal { position: relative; }
+@media (min-width: 1000px) {
+  .rd-after.zig { max-width: 1080px; gap: 56px; }
+  .zig > * { width: 620px; justify-self: center; }
+  .zig > [data-side="r"] { justify-self: end; }
+  .zig > [data-side="l"] { justify-self: start; }
+  .zig > .rd-nav { width: 640px; }
+}
+
+@media (max-width: 720px) {
+  .js .rd-sc.full { display: block; margin-top: -8px; }
+  .js.rd .full .rd-fig { height: 54vh; height: 54svh; padding: 0; z-index: 2; }
+  .js .full .rd-steps { padding: 0 16px 30vh; }
+  .js .full .rd-hero { height: auto; padding: 6px 0 26vh; }
+  .js .full .rd-scroll-hint { margin-top: 8px; }
+  .js .full .rd-step { min-height: 84vh; min-height: 84svh; padding-top: 0; align-items: center; }
+  .js .full .rd-step > div, .js .full .rd-step[data-side="c"] > div { width: 100%; text-align: left; }
+  .full .rd-cap { top: 10px; width: min(330px, 92vw); }
+  .full .rd-cap .rd-note { min-height: 0; }
+  .full .rd-legend { bottom: 6px; gap: 2px 12px; font-size: 11px; }
+}
+@media print { .rd-sc.full .rd-fig { display: none; } }
+@media (max-height: 520px) and (min-width: 721px) { .full .rd-cap { top: 8px; } .full .rd-cap .rd-num b { font-size: 32px; } }

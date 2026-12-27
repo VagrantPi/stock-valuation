@@ -25,11 +25,12 @@
     yamagara: { body: "#f8ecd3", wing: "#76828f", tail: "#5a636d", td: SHORT,
       mark: `<ellipse cx="50" cy="80" rx="50" ry="29" fill="#d27d3c"/>${CAP}<ellipse cx="42" cy="20" rx="5" ry="3.4" fill="#f8ecd3"/><ellipse cx="45" cy="46" rx="5" ry="2.8" fill="#2a2a2d"/>` },
   };
+  let uid = 0;  // 同一頁可能有好幾隻，clipPath 的 id 不能重複
   const svg = (b) => {
-    const p = PAL[b], wing = `<path d="M0 0 C9 2 13 13 9 25 C1 21 -4 10 0 0 Z" fill="${p.wing}"/>`;
+    const id = `svb-c${uid++}`, p = PAL[b], wing = `<path d="M0 0 C9 2 13 13 9 25 C1 21 -4 10 0 0 Z" fill="${p.wing}"/>`;
     const foot = (x, y) => `<path d="M${x} ${y} v5 m-3 1.6 l3 -1.6 l3 1.6" fill="none" stroke="#B08636" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
     return `<svg viewBox="-6 0 124 102" aria-hidden="true" focusable="false">
-      <defs><clipPath id="svb-c"><path d="${BODY}"/></clipPath></defs>
+      <defs><clipPath id="${id}"><path d="${BODY}"/></clipPath></defs>
       <ellipse class="sh" cx="50" cy="98.5" rx="28" ry="2.4"/>
       <g class="bd">
         <g class="lg"><g class="l1">${foot(40, 90)}</g><g class="l2">${foot(57, 91)}</g></g>
@@ -37,7 +38,7 @@
           <path d="${p.td}" fill="${p.tail}"/>
           <g class="wl"><g transform="translate(15 59) rotate(24) scale(-.62 .62)">${wing}</g></g>
           <path d="${BODY}" fill="${p.body}"/>
-          <g clip-path="url(#svb-c)">${p.mark}</g>
+          <g clip-path="url(#${id})">${p.mark}</g>
           <g class="wr"><g transform="translate(74 56) rotate(-10)">${wing}</g></g>
           <g class="fc"><g class="f1"><g class="e"><circle cx="33" cy="35" r="2.9" fill="#2b2725"/><circle cx="55" cy="33" r="2.9" fill="#2b2725"/></g><path d="M41.5 37 L47 36.2 L44 41 Z" fill="#4a4541"/></g>
           <path class="f3" d="M30 34.5 Q33 37.5 36 34.5 M52 32.5 Q55 35.5 58 32.5" fill="none" stroke="#2b2725" stroke-width="2.3" stroke-linecap="round"/>
@@ -105,6 +106,19 @@
 .svb.drag .wr { animation: svb-flap-r .14s infinite alternate ease-in-out; }
 .svb svg { transition: scale .15s; }
 .svb.near svg { scale: 1.16 .86; }
+/* 文章裡的演員（SVBird.actor）：位置大小由文章決定 */
+.svb.act { position: absolute; right: auto; bottom: auto; z-index: auto; width: 96px; height: 79px; cursor: auto; touch-action: auto; pointer-events: none; }
+.svb.push .bd { transform: rotate(-13deg); }
+.svb.push .wl { transform: rotate(62deg); }
+.svb.push .wr { transform: rotate(38deg); }
+.svb.push.go .fl { animation: svb-bob .2s infinite alternate ease-in-out; }
+.svb.push.go .l1 { animation: svb-leg .2s infinite alternate ease-in-out; }
+.svb.push.go .l2 { animation: svb-leg .2s infinite alternate-reverse ease-in-out; }
+.svb.fly .wl { animation: svb-flap-l .16s infinite alternate ease-in-out; }
+.svb.fly .wr { animation: svb-flap-r .16s infinite alternate ease-in-out; }
+.svb.fly .sh { opacity: 0; }
+.svb:not(.act) { transition: opacity .35s, visibility .35s; }
+.svb.away { opacity: 0; visibility: hidden; }
 .svb.drag .lg { transform: translateY(-2px); }
 .svb.slide { transition: left .35s cubic-bezier(.3,.7,.3,1); }
 @keyframes svb-blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.12); } }
@@ -140,6 +154,7 @@
 @media (max-width: 720px) { .svb { right: 12px; bottom: calc(70px + env(safe-area-inset-bottom)); width: 82px; height: 67px; } }
 @media (prefers-reduced-motion: reduce) {
   .svb .e, .svb .br, .svb.tilt .bd, .svb.hop .fl, .svb.run .fl, .svb.run .l1, .svb.run .l2, .svb.drag .wl, .svb.drag .wr { animation: none; }
+  .svb.act * { animation: none !important; }
   .svb.slide, .svb .bd, .svb .wl, .svb .wr, .svb-say { transition: none; }
 }
 @media print { .svb, .svb-say { display: none !important; } }`;
@@ -246,9 +261,10 @@
   // ── 沒人理時的小動作：洗牌輪流播，中間隔 4～8 秒；點牠、拖牠、說話時停下 ──
   const ACTS = { look: 3000, peck: 2400, stretch: 2600, fluff: 1200, nap: 9000, lean: 2800 };  // walk 另外處理
   const DECK = ["walk", "look", "peck", "walk", "stretch", "fluff", "nap"];
+  let isAway = false;
   let deck = ["peck", "walk"], lastAct = "", actEnd = 0, walk = null, over = false;
   const talking = () => say.classList.contains("on");
-  const calm = () => !still.matches && !document.hidden && !el.hidden && !down && !busy && !walk && !talking() && !/run|joy|hop/.test(el.className);
+  const calm = () => !still.matches && !document.hidden && !el.hidden && !down && !busy && !walk && !isAway && !talking() && !/run|joy|hop/.test(el.className);
   const stopAct = () => { clearTimeout(actEnd); el.classList.remove(...Object.keys(ACTS)); };
   function doAct() {
     let a;
@@ -436,4 +452,23 @@
 
   draw();
   place();
+
+  // ── 給入門文章用：故事裡的山雀，和設定選的同一種（選「不顯示」時用預設那種，因為牠是插圖的一部分） ──
+  const actors = new Set();
+  const paint = (a) => { a.querySelector(".fl").innerHTML = svg(root.dataset.bird === "off" ? BIRDS[0] : root.dataset.bird); };
+  addEventListener("sv:bird", () => actors.forEach(paint));
+  window.SVBird = {
+    actor(cls = "") {
+      const a = document.createElement("span");
+      a.className = "svb act " + cls;
+      a.setAttribute("aria-hidden", "true");
+      a.innerHTML = `<span class="fl" style="display:block"></span>`;
+      paint(a); actors.add(a);
+      return a;
+    },
+    // 播一次動作（joy 說話的臉、hop 跳、tilt 歪頭、look 張望…），ms 後拿掉
+    play(a, c, ms = 1200) { a.classList.remove(c); void a.offsetWidth; a.classList.add(c); clearTimeout(a["_" + c]); a["_" + c] = setTimeout(() => a.classList.remove(c), ms); },
+    // 暫時離開右下角（故事裡已經有一隻），不改存的位置
+    away(on) { isAway = !!on; if (on) { closeSay(); stopAct(); endWalk(); } el.classList.toggle("away", isAway); },
+  };
 })();
