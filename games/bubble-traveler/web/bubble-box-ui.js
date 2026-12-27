@@ -5,22 +5,22 @@ import { LAND, sky } from "./bubble-scene.js";
 import { SHIP, person, runner } from "./bubble-ship-ui.js";
 
 const F = (id, v = {}) => NEW[id].replace(/\{(\w+)\}/g, (_, k) => v[k]);
-const crate = (x = "") => `<path d="M-15-15h30v30h-30z" fill="#D9A95F" stroke="#1B1F22" stroke-width="2"/>${x ? `<text y="5" text-anchor="middle">${x}</text>` : `<path d="M-15-15l30 30M15-15l-30 30" stroke="#7A5526" stroke-width="2.500"/>`}`;
-const CHUTE = `<g class="ch"><path d="M-20-36c2-22 38-22 40 0z" fill="#F4EFE3" stroke="#1B1F22" stroke-width="1.500"/><path d="M-20-36l8 21M20-36l-8 21" stroke="#F4EFE3" stroke-width="1.500"/></g>`;
-const BOLT = "M0 0l-16 44h12l-10 40 30-54H3l12-30z";
+export const crate = (x = "") => `<path d="M-15-15h30v30h-30z" fill="#D9A95F" stroke="#1B1F22" stroke-width="2"/>${x ? `<text y="5" text-anchor="middle">${x}</text>` : `<path d="M-15-15l30 30M15-15l-30 30" stroke="#7A5526" stroke-width="2.500"/>`}`;
+export const CHUTE = `<g class="ch"><path d="M-20-36c2-22 38-22 40 0z" fill="#F4EFE3" stroke="#1B1F22" stroke-width="1.500"/><path d="M-20-36l8 21M20-36l-8 21" stroke="#F4EFE3" stroke-width="1.500"/></g>`;
+export const BOLT = "M0 0l-16 44h12l-10 40 30-54H3l12-30z";
 
 export function createBox({ $, show, sfx, buzz, isOpen, still, disc, saved, onEnd, settings, sources, speed = 1 }) {
   let run = 0, G = null, FL = null, going = false, H = 520, fall = 0, lastTap = -999, first = false;
   const ground = () => H - 104, rise = (p) => 58 + (ground() - 58 - 128) * Math.max(0, Math.min(1, (Math.log(p / R.START) + .2) / 2.1));
   const onShip = (i) => [-56 + i * 33, -33];
   function draw() {
-    show("box"); $("s-box").className = "scr";
+    show("box"); $("s-box").className = "scr s-fly";
     $("s-box").innerHTML = `<div class="f-top"><div class="f-goal">${NEW["NX-goal"]}</div><button type="button" class="lk" id="b-set">${NEW["NK-set"]}</button></div><div class="f-score"><small>${NEW["NX-got"]}</small><b id="b-x">0</b></div>
       <div class="f-view" id="b-view"><svg id="b-svg" style="display:block;width:100%;height:100%" preserveAspectRatio="none" role="img" aria-label="${NEW["NX-alt"]}"><g id="b-bg">${sky(0)}</g><defs><pattern id="b-pat" width="26" height="30" patternUnits="userSpaceOnUse"><g transform="translate(13 12) scale(.72)">${person("#5F7480", true)}</g></pattern></defs>
         <g id="b-land"><g opacity=".75" transform="translate(0 -132)">${LAND[0]()}</g><path d="M0 0h360v120H0z" fill="#8B8574"/><path d="M0 0h360v6H0z" fill="#6C6758"/><path d="M0 50h360M0 84h360" stroke="#7B7565" stroke-width="2"/></g>
         <path class="b-dark" d="M0 0h360v900H0z" fill="#0B1020" fill-opacity=".62"/><path id="b-tower" fill="url(#b-pat)"/><path id="b-tower2" fill="none" stroke="#12171A" stroke-width="2"/><g id="b-ship"><g id="b-tilt">${SHIP.replace("{name}", NEW["NF-s0"])}<g id="b-on"></g></g></g><g id="b-run"></g><g id="b-you"><g transform="scale(1.100)">${person("#C2502E")}</g><text y="-22" text-anchor="middle" class="k-you">${NEW["NK-you"]}</text></g><g id="b-off"></g><g class="b-dark" id="b-bolt"><path d="${BOLT}" fill="#DDF1FF" stroke="#5CC8FF" stroke-width="2" transform="scale(1.500)"/></g></svg>
         <div class="f-bar" aria-hidden="true"><i id="b-fill"></i>${[32, 64, 96].map((x, i) => `<b style="bottom:${x}%">★<small>${R.GOAL[i]}</small></b>`).join("")}</div><p class="f-tip" id="b-tip" hidden></p><div class="f-msg" id="b-msg" hidden></div></div>
-      <button type="button" class="btn" id="b-go"></button>${disc}`;
+      <button type="button" class="btn b-go" id="b-go"></button>${disc}`;
     $("b-set").onclick = settings; $("b-go").onclick = tap; size();
   }
   addEventListener("resize", () => { if ($("b-svg")) { size(); paint(); } });

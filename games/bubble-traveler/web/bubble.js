@@ -7,6 +7,7 @@ import { verdict, concept, TERM } from "./bubble-settle.js";
 import { createStreet } from "./bubble-street-ui.js";
 import { createShip } from "./bubble-ship-ui.js";
 import { createBox } from "./bubble-box-ui.js";
+import { createCrew } from "./bubble-crew-ui.js";
 import { createTale } from "./bubble-tale-ui.js";
 import { TALE } from "./bubble-1637.js";
 import { createTable } from "./bubble-table.js";
@@ -27,7 +28,7 @@ function T(id, v = {}) {
 
 // ───────── 存檔 ─────────
 const KEY = "sv.bubble";
-const FRESH = () => ({ v: 1, ok: false, name: "", story: false, tut: [0, 0, 0, 0, 0], skip: false, rec: {}, rank: {}, vs: {}, hard: false, fresh: false, terms: [], relics: [], eras: [], warns: [], hints: [], end: false, calm: 1, tale: null, street: null, ship: null, box: null, stop: R.STOP.prefill,
+const FRESH = () => ({ v: 1, ok: false, name: "", story: false, tut: [0, 0, 0, 0, 0], skip: false, rec: {}, rank: {}, vs: {}, hard: false, fresh: false, terms: [], relics: [], eras: [], warns: [], hints: [], end: false, calm: 1, tale: null, street: null, ship: null, box: null, crew: null, stop: R.STOP.prefill,
   set: { time: "off", confirm: false, flip: "auto", show: "full", sfx: true, beep: true, buzz: true, still: null, big: false, hints: true } });
 let D = FRESH(), broken = false, noStore = false;  // calm：2026-12-25 起倒數預設關閉，沒有這個旗標的舊存檔也關一次
 try { const t = localStorage.getItem(KEY); if (t) { const o = JSON.parse(t); if (o?.v !== 1) throw 0; const f = FRESH(); D = { ...f, ...o, set: { ...f.set, ...o.set } }; if (!o.calm) D.set.time = "off"; } } catch { broken = true; }
@@ -172,13 +173,17 @@ async function ending(first = null) {
 }
 
 // ───────── 飛船版（2026-12-27 起的主玩法；街上版在 ?street=1、故事版在 ?tale=1、舊牌桌在 ?old=1）─────────
-const Q = new URLSearchParams(location.search), OLD = Q.has("old"), TOLD = Q.has("tale"), STREET = Q.has("street"), BOX = Q.has("box");
+const Q = new URLSearchParams(location.search), OLD = Q.has("old"), TOLD = Q.has("tale"), STREET = Q.has("street"), BOX = Q.has("box"), CREW = Q.has("crew");
 const realSrc = (name, x) => ask(`<h2>${name}</h2><p>${x.end}</p><p class="sm">${NEW["NK-note"]}</p>${srcList(x.src, "2026-12-25")}`, [[NEW["NA-ok"], 0]], 0);
 /** 三關各自最好的星星；第一版只有一關，存的是一個數字。 */
 const shipSt = () => [0, 1, 2].map((i) => (Array.isArray(D.ship?.st) ? D.ship.st[i] : i ? 0 : D.ship?.st) || 0);
 const ship = createShip({ $, show, sfx, buzz, isOpen, still, disc: DISC, settings: () => settings(), saved: () => ({ n: D.ship?.n || 0, st: shipSt() }), speed: Math.min(8, +Q.get("speed") || 1),
   onEnd: ({ no, st }) => { const a = shipSt(); a[no] = Math.max(a[no], st); D.ship = { n: (D.ship?.n || 0) + 1, st: a }; save(); }, sources: realSrc });
 const box = createBox({ $, show, sfx, buzz, isOpen, still, disc: DISC, settings: () => settings(), saved: () => D.box || { n: 0, st: 0 }, speed: Math.min(8, +Q.get("speed") || 1), onEnd: (st) => { D.box = { n: (D.box?.n || 0) + 1, st: Math.max(D.box?.st || 0, st) }; save(); }, sources: realSrc });
+const crewD = () => ({ n: 0, best: 0, seen: [], ...D.crew });
+const crew = createCrew({ $, show, sfx, buzz, isOpen, still, disc: DISC, settings: () => settings(), saved: crewD, speed: Math.min(8, +Q.get("speed") || 1), onTrip: (c) => { const d = crewD(); if (!d.seen.includes(c)) d.seen.push(c); D.crew = d; save(); }, onEnd: (n) => { const d = crewD(); D.crew = { ...d, n: d.n + 1, best: Math.max(d.best, n) }; save(); },
+  // 出處收在圖鑑裡：遇過的垮法才翻開
+  book: () => ask(`<h2>${NEW["NC-bt"]}</h2>${[["none", 0], ["herd", 1], ["loan", 2], ["empty", 3], ["swan", null]].map(([k, i]) => (crewD().seen.includes(k) ? `<p><b>${NEW["NC-w-" + k]}</b><br>${NEW["NC-y-" + k]}</p>${i === null ? "" : srcList(STOPS[i].src, "2026-12-25")}` : `<p class="sm">？　${NEW["NC-none"]}</p>`)).join("")}<p class="sm">${NEW["NK-note"]}</p>`, [[NEW["NA-ok"], 0]], 0) });
 const street = createStreet({ $, show, sfx, buzz, isOpen, still, disc: DISC, settings: () => settings(), saved: () => [0, 1, 2].map((i) => D.street?.st?.[i] || 0),
   onEnd: ({ no, st }) => { const a = [0, 1, 2].map((i) => D.street?.st?.[i] || 0); a[no] = Math.max(a[no], st); D.street = { n: (D.street?.n || 0) + 1, st: a }; save(); },
   sources: realSrc });
@@ -199,7 +204,7 @@ async function front() {
 
 // ───────── 首頁 ─────────
 async function home() {
-  if (!OLD) return TOLD ? front() : STREET ? street.play(taleSeed()) : BOX ? box.play(taleSeed()) : ship.play(taleSeed());
+  if (!OLD) return TOLD ? front() : STREET ? street.play(taleSeed()) : BOX ? box.play(taleSeed()) : CREW ? crew.play(taleSeed()) : ship.play(taleSeed());
   game = null; show("home"); const n = D.tut.slice(1).filter(Boolean).length, can = open();
   $("s-home").innerHTML = `<div class="bar"><span class="gap"></span><button type="button" class="lk" id="h-rule">${C.RQ01}</button><button type="button" class="lk" id="h-set">${C.CM14}</button></div>
     <h1 class="logo">${C.HM01}</h1><p class="btag">${C.HM02}<b>${NEW.trial}</b></p>${scene("home")}
