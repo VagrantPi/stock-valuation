@@ -1,4 +1,5 @@
 // 塔防版規則單元測試。用法（repo 根目錄）：node --test games/raven/scripts/td.test.mjs
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as R from "../web/raven-td-rules.js";
@@ -155,4 +156,31 @@ test("朋友借錢：借了就少幾件小意外，錢不一定還；不借就�
 });
 test("房子：住幾年付幾年房租，買下就不用再付", () => {
   const l = V[L.lease].rent, s = L3("lease"); assert.ok(l.stay.includes(s.stay)); assert.equal(R.goalDue(s), l.each); assert.ok(R.own(s)); assert.equal(s.money, 99 - l.buy); assert.equal(R.goalDue(s), 0); assert.equal(R.own(s), false); const t = L3("lease"); t.year = t.stay + 1; assert.equal(R.goalDue(t), 0);
+});
+
+/* ── 第四章的規則 ── */
+test("起霧：從說好的那年起只看得到一條路，看得到的那條每年換", () => {
+  const f = V[L.fog].fog.from, n = V[L.fog].roads.length, seen = new Set(); for (let i = 0; i < 20; i++) { const s = R.newGame(L.fog, i, true); for (let y = 1; y <= V[L.fog].years; y++) { s.year = y; const open = [...Array(n).keys()].filter((r) => !R.hidden(s, r)); assert.equal(open.length, y < f ? n : 1); if (y >= f) seen.add(open[0]); } }
+  assert.equal(seen.size, n); assert.equal(R.hidden(L3("tide", 3), 0), false);
+});
+test("利息中途變高：說好的那年起，欠的錢照新的利率滾", () => {
+  const l = V[L.rates], owe = (y) => { const s = L3("rates", y); s.debt = 10; next(s); return s.debt; }; assert.equal(owe(1), 10 + Math.ceil(10 * l.loan.rate)); assert.equal(owe(l.rise.year - 1), 10 + Math.ceil(10 * l.rise.rate));
+});
+test("多一口人：說好的那年起年年多付，付不夠就拆長屋", () => {
+  const k = V[L.baby].kid; assert.equal(R.goalDue(L3("baby", k.year - 1)), 0); for (const y of [k.year, V[L.baby].years]) { const s = L3("baby", y, 0); assert.equal(R.goalDue(s), k.each); assert.equal(R.start(s), Math.ceil(k.each / k.per)); }
+});
+test("金杯：分期每年都付、總價比付現貴，付現只付一次；兩種鄰居都會來幫忙", () => {
+  for (const hard of [false, true]) { const p = R.rules({ level: L.cup, hard }).plan; assert.ok(p.each * (V[L.cup].years - p.year) > p.price * 1.2, "分期要明顯比較貴"); }
+  const p = V[L.cup].plan, a = L3("cup", p.year), b = L3("cup", p.year); assert.ok(R.lokiYear(a)); R.lokiYes(a); assert.equal(a.money, 99); assert.equal(next(a).plan, p.each); assert.equal(next(a).plan, p.each);
+  assert.ok(R.cup(b)); assert.equal(b.money, 99 - p.price); assert.equal(next(b).plan, 0); assert.equal(a.friend, b.friend); assert.equal(R.cup(L3("cup", p.year, p.price - 1)), false);
+});
+test("意外之財：那年多一筆錢；聽洛基的就花光，長屋最多補到滿", () => {
+  const g = V[L.gold].gold, s = L3("gold", g.year - 1, 0); assert.equal(next(s).gold, g.sum); assert.ok(R.lokiYear(s)); s.house = 5; const m = s.money; R.lokiYes(s); assert.equal(s.money, m - Math.min(m, g.sum)); assert.equal(s.house, 6); s.money = 50; s.house = C.house; R.lokiYes(s); assert.equal(s.house, C.house); assert.equal(next(s).gold, 0);
+});
+test("保費每年漲，別的費用不漲", () => {
+  const s = L3("climb"), b = { type: "pact", tier: 0, fork: "" }, one = R.fee(s, b); s.year = 5; assert.ok(R.fee(s, b) > one * 1.5); assert.equal(R.fee(s, { type: "shed", tier: 0, fork: "" }), C.shed.fee);
+});
+test("規則發出的每種事件都有音效（少一個，畫面就會卡住）", () => {
+  const read = (f) => readFileSync(new URL(`../web/${f}.js`, import.meta.url), "utf8"), sound = read("raven-td-sound");
+  for (const [, k] of read("raven-td-rules").matchAll(/ev\.push\(\{ k: "(\w+)"/g)) if (k !== "over") assert.match(sound, new RegExp(`\\b${k}: \\(\\) =>`), k);
 });

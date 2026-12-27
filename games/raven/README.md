@@ -1,6 +1,6 @@
 # 渡鴉的預言
 
-北歐神話風的單人小塔防，三章三十關、九種建築加完整故事，教緊急預備金、投資、保險、通膨、借貸、費用、詐騙、退休、收入不穩、租屋買屋和長年不景氣。**開發中**：線上試玩入口是 `learn.html?dev=1`，平常不顯示。
+北歐神話風的單人小塔防，四章四十關、九種建築加完整故事，教緊急預備金、投資、保險、通膨、借貸、費用、詐騙、退休、收入不穩、租屋買屋和長年不景氣。**開發中**：線上試玩入口是 `learn.html?dev=1`，平常不顯示。
 
 ## 檔案
 
@@ -8,8 +8,8 @@
 SPEC.md                  規則定案（有疑問以它為準）
 CLAUDE.md  TODO.md       硬規則、待辦與待審文案
 web/raven-td.html        頁面與樣式
-web/raven-td.js          流程：封面 → 故事 → 地圖（三章）→ 三十關 → 每章一個結局；圖鑑、設定、教學
-web/raven-td-rules.js    三十關規則與數值（純計算，瀏覽器與模擬共用）
+web/raven-td.js          流程：封面 → 故事 → 地圖（四章）→ 四十關 → 每章一個結局；圖鑑、設定、教學
+web/raven-td-rules.js    四十關規則與數值（純計算，瀏覽器與模擬共用）
 web/raven-td-story.js    劇本、渡鴉的話、每關結語、圖鑑、聲明（審稿看這裡）
 web/raven-td-sound.js    音效（Web Audio 合成，沒有音檔）
 web/raven-weave.js       織毯圖：故事場景、峽灣地圖、關卡地圖、海報（canvas 點陣織目）
@@ -27,7 +27,7 @@ python3 web/server.py 8797      # 在 worktree 根目錄；8788、8790、8791 �
 ```
 
 線上：https://vagrantpi.github.io/stock-valuation/learn.html?dev=1 。本機：http://127.0.0.1:8797/raven-td.html 。
-網址加 `?all=1` 開放全部三十關，加 `?seed=5` 固定每年的意外。進度只存在瀏覽器（`sv.raven-td`），不含個資。
+網址加 `?all=1` 開放全部四十關，加 `?seed=5` 固定每年的意外。進度只存在瀏覽器（`sv.raven-td`），不含個資。
 
 ## 檢查
 
