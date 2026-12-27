@@ -66,7 +66,7 @@ body.pg-hm { max-width: 1320px; }
 .hm-tag { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 12.5px; font-weight: 700; letter-spacing: .12em; color: var(--brass-2); }
 .hm-tag .dn { display: none; letter-spacing: 0; font-weight: 600; color: var(--ink-mut); border: 1px solid var(--grid); border-radius: 999px; padding: 1px 9px; }
 .hm-cv.done .dn { display: inline-block; }
-.hm-sec { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 14px; }
+.hm-sec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 14px; }
 .hm-sec h3 { font-family: var(--serif); font-weight: 700; font-size: 21px; line-height: 1.45; color: var(--ink); margin: 8px 0 6px; }
 .hm-sec p { font-size: 14.5px; line-height: 1.7; color: var(--ink-2); }
 .hm-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-family: var(--serif); font-weight: 700; font-size: 22px; color: var(--ink); margin: 0 0 4px; }
@@ -167,7 +167,7 @@ html[data-mode="pro"] .hm-pro { display: flex; flex-wrap: wrap; align-items: bas
 
 <main class="hm-fr">
 <div class="hm-main">
-  <nav class="hm-pro" aria-label="入門">入門<a href="quiz.html">深夜股海猜謎王</a><a href="game.html">自由之路</a><a href="learn.html">更多理財遊戲</a><a href="read.html">入門文章</a></nav>
+  <nav class="hm-pro" aria-label="入門">入門<a href="game.html">自由之路</a><a href="learn.html">更多理財遊戲</a><a href="read.html">入門文章</a></nav>
   <div id="hm-lead"></div>
   <h2 class="hm-h hm-ah">入門文章<a href="read.html">全部 <span id="hm-an">12</span> 篇 →</a></h2>
   <div class="hm-arts" id="hm-arts" tabindex="0" role="group" aria-label="入門文章，可左右滑動"></div>
@@ -182,12 +182,6 @@ html[data-mode="pro"] .hm-pro { display: flex; flex-wrap: wrap; align-items: bas
   </script>
   <h2 class="hm-h hm-gh">邊玩邊學<a href="learn.html">更多理財遊戲 →</a></h2>
   <div class="hm-sec">
-    <a class="hm-cv" href="quiz.html" data-k="sv.quiz" id="cv-learn">
-      <div class="cv hm-poster quiz"><img src="promo/night-quiz/poster.jpg" alt="" width="900" height="1350" loading="lazy"><b>猜謎王</b><small>QUIZ NIGHT</small></div>
-      <div class="hm-tag">猜謎闖關<span class="dn">做過了</span></div>
-      <h3>深夜股海猜謎王</h3>
-      <p>一關 5～7 分鐘，跟著喵董學分散、複利，還有看穿明牌話術。</p>
-    </a>
     <a class="hm-cv" href="game.html" data-k="sv.game" id="cv-game">
       <div class="cv hm-poster"><img src="poster/free-road.webp" alt="" width="900" height="1350" loading="lazy"><b>重生<br>25 歲</b><small>BOARD GAME</small></div>
       <div class="hm-tag">理財桌遊<span class="dn">做過了</span></div>

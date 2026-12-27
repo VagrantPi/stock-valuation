@@ -167,6 +167,19 @@
   .full .rd-cap .rd-note { min-height: 0; }
   .full .rd-legend { bottom: 6px; gap: 2px 12px; font-size: 11px; }
 }
+/* 共用場景（story.js 的 scene()）：配色由 body 的 class 選；深色模式都換成夜景 */
+.pal { --sky1: #E2DACA; --sky2: #F7F2E8; --mt1: #DCD3C2; --mt2: #CFC5B1; --gr1: #F3ECDD; --gr2: #E3D9C4; --sun: #FFF6DF; --leaf: #6F8A6B; --leaf2: #8DA487; --trunk: #80591A; }
+.pal.sage { --sky1: #C3CFC0; --sky2: #F0F1E6; --mt1: #C6D1C2; --mt2: #B4C3B1; --gr1: #E9EDDD; --gr2: #D3DCC8; }
+.pal.dusk { --sky1: #E9C393; --sky2: #FAEEDB; --mt1: #E3C29B; --mt2: #D3AC82; --gr1: #F8EBD6; --gr2: #EBD3AE; --sun: #FFF3D6; }
+.pal.rain { --sky1: #A9B3AF; --sky2: #DDE1DB; --mt1: #B0BAB5; --mt2: #9FABA5; --gr1: #E3E5DE; --gr2: #C9CFC9; }
+.pal.clay { --sky1: #E3BDA8; --sky2: #F9ECE1; --mt1: #E0BBA6; --mt2: #D2A68F; --gr1: #F6E3D5; --gr2: #E6C5B0; }
+html[data-theme="dark"] .pal { --sky1: #0D1513; --sky2: #26362F; --mt1: #1B2823; --mt2: #23332C; --gr1: #33443B; --gr2: #2A3A32; --sun: #D9C79A; --leaf: #4B6450; --leaf2: #3E5444; --trunk: #6A4D22; }
+html[data-theme="dark"] .pal.dusk, html[data-theme="dark"] .pal.clay { --sky1: #12100E; --sky2: #3B2C1F; --mt1: #2B2119; --mt2: #372A1E; --gr1: #4B3A29; --gr2: #3D2F21; }
+.js .pal .full .rd-fig, .pal .js .full .rd-fig { background: linear-gradient(var(--sky1), var(--sky2) 82%); }
+.st-sc .m1 { fill: var(--mt1); } .st-sc .m2 { fill: var(--mt2); } .st-sc .gd { fill: var(--gr1); } .st-sc .gd2 { fill: var(--gr2); } .st-sc .sun { fill: var(--sun); }
+.st-sc .lb { font: 700 15px var(--num); fill: var(--ink); text-anchor: middle; } .st-sc .lb.s { font-weight: 600; font-size: 14px; fill: var(--ink-2); } .st-sc .lb.g { fill: var(--brass-2); } .st-sc .lb.l { text-anchor: start; }
+.st-sc .ghost { fill: none; stroke: var(--brass-2); stroke-width: 2.5; stroke-dasharray: 2 8; stroke-linecap: round; }
+@media (max-width: 720px) { .st-sc .lb { font-size: 13px; } .st-sc .lb.s { font-size: 12px; } }
 @media print { .rd-sc.full .rd-fig { display: none; } }
 @media (max-height: 520px) and (min-width: 721px) { .full .rd-cap { top: 8px; } .full .rd-cap .rd-num b { font-size: 32px; } }
 

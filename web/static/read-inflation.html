@@ -44,7 +44,6 @@ html[data-theme="dark"] .pg-rd { --sky1: #12100E; --sky2: #3B2C1F; --mt1: #2B211
 .sg rect { fill: var(--rice); stroke: var(--trunk); stroke-width: 3; } .sg .po { fill: var(--trunk); stroke: none; } .sg text { text-anchor: middle; fill: #15221C; font: 600 14px var(--sans); } .sg .n { font: 700 30px var(--num); font-stretch: 80%; fill: #A8452F; }
 .bill rect { fill: var(--paper); stroke: var(--paper2); } .bill .in { fill: none; } .bill text { fill: #35513A; font-family: var(--num); font-weight: 700; text-anchor: middle; }
 #if-hold { position: absolute; left: 0; top: 0; overflow: visible; }
-.st-g .svb { transition: bottom .25s; }
 @media (max-width: 720px) { .lb { font-size: 13px; } .lb.s { font-size: 12px; } .st-g .lb { font-size: 22px; } .st-g .lb.s { font-size: 20px; } }
 </style>
 </head>
@@ -116,7 +115,6 @@ html[data-theme="dark"] .pg-rd { --sky1: #12100E; --sky2: #3B2C1F; --mt1: #2B211
   </div>
 
   <div class="rd-next">
-    <div class="nx-pal" id="if-next" aria-hidden="true"></div>
     <p>錢要跑贏物價，就得去投資。可是只買一檔股票，會怎樣？</p>
     <a href="read-diversify.html">下一篇：分散，別把雞蛋放同一個籃子 →</a>
   </div>
@@ -247,23 +245,16 @@ html[data-theme="dark"] .pg-rd { --sky1: #12100E; --sky2: #3B2C1F; --mt1: #2B211
   const pb = 26, px = 230, pg = 228; el("path", { class: "ghost", d: `M${px - 5 * pb} ${pg}V${pg - 10 * BH * pb}H${px + 5 * pb}V${pg}` }, ps); el("text", { class: "lb s", x: px + 5 * pb + 14, y: pg - 10 * BH * pb + 14, style: "text-anchor:start" }, ps).textContent = "今天 1,000 個";
   const pp = pile(ps, 100); pp.g.setAttribute("transform", `translate(${px} ${pg}) scale(${pb})`); const pt = el("text", { class: "lb g", x: px + 5 * pb + 14, style: "text-anchor:start" }, ps);
   el("line", { x1: 0, x2: 560, y1: pg + .5, y2: pg + .5, stroke: "var(--axis)" }, ps);
-  const pbird = window.SVBird.actor(); $("if-pile").append(pbird); Object.assign(pbird.style, { width: "14%", height: "auto", aspectRatio: "124/102", left: `${px / 5.6 - 7}%` });
   function calc() {
     const k = r.value / 100, y = +yr.value, v = P / (1 + k) ** y, n = v / 100;
     $("if-rv").textContent = pct(r.value); $("if-yv").textContent = `${y} 年`;
     $("if-out").innerHTML = `${wan(v)}<small>10 萬只買得到這麼多的東西</small>`;
-    pp.set(n); const h = topOf(n) * pb; pbird.style.bottom = `${(236 - pg + h) / 2.36 - 1}%`; pt.setAttribute("y", pg - Math.max(8, Math.min(h, 10 * BH * pb - 26)) + 12); pt.textContent = `剩 ${fmt(n)} 個`;
+    pp.set(n); const h = topOf(n) * pb; pt.setAttribute("y", pg - Math.max(8, Math.min(h, 10 * BH * pb - 26)) + 12); pt.textContent = `剩 ${fmt(n)} 個`;
     $("if-cmp").textContent = `一個便當從 100 元變 ${Math.round(price(y, k))} 元。錢每年至少要長 ${pct(r.value)}，才不會被吃掉。`;
   }
   r.addEventListener("input", calc); yr.addEventListener("input", calc); calc();
 
   quizPal();
-  // 下一篇〈分散〉：山雀提著裝蛋的籃子
-  const nb = window.SVBird.actor("face-r"); Object.assign(nb.style, { left: "8px", bottom: "0", width: "104px", height: "86px" });
-  const bk = el("svg", { viewBox: "0 0 80 70", style: "position:absolute;left:104px;bottom:4px;width:76px;height:66px" });
-  bk.innerHTML = `<path d="M12 36Q12 4 40 4T68 36" fill="none" stroke="var(--brass-2)" stroke-width="5"/><ellipse cx="30" cy="34" rx="10" ry="13" fill="#F6EAD0"/><ellipse cx="50" cy="34" rx="10" ry="13" fill="#EBD3A2"/><path d="M6 36H74L66 66Q65 69 61 69H19Q15 69 14 66Z" fill="var(--brass)"/><rect x="3" y="33" width="74" height="9" rx="4.5" fill="var(--brass-2)"/>`;
-  $("if-next").append(nb, bk);
-
   // 真實例子：最近一次公布、有年增率的 CPI，以及下一次公布的日子
   const md = (d) => `${+d.slice(5, 7)} 月 ${+d.slice(8, 10)} 日`;
   fetch("data/events.json" + (window.SV_Q || ""), window.SV_OPT).then((x) => x.ok ? x.json() : Promise.reject()).then((E) => {
@@ -281,7 +272,6 @@ html[data-theme="dark"] .pg-rd { --sky1: #12100E; --sky2: #3B2C1F; --mt1: #2B211
       const tag = (x, t, v, c) => { const q = el("g", { transform: `translate(${x} 74)` }, g); el("rect", { x: -78, y: -40, width: 156, height: 84, rx: 12, fill: "var(--raised)" }, q); el("text", { class: "lb s", y: -14 }, q).textContent = t; el("text", { class: "lb" + c, y: 26, style: "font-size:32px" }, q).textContent = v; };
       tag(110, "去年的便當", "100 元", ""); tag(330, "今年同一個", `${(100 + k).toFixed(1)} 元`, " g");
       el("path", { d: "M202 74H238M228 64L239 74L228 84", fill: "none", stroke: "var(--brass)", "stroke-width": 4, "stroke-linecap": "round", "stroke-linejoin": "round" }, g);
-      const cb = window.SVBird.actor(); Object.assign(cb.style, { width: "17%", height: "auto", aspectRatio: "124/102", left: "79%", bottom: "14%" }); $("cpi-g").append(cb);
     }
     const nx = cpi.find((e) => !e.result && e.date >= today);
     if (nx) $("cpi-next").textContent = `下次公布：${md(nx.date)}。`;

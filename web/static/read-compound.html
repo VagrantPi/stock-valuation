@@ -128,7 +128,6 @@ html[data-theme="light"] .sg text { fill: #fff; }
   </div>
 
   <div class="rd-next">
-    <div class="nx-pal" id="cp-next" aria-hidden="true"></div>
     <p>可是 30 年後，一個便當也不是現在的價錢了。</p>
     <a href="read-inflation.html">下一篇：通膨，你的錢在偷偷變小 →</a>
   </div>
@@ -313,29 +312,21 @@ html[data-theme="light"] .sg text { fill: #fff; }
   const age = $("cp-age"), out = $("cp-out"), cmp = $("cp-cmp"), A25 = tot(40);
   const bs = el("svg", { viewBox: "0 0 560 190" }), bl = el("g", { class: "bl" }, bs); $("cp-ball").append(bs);
   const tc = ["e", "s", "p"].map((c) => el("circle", { class: c }, bl)); el("line", { class: "cp-ax", x1: 0, x2: 560, y1: 186.5, y2: 186.5 }, bs);
-  const tb = Bird.actor(); $("cp-ball").append(tb); Object.assign(tb.style, { left: "62%", bottom: "0", width: "15%", height: "auto", aspectRatio: "124/102", marginBottom: "-1px" });
   function calc() {
     const y = 65 - age.value, v = tot(y), r10 = 88 / Math.sqrt(A25 / P);
     out.innerHTML = `${wan(v)}<small>65 歲時（放了 ${y} 年）</small>`;
     [v, simple(y), P].forEach((x, i) => tc[i].setAttribute("r", rad(x, r10)));
     bl.setAttribute("transform", `translate(230 ${185 - rad(v, r10)})`);
-    tb.style.left = `${(230 + rad(v, r10) + 12) / 5.6}%`;
     cmp.textContent = +age.value === 25 ? "每年都賺 6%，什麼都沒多做。" : `比 25 歲就開始的人少了 ${Math.round((1 - v / A25) * 100)}%。${+age.value === 35 ? "晚 10 年開始，少了快一半。" : ""}`;
   }
   age.addEventListener("input", calc); calc();
-  age.addEventListener("change", () => Bird.play(tb, +age.value <= 30 ? "joy" : "tilt", 1000));
 
-  // ── 小測驗、下一篇旁邊的山雀 ──
+  // ── 小測驗旁邊的山雀 ──
   const qb = Bird.actor("qz-pal"); $("cp-quiz").append(qb);
   $("cp-quiz").addEventListener("click", (e) => {
     const b = e.target.closest(".rd-opts button"); if (!b || qb.dataset.done) return;
     qb.dataset.done = 1; if (b.dataset.ok) { Bird.play(qb, "joy", 1800); Bird.play(qb, "hop", 600); } else Bird.play(qb, "tilt", 950);
   });
-  const nb = Bird.actor("face-r"); Object.assign(nb.style, { left: "8px", bottom: "0", width: "104px", height: "86px" });
-  const bento = el("svg", { viewBox: "0 0 80 44", style: "position:absolute;left:104px;bottom:6px;width:80px;height:44px" });
-  bento.innerHTML = `<rect x="1" y="6" width="78" height="36" rx="7" fill="var(--brass-2)"/><rect x="6" y="11" width="37" height="26" rx="4" fill="#FFFDF8"/><circle cx="24.5" cy="24" r="4.5" fill="#B5543C"/><rect x="47" y="11" width="27" height="11" rx="4" fill="#E9C46A"/><rect x="47" y="26" width="27" height="11" rx="4" fill="#8B978C"/>`;
-  $("cp-next").append(nb, bento);
-
   // ── 真實例子：AAPL 第一筆到最新一筆的週收盤，加上中間最大跌幅 ──
   const ym = (d) => `${d.slice(0, 4)} 年 ${+d.slice(5, 7)} 月`;
   fetch("data/history/AAPL.json" + (window.SV_Q || ""), window.SV_OPT).then((r) => r.ok ? r.json() : Promise.reject()).then((h) => {
@@ -354,8 +345,6 @@ html[data-theme="light"] .sg text { fill: #fff; }
     el("path", { class: "cp-line", d: path(0, p.length - 1) }, g); el("path", { class: "cp-dd", d: path(d0, d1) }, g);
     el("text", { class: "cp-t b", x: X(d1) + 10, y: Y(p[d1][1]) + 6 }, g).textContent = `最慘跌掉 ${Math.round(-dd * 100)}%`;
     el("text", { class: "cp-t", x: 58, y: 232 }, g).textContent = a[0].slice(0, 4); el("text", { class: "cp-t", x: 498, y: 232, "text-anchor": "end" }, g).textContent = z[0].slice(0, 4);
-    const rb = Bird.actor(); Object.assign(rb.style, { width: "13%", height: "auto", aspectRatio: "124/102", left: `${X(p.length - 1) / 5.6 - 6.5}%`, bottom: `${(236 - Y(z[1])) / 2.36 - 1}%` });
-    $("rl-g").append(rb);
   }).catch(() => { $("rl-out").innerHTML = `<small>資料暫時讀不到，請稍後再試。</small>`; $("rl-g").remove(); });
 })();
 </script>

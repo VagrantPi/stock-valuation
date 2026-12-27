@@ -33,21 +33,6 @@
 <script>/* "__V__" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "__V__"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
 
 <style>
-/* 這篇的圖：8 家虛構公司 10 年的股價（起點都是 1），捲到不同段落時依序畫出、強調最好與最差、再疊上「8 家都買」的平均線 */
-.dv-clip rect { transition: width 1.2s cubic-bezier(.4,0,.2,1); }
-.dv-l { fill: none; stroke: var(--ink-mut); stroke-width: 1.6; opacity: .7; transition: opacity .45s, stroke .45s, stroke-width .45s; }
-#dv-svg[data-hl="ends"] .dv-l, #dv-svg[data-hl="avg"] .dv-l { opacity: .18; }
-#dv-svg[data-hl="ends"] .dv-l.best, #dv-svg[data-hl="ends"] .dv-l.worst { opacity: 1; stroke-width: 2.6; stroke: var(--ink); }
-#dv-svg[data-hl="ends"] .dv-l.best { stroke: var(--brass-2); }
-.dv-avg { fill: none; stroke: var(--brass-2); stroke-width: 4; opacity: 0; transition: opacity .5s; }
-#dv-svg[data-hl="avg"] .dv-avg { opacity: 1; }
-.dv-ax { stroke: var(--axis); stroke-width: 1; } .dv-one { stroke: var(--axis); stroke-dasharray: 3 4; }
-.dv-lb { font: 600 12px var(--num); fill: var(--ink-mut); }
-.dv-tag { font: 700 15px var(--num); opacity: 0; transition: opacity .4s .6s; }
-.dv-tag.b { fill: var(--brass-2); } .dv-tag.w { fill: var(--ink); } .dv-tag.a { fill: var(--brass-2); }
-#dv-svg[data-hl="ends"] .dv-tag.b, #dv-svg[data-hl="ends"] .dv-tag.w, #dv-svg[data-hl="avg"] .dv-tag.a { opacity: 1; }
-@media (max-width: 720px) { .dv-lb { font-size: 18px; } .dv-tag { font-size: 24px; } }
-.still .dv-clip rect, .still .dv-l, .still .dv-avg, .still .dv-tag { transition: none; }
 /* 動手與真實例子 */
 .dv-pick { margin-top: 12px; padding: 10px 18px; border: 0; border-radius: 999px; background: var(--brass-2); color: var(--page); font: 700 15px var(--sans); cursor: pointer; }
 .dv-pick:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
@@ -60,7 +45,7 @@
 .dv-rows li.all i { background: var(--brass-2); opacity: 1; }
 </style>
 </head>
-<body class="pg-rd">
+<body class="pg-rd pal sage">
 <header>
   <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
   <span class="statusline">入門・錢怎麼會長大</span>
@@ -74,26 +59,25 @@
   <div class="rd-by"><span>理財白話文</span><time datetime="2026-12-21">2026/12/21</time><span>約 2 分鐘</span></div>
   <p class="rd-dek">8 萬全押一家，可能變 40 萬，也可能歸零。8 家都買，變 <span class="rd-big">14.1</span> 萬。</p>
 </section>
-<figure class="rd-banner"><img src="banner/diversify.svg" alt="" width="1200" height="675" fetchpriority="high"></figure>
-<div class="rd-scroll-hint">往下捲，圖會跟著變</div>
+<noscript><figure class="rd-banner"><img src="banner/diversify.svg" alt="" width="1200" height="675"></figure></noscript>
 
-<section class="rd-sc" aria-label="全押一家和 8 家都買，結果差多少">
+<section class="rd-sc full" aria-label="8 個籃子裡的蛋，10 年後有的變多、有的變少、有一籃全沒了">
+  <div class="rd-scroll-hint">往下捲，看每一籃剩幾顆蛋</div>
   <figure class="rd-fig" aria-hidden="true">
-    <div class="rd-num" id="dv-num"></div>
-    <svg id="dv-svg" viewBox="0 0 600 340" role="img"></svg>
-    <div class="rd-note" id="dv-note"></div>
-    <div class="rd-legend"><span><i style="background:var(--ink-mut)"></i>每一家公司</span><span><i style="background:var(--brass-2)"></i>8 家都買（平均）</span><span><i style="background:none;border-top:1px dashed var(--ink-mut);height:0;width:14px"></i>起點 1 萬</span></div>
+    <svg id="dv-svg"></svg>
+    <div class="rd-cap"><div class="rd-num" id="dv-num"></div><div class="rd-note" id="dv-note"></div></div>
+    <div class="rd-legend"><span>一籃＝一家公司</span><span>一顆蛋＝1,000 元</span></div>
   </figure>
   <div class="rd-steps">
-    <div class="rd-step" data-show="0" data-hl="" data-note="先假設每家各買 &lt;em&gt;1 萬&lt;/em&gt;"><div>假設你有 <b>8 萬</b>，可以買 8 家公司的股票。</div></div>
-    <div class="rd-step" data-show="1" data-hl="" data-note="8 條線，都從同一個起點出發"><div>10 年後，結果差很多：有的漲 <b>5 倍</b>，有的腰斬，有一家倒閉、<b>歸零</b>。</div></div>
-    <div class="rd-step" data-show="1" data-hl="ends" data-note="但你事先 &lt;em&gt;不知道&lt;/em&gt; 哪一家會贏"><div>如果 8 萬全押一家：押對了變 <b>40 萬</b>，押錯了變 <b>0</b>。</div></div>
-    <div class="rd-step" data-show="1" data-hl="avg" data-note="倒掉的那家，只賠掉 8 萬裡的 &lt;em&gt;1 萬&lt;/em&gt;"><div>8 家都買：變成 <b>14.1 萬</b>。不是最多，但一家倒閉也不會輸光。</div></div>
-    <div class="rd-step" data-show="1" data-hl="avg" data-note="別把雞蛋放同一個籃子"><div>這就是<b style="font-family:inherit">分散</b>：不是讓你賺最多，是讓你不會一次輸光。</div></div>
+    <div class="rd-step" data-side="r" data-note="一家公司一籃，每籃 &lt;em&gt;1 萬&lt;/em&gt;"><div>假設你有 <b>8 萬</b>，可以買 8 家公司的股票。</div></div>
+    <div class="rd-step" data-side="r" data-note="8 籃都從同樣的 10 顆蛋開始"><div>10 年後，結果差很多：有的漲 <b>5 倍</b>，有的腰斬，有一家倒閉、<b>歸零</b>。</div></div>
+    <div class="rd-step" data-side="r" data-note="但你事先 &lt;em&gt;不知道&lt;/em&gt; 哪一家會贏"><div>如果 8 萬全押一家：押對了變 <b>40 萬</b>，押錯了變 <b>0</b>。</div></div>
+    <div class="rd-step" data-side="r" data-note="倒掉的那家，只賠掉 8 萬裡的 &lt;em&gt;1 萬&lt;/em&gt;"><div>8 家都買：變成 <b>14.1 萬</b>。不是最多，但一家倒閉也不會輸光。</div></div>
+    <div class="rd-step" data-side="c" data-note="8 籃加起來平分，每籃還有 &lt;em&gt;1.76 萬&lt;/em&gt;"><div>這就是<b style="font-family:inherit">分散</b>：不是讓你賺最多，是讓你不會一次輸光。</div></div>
   </div>
 </section>
 
-<section class="rd-after">
+<section class="rd-after zig">
   <div class="rd-card rd-try">
     <h3>動手試試</h3>
     <p class="rd-q">閉著眼睛，從 8 家裡抽一家，8 萬全押下去：</p>
@@ -138,8 +122,10 @@
 
 <script src="articles.js"></script>
 <script src="read.js"></script>
+<script src="mascot.js"></script>
+<script src="story.js"></script>
 <script>
-/* 第 3 篇：分散。圖是 8 家虛構公司（10 年後分別變 5、2.8、2、1.6、1.3、0.9、0.5、0 倍，平均 1.76 倍），路徑用固定公式畫，每次都一樣；
+/* 第 3 篇：分散。圖是 8 家虛構公司（10 年後分別變 5、2.8、2、1.6、1.3、0.9、0.5、0 倍，平均 1.76 倍），每年的倍數用固定公式算，每次都一樣；一顆蛋＝1,000 元；
    真實例子讀 data/summary.json 的追蹤清單和 data/history/<代號>.json，取最近 5 年（資料不滿 5 年的不算） */
 (() => {
   const END = [5, 2.8, 2, 1.6, 1.3, 0.9, 0.5, 0], M = 120, AVG = END.reduce((a, b) => a + b) / END.length;
@@ -151,33 +137,62 @@
     return base * (1 + 0.16 * Math.sin(Math.PI * f) * Math.sin(t / (4 + k) + k * 1.7));
   });
   const P = END.map((_, k) => path(k)), A = P[0].map((_, t) => P.reduce((s, p) => s + p[t], 0) / P.length);
-  const svg = document.getElementById("dv-svg"), NS = "http://www.w3.org/2000/svg";
-  const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const [x, y] of Object.entries(a)) e.setAttribute(x, y); (p || svg).append(e); return e; };
-  const X0 = 20, W = 500, Y0 = 300, H = 270, YMAX = 5.6, X = (t) => X0 + (t / M) * W, Y = (v) => Y0 - (v / YMAX) * H;
-  const d = (s) => s.map((v, t) => `${t ? "L" : "M"}${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join("");
-  const cp = el("clipPath", { id: "dv-cp", class: "dv-clip" }, el("defs", {})), cr = el("rect", { x: 0, y: 0, width: X0 + 2, height: 340 }, cp);
-  el("line", { class: "dv-ax", x1: X0, x2: X0 + W, y1: Y0 + .5, y2: Y0 + .5 });
-  el("line", { class: "dv-one", x1: X0, x2: X0 + W, y1: Y(1), y2: Y(1) });
-  const g = el("g", { "clip-path": "url(#dv-cp)" });
-  P.forEach((p, k) => el("path", { class: "dv-l" + (k === 0 ? " best" : k === END.length - 1 ? " worst" : ""), d: d(p) }, g));
-  el("path", { class: "dv-avg", d: d(A) }, g);
-  const tag = (c, v, txt) => { const e = el("text", { class: "dv-tag " + c, x: X0 + W + 8, y: Y(v) + 5 }); e.textContent = txt; };
-  tag("b", END[0], "5 倍"); tag("w", 0, "歸零"); tag("a", AVG, `${AVG.toFixed(2)} 倍`);
-  const l1 = el("text", { class: "dv-lb", x: X0, y: Y0 + 22 }); l1.textContent = "今天";
-  const l2 = el("text", { class: "dv-lb", x: X0 + W, y: Y0 + 22, "text-anchor": "end" }); l2.textContent = "10 年後";
-  const num = document.getElementById("dv-num"), note = document.getElementById("dv-note");
-  if (window.SVRead?.still()) svg.classList.add("still");
+  const { clamp, mix, sm, el, txt, props, scene } = window.SVStory;
+  const YEAR = [0, 0, 10, 10, 10, 10], val = (k, y) => { const t = y * 12, i = Math.min(M - 1, Math.floor(t)); return mix(P[k][i], P[k][i + 1], t - i); };
+  const one = (x) => (x < .005 ? "歸零" : `${+x.toFixed(1)} 倍`);
+  // 收尾：把多的籃子裡的蛋搬到少的籃子，8 籃一樣高（141 顆：5 籃 18 顆、3 籃 17 顆）
+  const HAVE = END.map((x) => Math.round(x * 10)), WANT = END.map((_, k) => (k < 5 ? 18 : 17)), MOVES = [];
+  { const h = [...HAVE]; for (let to = 3; to < 8; to++) while (h[to] < WANT[to]) { const from = h.findIndex((x, k) => x > WANT[k]); MOVES.push([from, --h[from], to, h[to]++]); } }
 
-  const NUM = { "": ["今天・8 家各買 1 萬", "8 萬"], ends: ["全押一家・10 年後", "40 萬 或 0"], avg: ["8 家都買・10 年後", `${(AVG * 8).toFixed(1)} 萬`] };
-  function show(st) {
-    const on = st.dataset.show === "1", hl = st.dataset.hl || "";
-    cr.style.width = (on ? 600 : X0 + 2) + "px";  // 用 CSS 寬度才跑得出由左往右畫線的過場
-    svg.dataset.hl = hl;
-    const [a, b] = !on ? NUM[""] : hl ? NUM[hl] : ["10 年後・最好和最差", "5 倍 和 0"];
-    num.innerHTML = `${a}<b>${b}</b>`;
-    note.innerHTML = st.dataset.note || "";
-  }
-  addEventListener("rd:step", (e) => show(e.detail.el));
+  let B, line, lineT, fly;
+  scene({
+    ground: [.72, .62, .74], seed: 5,
+    init(c) {
+      B = END.map((x, k) => {
+        const g = el("g", {}, c.g), tip = el("g", {}, g), back = el("g", {}, tip), eggs = el("g", {}, tip), front = el("g", {}, tip);
+        back.innerHTML = props.basketBack; front.innerHTML = props.basket;
+        const e = Array.from({ length: 52 }, (_, i) => { const o = el("path", { d: props.egg, fill: i % 3 ? "#F6EAD0" : "#EBD3A2", stroke: "#80591A", "stroke-width": 1.6, "stroke-opacity": .5, style: "display:none" }, eggs), p = spot(i); o.setAttribute("transform", `translate(${p[0]} ${p[1]}) scale(.62)`); return o; });
+        return { g, tip, back, front, e, n: -1, t: txt(g, "lb") };
+      });
+      line = el("path", { class: "ghost" }, c.g); lineT = txt(c.g, "lb g");
+      fly = MOVES.map(() => el("path", { d: props.egg, fill: "#F6EAD0", stroke: "#80591A", "stroke-width": 1.6, "stroke-opacity": .5, style: "display:none" }, c.g));
+    },
+    draw(c) {
+      const { u, v, m, H, W } = c, y = mix(YEAR[Math.min(4, Math.floor(u))], YEAR[Math.min(5, Math.floor(u) + 1)], u - Math.floor(u));
+      const slot = Math.min(c.cw / 8, 118) * c.zone(.8, 1, 1), top = (c.gy - c.capB) / (52 + 13 * 24 + 20), s = Math.min(slot / 134, u < 1 ? mix(9, top, clamp(u * 2)) : top);
+      const x = (k) => c.cx + (k - 3.5) * slot + c.zone(c.bn.w * .1, 0, 0), gy = c.gy;
+      const ends = clamp((u - 2.4) / .4) * (1 - clamp((u - 3.3) / .4)), avg = clamp((u - 3.6) / .4), up = sm(clamp((v - .12) / .16));
+      const T = MOVES.map((_, i) => clamp((v - .1 - i / MOVES.length * .62) / .2));
+      const lost = Array(8).fill(0), got = Array(8).fill(0); T.forEach((t, i) => { if (t > 0) lost[MOVES[i][0]]++; if (t >= 1) got[MOVES[i][2]]++; });
+      B.forEach((b, k) => {
+        const n = v > 0 ? HAVE[k] - lost[k] + got[k] : val(k, y) * 10, tilt = k === 7 ? sm(clamp((y - 6.4) / .8)) * (1 - up) : 0;
+        b.g.setAttribute("transform", `translate(${x(k).toFixed(1)} ${gy})`); b.g.setAttribute("opacity", k === 0 || k === 7 ? 1 : 1 - ends * .78);
+        b.tip.setAttribute("transform", `scale(${s.toFixed(4)}) translate(${(tilt * -30).toFixed(1)} ${(tilt * -64).toFixed(1)}) rotate(${(tilt * 104).toFixed(1)})`);
+        if (b.n !== n) { b.n = n; b.e.forEach((e, i) => { const p = clamp(n - i); e.style.display = p > .02 ? "" : "none"; e.setAttribute("opacity", p); }); }
+        b.t.textContent = one(val(k, y)); b.t.setAttribute("y", m ? 17 : 24); b.t.setAttribute("opacity", clamp((u - .8) / .2) * (1 - clamp(v / .08))); b.t.setAttribute("class", "lb" + (k === 0 && ends > .5 ? " g" : ""));
+      });
+      T.forEach((t, i) => {
+        const e = fly[i], on = t > 0 && t < 1; e.style.display = on ? "" : "none"; if (!on) return;
+        const [a, ai, b, bi] = MOVES[i], p = spot(ai), q = spot(bi), f = sm(t);
+        e.setAttribute("transform", `translate(${mix(x(a) + p[0] * s, x(b) + q[0] * s, f)} ${gy + mix(p[1], q[1], f) * s - Math.sin(Math.PI * f) * 46 * (m ? .5 : 1)}) scale(${.62 * s})`);
+      });
+      const ly = gy + (-52 - 17.625 / 4 * 24) * s, x0 = x(0) - slot * .5, x1 = x(7) + slot * .5;
+      line.setAttribute("d", `M${x0} ${ly}H${x1}`); line.setAttribute("opacity", avg); lineT.setAttribute("opacity", avg); lineT.setAttribute("x", x(6.4)); lineT.setAttribute("y", ly - 9); lineT.textContent = "平均每籃 1.76 萬";
+      // 山雀：在籃子前面走過去，看倒掉的那籃 → 看最多的那籃 → 站中間
+      const bw = c.zone(c.bn.h * .3, m ? 58 : clamp(H * .11, 54, 100), m ? 58 : clamp(H * .11, 54, 100)), low = !m && H < 520, PX = [0, .6, 7, 0, 3.5, low ? -.85 : 3.5], k = Math.min(4, Math.floor(u)), f = u - k;
+      const foot = gy + c.zone(8, (m ? 24 : 34) + bw * .82, low ? 2 : (m ? 24 : 34) + bw * .82), bx = k === 0 ? mix(W / 2 - c.bn.w * .37, x(PX[1]), sm(f)) : x(mix(PX[k], PX[k + 1], f));
+      const dir = k === 0 ? 1 : PX[k + 1] - PX[k] || 1, move = f > .03 && f < .97 && dir && u < 4;
+      c.bird.put(bx, foot, bw, move ? dir > 0 : u < 2.5 || u > 3.5);
+      c.bird.pose(move ? "go" : v > .9 ? "joy" : Math.abs(u - 2) < .1 || Math.abs(u - 3) < .1 ? "look" : "");
+      const yr = Math.floor(y + 1e-6);
+      if (u < 1.05) return ["a", "今天・8 家各買 1 萬<b>8 萬</b>"];
+      if (u < 2.5) { const V = P.map((_, k) => val(k, y)), t = yr === 10 ? "5 倍 和 0" : `${+Math.max(...V).toFixed(1)} 倍 和 ${+Math.min(...V).toFixed(1)}${Math.min(...V) < .05 ? "" : " 倍"}`; return ["y" + yr + t, `${yr === 10 ? "10 年後" : yr ? `第 ${yr} 年` : "今天"}・最好和最差<b>${t}</b>`]; }
+      if (u < 3.5) return ["e", "全押一家・10 年後<b>40 萬 或 0</b>"];
+      return ["v", `8 家都買・10 年後<b>${(AVG * 8).toFixed(1)} 萬</b>`];
+    },
+  });
+  // 第 i 顆蛋在籃子裡的位置（籃子座標）：一排 4 顆，單雙排錯開
+  function spot(i) { const r = Math.floor(i / 4); return [(i % 4 - 1.5) * 25 + (r % 2 ? 5 : -5), -58 - r * 24]; }
 
   // 動手：隨機抽一家全押，累計「比 8 家都買差」的次數
   const $ = (id) => document.getElementById(id), NAMES = "ABCDEFGH";
@@ -215,7 +230,6 @@
   }).catch(() => { $("dv-rows").innerHTML = `<li class="muted">資料暫時讀不到，請稍後再試。</li>`; });
 })();
 </script>
-<script src="mascot.js"></script>
 <script src="settings.js"></script>
 </body>
 </html>
