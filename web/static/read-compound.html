@@ -33,36 +33,36 @@
 <script>/* "__V__" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "__V__"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
 
 <style>
-/* 雪球就是圖：三圈的「面積」＝本金／本金賺的利息／利息生的利息 */
-.pg-rd { --sky1: #E3DCCD; --sky2: #F5F0E6; --mt1: #DED6C6; --mt2: #D2C9B6; --snow: #FFFDF8; --snow2: #E3DAC8; --tree: #8B978C; --tree2: #A3ADA1; --core: #C7BCA6; --int: #D9B878; }
-html[data-theme="dark"] .pg-rd { --sky1: #0B1411; --sky2: #1B2C26; --mt1: #1C2D27; --mt2: #243830; --snow: #33463E; --snow2: #22332C; --tree: #14211C; --tree2: #1A2A24; --core: #6B7E74; --int: #9A7C45; }
-.bl .p { fill: var(--core); } .bl .s { fill: var(--int); } .bl .e { fill: var(--brass-2); } .bl .rim { fill: none; stroke: var(--snow); stroke-width: 3; } .bl .fl2 { fill: var(--snow); opacity: .75; }
-.sn { fill: var(--snow); } .sn2 { fill: var(--snow2); }
-.tg rect { fill: var(--surface); stroke: var(--axis); } .tg text { font: 600 14px var(--sans); fill: var(--ink-2); text-anchor: middle; } .tg .v { font: 700 21px var(--num); font-stretch: 80%; fill: var(--ink); }
-.ld { stroke: var(--ink-mut); stroke-width: 1.3; fill: none; } .lt { font: 600 14px var(--sans); fill: var(--ink-2); } .lt.v { font: 700 20px var(--num); font-stretch: 80%; fill: var(--ink); } .lt.b { fill: var(--brass-2); } .lt.on { fill: #FFFDF8; } html[data-theme="dark"] .lt.on { fill: #1A1508; }
+/* 這篇的場景：山雀推雪球。雪球就是圖——三圈的「面積」＝本金／本金賺的利息／利息生的利息；最後一段換成每年一根長條 */
+.pg-rd { --sky1: #E3DCCD; --sky2: #F5F0E6; --mt1: #DED6C6; --mt2: #D2C9B6; --snow: #FFFDF8; --snow2: #EDE6D8; --tree: #8B978C; --tree2: #A3ADA1; --core: #C7BCA6; --int: #D9B878; }
+html[data-theme="dark"] .pg-rd { --sky1: #0B1411; --sky2: #1B2C26; --mt1: #1C2D27; --mt2: #243830; --snow: #3A4D45; --snow2: #2C3E37; --tree: #14211C; --tree2: #1A2A24; --core: #6B7E74; --int: #9A7C45; }
+.js .full .rd-fig { background: linear-gradient(var(--sky1), var(--sky2) 80%); }
+.m1 { fill: var(--mt1); } .m2 { fill: var(--mt2); }
+.gd { fill: var(--snow); } .gd2 { fill: var(--snow2); }
+.tr path { fill: var(--tree); } .tr.far path { fill: var(--tree2); } .tr .sn { fill: var(--snow); }
+.sg rect { fill: var(--brass-2); } .sg text { font: 700 15px var(--num); fill: var(--on-brass); text-anchor: middle; }
+html[data-theme="light"] .sg text { fill: #fff; }
+.bl .p { fill: var(--core); } .bl .s { fill: var(--int); } .bl .e { fill: var(--brass-2); }
+.bl circle { transition: fill .5s; } .bl .rim { fill: none; stroke: var(--snow); stroke-width: 2; }
+.bl .fl2 { fill: var(--snow); opacity: .75; }
+.hl .bl .p { fill: color-mix(in srgb, var(--core) 45%, var(--sky2)); } .hl .bl .s { fill: color-mix(in srgb, var(--int) 38%, var(--sky2)); } .hl .bl .fl2 { opacity: .35; }
 .br2 .p { fill: var(--core); } .br2 .s { fill: var(--int); } .br2 .e { fill: var(--brass-2); }
-#a1 { --in: 160px; --w: 430px; --h: 250px; shape-outside: ellipse(100% 52% at 0% 50%); }
-#a2 { --in: 170px; --w: 430px; --h: 340px; shape-outside: polygon(100% 0, 38% 4%, 0 24%, 6% 48%, 0 74%, 10% 100%, 100% 100%); }
-#a3 { --in: 175px; --w: 470px; --h: 290px; shape-outside: ellipse(100% 50% at 0% 50%); }
-#a4 { --w: min(1120px, 100vw - 40px); --h: calc(var(--w) * .27); }
-#a5 { --in: 230px; --w: 700px; --h: 580px; shape-outside: ellipse(100% 44% at 100% 56%); }
-#a6 { --w: min(900px, 100vw - 40px); --h: calc(var(--w) * .47); }
-.rd-flow h3.tight { padding-top: 34px; }
-.cp-ax { stroke: var(--axis); } .cp-lb { font: 600 14px var(--num); fill: var(--ink-2); }
+.br2 g { transition: opacity .45s; } .late .br2 g.mid { opacity: .32; }
+.cp-ax { stroke: var(--axis); stroke-width: 1; }
+.cp-lb { font: 600 13px var(--num); fill: var(--ink-2); }
+.an { transition: opacity .3s; } .an line { stroke: var(--brass-2); stroke-width: 1.5; } .an text { font: 700 17px var(--num); fill: var(--brass-2); }
+.fk { fill: var(--snow); } html[data-theme="dark"] .fk { fill: #C9D6CE; }
+.fk { animation: fk 9s linear infinite; }
+@keyframes fk { from { transform: translate(0, -20px); opacity: 0; } 12% { opacity: .9; } 85% { opacity: .9; } to { transform: translate(-60px, var(--fall)); opacity: 0; } }
 /* 卡片裡的小圖 */
-.cp-g { position: relative; margin-top: 12px; } .cp-g > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cp-g { position: relative; margin-top: 12px; }
+.cp-g svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cp-g .svb svg { height: 100%; }
 .cp-line { fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-linejoin: round; } .cp-dd { fill: none; stroke: var(--brass-2); stroke-width: 4; stroke-linejoin: round; }
 .cp-gl { stroke: var(--grid); } .cp-t { font: 600 13px var(--num); fill: var(--ink-mut); } .cp-t.b { font-weight: 700; font-size: 15px; fill: var(--brass-2); }
 .js #rl-g { min-height: 120px; }
-@media (max-width: 1000px) { #a1 { --in: 170px; --w: 270px; --h: 157px; } #a2 { --in: 176px; --w: 262px; --h: 207px; } #a3 { --in: 226px; --w: 312px; --h: 193px; } #a5 { --in: 200px; --w: 480px; --h: 398px; } #a3 .lt { font-size: 17px; } #a3 .lt.v { font-size: 23px; } }
-@media (max-width: 720px) {
-  .cp-t { font-size: 20px; } .cp-t.b { font-size: 22px; } .cp-lb { font-size: 21px; }
-  #a1 { --in: 146px; --w: 236px; --h: 138px; } #a2 { --in: 146px; --w: 236px; --h: 187px; } #a5 { --in: 176px; --w: 400px; --h: 331px; }
-  /* 十年那張有標籤要看，手機改成跨欄 */
-  #a3 { float: none; width: 100%; --in: 0px; --w: min(350px, 100%); --h: 216px; margin: 64px 0 0; } #a3 .in { right: auto; left: 50%; transform: translateX(-50%); } #a3 + h3 { padding-top: 26px; }
-  .lt { font-size: 20px; } .lt.v { font-size: 29px; } #a3 .lt { font-size: 17px; } #a3 .lt.v { font-size: 23px; }
-  #a4 { --w: calc(100vw - 20px); --h: calc(var(--w) * .42); } #a6 { --w: calc(100vw - 20px); --h: calc(var(--w) * .66); }
-}
+@media (max-width: 720px) { .cp-t { font-size: 20px; } .cp-t.b { font-size: 22px; } }
+@media (prefers-reduced-motion: reduce) { .fk { animation: none; } .bl circle, .br2 g, .an { transition: none; } }
 </style>
 </head>
 <body class="pg-rd">
@@ -80,40 +80,23 @@ html[data-theme="dark"] .pg-rd { --sky1: #0B1411; --sky2: #1B2C26; --mt1: #1C2D2
   <p class="rd-dek">存 10 萬，什麼都不做，30 年後變 <span class="rd-big">57</span> 萬。</p>
 </section>
 <noscript><figure class="rd-banner"><img src="banner/compound.svg" alt="" width="1200" height="675" fetchpriority="high"></figure></noscript>
-<div class="rd-open" id="open" aria-hidden="true"><div>
-  <span class="bk"></span><div class="bg" id="op-bg"></div>
-  <div class="fg" id="op-fg"></div>
-  <span class="rd-scroll-hint">往下捲</span>
-</div></div>
+<section class="rd-sc full" aria-label="複利怎麼長大">
+  <div class="rd-scroll-hint">往下捲，山雀就開始推</div>
+  <figure class="rd-fig" aria-hidden="true">
+    <svg id="cp-svg"></svg>
+    <div class="rd-cap" id="cp-cap"><div class="rd-num" id="cp-num"></div><div class="rd-note" id="cp-note"></div></div>
+    <div class="rd-legend" id="cp-leg"><span><i style="background:var(--core)"></i>本金 10 萬</span><span><i style="background:var(--int)"></i>本金賺的利息</span><span><i style="background:var(--brass-2)"></i>利息生的利息</span></div>
+  </figure>
+  <div class="rd-steps">
+    <div class="rd-step" data-side="l" data-note="第 1 年：本金 10 萬，賺 &lt;em&gt;6,000&lt;/em&gt; 元"><div>假設每年賺 <b>6%</b>。第一年，10 萬多了 <b>6,000</b> 元。</div></div>
+    <div class="rd-step" data-side="l" data-note="第 2 年：除了本金的 6,000，還多了 &lt;em&gt;360&lt;/em&gt; 元，是那 6,000 元賺來的"><div>第二年，那 <b>6,000</b> 元也開始幫你賺錢。</div></div>
+    <div class="rd-step" data-side="l" data-note="10 年多了 7.9 萬，其中 &lt;em&gt;1.9 萬&lt;/em&gt; 是利息生的利息"><div>10 年後變 <b>17.9 萬</b>。多出來的 7.9 萬裡，有 <b>1.9 萬</b>是「利息生的利息」。</div></div>
+    <div class="rd-step" data-side="l" data-note="利息生的利息 &lt;em&gt;29.4 萬&lt;/em&gt;，本金只有 10 萬"><div>30 年後變 <b>57.4 萬</b>。光是利息生的利息就有 <b>29 萬</b>，比你當初放進去的 10 萬還多。</div></div>
+    <div class="rd-step" data-side="c" data-note="前 10 年多了 7.9 萬，最後 10 年多了 &lt;em&gt;25.4 萬&lt;/em&gt;"><div>越後面的年份，長條長得越快。這就是<b style="font-family:inherit">複利</b>：時間越長，越像滾雪球。</div></div>
+  </div>
+</section>
 
-<article class="rd-flow">
-  <figure class="rd-art l" id="a1" aria-hidden="true"></figure>
-  <h3>第一年，多了 6,000 元</h3>
-  <p>假設你有 <b>10 萬</b>，放在每年賺 <b>6%</b> 的地方。一年後多了 <b>6,000</b> 元，變成 <b>10.6 萬</b>。這時候的雪球，只沾上薄薄一層雪。</p>
-
-  <figure class="rd-art r" id="a2" aria-hidden="true"></figure>
-  <h3>第二年，利息也在賺錢</h3>
-  <p>第二年，10 萬又賺了 <b>6,000</b> 元。不一樣的是，去年那 6,000 元也幫你賺了 <b>360</b> 元。</p>
-  <p>360 元只夠買三個便當，但它是錢自己生出來的錢。</p>
-
-  <figure class="rd-art l" id="a3" aria-hidden="true"></figure>
-  <h3>十年後，17.9 萬</h3>
-  <p>什麼都不做，10 年後變成 <b>17.9 萬</b>。多出來的 <b>7.9 萬</b>裡，有 <b>1.9 萬</b>是利息生的利息。</p>
-
-  <figure class="rd-art wide" id="a4" aria-hidden="true"></figure>
-
-  <figure class="rd-art r" id="a5" aria-hidden="true"></figure>
-  <h3>三十年後，57.4 萬</h3>
-  <p>30 年後，雪球變成 <b>57.4 萬</b>。</p>
-  <p>光是利息生的利息就有 <b>29.4 萬</b>，快要是你當初那 10 萬的三倍。</p>
-
-  <figure class="rd-art wide" id="a6" aria-hidden="true"></figure>
-  <h3 class="tight">越後面，長得越快</h3>
-  <p>前 10 年多了 <b>7.9 萬</b>，最後 10 年多了 <b>25.4 萬</b>。同樣是 10 年，差了三倍多。</p>
-  <p>這就是複利：時間越長，越像滾雪球。</p>
-</article>
-
-<section class="rd-after">
+<section class="rd-after zig">
   <div class="rd-card rd-try">
     <h3>動手試試</h3>
     <p class="rd-q"><label for="cp-age">幾歲開始存 10 萬？</label></p>
@@ -163,107 +146,167 @@ html[data-theme="dark"] .pg-rd { --sky1: #0B1411; --sky2: #1B2C26; --mt1: #1C2D2
 <script src="articles.js"></script>
 <script src="read.js"></script>
 <script src="mascot.js"></script>
-<script src="story.js"></script>
 <script>
 /* 第 1 篇：複利。數字都用公式算（10 萬、每年 6%），真實例子讀 data/history/AAPL.json（[日期, 收盤, 高, 低]，每週一筆） */
 (() => {
-  const { clamp, mix, sm, el, scrub, perch, mobile, hill } = window.SVStory;
   const P = 1e5, R = 0.06, N = 30, tot = (t) => P * (1 + R) ** t, simple = (t) => P * (1 + R * t);
-  const wan = (x) => `${(x / 1e4).toFixed(1)} 萬`, $ = (id) => document.getElementById(id), Bird = window.SVBird;
-  const M = mobile(), K = innerWidth <= 1000;   // K：平板，插圖縮小、字放大
+  const wan = (x) => `${(x / 1e4).toFixed(1)} 萬`;
+  const NS = "http://www.w3.org/2000/svg", $ = (id) => document.getElementById(id);
+  const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const [x, y] of Object.entries(a)) e.setAttribute(x, y); p?.append(e); return e; };
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, f) => a + (b - a) * f, sm = (f) => f * f * (3 - 2 * f);
+  const Bird = window.SVBird, still = () => window.SVRead?.still();
   // 雪球半徑：面積和金額成正比（r10 是 10 萬時的半徑）
   const rad = (v, r10) => r10 * Math.sqrt(v / P);
-  const box = (id, w, h) => { const d = document.createElement("div"); d.className = "in"; $(id).append(d); return { d, svg: el("svg", { viewBox: `0 0 ${w} ${h}` }, d), bird: (cls) => perch(d, w, h, cls) }; };
 
-  /** 一顆雪球：set(年數, 10 萬的半徑, 圓心 x, 地面 y, 轉幾度)。斑點跟著轉，看得出在滾 */
-  function ball(parent) {
-    const g = el("g", { class: "bl" }, parent), c = ["e", "s", "p"].map((k) => el("circle", { class: k }, g)), roll = el("g", {}, g), rim = el("circle", { class: "rim" }, g);
-    let k = 7; const rn = () => (k = (k * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 15; i++) { const a = rn() * 6.283, d = .25 + rn() * .66, x = Math.cos(a) * d, y = Math.sin(a) * d; el("ellipse", { class: "fl2", cx: x, cy: y, rx: .03 + rn() * .035, ry: .018 + rn() * .02, transform: `rotate(${a * 57} ${x} ${y})` }, roll); }
-    return { g, roll, set(t, r10, x, gy, deg = 0) {
-      const rs = rad(simple(t), r10), r = t > 1 && t < 2.5 ? Math.max(rad(tot(t), r10), rs + 1.6 * clamp((t - 1) * 2)) : rad(tot(t), r10);   // 第 2 年那圈薄到看不見，至少畫 1.6
-      c[0].setAttribute("r", r); c[1].setAttribute("r", rs); c[2].setAttribute("r", r10); rim.setAttribute("r", r + 1.5);
-      roll.setAttribute("transform", `rotate(${deg.toFixed(1)}) scale(${r})`); g.setAttribute("transform", `translate(${x.toFixed(1)} ${(gy - r).toFixed(1)})`); return r; } };
-  }
-  // 推的姿勢：身體貼著球，球往右滾
-  const pushX = (x, r, s) => { const h = Math.min(s * .34, r); return x - Math.sqrt(Math.max(0, r * r - (r - h) ** 2)) - s * .33; };
-  const deg = (dist, r) => dist / r * 57.3;
-  const tag = (p, x, y, t, v, w = 104) => { const g = el("g", { class: "tg", transform: `translate(${x} ${y}) scale(${M ? 1.4 : 1})` }, p); el("rect", { x: -w / 2, y: -27, width: w, height: 54, rx: 4 }, g); el("text", { y: -8 }, g).textContent = t; el("text", { class: "v", y: 16 }, g).textContent = v; return g; };
-  const drift = (p, x, y, w) => { el("ellipse", { class: "sn2", cx: x, cy: y + 5, rx: w, ry: w * .075 }, p); el("ellipse", { class: "sn", cx: x, cy: y + 1, rx: w * .96, ry: w * .06 }, p); };
+  // ── 場景 ──
+  const svg = $("cp-svg"), fig = svg.parentNode, cap = $("cp-cap"), num = $("cp-num"), note = $("cp-note"), leg = $("cp-leg");
+  const steps = [...document.querySelectorAll(".rd-step")];
+  const gM1 = el("path", { class: "m1" }, svg), gM2 = el("path", { class: "m2" }, svg), gFar = el("g", {}, svg), gSnow = el("g", {}, svg);
+  const ground2 = el("path", { class: "gd2" }, svg), ground = el("path", { class: "gd" }, svg), gNear = el("g", {}, svg);
+  const gBars = el("g", { class: "br2" }, svg), gBall = el("g", { class: "bl" }, svg), gAnn = el("g", { class: "an" }, svg);
+  const cE = el("circle", { class: "e" }, gBall), cS = el("circle", { class: "s" }, gBall), cP = el("circle", { class: "p" }, gBall);
+  const gRoll = el("g", {}, gBall), rim = el("circle", { class: "rim" }, gBall);
+  // 球上的雪花斑點：跟著滾，看得出球在轉（位置用固定亂數，每次一樣）
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 16; i++) { const a = rnd() * 6.283, d = 0.25 + rnd() * 0.68; el("ellipse", { class: "fl2", cx: Math.cos(a) * d, cy: Math.sin(a) * d, rx: 0.03 + rnd() * 0.035, ry: 0.018 + rnd() * 0.02, transform: `rotate(${a * 57} ${Math.cos(a) * d} ${Math.sin(a) * d})` }, gRoll); }
+  const TREE = "M0 -92 L22 -52 L12 -54 L31 -24 L17 -27 L36 0 L-36 0 L-17 -27 L-31 -24 L-12 -54 L-22 -52 Z", CAPS = "M0 -92 L13 -68 Q5 -62 0 -68 Q-6 -61 -13 -68 Z M12 -54 L22 -39 Q8 -32 0 -40 Q-9 -32 -22 -39 L-12 -54 Q0 -46 12 -54 Z";
+  const trees = [];
+  for (let i = 0; i < 26; i++) { const far = i % 2, tx = -700 + i * 215 + rnd() * 120, ts0 = (far ? 0.55 : 0.95) + rnd() * 0.4;
+    if (tx > -340 && tx < 60) continue;   // 開場時山雀和雪球站的地方不要有樹
+    const g = el("g", { class: "tr" + (far ? " far" : "") }, far ? gFar : gNear); el("path", { d: TREE }, g); el("path", { class: "sn", d: CAPS }, g); trees.push({ g, far, x: tx, s: ts0 }); }
+  const signs = [5, 10, 20, 30].map((y) => { const g = el("g", { class: "sg" }, gNear); el("rect", { x: -2.5, y: -44, width: 5, height: 46 }, g); el("rect", { x: -34, y: -66, width: 68, height: 26, rx: 5 }, g); el("text", { x: 0, y: -47.5 }, g).textContent = `第 ${y} 年`; return { g, y }; });
+  const bars = Array.from({ length: N }, (_, i) => { const g = el("g", i >= 10 && i < 20 ? { class: "mid" } : {}, gBars); return { g, p: el("rect", { class: "p" }, g), s: el("rect", { class: "s" }, g), e: el("rect", { class: "e" }, g) }; });
+  const ax = el("line", { class: "cp-ax" }, gBars), lb1 = el("text", { class: "cp-lb" }, gBars), lb2 = el("text", { class: "cp-lb", "text-anchor": "end" }, gBars);
+  lb1.textContent = "第 1 年"; lb2.textContent = "第 30 年";
+  const aL = el("line", {}, gAnn), aT = el("text", {}, gAnn); aT.textContent = "+360 元";
+  const bird = Bird.actor("face-r"); fig.insertBefore(bird, cap);
 
-  // ── 開頭：banner 的背景淡掉，只剩山雀和雪球 ──
-  {
-    const w = 960, h = 540, g0 = 452, bg = el("svg", { viewBox: `0 0 ${w} ${h}` }, $("op-bg"));
-    bg.innerHTML = `<defs><linearGradient id="opk" x2="0" y2="1"><stop stop-color="var(--sky1)"/><stop offset=".85" stop-color="var(--sky2)"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#opk)"/><g transform="translate(0 ${g0})"><path d="${hill(w, 220, 190, 1, 90)}" fill="var(--mt1)"/><path d="${hill(w, 130, 130, 4, 90)}" fill="var(--mt2)"/></g><rect y="${g0}" width="${w}" height="${h - g0}" class="sn"/>`;
-    const T = "M0-92 22-52 12-54 31-24 17-27 36 0-36 0-17-27-31-24-12-54-22-52Z", C = "M0-92 13-68Q5-62 0-68-6-61-13-68ZM12-54 22-39Q8-32 0-40-9-32-22-39L-12-54Q0-46 12-54Z";
-    [[90, 1.2, 0], [205, .8, 1], [770, .9, 1], [860, 1.4, 0]].forEach(([x, s, f]) => { const g = el("g", { transform: `translate(${x} ${g0 + 1}) scale(${s})` }, bg); el("path", { d: T, fill: f ? "var(--tree2)" : "var(--tree)" }, g); el("path", { d: C, class: "sn" }, g); });
-    let k = 3; const rn = () => (k = (k * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 26; i++) el("circle", { cx: rn() * w, cy: rn() * 380, r: 1.5 + rn() * 2.2, fill: "#fff", opacity: .85 }, bg);
-    const fg = el("svg", { viewBox: `0 0 ${w} ${h}`, style: "display:block;width:100%;height:100%;overflow:visible" }, $("op-fg")), dr = el("g", { opacity: 0 }, fg); drift(dr, 480, g0, 400);
-    const b = ball(fg), bird = perch($("op-fg"), w, h), open = $("open"), bk = open.querySelector(".bk"), hint = open.querySelector(".rd-scroll-hint");
-    scrub(open, (p) => {
-      const fade = sm(clamp(p / .5)), go = sm(clamp((p - .42) / .58)), x = mix(500, 600, go), r = b.set(0, 92, x, g0, deg(x - 500, 92)), s = 190;
-      $("op-bg").style.opacity = 1 - fade; bk.style.opacity = hint.style.opacity = 1 - clamp(p / .25); dr.setAttribute("opacity", fade);
-      const near = sm(clamp((p - .3) / .15)); bird.put(mix(x - r - s * .62, pushX(x, r, s), near), g0 + 2, s, true);
-      bird.pose(p < .3 ? "" : go > 0 && go < 1 ? "push go" : "push");
-    }, (r, H) => clamp(((matchMedia("(max-width: 720px)").matches ? H * .3 : 60) - r.top) / (r.height - open.firstElementChild.offsetHeight)));
-    setInterval(() => { if (scrollY < 60 && !document.hidden && !window.SVRead?.still()) Bird.play(bird.el, "tilt", 950); }, 3800);
+  const YEAR = [0, 1, 2, 10, 30, 30];
+  const yearAt = (u) => { const k = Math.min(4, Math.floor(u)); return mix(YEAR[k], YEAR[k + 1], u - k); };
+  let W = 0, H = 0, L = null, U = -1, ang = [];
+  // 每一段的鏡頭：主角的左右位置 x、10 萬的球半徑 r、地面高度 g。鏡頭固定，雪球原地變大；只有最後換成長條圖時移到中間
+  function layout() {
+    W = fig.clientWidth; H = fig.clientHeight;
+    if (!W || !H) return;
+    const m = matchMedia("(max-width: 720px)").matches;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const q = Math.min(H, W * 0.72), big = (m ? Math.min(H * 0.215, W * 0.3) : Math.min(H * (H < 520 ? .19 : .235), W * .17)) / Math.sqrt(tot(30) / P);
+    const bn = m ? { w: W - 28, h: Math.min((W - 28) * .62, innerHeight * .5) } : { w: Math.min(960, W - 40), h: Math.min(960, W - 40) * .5625 };   // 和 read.css 的 --bw、--bh 一致
+    L = m ? { m, x: [.6, .56, .56, .56, .56, .5], r: [bn.h * .2, big, big, big, big, big], g: [bn.h / H * .84, .85, .85, .85, .85, .85].map((v) => v * H), b0: bn.h * .4, bw: clamp(H * .17, 52, 84), aw: W - 64, ah: H * .42 }
+          : { m, x: [.57, .67, .67, .67, .67, .5], r: [bn.h * .2, big, big, big, big, big], g: [bn.h / H * .84, .84, .84, .84, .84, H < 520 ? .62 : .7].map((v) => v * H), b0: bn.h * .4, bw: clamp(q * .13, 48, 112), aw: Math.min(W * .62, 860), ah: H * (H < 520 ? .27 : .42) };
+    L.g0 = L.g[0];
+    // 每段路程滾過的角度，先累加好，往回捲才會正確倒著滾
+    ang = [0];
+    for (let i = 1; i <= 500; i++) { const c = cam(i / 100); ang[i] = ang[i - 1] + (dist(i / 100) - dist((i - 1) / 100)) * c.z / c.R; }
+    // 山：兩層起伏，寬度是畫面 2 倍，慢慢往左移
+    const hill = (base, amp, k, ph) => { let d = `M0 ${H}`; for (let x = 0; x <= W * 2 + 20; x += 20) d += ` L${x} ${(base - amp * (0.55 + 0.3 * Math.sin(x / k + ph) + 0.25 * Math.sin(x / k * 2.3 + ph * 2))).toFixed(1)}`; return d + ` L${W * 2 + 20} ${H} Z`; };
+    gM1.setAttribute("d", hill(0, H * .42, W / 5 + 60, 1)); gM2.setAttribute("d", hill(0, H * .24, W / 7 + 40, 4));
+    gSnow.replaceChildren();
+    for (let i = 0; i < (m ? 12 : 22); i++) el("circle", { class: "fk", cx: rnd() * (W + 60), cy: 0, r: 1.4 + rnd() * 2, style: `--fall:${(H * .84).toFixed()}px;animation-delay:${(-rnd() * 9).toFixed(2)}s;animation-duration:${(8 + rnd() * 7).toFixed(1)}s` }, gSnow);
+    // 長條
+    const slot = L.aw / N, bw = slot * .78;
+    L.slot = slot; L.k = L.ah / tot(N);
+    bars.forEach((b, i) => {
+      const t = i + 1, x = i * slot + (slot - bw) / 2, h = [P, P * R * t, tot(t) - simple(t)].map((v) => v * L.k);
+      [b.p, b.s, b.e].forEach((r, n) => { const up = h.slice(0, n + 1).reduce((a, c) => a + c, 0); r.setAttribute("x", x); r.setAttribute("width", bw); r.setAttribute("y", -up); r.setAttribute("height", Math.max(0, h[n])); });
+    });
+    ax.setAttribute("x2", L.aw); lb1.setAttribute("y", 20); lb2.setAttribute("y", 20); lb2.setAttribute("x", L.aw);
+    if (U >= 0) draw(U);
   }
+  const dist = (u) => u * 640;   // 世界裡走過的距離
+  function cam(u) {
+    const k = Math.min(4, Math.floor(u)), f = k === 4 ? sm(clamp((u - 4) / .3)) : u - k, r10 = mix(L.r[k], L.r[k + 1], f), t = yearAt(u);
+    return { x: mix(L.x[k], L.x[k + 1], f) * W, r10, t, R: rad(tot(t), r10), g: mix(L.g[k], L.g[k + 1], f), z: r10 / L.r[1] };
+  }
+  // 停留：文字在閱讀位置附近時畫面不動，中間才移動
+  const hold = (u) => { const k = Math.min(4, Math.floor(u)), f = u - k; return k + (k === 4 ? clamp((f - .1) / .8) : sm(clamp((f - .14) / .72))); };
 
-  // ── 1. 推著小雪球滾進來 ──
-  {
-    const { svg, bird } = box("a1", 430, 250), gy = 206; drift(svg, 250, gy, 190);
-    const b = ball(svg), t = tag(svg, M ? 190 : 96, M ? 30 : 66, "第 1 年", "10.6 萬"), q = bird();
-    scrub($("a1"), (p) => { const x = mix(60, 322, sm(p)), r = b.set(p, 74, x, gy, deg(x - 322, 74)); q.put(pushX(x, r, 118), gy + 2, 118, true); q.pose(p > .02 && p < .98 ? "push go" : "push"); t.setAttribute("opacity", clamp((p - .8) / .2)); });
+  let lastPose = "", goT = 0, lastX = null;
+  function pose(p) {
+    if (p === lastPose) return;
+    bird.classList.remove("push", "joy", "tilt", "look", "lean", "go", "fly");
+    lastPose = p;
+    if (p) bird.classList.add(p);
   }
-  // ── 2. 放大鏡看雪球邊緣 ──
-  {
-    const { svg, bird } = box("a2", 430, 340), gy = 316; drift(svg, 250, gy, 170);
-    const b = ball(svg); b.set(2, 112, 285, gy, 40);
-    const lens = el("g", {}, svg); lens.innerHTML = `<path d="M-42 48L-84 98" stroke="var(--brass-2)" stroke-width="13" stroke-linecap="round"/><clipPath id="lk"><circle r="62"/></clipPath><g clip-path="url(#lk)"><rect x="-64" y="-64" width="128" height="128" fill="var(--page)"/><g transform="rotate(38)"><rect x="-120" y="-10" width="240" height="140" fill="var(--int)"/><rect x="-120" y="-17" width="240" height="8" fill="var(--brass-2)"/><rect x="-120" y="-21" width="240" height="4" fill="var(--snow)"/></g></g><circle r="62" fill="none" stroke="var(--brass-2)" stroke-width="8"/><path d="M-34-38A52 52 0 0 1 0-50" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>`;
-    const lab = el("g", {}, svg); el("text", { class: "lt v b", x: M ? 20 : 292, y: M ? 34 : 40 }, lab).textContent = "+360 元"; el("path", { class: "ld", d: M ? "M128 32L158 60" : "M286 34L246 62" }, lab);
-    const q = bird();
-    scrub($("a2"), (p) => { const f = sm(clamp(p / .75)); lens.setAttribute("transform", `translate(${mix(120, 206, f)} ${mix(190, 104, f)})`); lab.setAttribute("opacity", clamp((p - .75) / .2)); q.put(92, gy + 2, 138, true); q.pose(p > .8 ? "look" : ""); q.el.style.setProperty("--x", f); });
+  function put(x, y, w, face) {   // x：腳的中間、y：腳底
+    bird.style.width = w + "px"; bird.style.height = w * 102 / 124 + "px";
+    bird.style.transform = `translate(${x - w * .5}px, ${y - w * .8}px)`;
+    bird.classList.toggle("face-r", face);
   }
-  // ── 3. 切開的雪球 ──
-  {
-    const { svg, bird } = box("a3", 470, 290), gy = 268, cx = 340, r10 = 86; drift(svg, 300, gy, 160);
-    const b = ball(svg), L = el("g", {}, svg), q = bird();
-    const R10 = rad(tot(10), r10), cy = gy - R10;
-    [["利息生的利息", "1.9 萬", K ? -76 : -58, (rad(simple(10), r10) + R10) / 2, "b"], ["本金賺的利息", "6 萬", K ? -14 : -8, (r10 + rad(simple(10), r10)) / 2, ""], ["本金", "10 萬", K ? 48 : 42, 56, ""]].forEach(([n, v, dy, rr, c]) => {
-      const y = cy + dy, X = cx - Math.sqrt(Math.max(0, rr * rr - dy * dy)); el("path", { class: "ld", d: `M160 ${y}H${X}` }, L); el("circle", { cx: X, cy: y, r: 3.5, fill: "var(--ink)" }, L);
-      el("text", { class: "lt", x: 150, y: y - 3, "text-anchor": "end" }, L).textContent = n; el("text", { class: "lt v " + c, x: 150, y: y + (K ? 21 : 19), "text-anchor": "end" }, L).textContent = v; });
-    scrub($("a3"), (p) => { const t = sm(clamp(p / .8)) * 10; b.set(t, r10, cx, gy, deg(-(1 - sm(clamp(p / .8))) * 160, 100)); L.setAttribute("opacity", clamp((p - .78) / .2)); q.put(cx + 4, gy - 2 * rad(tot(t), r10) + 5, 74, false); q.pose(p > .95 ? "look" : ""); });
+  let E = 0;   // 開頭 banner 放大到滿版的進度
+  function draw(raw) {
+    U = raw;
+    if (!L) return;
+    L.g[0] = mix(L.g0, L.g[1], E);   // 放大時地面跟著往下移，下半部才不會太空
+    const u = still() ? Math.round(raw) : hold(raw), c = cam(u), D = dist(u), { R: r, g, x, z } = c;
+    const toBars = clamp(u - 4);                       // 最後一段：雪球 → 長條
+    const ballO = 1 - clamp(toBars / .22), barsO = clamp((toBars - .12) / .2);
+    // 背景
+    const pan = (D * .05) % W;
+    gM1.setAttribute("transform", `translate(${-pan * .6} ${g + 4})`); gM2.setAttribute("transform", `translate(${-pan} ${g + 4})`);
+    const gz = L.m ? 14 : 26;
+    if (L.lastG !== g) {
+      L.lastG = g;
+      ground2.setAttribute("d", `M0 ${g - 5} Q${W * .3} ${g - gz * .5} ${W * .55} ${g - 3} T${W} ${g - 6} V${H} H0 Z`);
+      ground.setAttribute("d", `M0 ${g} H${W} V${H} H0 Z`);
+    }
+    const zz = clamp(z, .7, 1.7), ts = L.m ? .62 : 1;
+    trees.forEach((t) => { const X = x + (t.x - D * (t.far ? .55 : 1)) * (t.far ? 1 : zz) * ts; t.g.style.display = X < -80 || X > W + 80 ? "none" : ""; t.g.setAttribute("transform", `translate(${X.toFixed(1)} ${g + (t.far ? -2 : 1)}) scale(${(t.s * (t.far ? 1 : zz) * ts).toFixed(3)})`); });
+    gNear.setAttribute("opacity", 1 - clamp(toBars * 2.5)); gFar.setAttribute("opacity", 1 - clamp(toBars * 2.5));
+    signs.forEach((s) => { const X = x + r + 46 * ts + (s.d - D) * zz * ts; s.g.style.display = X < -60 || X > W + 60 ? "none" : ""; s.g.setAttribute("transform", `translate(${X.toFixed(1)} ${g}) scale(${L.m ? .8 : 1})`); s.g.setAttribute("opacity", 1 - clamp(toBars * 3)); });
+    // 雪球
+    const rs = rad(simple(c.t), c.r10), rp = rad(P, c.r10);
+    // 利息生的利息一開始薄到不到 1 像素，至少畫 2 像素才看得到（第 2 年那段說明的就是這一圈）
+    const e = c.t > 1.02 ? Math.max(r, rs + 2 * clamp((c.t - 1) * 2)) : r;
+    cE.setAttribute("r", e); cS.setAttribute("r", c.t > .02 ? rs : 0); cP.setAttribute("r", rp); rim.setAttribute("r", e + 1);
+    const ai = clamp(u, 0, 5) * 100, i0 = Math.floor(ai), A = mix(ang[i0], ang[Math.min(500, i0 + 1)], ai - i0);
+    gRoll.setAttribute("transform", `rotate(${(A * 57.2958).toFixed(2)}) scale(${e})`);
+    gBall.setAttribute("transform", `translate(${x} ${g - e})`); gBall.setAttribute("opacity", ballO);
+    fig.classList.toggle("hl", u > 3.8 && u < 4.5);
+    // +360 元的標註
+    const an = clamp(1 - Math.abs(u - 2) / .12); gAnn.setAttribute("opacity", an);
+    if (an > 0) { const a = -.72, dx = Math.cos(a), dy = Math.sin(a), l = L.m ? 26 : 46, ox = x + dx * e, oy = g - e + dy * e;
+      aL.setAttribute("x1", ox); aL.setAttribute("y1", oy); aL.setAttribute("x2", ox + dx * l); aL.setAttribute("y2", oy + dy * l); aT.setAttribute("x", ox + dx * l + 6); aT.setAttribute("y", oy + dy * l + 2); }
+    // 長條
+    const bx = L.m ? 22 : L.x[5] * W - L.aw / 2, bg = L.g[5];
+    gBars.setAttribute("opacity", barsO); gBars.setAttribute("transform", `translate(${bx} ${bg})`);
+    bars.forEach((b, i) => b.g.setAttribute("transform", `scale(1 ${sm(clamp((toBars - .12 - i * .004) / .22)).toFixed(3)})`));
+    fig.classList.toggle("late", toBars > .97);
+    let yr = c.t < 1 ? 0 : Math.floor(c.t + 1e-6);    // 上方數字：一年一年跳；最後一段跟著山雀站的那一年
+    // 山雀
+    const bw = mix(L.b0, L.bw, clamp(u * 1.4)), h2 = Math.min(bw * .34, r), side = Math.sqrt(Math.max(0, r * r - (r - h2) ** 2));
+    const px = x - side - bw * .33;                    // 推的位置：身體貼著球
+    if (u < .12) { put(x - e - bw * .62, g + 2, bw, true); pose(""); }
+    else if (u < 3.12) {
+      const s0 = clamp((u - .12) / .3); put(mix(x - e - bw * .62, px, s0), g + 2, bw, true);
+      pose(Math.abs(u - 2) < .1 ? "look" : "push");
+    } else if (toBars <= 0) {                          // 跳上雪球頂
+      const f = sm(clamp((u - 3.35) / .5)); put(mix(px, x, f), mix(g + 2, g - 2 * e + 3, f) - Math.sin(Math.PI * f) * bw * .7, bw, true);
+      pose(f >= 1 ? "joy" : f > 0 ? "" : "push");
+    } else {                                           // 沿著長條往上跳
+      const q = clamp((toBars - .34) / .62) * (N - 1); if (toBars > .26) yr = Math.round(q) + 1;
+      const i = Math.floor(q), f = q - i, top = (n) => bg - tot(n + 1) * L.k, cx = (n) => bx + (n + .5) * L.slot, sw = L.m ? bw * .82 : bw * .8;
+      const X = mix(cx(i), cx(Math.min(N - 1, i + 1)), f), Y = mix(top(i), top(Math.min(N - 1, i + 1)), f) - Math.sin(Math.PI * f) * sw * .22;
+      const d = sm(clamp(toBars / .3)); put(mix(x, X, d), mix(g - 2 * e + 3, Y + 2, d) - Math.sin(Math.PI * d) * bw * .3, mix(bw, sw, d), true);
+      pose(toBars > .97 ? "joy" : toBars > .02 && toBars < .3 ? "fly" : "");
+    }
+    if (lastPose === "push") { if (lastX !== null && Math.abs(D - lastX) > .5) { bird.classList.add("go"); clearTimeout(goT); goT = setTimeout(() => bird.classList.remove("go"), 160); } }
+    lastX = D;
+    // 數字與說明
+    const k = clamp(Math.round(u) - 1, 0, 4);
+    cap.style.left = (L.m ? W / 2 : clamp(x, W * .22, W * .78)) + "px";
+    cap.style.opacity = leg.style.opacity = clamp((u - .45) / .3);
+    if (num.dataset.y !== String(yr)) { num.dataset.y = yr; num.innerHTML = `${yr ? `第 ${yr} 年` : "一開始"}<b>${wan(tot(yr))}</b>`; }
+    note.style.opacity = clamp(1.3 - Math.abs(u - Math.round(u)) * 6);
+    if (note.dataset.k !== String(k)) { note.dataset.k = k; note.innerHTML = steps[k].dataset.note; }
   }
-  // ── 4. 一路滾過 30 年 ──
-  {
-    const w = M ? 640 : 1120, h = M ? 269 : 302, gy = h - 48, r10 = M ? 40 : 38, Y = M ? [10, 20, 30] : [5, 10, 15, 20, 25, 30], X = M ? [82, 232, 500] : [62, 176, 304, 446, 606, 900], { svg, bird } = box("a4", w, h);
-    el("path", { class: "sn2", d: `M0 ${gy + 8}Q${w * .5} ${gy + 3} ${w} ${gy - 6}V${gy + 22}Q${w * .5} ${gy + 18} 0 ${gy + 12}Z` }, svg); const track = el("path", { class: "sn" }, svg);
-    const past = Y.map((y, i) => { const b = ball(svg); b.set(y, r10, X[i], gy, y * 33); const t = el("text", { class: "cp-lb", x: X[i], y: h - 6, "text-anchor": "middle" }, svg); t.textContent = i < Y.length - 1 ? `第 ${y} 年` : `第 ${y} 年 ${wan(tot(y))}`; return { b, t }; });
-    const mv = ball(svg), q = bird(), at = (p) => { const u = p * (Y.length - 1), i = Math.min(Y.length - 2, Math.floor(u)), f = u - i; return { i: u, x: mix(X[i], X[i + 1], f), y: mix(Y[i], Y[i + 1], f) }; };
-    scrub($("a4"), (p0) => { const p = sm(p0), a = at(p), s = M ? 92 : 104, r = mv.set(a.y, r10, a.x, gy, deg(a.x, 60)), px = pushX(a.x, r, s);
-      past.forEach((o, i) => { const v = i === Y.length - 1 ? 0 : clamp((px - s * .5 - X[i]) / 40 + .4); o.b.g.setAttribute("opacity", v * .62); o.t.setAttribute("opacity", i === Y.length - 1 ? clamp((p - .92) / .08) : v); });
-      track.setAttribute("d", `M0 ${gy + 9}Q${a.x * .5} ${gy + 5} ${a.x} ${gy - 1}V${gy + 12}Q${a.x * .5} ${gy + 12} 0 ${gy + 11}Z`);
-      q.put(px, gy + 2, s, true); q.pose(p > .001 && p < .999 ? "push go" : "push"); });
-  }
-  // ── 5. 大雪球，伸出畫面外 ──
-  {
-    const { svg, bird } = box("a5", 700, 580), gy = 556, r10 = 90, cx = M ? 212 : 290; drift(svg, 330, gy, 300);
-    const b = ball(svg), L = el("g", { "text-anchor": "middle" }, svg), q = bird(), RR = rad(tot(30), r10), cy = gy - RR;
-    [["利息生的利息", "29.4 萬", -(RR + rad(simple(30), r10)) / 2 + 2, " on"], ["本金賺的利息", "18 萬", -(rad(simple(30), r10) + r10) / 2 + 4, ""], ["本金", "10 萬", 4, ""]].forEach(([n, v, y, c]) => { el("text", { class: "lt" + c, x: cx, y: cy + y - 5 }, L).textContent = n; el("text", { class: "lt v" + c, x: cx, y: cy + y + (M ? 25 : 17) }, L).textContent = v; });
-    scrub($("a5"), (p) => { const f = sm(clamp(p / .85)), t = mix(10, 30, f), x = cx + (1 - f) * 260, r = b.set(t, r10, x, gy, -deg(x - cx, 180) * -1); L.setAttribute("opacity", clamp((p - .85) / .15)); b.roll.setAttribute("opacity", 1 - clamp((p - .8) / .15) * .85); q.put(x, gy - 2 * r + 5, 118, false); q.pose(p > .9 ? "joy" : ""); });
-  }
-  // ── 6. 三十根長條，一階一階跳上去 ──
-  {
-    const w = M ? 560 : 900, h = M ? 370 : 423, gy = h - 40, x0 = 20, aw = w - 70, slot = aw / N, bw = slot * .78, k = (h - (M ? 130 : 130)) / tot(N), { svg, bird } = box("a6", w, h), g = el("g", { class: "br2" }, svg);
-    const bars = Array.from({ length: N }, (_, i) => { const t = i + 1, x = x0 + i * slot + (slot - bw) / 2, q = el("g", {}, g); let up = 0; [["p", P], ["s", simple(t) - P], ["e", tot(t) - simple(t)]].forEach(([c, v]) => { up += v * k; el("rect", { class: c, x, width: bw, y: gy - up, height: Math.max(0, v * k) }, q); }); return q; });
-    el("line", { class: "cp-ax", x1: x0, x2: x0 + aw, y1: gy + .5, y2: gy + .5 }, svg); el("text", { class: "cp-lb", x: x0, y: gy + 25 }, svg).textContent = "第 1 年"; el("text", { class: "cp-lb", x: x0 + aw, y: gy + 25, "text-anchor": "end" }, svg).textContent = "第 30 年";
-    const n = el("text", { class: "lt v", "text-anchor": "middle" }, svg), q = bird(), top = (i) => gy - tot(i + 1) * k, cx = (i) => x0 + (i + .5) * slot;
-    scrub($("a6"), (p) => { const u = clamp(p / .97) * (N - 1), i = Math.floor(u), f = u - i, j = Math.min(N - 1, i + 1), s = M ? 74 : 84, x = mix(cx(i), cx(j), f), y = mix(top(i), top(j), f) - Math.sin(Math.PI * f) * s * .2, yr = Math.round(u) + 1;
-      bars.forEach((b, m) => b.setAttribute("opacity", m <= u + .5 ? 1 : .22)); q.put(x, y + 2, s, true); q.pose(p >= .98 ? "joy" : ""); n.setAttribute("x", clamp(x, 60, w - 60)); n.setAttribute("y", y - s * .82); n.textContent = wan(tot(yr)); },
-      (r, H) => clamp((H * .7 - r.top) / (r.height * .55 + H * .3)));
-  }
-  // 故事裡已經有山雀，右下角那隻先離開
+  // 路標要立在「那一年」走到的地方：先找出每個年份對應的 u
+  signs.forEach((s) => { let u = 0; while (u < 4 && yearAt(u) < s.y - 1e-6) u += .002; s.d = dist(Math.min(u, 4)); });
+  new ResizeObserver(layout).observe(fig); layout();
+  addEventListener("rd:progress", (e) => { E = e.detail.e; draw(e.detail.u); });
+  // 開場：偶爾歪頭看你
+  setInterval(() => { if (U < .1 && !still() && !document.hidden) Bird.play(bird, "tilt", 950); }, 3800);
+  // 故事裡已經有一隻，右下角那隻先離開
   Bird.away(true);
 
   // ── 動手：幾歲開始存 → 65 歲有多少（雪球面積＝金額） ──

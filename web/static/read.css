@@ -170,7 +170,7 @@
 @media print { .rd-sc.full .rd-fig { display: none; } }
 @media (max-height: 520px) and (min-width: 721px) { .full .rd-cap { top: 8px; } .full .rd-cap .rd-num b { font-size: 32px; } }
 
-/* ── 插圖穿插在文字裡（標準做法，第 1 篇〈複利〉起）：文字固定在中間一欄，去背的插圖左、右、跨欄交錯，文字繞著圖走。
+/* ── 插圖穿插在文字裡（備用元件，目前沒有文章使用；何時用見 docs/article-styles.md）：文字固定在中間一欄，去背的插圖左、右、跨欄交錯，文字繞著圖走。
    .rd-art 是浮動的「讓位區」，寬＝壓進文字欄的部分（--in）；真正的圖 .in 比較寬（--w），往欄外伸出去 ── */
 /* 左右滿版（插圖可以伸到畫面邊緣再裁掉），文字用 padding 留在中間 */
 .rd-flow { width: 100vw; margin: 0 0 0 calc(50% - 50vw); padding: 20px max(14px, 50vw - 300px) 60px; overflow-x: clip; font-size: 18px; line-height: 2.05; color: var(--ink-2); }
