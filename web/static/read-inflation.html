@@ -205,7 +205,7 @@ html[data-theme="dark"] .pg-rd { --sky1: #12100E; --sky2: #3B2C1F; --mt1: #2B211
     const ty = mix(.3, 1.35, sm(y / 30));
     trees.forEach((t) => t.g.setAttribute("transform", `translate(${(t.x * W).toFixed(1)} ${g + 1}) scale(${(t.s * ty * z).toFixed(3)})`));
     // 便當堆
-    const off = (L.m ? 5.7 : 7) * b * split, ax = x - off, cx = x + off;
+    const off = (L.m ? 5.7 : H < 520 ? 14 : 7) * b * split, ax = x - off, cx = x + off;
     A.set(n); A.g.setAttribute("transform", `translate(${ax} ${g}) scale(${b})`); A.g.setAttribute("opacity", 1 - split * .35);
     const cO = clamp((v - .1) / .08); C.g.setAttribute("opacity", cO); if (cO) { C.set(nB); C.g.setAttribute("transform", `translate(${cx} ${g}) scale(${b})`); }
     lA.setAttribute("x", ax); lC.setAttribute("x", cx); lA.setAttribute("y", g + 22); lC.setAttribute("y", g + 22); lA.setAttribute("opacity", split); lC.setAttribute("opacity", cO);
