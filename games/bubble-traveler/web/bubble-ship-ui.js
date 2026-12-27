@@ -4,18 +4,18 @@ import { NEW, STOPS } from "./bubble-new.js";
 import { LAND, sky } from "./bubble-scene.js";
 
 const F = (id, v = {}) => NEW[id].replace(/\{(\w+)\}/g, (_, k) => v[k]);
-const person = (c, up = false) => `<path d="M-12 27c0-18 3-25 12-25s12 7 12 25z" fill="${c}"/>${up ? `<path d="M-9 6l-5-19M9 6l5-19" stroke="${c}" stroke-width="5" stroke-linecap="round"/>` : ""}<circle cy="-6" r="8" fill="#F0CFB0" stroke="#1B1F22" stroke-width="1.200"/><path d="M-8.500-7c0-12 17-12 17 0-5-4-12-4-17 0z" fill="#1B2430"/>`;
+export const person = (c, up = false) => `<path d="M-12 27c0-18 3-25 12-25s12 7 12 25z" fill="${c}"/>${up ? `<path d="M-9 6l-5-19M9 6l5-19" stroke="${c}" stroke-width="5" stroke-linecap="round"/>` : ""}<circle cy="-6" r="8" fill="#F0CFB0" stroke="#1B1F22" stroke-width="1.200"/><path d="M-8.500-7c0-12 17-12 17 0-5-4-12-4-17 0z" fill="#1B2430"/>`;
 /** 三關：名字、船名、線索、學到的一句、史實、出處、STOPS 的第幾個。 */
 const LV = [
   { name: "NK-n0", ship: "NF-s0", goal: "NF-g0", learn: "NF-l0", fact: "NK-f0", idx: "NK-i0", stop: 0 },
   { name: "NK-n1", ship: "NF-s1", goal: "NF-g1", learn: "NF-l1", fact: "NK-f1", idx: "NK-i1", stop: 2 },
   { name: "NK-n2", ship: "NF-s2", goal: "NF-g2", learn: "NF-l2", fact: "NK-f2", idx: "NK-i2", stop: 3 }];
-const runner = (loan) => `<g class="f-leg"><path d="M-3 24l-7 13M3 24l8 11" stroke="#1B1F22" stroke-width="4.500" stroke-linecap="round"/></g>${person("#D9E2DF")}<path d="M-10 8l-9-14" stroke="#D9E2DF" stroke-width="5" stroke-linecap="round"/><path d="M-20 4v-46" stroke="#4A3220" stroke-width="3"/><rect x="-37" y="-62" width="32" height="28" rx="3" fill="${loan ? "#B3261E" : "#F2B84B"}" stroke="${loan ? "#fff" : "#1B1F22"}" stroke-width="1.500"/><text x="-21" y="-41" text-anchor="middle"${loan ? ' class="w"' : ""}>${loan ? "借" : "買"}</text>`;
+export const runner = (loan) => `<g class="f-leg"><path d="M-3 24l-7 13M3 24l8 11" stroke="#1B1F22" stroke-width="4.500" stroke-linecap="round"/></g>${person("#D9E2DF")}<path d="M-10 8l-9-14" stroke="#D9E2DF" stroke-width="5" stroke-linecap="round"/><path d="M-20 4v-46" stroke="#4A3220" stroke-width="3"/><rect x="-37" y="-62" width="32" height="28" rx="3" fill="${loan ? "#B3261E" : "#F2B84B"}" stroke="${loan ? "#fff" : "#1B1F22"}" stroke-width="1.500"/><text x="-21" y="-41" text-anchor="middle"${loan ? ' class="w"' : ""}>${loan ? "借" : "買"}</text>`;
 /** 船下借錢的人：站在最前面，看得到有幾個。 */
 const red = (i) => `<g transform="translate(${(i % 4) * 33 - 50} ${-24 - Math.floor(i / 4) * 40}) scale(1.05)">${person("#B3261E", true)}<rect x="-9" y="8" width="18" height="16" rx="2" fill="#fff"/><text x="0" y="21" text-anchor="middle">借</text></g>`;
 const win = (a) => a.map(([x, y, w = 9, h = 7]) => `<path d="M${x} ${y}h${w}v${h}h${-w}z"/>`).join("");
 /** 船：原點在船艙底部正中。船身比畫面寬，兩頭伸出去。 */
-const SHIP = `<path d="M-215-88C-150-150 90-156 235-96c-90 62-330 66-450 8z" fill="#2B343B" stroke="#12171A" stroke-width="2"/><path d="M-215-88c110 28 330 26 450-8-90 62-330 66-450 8z" fill="#171D21"/><path d="M-160-108C-60-134 90-136 190-108M-110-126C-30-142 70-143 140-126" fill="none" stroke="#46545D" stroke-width="2"/><path d="M-60-143v96M10-146v103M80-143v96" stroke="#12171A" stroke-width="2" opacity=".7"/>
+export const SHIP = `<path d="M-215-88C-150-150 90-156 235-96c-90 62-330 66-450 8z" fill="#2B343B" stroke="#12171A" stroke-width="2"/><path d="M-215-88c110 28 330 26 450-8-90 62-330 66-450 8z" fill="#171D21"/><path d="M-160-108C-60-134 90-136 190-108M-110-126C-30-142 70-143 140-126" fill="none" stroke="#46545D" stroke-width="2"/><path d="M-60-143v96M10-146v103M80-143v96" stroke="#12171A" stroke-width="2" opacity=".7"/>
   <path d="M-74-52H94l-14 40H-58z" fill="#1F272C" stroke="#12171A" stroke-width="2"/><path d="M-66-12H88v7H-66z" fill="#3A464D"/><g class="f-win">${win([[-48, -40], [-30, -40], [-12, -40], [6, -40], [24, -40], [42, -40], [60, -40], [-150, -92, 7, 5], [-120, -92, 7, 5], [-90, -92, 7, 5], [120, -96, 7, 5], [150, -98, 7, 5]])}</g>
   <path d="M-42-122h104v27H-42z" fill="#F4EFE3" stroke="#12171A" stroke-width="2"/><text x="10" y="-102" text-anchor="middle" class="f-name">${"{name}"}</text>`;
 
@@ -31,7 +31,7 @@ export function createShip({ $, show, sfx, buzz, isOpen, still, disc, saved, onE
       <div class="f-view" id="f-view"><svg id="f-svg" preserveAspectRatio="none" role="img" aria-label="${NEW["NF-alt"]}"><g id="f-bg">${sky(no)}</g><defs><pattern id="f-pat" width="26" height="30" patternUnits="userSpaceOnUse"><g transform="translate(13 12) scale(.72)">${person("#5F7480", true)}</g></pattern></defs>
         <g id="f-land"><g opacity="${no ? .5 : .75}" transform="${no === 2 ? "translate(360 -132) scale(-1 1)" : "translate(0 -132)"}">${no === 2 ? LAND[2]().replace(/<text[^>]*>.*?<\/text>/, "") : LAND[no]()}</g>${no === 2 ? `<text x="306" y="-74" text-anchor="middle" class="k-sta">${NEW["NK-sta"]}</text><g id="f-door"></g>` : ""}<path d="M0 0h360v110H0z" fill="#8B8574"/><path d="M0 0h360v6H0z" fill="#6C6758"/><path d="M0 50h360M0 84h360" stroke="#7B7565" stroke-width="2"/></g>
         <path id="f-tower" fill="url(#f-pat)"/><path id="f-tower2" fill="none" stroke="#12171A" stroke-width="2"/><g id="f-ship"><g id="f-tilt">${SHIP.replace("{name}", NEW[LV[no].ship])}</g></g><g id="f-red"></g><g id="f-run"></g><g id="f-you"><g transform="scale(1.100)">${person("#C2502E")}</g><text y="-22" text-anchor="middle" class="k-you">${NEW["NK-you"]}</text></g></svg>
-        <div class="f-bar" id="f-bar" aria-hidden="true"><i id="f-fill"></i>${[32, 64, 96].map((x) => `<b style="bottom:${x}%">★</b>`).join("")}</div><p id="f-tip" hidden></p><div id="f-msg" hidden></div></div>
+        <div class="f-bar" id="f-bar" aria-hidden="true"><i id="f-fill"></i>${[32, 64, 96].map((x) => `<b style="bottom:${x}%">★</b>`).join("")}</div><p id="f-tip" class="f-tip" hidden></p><div id="f-msg" class="f-msg" hidden></div></div>
       <button type="button" class="btn" id="f-hold"></button>${disc}`;
     $("f-set").onclick = settings; size(); hold();
     // 整個畫面和按鈕都能按；放開、滑出畫面、切走都算下船
