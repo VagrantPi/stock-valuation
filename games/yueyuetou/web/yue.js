@@ -381,7 +381,8 @@ const tapAll = () => new Promise((r) => { const b = $("tapall"); b.hidden = fals
   addEventListener("pointerup", (e) => { if (s?.pid === e.pointerId) { if (s.moved) tapEnd?.(); s = null; } });
   addEventListener("pointercancel", () => (s = null)); }
 function stopGuide() { yanHide(); $("legend").hidden = true; $("tapall").hidden = true; litEls = []; $("mask").toggleAttribute("hidden", true); fingerStop(); document.querySelectorAll(".glow").forEach((e) => e.classList.remove("glow")); if (G) { G.guide = false; G.step = null; } }
-/** 遮罩：只挖空這一步要碰的地方。落位動畫播完再量一次，免得量到動畫途中的位置。 */
+/** 遮罩：只挖空這一步要碰的地方。量的是排版後的最終位置，不受落位動畫影響，所以放牌當下就到位，不必等動畫播完。 */
+const restBox = (e) => { const p = e.offsetParent; if (!p || !e.matches(".yt")) return e.getBoundingClientRect(); const r = p.getBoundingClientRect(); return { left: r.left + p.clientLeft + e.offsetLeft, top: r.top + p.clientTop + e.offsetTop, width: e.offsetWidth, height: e.offsetHeight }; };
 let maskT = 0, litEls = [];
 const maskOf = () => G?.step?.mask || (litEls.length ? () => litEls : null);  // 要做的步驟挖它指定的地方；只是講解的步驟挖阿研在講的東西
 function paintMask() {
@@ -389,11 +390,11 @@ function paintMask() {
   const cut = () => {
     const f = maskOf(); if (!f) return;
     const els = [...new Set(f().filter(Boolean))].filter((e) => e.isConnected), p = 2;  // 牌距 4px；洞重疊的地方會被填回去，所以外擴 2px，也去掉已經包在別的洞裡的
-    const box = (e) => { const r = e.getBoundingClientRect(); return `M${r.left - p} ${r.top - p}h${r.width + 2 * p}v${r.height + 2 * p}h${-r.width - 2 * p}z`; };
+    const box = (e) => { const r = restBox(e); return `M${r.left - p} ${r.top - p}h${r.width + 2 * p}v${r.height + 2 * p}h${-r.width - 2 * p}z`; };
     const holes = els.filter((e) => !els.some((o) => o !== e && o.contains(e))).map(box).join("");
     $("mask").firstElementChild.setAttribute("d", `M0 0h${innerWidth}v${innerHeight}H0z` + holes); $("mask").lastElementChild.setAttribute("d", holes);
   };
-  cut(); maskT = setTimeout(() => Promise.allSettled(el.root.getAnimations({ subtree: true }).map((a) => a.finished)).then(cut), 20);
+  cut(); maskT = setTimeout(cut, 20);
 }
 function stepCheck(ev) { if (G?.step?.done?.(ev)) { const f = G.step.end; f(); } }
 const id1 = (f) => G.lv.hand.find((t) => R.face(t) === f);
