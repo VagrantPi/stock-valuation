@@ -93,6 +93,39 @@ export const LEVELS = [
   { id: "heir", years: 9, start: 28, salary: 8, bad: { from: [3, 4], again: [7, 8], len: 2, pay: 0.7, fill: 1.5 }, vary: {share: 1, size: [0.7, 0.7, 1, 1.3, 1.3]}, fill: 5, move: 1, save: 2, range: 24,
     easy: { move: 0, save: 3, bigDmg: 3, start: 20, salary: 5, fill: 2, hp: [8, 60], vary: {share: 1, size: [0.7, 0.8, 1, 1.1, 1.2]}, waves: [[4, 0], [5, 1], [5, 0], [5, 3], [5, 2], [6, 2], [6, 1], [6, 1], [6, 2]], grow: [1.05, 1.03] }, from: { granary: 1, ice: 1, shed: 1, ranch: 1, field: 1, ship: 1, pact: 2, comp: 2, charm: 2, up: 2, fork: 3, deal: 4 }, bigOn: ["snow", "hill"], hp: [10, 178], grow: [1.07, 1.06], waves: [[4, 0], [6, 1], [6, 0], [6, 3], [6, 1], [7, 2], [7, 2], [7, 1], [7, 1]],
     roads: [road("wood", [23, 0], [24, 33], [24, 64], [12, 78], [50, 100]), road("snow", [73, 0], [69, 34], [62, 58], [65, 100]), road("hill", [108, 0], [108, 34], [119, 60], [80, 100])], slots: [[11, 45], [98, 52], [49, 42], [37, 16], [56, 19], [95, 22], [121, 23], [38, 72], [77, 63]] },
+  // ── 第三章：故事每五關一段；新規則見下，其他是舊規則疊起來 ──
+  // pays：每年薪水抽幾倍；live：第 2 年起每年一定要付的生活費，每少 per 萬拆一格；learn：付 cost 學手藝，隔年起薪水多 add；swing：投資的價錢每年抽幾倍（第 1 年一定最貴，壞年頭一定最便宜）；dud：開局就有一座賠錢的牧場
+  // lend：第 year 年朋友來借錢（ask 少借／多借），借了之後每年幫忙擋 help 件小意外，odds 抽到 1 才還；rent：每年房租 each，或花 buy 買下；stay 抽這次住幾年
+  { id: "tide", years: 7, start: 26, salary: 14, live: { each: 7, per: 1 }, boost: { ranch: 0.7, field: 0.5 }, pays: [0, 0, 1, 2, 2], vary: { share: 1, size: [0.7, 0.8, 1, 1.2, 1.3] }, fill: 2, move: 1, save: 2, range: 24,
+    easy: { move: 0, save: 3, bigDmg: 3, start: 26, salary: 14, fill: 2, hp: [8, 31], vary: { share: 1, size: [0.7, 0.8, 1, 1.1, 1.2] }, waves: [[4, 0], [5, 1], [6, 2], [7, 2], [7, 1], [8, 1], [8, 2]], grow: [1.03, 1.07] }, from: { granary: 1, ice: 1, ranch: 1, field: 1, up: 2, fork: 3 }, bigOn: ["sea", "hill"], hp: [9, 36], grow: [1.03, 1.07], waves: [[4, 0], [5, 1], [7, 2], [8, 2], [8, 1], [9, 1], [9, 2]],
+    roads: [road("sea", [30, 0], [26, 27], [22, 65], [50, 100]), road("wood", [62, 0], [67, 35], [65, 60], [65, 100]), road("hill", [105, 0], [105, 30], [113, 69], [80, 100])], slots: [[51, 32], [12, 21], [90, 67], [8, 47], [81, 44], [91, 19], [121, 29], [38, 58]] },
+  { id: "craft", years: 7, start: 30, salary: 2, boost: { ranch: 1.2, field: 0.6 }, learn: { cost: 8, add: 9 }, vary: { share: 1, size: [0.7, 0.8, 1, 1.2, 1.3] }, fill: 5, move: 1, save: 2, range: 24,
+    easy: { move: 0, save: 3, bigDmg: 3, start: 27, salary: 2, fill: 4, hp: [8, 55], vary: { share: 1, size: [0.7, 0.8, 1, 1.2, 1.3] }, waves: [[4, 0], [5, 1], [7, 1], [7, 2], [7, 1], [8, 0], [8, 2]], grow: [1.03, 1.05] }, from: { granary: 1, shed: 1, ranch: 1, field: 1, up: 2, fork: 3 }, bigOn: ["sea", "hill"], hp: [9, 59], grow: [1.03, 1], waves: [[5, 0], [7, 1], [11, 1], [11, 2], [11, 1], [12, 0], [12, 2]],
+    roads: [road("sea", [20, 0], [24, 27], [15, 56], [50, 100]), road("snow", [68, 0], [63, 31], [63, 68], [65, 100]), road("hill", [105, 0], [105, 41], [118, 71], [80, 100])], slots: [[76, 43], [11, 78], [90, 19], [36, 53], [95, 64], [48, 29], [8, 26], [122, 37]] },
+  { id: "swing", years: 7, start: 37, salary: 12, swing: [0.5, 1, 1, 3, 4], boost: { ranch: 0.8, field: 0.6 }, vary: { share: 1, size: [0.7, 0.7, 1, 1.3, 1.3] }, fill: 4, move: 1, save: 2, range: 24,
+    easy: { move: 0, save: 3, bigDmg: 3, start: 26, salary: 10, fill: 4, hp: [7, 40], vary: { share: 1, size: [0.7, 0.8, 1, 1.2, 1.3] }, waves: [[4, 0], [5, 2], [8, 1], [8, 2], [8, 1], [9, 1], [9, 2]], grow: [1.03, 1.07] }, from: { granary: 1, ranch: 1, field: 1, pact: 2, comp: 2, up: 2, fork: 3 }, bigOn: ["snow", "hill"], hp: [7, 99], grow: [1.07, 1.03], waves: [[4, 0], [5, 2], [10, 1], [11, 2], [11, 1], [11, 1], [11, 3]],
+    roads: [road("wood", [21, 0], [24, 35], [17, 71], [50, 100]), road("snow", [64, 0], [62, 38], [74, 63], [65, 100]), road("hill", [103, 0], [118, 27], [108, 65], [80, 100])], slots: [[80, 38], [122, 73], [38, 62], [37, 39], [100, 36], [49, 16], [8, 39], [57, 68]] },
+  { id: "rain", years: 7, start: 18, salary: 18, live: { each: 3, per: 1 }, boost: { ranch: 0.7, field: 0.8 }, pays: [0, 0.5, 1, 1.5, 2], vary: { share: 1, size: [0.6, 0.8, 1, 1.2, 1.4] }, fill: 2, move: 1, save: 2, range: 24,
+    easy: { move: 0, save: 3, bigDmg: 3, start: 19, salary: 16, fill: 2, hp: [7, 44], vary: { share: 1, size: [0.7, 0.8, 1, 1.1, 1.2] }, waves: [[3, 0], [5, 1], [6, 1], [6, 2], [7, 1], [8, 1], [9, 1]], grow: [1.03, 1.03], boost: { ranch: 0.7, field: 1.4 }, pays: [0.2, 0.5, 1, 1.5, 1.8] }, from: { granary: 1, shed: 1, ranch: 1, field: 1, up: 2, fork: 3 }, bigOn: ["sea", "snow"], hp: [7, 43], grow: [1, 1.03], waves: [[3, 0], [4, 1], [6, 1], [6, 2], [6, 1], [6, 1], [6, 1]],
+    roads: [road("sea", [30, 0], [21, 39], [25, 65], [50, 100]), road("wood", [65, 0], [65, 34], [64, 66], [65, 100]), road("snow", [114, 0], [106, 43], [118, 67], [80, 100])], slots: [[97, 63], [10, 62], [79, 19], [51, 42], [8, 30], [122, 39], [78, 50], [51, 19]] },
+  { id: "slump", years: 7, start: 26, salary: 6, bad: { from: [3, 4], len: 2 }, swing: [0.5, 1, 1, 2, 3], boost: { ranch: 0.6, field: 0.5 }, vary: { share: 1, size: [0.7, 0.8, 1, 1.2, 1.3] }, fill: 3, move: 1, save: 2, range: 24,
+    easy: { move: 0, save: 3, bigDmg: 3, start: 28, salary: 5, fill: 4, hp: [9, 26], vary: { share: 1, size: [0.7, 0.8, 1, 1.2, 1.3] }, waves: [[4, 0], [4, 1], [5, 1], [5, 2], [5, 1], [6, 1], [7, 2]], grow: [1.03, 1.05], boost: { ranch: 0.8, field: 0.7 }, swing: [0.5, 0.75, 1, 2, 3] }, from: { granary: 1, shed: 1, ranch: 1, field: 1, up: 2, fork: 3 }, bigOn: ["wood", "hill"], hp: [9, 28], grow: [1.03, 1], waves: [[4, 0], [5, 1], [7, 1], [7, 2], [7, 1], [8, 0], [8, 2]],
+    roads: [road("wood", [34, 0], [21, 27], [18, 74], [50, 100]), road("snow", [56, 0], [62, 37], [72, 62], [65, 100]), road("hill", [107, 0], [106, 30], [109, 68], [80, 100])], slots: [[93, 31], [54, 66], [34, 65], [94, 56], [74, 15], [34, 40], [122, 62], [122, 36]] },
+  { id: "dud", years: 6, start: 13, salary: 7, dud: { pay: 1, fee: 3, back: 2 }, vary: { share: 1, size: [0.7, 0.7, 1, 1.3, 1.3] }, fill: 2, move: 1, save: 2, range: 24,
+    easy: { move: 0, save: 3, bigDmg: 3, start: 12, salary: 8, fill: 2, hp: [7, 34], vary: { share: 1, size: [0.7, 0.8, 1, 1.2, 1.3] }, waves: [[4, 0], [5, 1], [7, 0], [7, 2], [8, 1], [9, 2]], grow: [1.03, 1] }, from: { granary: 1, shed: 1, ranch: 1, field: 1, up: 2, fork: 3 }, bigOn: ["sea", "hill"], hp: [8, 35], grow: [1.02, 1], waves: [[4, 0], [5, 1], [8, 0], [8, 2], [8, 1], [9, 2]],
+    roads: [road("sea", [28, 0], [22, 35], [11, 61], [50, 100]), road("wood", [73, 0], [65, 40], [74, 64], [65, 100]), road("hill", [115, 0], [106, 31], [114, 65], [80, 100])], slots: [[53, 23], [13, 89], [113, 90], [34, 56], [83, 31], [57, 64], [96, 54], [10, 19], [122, 31]] },
+  { id: "friend", years: 6, start: 19, salary: 3, lend: { year: 2, ask: [3, 12], help: 1, odds: [0, 0, 0, 1] }, vary: { share: 1, size: [0.7, 0.8, 1, 1.1, 1.2] }, fill: 2, move: 1, save: 2, range: 24,
+    easy: { move: 0, save: 3, bigDmg: 3, start: 16, salary: 4, fill: 3, hp: [7, 47], vary: { share: 1, size: [0.7, 0.8, 1, 1.1, 1.2] }, waves: [[4, 0], [6, 1], [8, 0], [8, 2], [8, 1], [8, 2]], grow: [1.03, 1.03], lend: { year: 2, ask: [3, 15], help: 2, odds: [0, 0, 1] } }, from: { granary: 1, ranch: 1, field: 1, pact: 1, comp: 1, up: 2, fork: 3 }, bigOn: ["snow", "hill"], hp: [10, 64], grow: [1.02, 1], waves: [[4, 0], [5, 1], [8, 0], [8, 3], [8, 1], [9, 2]],
+    roads: [road("sea", [21, 0], [24, 33], [15, 57], [50, 100]), road("snow", [59, 0], [59, 33], [70, 62], [65, 100]), road("hill", [115, 0], [105, 44], [107, 68], [80, 100])], slots: [[92, 28], [34, 53], [73, 23], [121, 50], [8, 75], [8, 20], [54, 66], [92, 52]] },
+  { id: "lease", years: 7, start: 43, salary: 4, rent: { each: 9, buy: 16, stay: [2, 7], per: 1 }, vary: { share: 1, size: [0.7, 0.8, 1, 1.1, 1.2] }, fill: 5, move: 1, save: 2, range: 24,
+    easy: { move: 0, save: 3, bigDmg: 3, start: 43, salary: 7, fill: 4, hp: [8, 39], vary: { share: 1, size: [0.6, 0.8, 1, 1.2, 1.4] }, waves: [[5, 0], [6, 2], [8, 2], [9, 3], [9, 2], [10, 0], [11, 2]], grow: [1.02, 1.05] }, from: { granary: 1, ice: 1, ranch: 1, field: 1, up: 2, fork: 3 }, bigOn: ["sea", "snow"], hp: [9, 36], grow: [1.02, 1.05], waves: [[5, 0], [6, 2], [9, 2], [10, 3], [10, 2], [11, 0], [13, 2]],
+    roads: [road("sea", [13, 0], [25, 40], [13, 70], [50, 100]), road("wood", [70, 0], [64, 42], [59, 62], [65, 100]), road("snow", [118, 0], [119, 38], [117, 60], [80, 100])], slots: [[102, 47], [35, 64], [50, 33], [76, 62], [8, 38], [121, 80], [81, 30], [104, 18]] },
+  { id: "weed", years: 7, start: 23, salary: 2, bad: { from: [4, 5], len: 2, rebound: [0.5, 1, 1.5] }, dud: { pay: 1, fee: 3, back: 2 }, vary: { share: 1, size: [0.7, 0.8, 1, 1.2, 1.3] }, fill: 2, move: 1, save: 2, range: 24,
+    easy: { move: 0, save: 3, bigDmg: 3, start: 23, salary: 2, fill: 2, hp: [8, 19], vary: { share: 1, size: [0.7, 0.8, 1, 1.1, 1.2] }, waves: [[4, 0], [5, 2], [7, 1], [7, 2], [7, 1], [8, 1], [8, 2]], grow: [1.07, 1.05] }, from: { granary: 1, ranch: 1, field: 1, ship: 1, up: 2, fork: 3 }, bigOn: ["sea", "wood"], hp: [9, 29], grow: [1.07, 1.05], waves: [[4, 0], [5, 2], [8, 0], [8, 2], [8, 1], [8, 1], [8, 2]],
+    roads: [road("sea", [19, 0], [20, 27], [16, 72], [50, 100]), road("wood", [57, 0], [57, 29], [70, 60], [65, 100]), road("hill", [107, 0], [109, 36], [111, 57], [80, 100])], slots: [[90, 22], [54, 66], [33, 15], [31, 63], [83, 54], [113, 83], [70, 17], [122, 24], [33, 38]] },
+  { id: "far", years: 9, start: 31, salary: 9, bad: { from: [4, 5], len: 3, pay: 0.7, fill: 1.5 }, pays: [0, 0.4, 1, 1.6, 2], swing: [0.5, 0.75, 1, 2, 3], dud: { pay: 1, fee: 6, back: 2 }, learn: { cost: 12, add: 4 }, boost: { ranch: 1.2, field: 0.5 }, vary: { share: 1, size: [0.7, 0.8, 1, 1.2, 1.3] }, fill: 3, move: 1, save: 2, range: 24,
+    easy: { move: 0, save: 3, bigDmg: 3, start: 28, salary: 9, fill: 3, hp: [6, 85], vary: { share: 1, size: [0.7, 0.8, 1, 1.1, 1.2] }, waves: [[4, 0], [6, 1], [6, 1], [6, 2], [6, 1], [6, 3], [6, 1], [7, 1], [7, 3]], grow: [1.02, 1.05] }, from: { granary: 1, ice: 1, shed: 1, ranch: 1, field: 1, ship: 1, pact: 2, comp: 2, up: 2, fork: 3, deal: 4 }, bigOn: ["snow", "hill"], hp: [7, 117], grow: [1.02, 1.05], waves: [[4, 0], [6, 1], [6, 1], [6, 2], [7, 1], [7, 3], [7, 1], [8, 1], [8, 3]],
+    roads: [road("wood", [11, 0], [25, 29], [19, 61], [50, 100]), road("snow", [71, 0], [69, 37], [70, 61], [65, 100]), road("hill", [108, 0], [107, 31], [111, 68], [80, 100])], slots: [[12, 80], [121, 30], [56, 30], [8, 36], [55, 66], [36, 56], [83, 56], [113, 90], [94, 19]] },
 ];
 /** 普通難度：把 easy 蓋上去（只放寬數字，地圖和規則一樣）。 */
 const EASY = LEVELS.map((l) => ({ ...l, ...l.easy }));
@@ -115,7 +148,7 @@ const dealer = (s, all) => { let bag = []; return () => { if (!bag.length) { bag
 /** 這一年會來什麼：年初就排好，渡鴉照這張表預告。 */
 function wave(s) {
   const l = L(s), out = [], y = s.year - 1, z = s.size[y], a = dealer(s, l.roads.map((_, i) => i)), b = dealer(s, l.roads.flatMap((r, i) => (l.bigOn.includes(r.k) ? [i] : [])));
-  const small = Math.round(l.waves[y][0] * z), big = Math.max(0, l.waves[y][1] + (z > 1 ? 1 : z < 1 ? -1 : 0));
+  const small = Math.max(1, Math.round(l.waves[y][0] * z) - (s.friend || 0)), big = Math.max(0, l.waves[y][1] + (z > 1 ? 1 : z < 1 ? -1 : 0));
   for (let i = 0; i < small; i++) out.push({ road: i < small * l.vary.share ? s.busy[y] : a(), big: false });
   for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rng(s) * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
   for (let i = 0; i < big; i++) out.splice(Math.min(1, out.length) + Math.floor(rng(s) * out.length), 0, { road: b(), big: true });
@@ -129,6 +162,11 @@ export function newGame(level, seed, hard = false) {
   if (l.bad?.again) s.cold2 = pick(s, l.bad.again);
   // 每年哪條路最忙（busy）、是平年還是荒年（size），整局抽好；每局的總量一樣，只有順序不同
   const a = dealer(s, l.roads.map((_, i) => i)), z = dealer(s, l.vary.size); s.busy = l.waves.map(a); s.size = l.waves.map((_, i) => (i ? z() : 1));
+  if (l.pays) s.luck = l.waves.map(dealer(s, l.pays));
+  if (l.swing) s.tag = l.waves.map(dealer(s, l.swing)); // 第 1 年一定最貴：等得住的人才買得便宜
+  if (l.swing) s.tag[0] = Math.max(...l.swing);
+  if (l.rent) s.stay = pick(s, l.rent.stay);
+  if (l.dud) s.slots[0] = { type: "ranch", tier: 0, fork: "", stock: 0, left: 0, paid: 0, dud: true };
   s.foes = wave(s); return s;
 }
 const len = (s) => L(s).bad?.len || 1;
@@ -149,19 +187,22 @@ export function stat(b, k) { const c = CFG[b.type]; let v = c[k] ?? 0; if (b.tie
 const priced = (s, n) => Math.round(n * (L(s).price || 1) ** (s.year - 1));
 /** 市集那關，商船的價錢跟著熱度漲，崩跌後打回原價。 */
 const hot = (s) => { const f = fair(s); return f && s.year < s.cold ? f.price ** (s.year - 1) : 1; };
-export const cost = (s, type) => priced(s, CFG[type].cost * (type === "ship" ? hot(s) : 1));
-export const fee = (s, b) => priced(s, stat(b, "fee") * (CFG[b.type].kind === "insure" ? L(s).fee || 1 : 1));
+/** 投資今年貴還是便宜（swing）：壞年頭一定最便宜。 */
+export const tag = (s) => (!s.tag ? 1 : plagued(s) ? Math.min(...L(s).swing) : s.tag[s.year - 1]);
+export const cost = (s, type) => priced(s, CFG[type].cost * (type === "ship" ? hot(s) : 1) * (CFG[type].kind === "invest" ? tag(s) : 1));
+export const fee = (s, b) => (b.dud ? L(s).dud.fee : priced(s, stat(b, "fee") * (CFG[b.type].kind === "insure" ? L(s).fee || 1 : 1)));
 export const open = (s, k) => s.year >= (L(s).from[k] || Infinity);
 export const full = (b) => stat(b, "stock");
 export const canBuild = (s, i, type) => !s.slots[i] && open(s, type) && s.money >= cost(s, type) && s.phase !== "over";
 export function build(s, i, type) {
   if (!canBuild(s, i, type)) return false;
   const b = { type, tier: 0, fork: "", stock: 0, left: CFG[type].times || 0, paid: cost(s, type) }; b.stock = full(b);
+  if (tag(s) > 1.5 && CFG[type].kind === "invest") s.stats.dear = (s.stats.dear || 0) + 1;
   s.money -= b.paid; s.had[type] = (s.had[type] || 0) + 1; s.slots[i] = b; return true;
 }
 /** 這座下一步能怎麼升級：["up"]、兩個二選一，或沒有。保險的二選一另外開放（deal）。 */
 export function ups(s, i) {
-  const b = s.slots[i], c = b && CFG[b.type]; if (!b || b.fork) return [];
+  const b = s.slots[i], c = b && CFG[b.type]; if (!b || b.fork || b.dud) return [];
   if (c.up && !b.tier) return open(s, "up") ? ["up"] : [];
   return c.forks && open(s, c.kind === "insure" ? "deal" : "fork") ? Object.keys(c.forks) : [];
 }
@@ -183,7 +224,7 @@ export const saveCost = (s, i) => (s.foes[i]?.state === "walk" ? Math.ceil(s.foe
 export function save(s, i) { const c = saveCost(s, i); if (!c || s.money < c || s.phase !== "run") return false; s.money -= c; s.stats.saved++; s.stats.cash += c; s.foes[i].hp = 0; s.foes[i].state = "fixed"; return true; }
 /** 拆掉拿回多少：投資平常拿回買價，壞年頭剩一半；崩跌的商船只剩兩成。升級的錢拿不回來。 */
 export function refund(s, i) {
-  const b = s.slots[i]; if (!b) return 0; const c = CFG[b.type], f = fair(s);
+  const b = s.slots[i]; if (!b) return 0; if (b.dud) return L(s).dud.back; const c = CFG[b.type], f = fair(s);
   if (c.kind !== "invest") return Math.floor(cost(s, b.type) * c.back);
   if (f && b.type === "ship") return Math.floor(plagued(s) ? b.paid * 0.2 : s.year > s.cold ? Math.min(b.paid, cost(s, "ship")) : cost(s, "ship")); return Math.floor(b.paid * (struck(s, b.type) ? 0.5 : 1));
 }
@@ -198,6 +239,17 @@ export const scamAsk = (s) => (s.year === L(s).scam.year ? Math.min(s.money, L(s
 export function lokiScam(s) { const x = scamAsk(s); s.money -= x; if (s.year === L(s).scam.year) s.scam = x; else { s.loki = true; s.lost = x; } return x; }
 /** 答應洛基：看這一關他要什麼。 */
 export const lokiYes = (s) => (L(s).feast ? lokiFeast : L(s).scam ? lokiScam : fair(s) ? lokiBuy : lokiSell)(s);
+/** 學手藝：付一次學費，隔年起薪水變多。 */
+export const canLearn = (s) => !!L(s).learn && !s.skill && s.phase === "plan" && s.money >= L(s).learn.cost;
+export function learn(s) { if (!canLearn(s)) return false; s.money -= L(s).learn.cost; s.skill = L(s).learn.add; s.had.learn = s.year; return true; }
+/** 朋友來借錢：k＝0 少借一點、1 借很多。借了他就會來幫忙（隔年起少幾件小意外），錢不一定還。 */
+export const lendYear = (s) => L(s).lend?.year === s.year && s.lent === undefined;
+export const canLend = (s, k) => lendYear(s) && s.money >= L(s).lend.ask[k];
+export function lend(s, k) { if (k < 0) { s.lent = 0; return true; } if (!canLend(s, k)) return false; s.lent = L(s).lend.ask[k]; s.money -= s.lent; s.friend = L(s).lend.help; return true; }
+/** 房子：這次住 stay 年，每年付房租，或一次買下。 */
+export const renting = (s) => !!L(s).rent && !s.own && s.year <= s.stay;
+export const canOwn = (s) => renting(s) && s.phase === "plan" && s.money >= L(s).rent.buy;
+export function own(s) { if (!canOwn(s)) return false; s.money -= L(s).rent.buy; s.own = s.year; return true; }
 /** 向霜巨人借糧換錢（loan：lot 一次多少、rate 每年滾幾成、max 最多欠多少、per 結束時每欠多少拆一格）。 */
 // 有兩張借據的關：k＝"cheap" 是便宜的那張，欠的記在 s.soft
 const owed = (k) => (k ? "soft" : "debt"), note = (s, k) => L(s)[k || "loan"];
@@ -207,11 +259,11 @@ export function repay(s, k) { const x = Math.min(s[owed(k)] || 0, s.money, note(
 export const debtHit = (s) => (s.debt || s.soft ? Math.ceil((s.debt + (s.soft || 0)) / L(s).loan.per) : 0);
 
 /** 今年開始時一定要付的錢：先講好的大筆支出（goal），或停工那年的生活費（bad.live）。0＝今年沒有。 */
-export const goalDue = (s) => (L(s).goal?.year === s.year ? L(s).goal.cost : (plagued(s) && L(s).bad.live) || 0);
+export const goalDue = (s) => (L(s).goal?.year === s.year ? L(s).goal.cost : (plagued(s) && L(s).bad.live) || 0) + (renting(s) ? L(s).rent.each : 0) + (s.year > 1 && L(s).live ? L(s).live.each : 0);
 /** 開始這一年。有大筆支出就先付，付不夠的拆長屋；回傳拆了幾格。 */
 export function start(s) {
-  if (s.phase !== "plan") return 0; s.phase = "run"; s.t = 0; const due = goalDue(s), x = Math.max(0, Math.min(due, s.money)), d = Math.ceil((due - x) / ((L(s).goal || L(s).bad)?.per || 1));
-  s.money -= x; if (due) s.stats.goal = d; s.house = Math.max(0, s.house - d); return d;
+  if (s.phase !== "plan") return 0; s.phase = "run"; s.t = 0; const due = goalDue(s), x = Math.max(0, Math.min(due, s.money)), d = Math.ceil((due - x) / ((L(s).goal || L(s).bad)?.per || (L(s).rent || L(s).live)?.per || 1));
+  s.money -= x; if (due) s.stats.goal = (s.stats.goal || 0) + d; s.house = Math.max(0, s.house - d); return d;
 }
 /** 走 dt 秒。回傳這一步發生的事：{ k: "fixed"｜"covered"｜"leak"｜"empty"｜"debt"｜"yearEnd"｜"over", … } */
 export function step(s, dt) {
@@ -246,6 +298,7 @@ export function step(s, dt) {
 }
 /** 今年這座投資生多少（商船每年抽一次）。 */
 function income(s, b, back) {
+  if (b.dud) return L(s).dud.pay;
   const l = L(s), base = priced(s, stat(b, "pay") * (l.boost?.[b.type] || 1) * (1 + (l.age || 0) * (b.age || 0))), f = fair(s), bad = f ? plagued(s) : struck(s, b.type);
   if (b.type === "ship") { const m = f && s.year <= s.cold ? (bad ? 0 : f.pay) : pick(s, stat(b, "rolls")); b.roll = m; return Math.round(base * m * (bad && !f ? (l.bad.hits ? 0 : stat(b, "bad")) : 1)); }
   return Math.round(base * (bad && !f ? stat(b, "bad") : back && b.type === "ranch" && !stat(b, "bad") ? s.rebound : 1));
@@ -254,18 +307,19 @@ function income(s, b, back) {
 export function nextYear(s) {
   if (s.phase !== "done") return null;
   s.year++; const l = L(s), back = [s.cold, s.cold2].some((c) => c > 0 && s.year === c + len(s)) && !fair(s) && !l.bad.hits, got = {}; let paid = 0, cut = 0;
-  const salary = s.year >= (l.retire || Infinity) ? 0 : Math.round(priced(s, l.salary + (s.year >= l.raise?.year ? l.raise.add : 0)) * (plagued(s) ? l.bad.pay ?? 1 : 1));
+  const salary = s.year >= (l.retire || Infinity) ? 0 : Math.round(priced(s, l.salary + (s.year >= l.raise?.year ? l.raise.add : 0) + (s.skill || 0)) * (s.luck ? s.luck[s.year - 1] : 1) * (plagued(s) ? l.bad.pay ?? 1 : 1));
   if (back) s.rebound = pick(s, l.bad.rebound || CFG.rebound);
   for (const i of of(s, "invest")) { const b = s.slots[i], x = income(s, b, back), c = Math.round(x * (l.cut?.[b.type] || 0)); got[b.type] = (got[b.type] || 0) + x; cut += c; if (l.age) b.age = (b.age || 0) + 1; }
   s.money += salary + Object.values(got).reduce((a, b) => a + b, 0) - cut;
   const gain = (s.scam || 0) * 2, feast = s.feast ? Math.min(Math.max(0, s.money), s.feast) : 0; s.scam = 0; s.money += gain - feast;
+  const home = s.lent && l.lend.year === s.year - 1 ? s.lent * pick(s, l.lend.odds) : 0; s.money += home; if (home) s.repaid = home;
   s.slots.forEach((b) => {
     if (!b) return; b.on = -1; const c = CFG[b.type];
     if (c.grow) b.stock = Math.min(full(b), b.stock + full(b) * stat(b, "grow"));
-    if (c.fee) { const x = fee(s, b), ok = s.money >= x; b.left = ok ? stat(b, "times") : 0; if (ok) { s.money -= x; paid += x; } }
+    if (c.fee || b.dud) { const x = fee(s, b), ok = s.money >= x; b.left = ok ? stat(b, "times") : 0; if (ok) { s.money -= x; paid += x; } }
   });
   const old = s.debt ? Math.ceil(s.debt * l.loan.rate) : 0, soft = s.soft ? Math.ceil(s.soft * l.cheap.rate) : 0, interest = old + soft; s.debt += old; if (soft) s.soft += soft;
   s.stats.fee += paid; s.foes = wave(s); s.phase = "plan"; s.t = 0;
-  return { salary, got, cut, gain, feast, fee: paid, interest, back: back && !!got.ranch };
+  return { salary, got, cut, gain, feast, home, fee: paid, interest, back: back && !!got.ranch };
 }
 export const stars = (s) => (s.house <= 0 ? 0 : s.house >= CFG.house * 0.8 ? 3 : s.house >= CFG.house / 2 ? 2 : 1);

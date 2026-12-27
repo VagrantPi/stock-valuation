@@ -18,15 +18,15 @@ function guess(s) {
   c.house = 999; c.money = 999; c.debt = c.soft = 0; R.start(c); c.money = 0; run(c, false, 0.12); return { d: 999 - c.house, at: new Set(c.foes.flatMap((f) => (f.state === "leak" ? [f.road] : []))) };
 }
 /** 一步：[做什麼, 哪塊地, 搬去哪]。做什麼＝fill、move、borrow、repay、升級的代號，或要蓋的建築。 */
-export const act = (s, [k, i, j]) => (k === "fill" ? R.fill(s, i) : k === "move" ? R.move(s, i, j) : k === "borrow" ? R.borrow(s, i) : k === "repay" ? R.repay(s, i) > 0 : k === "sell" ? R.sell(s, i) >= 0 : k === "loki" ? R.lokiYes(s) >= 0 : C[k] ? R.build(s, i, k) : R.upgrade(s, i, k));
+export const act = (s, [k, i, j]) => (k === "fill" ? R.fill(s, i) : k === "move" ? R.move(s, i, j) : k === "borrow" ? R.borrow(s, i) : k === "repay" ? R.repay(s, i) > 0 : k === "sell" ? R.sell(s, i) >= 0 : k === "learn" ? R.learn(s) : k === "own" ? R.own(s) : k === "lend" ? R.lend(s, i) : k === "loki" ? R.lokiYes(s) >= 0 : C[k] ? R.build(s, i, k) : R.upgrade(s, i, k));
 /** 投資一年平均生多少（壞年頭先當沒有；扣掉抽成，放久會長大的算到中途）。 */
 const yields = (s, b) => { const l = R.rules(s), x = R.stat(b, "pay") * (l.boost?.[b.type] || 1) * (1 - (l.cut?.[b.type] || 0)) * (1 + (l.age || 0) * ((b.age || 0) + (l.years - s.year) / 2)), rolls = b.type === "ship" && R.stat(b, "rolls"); return x * (rolls ? rolls.reduce((a, v) => a + v, 0) / rolls.length : 1); };
 const near = (s, i, q, type) => { let n = 0; for (let y = 0; y < 100; y += 2) n += R.sees(s.level, i, q, y, type); return n; };
 /** 這塊地顧得到多少路。 */
 export const reach = (s, i) => roads(s).reduce((a, _, q) => a + near(s, i, q), 0);
 /** 有閒錢就投資：keep 留多少；fear 商船打幾折（一般人怕賭運氣）；most 最多幾座；划算（回得了本）才做；spread＝先挑還沒有的種類。log 記下做了什麼。 */
-function invest(s, todo, { keep = 3, most = 3, spread = true, skip = [], fear = 1, late = 0, ok = () => true }) {
-  const left = years(s) - s.year; if (left < 1 || R.plagued(s) || s.year < late || (s.loki && !R.LEVELS[s.level].feast && !R.LEVELS[s.level].scam)) return;
+function invest(s, todo, { keep = 3, most = 3, spread = true, skip = [], fear = 1, late = 0, blind = false, ok = () => true }) {
+  const left = years(s) - s.year; if (left < 1 || (R.plagued(s) && !(s.tag && !blind)) || (!blind && left > 1 && R.tag(s) > 1.2) || s.year < late || (s.loki && !R.LEVELS[s.level].feast && !R.LEVELS[s.level].scam)) return;
   for (let k = 0; k < 4; k++) {
     const own = R.of(s, "invest"), c = [];
     if (own.length < most) for (const t of kinds(s, "invest")) { if (skip.includes(t)) continue; const i = ids(s).filter((i) => !s.slots[i] && ok(i)).sort((a, b) => reach(s, a) - reach(s, b))[0]; if (i === undefined) continue; const v = yields(s, { type: t, tier: 0, fork: "" }) * (t === "ship" ? fear : 1) * left - R.cost(s, t) * 0.3; c.push([v / R.cost(s, t) - (spread ? 9 * own.filter((j) => s.slots[j].type === t).length : 0), R.cost(s, t), [t, i]]); }
@@ -34,6 +34,12 @@ function invest(s, todo, { keep = 3, most = 3, spread = true, skip = [], fear = 
     c.sort((a, b) => b[0] - a[0]); const p = c.find((x) => x[0] > 0 && s.money - x[1] >= keep); if (!p || !todo(p[2])) return;
   }
 }
+/** 後面章節的規則：先處理賠錢的牧場和來借錢的朋友；補好糧倉之後再想學手藝、買房子。 */
+const first = (s, todo, { dud = false, lend = 0 }) => { if (!dud) s.slots.forEach((b, i) => b?.dud && todo(["sell", i])); if (R.lendYear(s)) todo(["lend", R.canLend(s, lend) ? lend : lend > 0 && R.canLend(s, 0) ? 0 : -1]); };
+const then = (s, todo, { learn = true, house = "think" }) => {
+  const l = R.rules(s), left = years(s) - s.year; if (learn && R.canLearn(s) && s.money >= l.learn.cost + 1 && l.learn.add * left > l.learn.cost) todo(["learn"]);
+  if (R.renting(s)) { const good = l.rent.each * (s.stay - s.year + 1) > l.rent.buy; if (R.canOwn(s) && (house === "think" ? good : !good)) todo(["own"]); }
+};
 /** 先講明的大筆支出：之前第 2 年起照比例把錢留下來不動，那年不夠就先賣投資。停工那年的生活費也一樣。 */
 const saving = (plan, on, log) => (s) => {
   const g = R.rules(s).goal, due = R.goalDue(s); if (!on || (!due && !(g && s.year < g.year))) return plan(s);
@@ -43,8 +49,8 @@ const saving = (plan, on, log) => (s) => {
 /** 借哪一張：有便宜的先借便宜的；giant＝偏要借貴的。 */
 const which = (s, giant) => (R.LEVELS[s.level].cheap && !giant ? "cheap" : undefined);
 /** 仔細算的人：每次挑「少扣一格最便宜」的一步，划算才做；剩的錢投資。tau＝願意花多少萬少扣一格；slip＝幾成機率選到第二好的；skip＝不用哪些建築或升級；loan＝要不要借。 */
-export const smart = ({ tau = 6, keep = 2, slip = 0, farms = 3, skip = [], spread = true, loan = true, lazy = false, goal = true, log } = {}) => saving((s) => {
-  const todo = (a) => act(s, a) && (log?.push([s.year, ...a]), true), last = s.year === years(s);
+export const smart = ({ tau = 6, keep = 2, slip = 0, farms = 3, skip = [], spread = true, loan = true, lazy = false, goal = true, log, ...more } = {}) => saving((s) => {
+  const todo = (a) => act(s, a) && (log?.push([s.year, ...a]), true), last = s.year === years(s); first(s, todo, more);
   for (let k = 0; k < 9; k++) {
     const g = guess(s), now = g.d; if (!now) break; const c = [], m = s.money, on = (i, t) => [...g.at].some((q) => near(s, i, q, t) > 3);
     const add = (f) => { if (skip.includes(f[0])) return; const x = structuredClone(s); if (!act(x, f)) return; const d = now - guess(x).d; if (d > 0) c.push([(m - x.money + 0.2) / d, f]); };
@@ -60,11 +66,12 @@ export const smart = ({ tau = 6, keep = 2, slip = 0, farms = 3, skip = [], sprea
   if (!last && !skip.includes("less")) for (const i of R.of(s, "insure")) if (R.ups(s, i).includes("less") && s.money >= 3) { const x = structuredClone(s); if (R.upgrade(x, i, "less") && guess(x).d <= guess(s).d && (R.fee(s, s.slots[i]) - R.fee(x, x.slots[i])) * (years(s) - s.year) > R.upCost(s, i, "less")) todo(["less", i]); }
   if (!lazy || last) while (s.debt && s.money - Math.min(s.debt, 5) >= (last ? 0 : keep)) if (!todo(["repay"])) break;
   if (!lazy || last) while (s.soft && s.money - Math.min(s.soft, 5) >= (last ? 0 : keep)) if (!todo(["repay", "cheap"])) break;
-  if (!last) invest(s, todo, { keep, most: farms, skip, spread, fear: 0.6 });
+  then(s, todo, more); if (!last) invest(s, todo, { keep, most: farms, skip, spread, fear: 0.6, blind: more.blind });
 }, goal, log);
 /** 一般人：只憑直覺，不在腦中試算。看哪條路最忙，那裡沒糧倉就搬或蓋，有就補滿；特別忙就多顧一座；有大意外的路買保險或蓋糧倉；剩的錢投資，還很多就再加蓋、升級。slip＝幾成機率那一年看錯路。 */
-export const casual = ({ slip = 0.1, skip = [], spread = true, farms = 2, charm = false, loan = true, lazy = false, keep, late = 0, goal = true, giant = false, log } = {}) => saving((s) => {
+export const casual = ({ slip = 0.1, skip = [], spread = true, farms = 2, charm = false, loan = true, lazy = false, keep, late = 0, goal = true, giant = false, log, ...more } = {}) => saving((s) => {
   const todo = (a) => !skip.includes(a[0]) && act(s, a) && (log?.push([s.year, ...a]), true), n = roads(s).map((_, q) => s.foes.filter((f) => f.road === q).length), big = roads(s).map((_, q) => s.foes.some((f) => f.road === q && f.big));
+  first(s, todo, more);
   const top = rand() < slip ? Math.floor(rand() * n.length) : n.indexOf(Math.max(...n)), can = (t) => !skip.includes(t) && R.open(s, t);
   const on = (q) => ids(s).filter((i) => near(s, i, q) >= 8), guards = (b) => b?.type === G || b?.type === "ice", mine = (q) => on(q).filter((i) => guards(s.slots[i])), free = (q) => on(q).filter((i) => !s.slots[i]).sort((a, b) => near(s, b, q) - near(s, a, q))[0];
   const guard = (q, want) => { for (let k = mine(q).length; k < want && free(q) !== undefined; k++) { const from = ids(s).findIndex((i) => s.slots[i]?.type === G && !mine(q).includes(i) && !mine(top).includes(i)); if (!(from >= 0 && todo(["move", from, free(q)])) && !(q !== top && can("ice") && todo(["ice", free(q)])) && !todo([G, free(q)])) break; } for (const i of mine(q)) todo(["fill", i]); };
@@ -78,7 +85,8 @@ export const casual = ({ slip = 0.1, skip = [], spread = true, farms = 2, charm 
   if (charm && R.open(s, "charm") && !s.slots.some((x) => x?.type === "charm")) { const i = ids(s).find((i) => !s.slots[i] && near(s, i, roads(s).findIndex((q) => q.k === "wood"), "charm") > 5); if (i !== undefined) todo(["charm", i]); }
   const worst = big.some(Boolean) ? big.indexOf(true) : top, hut = ids(s).find((i) => s.slots[i]?.type === "shed");  // 工具棚放在大意外會走的路
   if (can("shed") && s.money >= 5 && !on(worst).includes(hut) && free(worst) !== undefined) todo(hut === undefined ? ["shed", free(worst)] : ["move", hut, free(worst)]);
-  invest(s, todo, { keep: keep ?? (R.rules(s).bad?.live || 3), most: farms, skip, spread, fear: 0.6, late, ok: (i) => !on(top).includes(i) || on(top).filter((j) => !s.slots[j]).length > 1 });
+  then(s, todo, more);
+  invest(s, todo, { blind: more.blind, keep: keep ?? (R.rules(s).bad?.live || R.rules(s).live?.each || 3), most: farms, skip, spread, fear: 0.6, late, ok: (i) => !on(top).includes(i) || on(top).filter((j) => !s.slots[j]).length > 1 });
   // 錢還很多：最忙的路升級、多顧一座，再顧別條路
   for (const q of n.map((_, q) => q).sort((a, b) => n[b] - n[a])) { if (s.money >= 12) better(on(q).filter((i) => s.slots[i] && C[s.slots[i].type].kind !== "invest")); if (s.money >= 12) guard(q, mine(q).length + 1); }
   if (s.money >= 12) better(R.of(s, "insure"));

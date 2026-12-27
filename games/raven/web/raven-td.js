@@ -20,9 +20,11 @@ const W = {
     mix: ["混養", "少賺一成，壞年頭還有一半"], focus: ["專養", "多賺四成，壞年頭全停"], rotate: ["輪作", "多賺兩成，壞年頭照收"], wide: ["擴田", "多賺六成，壞年頭剩四成"], fleet: ["船隊", "每年 1～2 倍，不會落空"], far: ["遠航", "可能 0，也可能 5 倍"], more: ["加保", "一年接兩次，保費多五成"], less: ["自付額", "保費剩四分之一，一成自己修"] },
   fill: "補滿存糧", fillRole: "沒補的糧倉，只剩去年用剩的糧", filled: "存糧是滿的", free: "不用錢", easy: "普通", hard: "困難", move: "搬到別處", moveRole: "連糧食一起搬", moving: "點一塊空地，就搬過去。", noRoom: "沒有空地了", early: "年初才能補糧、搬家", saved: "付 {n} 萬", poor: "錢不夠，要 {n} 萬",
   up: "擴建", borrow: "借 {n} 萬", repay: "還 {n} 萬", owe: "欠 {n}", sell: "拆掉", sellRole: "空出這塊地", noMoney: "錢不夠", noReach: "這塊地顧不到{路}",
-  teach: { busy: "今年會來的意外，都寫在路口。先看哪條路最忙。", save: "糧倉來不及修？點一下意外，付錢馬上修好。但是比先存糧貴很多。", shift: "忙的路每年不一樣！點糧倉，可以補糧，也可以搬家。", slot: "點這塊空地。", granary: "蓋糧倉，擋住今年的意外。", up: "糧倉可以擴建了，點它看看。", ranch: "新開放：牧場！每年會生錢。", fork: "擴建過的可以再升級。兩種只能選一種。", shed: "新建築：工具棚！蓋在大意外會走的路。", basket: "投資多了兩種：麥田比較穩，商船看運氣。", ice: "新建築：冰窖！糧會自己長回來，但是修得慢。", loan: "錢不夠蓋糧倉？可以先借。沒還的，每年多三成。", deal: "保險塔可以升級了。大事多就加保，想省錢就選自付額。", fair: "商船的價錢，現在一年比一年高。", insure: "這種大意外很難修。新的保險塔能接住它。", price: "東西變貴了，薪水也變多。早點蓋，比較便宜。", idle: "有一年會完全沒薪水，生活費還是要付 {n} 萬。手上要留錢。", goal: "第 {年} 年要付 {n} 萬。付不夠，就拆長屋去抵。", age: "投資放越久，每年生越多。拆掉就從頭算。", cut: "牧場生得多，可是每年被抽走一大半。先比一比麥田。", notes: "手上沒什麼錢，可以先借。兩張借據的利息差很多。", sea: "商船遇到風暴就沒收入，那時薪水也會變少。", retire: "薪水只領到第 {年} 年，之後只能靠存糧和投資。" },
+  teach: { busy: "今年會來的意外，都寫在路口。先看哪條路最忙。", save: "糧倉來不及修？點一下意外，付錢馬上修好。但是比先存糧貴很多。", shift: "忙的路每年不一樣！點糧倉，可以補糧，也可以搬家。", slot: "點這塊空地。", granary: "蓋糧倉，擋住今年的意外。", up: "糧倉可以擴建了，點它看看。", ranch: "新開放：牧場！每年會生錢。", fork: "擴建過的可以再升級。兩種只能選一種。", shed: "新建築：工具棚！蓋在大意外會走的路。", basket: "投資多了兩種：麥田比較穩，商船看運氣。", ice: "新建築：冰窖！糧會自己長回來，但是修得慢。", loan: "錢不夠蓋糧倉？可以先借。沒還的，每年多三成。", deal: "保險塔可以升級了。大事多就加保，想省錢就選自付額。", fair: "商船的價錢，現在一年比一年高。", insure: "這種大意外很難修。新的保險塔能接住它。", price: "東西變貴了，薪水也變多。早點蓋，比較便宜。", idle: "有一年會完全沒薪水，生活費還是要付 {n} 萬。手上要留錢。", goal: "第 {年} 年要付 {n} 萬。付不夠，就拆長屋去抵。", age: "投資放越久，每年生越多。拆掉就從頭算。", cut: "牧場生得多，可是每年被抽走一大半。先比一比麥田。", notes: "手上沒什麼錢，可以先借。兩張借據的利息差很多。", sea: "商船遇到風暴就沒收入，那時薪水也會變少。", retire: "薪水只領到第 {年} 年，之後只能靠存糧和投資。", tide: "薪水每年都不一樣，生活費 {n} 萬卻年年要付。手上要留錢。", craft: "付 {n} 萬學手藝，明年起薪水每年多 {m} 萬。", swing: "今年的投資特別貴。可以先等等，明年再看。", dud: "這座舊牧場，每年要付 {n} 萬修理費。點它看看。", lease: "這次要住 {年} 年。每年付 {n} 萬房租，或一次付 {m} 萬買下。" },
+  learn: "付 {n} 萬學手藝，每年多 {m} 萬", own: "付 {n} 萬買下房子，不用再付房租", stay: "還要住 {n} 年", tag: "投資價錢 {n} 倍。", tagSame: "投資價錢照舊。", dud: "快塌的牧場", old: "快塌的", dudRole: "每年生 {n} 萬，卻要付 {m} 萬修理",
+  friend: "老朋友來借錢", lendAsk: "我最近手頭很緊。能不能借我一點？", lendTip: "他會來幫忙，每年少 {n} 件小意外。錢不一定會還。", lendYes: "借 {n} 萬", lendNo: "這次不借",
   pick: "點地圖上的空地來蓋", go: "開始這一年", pause: "暫停", resume: "繼續", speed: "{n} 倍", hp: "糧倉會拉住意外，慢慢修好。", noPromise: "真實投資不保證漲回來。", unsure: "之後會補回多少，沒人知道。",
-  loki: "洛基的耳語", whisper: { herd: "牛羊都病了，還留著牧場做什麼？拆了換錢吧！", basket: "什麼都在跌，還等什麼？趁現在全部換成錢吧！", fair: "大家都賺翻了，你還在等什麼？把錢全拿來買商船！", winter: "三個冬天都沒有收入喔。現在拆，至少拿得回一些。", boat: "新船的錢還沒湊齊吧？牛羊快拆了換錢！", flock: "養了這麼多年，一病就全沒了。快拆了吧！", feast: "錢變多了，當然要年年辦宴會！先送你 {n} 萬當禮金。", recipe: "今年交給我 {n} 萬，明年還你兩倍。怎麼賺的？這個不方便說。", recipe2: "看吧，大家都拿到兩倍了！這次把錢全部交給我，明年再還兩倍。", heir: "壞年頭來了，還留著做什麼？全部拆了換錢吧！" }, bad: { herd: "牛瘟來了，牧場今年不生錢。", basket: "牛瘟來了，牧場暫時不生錢。", fair: "商船又漲價了，市集擠滿了人。", winter: "大寒冬來了，牧場三年不生錢。", boat: "牛瘟來了，牧場暫時不生錢。", flock: "牛瘟來了，牧場今年不生錢。", feast: "薪水變多了，大家都很高興。", recipe: "洛基手上拿著一個小瓶子。", heir: "壞年頭來了，牧場暫時不生錢。" }, lokiYes: "全部拆掉，拿回 {n} 萬", lokiNo: "留著，不賣", lokiBuy: "把 {n} 萬全拿去買", lokiPass: "不跟", feastYes: "好，之後每年花 {n} 萬", feastNo: "不辦，錢存起來", scamYes: "交出 {n} 萬", scamNo: "不交", due: "付 {n} 萬，開始這一年", dueSoon: "第 {年} 年要付 {n} 萬", notes: "看兩張借據", lender: ["村裡的公庫", "霜巨人"], noteB: "{誰}：借 {n} 萬，每年多還 {利}%", noteR: "還{誰} {n} 萬", owes: "欠公庫 {a} 萬・欠霜巨人 {b} 萬", aged: "放第 {n} 年，每年生 {m} 萬", cutRole: "每年生 {n} 萬，被抽走 {c} 萬",
+  loki: "洛基的耳語", whisper: { herd: "牛羊都病了，還留著牧場做什麼？拆了換錢吧！", basket: "什麼都在跌，還等什麼？趁現在全部換成錢吧！", fair: "大家都賺翻了，你還在等什麼？把錢全拿來買商船！", winter: "三個冬天都沒有收入喔。現在拆，至少拿得回一些。", boat: "新船的錢還沒湊齊吧？牛羊快拆了換錢！", flock: "養了這麼多年，一病就全沒了。快拆了吧！", feast: "錢變多了，當然要年年辦宴會！先送你 {n} 萬當禮金。", recipe: "今年交給我 {n} 萬，明年還你兩倍。怎麼賺的？這個不方便說。", recipe2: "看吧，大家都拿到兩倍了！這次把錢全部交給我，明年再還兩倍。", heir: "壞年頭來了，還留著做什麼？全部拆了換錢吧！", slump: "價錢掉成這樣，還會再跌喔！快拆了換錢！", weed: "牛羊都病了，通通拆掉，心裡多輕鬆！", far: "這裡又不是你家，拆了換錢就走吧！" }, bad: { herd: "牛瘟來了，牧場今年不生錢。", basket: "牛瘟來了，牧場暫時不生錢。", fair: "商船又漲價了，市集擠滿了人。", winter: "大寒冬來了，牧場三年不生錢。", boat: "牛瘟來了，牧場暫時不生錢。", flock: "牛瘟來了，牧場今年不生錢。", feast: "薪水變多了，大家都很高興。", recipe: "洛基手上拿著一個小瓶子。", heir: "壞年頭來了，牧場暫時不生錢。", slump: "牛瘟來了，牧場暫時不生錢。", weed: "牛瘟來了，牧場暫時不生錢。", far: "寒冬來了，牧場暫時不生錢。" }, lokiYes: "全部拆掉，拿回 {n} 萬", lokiNo: "留著，不賣", lokiBuy: "把 {n} 萬全拿去買", lokiPass: "不跟", feastYes: "好，之後每年花 {n} 萬", feastNo: "不辦，錢存起來", scamYes: "交出 {n} 萬", scamNo: "不交", due: "付 {n} 萬，開始這一年", dueSoon: "第 {年} 年要付 {n} 萬", notes: "看兩張借據", lender: ["村裡的公庫", "霜巨人"], noteB: "{誰}：借 {n} 萬，每年多還 {利}%", noteR: "還{誰} {n} 萬", owes: "欠公庫 {a} 萬・欠霜巨人 {b} 萬", aged: "放第 {n} 年，每年生 {m} 萬", cutRole: "每年生 {n} 萬，被抽走 {c} 萬",
   win: "你守住了長屋！", lose: "長屋沒守住", loseAt: "撐到第 {年} 年", again: "再玩一次", retry: "再來一次", next: "繼續", home: "回地圖", redo: "重來這一關", life: "現實中", pace: "遊戲裡的投資賺得比真實投資快很多。",
   play: "開始第 {n} 關", cont: "繼續第 {n} 關（第 {年} 年）", locked: "守住第 {n} 關就開放", drop: "第 {n} 關玩到一半。開始別關，那一局就不保留。", codex: "圖鑑", set: "設定", lock: "玩到第 {n} 關解鎖", lore: "神話與歷史", term: "理財名詞",
   soundOn: "聲音：開", soundOff: "聲音：關", story: "再看一次序章", wipe: "清除所有進度", wipeAsk: "星星和圖鑑都會清掉，不能復原。", wipeYes: "清除", cancel: "取消",
@@ -36,7 +38,7 @@ const store = () => { if (s?.phase === "plan") snap = JSON.stringify(s); try { l
 const announce = (x) => { $("live").textContent = x; };
 const say = (x, bad, sub) => { const n = $("note"); n.innerHTML = x ? `<span>${esc(x)}${sub ? `<small>${esc(sub)}</small>` : ""}</span>` : ""; n.className = bad ? "bad" : ""; if (x) announce(x + (sub || "")); };
 /** 年初：渡鴉的話，下面一行是帳目；還有先講好的大筆支出就一直提醒。 */
-const news = () => { const g = L().goal; say(T.raven(s), R.plagued(s) || R.goalDue(s) > 0, [s.bill, g && s.year < g.year && fill(W.dueSoon, { 年: g.year, n: g.cost })].filter(Boolean).join("・")); };
+const news = () => { const g = L().goal, k = R.tag(s); say(T.raven(s) + (s.tag && R.open(s, "ranch") ? (k === 1 ? W.tagSame : fill(W.tag, { n: k })) : ""), R.plagued(s) || g?.year === s.year, [s.bill, R.renting(s) && fill(W.stay, { n: s.stay - s.year + 1 }), g && s.year < g.year && fill(W.dueSoon, { 年: g.year, n: g.cost })].filter(Boolean).join("・")); };
 const btn = (act, label, cls = "b") => `<button class="${cls}" data-act="${act}">${esc(label)}</button>`;
 
 /* ── 抽屜 ── */
@@ -85,9 +87,9 @@ const once = async (id, panels) => { if (save.seen.includes(id)) return; await t
 const starText = (n) => "★".repeat(n) + "☆".repeat(3 - n);
 function world() {
   hold++; const el = document.createElement("div"), mid = snap && JSON.parse(snap), top = opened(); el.id = "intro"; el.className = "world"; $("rv").append(el);
-  const CH = 10, nodes = [...V.NODES, ...V.NODES2]; let pick = mid ? mid.level : Math.min(top, save.stars.findIndex((n) => !n) < 0 ? top : save.stars.findIndex((n) => !n));
+  const CH = 10, nodes = R.LEVELS.map((_, i) => V.nodesOf(Math.floor(i / CH))[i % CH]); let pick = mid ? mid.level : Math.min(top, save.stars.findIndex((n) => !n) < 0 ? top : save.stars.findIndex((n) => !n));
   let ch = Math.floor(pick / CH);
-  el.innerHTML = `<div class="tabs">${T.CHAPTERS.map((x, i) => `<button data-ch="${i}">${esc(x)}${i * CH > top ? " 🔒" : ""}</button>`).join("")}</div><div class="pic"><canvas aria-hidden="true"></canvas>${T.LEVELS.map((l, i) => `<button class="node" data-n="${i}" style="left:${nodes[i][0] * 100}%;top:${nodes[i][1] * 100}%"><b>${i > top ? "🔒" : i + 1}</b><span><i>${esc(l.name)}</i><small>${i > top ? "" : starText(save.stars[i])}</small></span></button>`).join("")}</div><div class="cap"></div>`;
+  el.innerHTML = `<div class="tabs">${T.CHAPTERS.map((x, i) => `<button data-ch="${i}" aria-label="第${T.CN[i]}章　${esc(x)}">第${T.CN[i]}章<span>　${esc(x)}</span>${i * CH > top ? " 🔒" : ""}</button>`).join("")}</div><div class="pic"><canvas aria-hidden="true"></canvas>${T.LEVELS.map((l, i) => `<button class="node${i >= 20 && !(i % 5) ? " flag" : ""}" data-n="${i}" style="left:${nodes[i][0] * 100}%;top:${nodes[i][1] * 100}%"><b>${i > top ? "🔒" : i + 1}</b><span><i>${esc(l.name)}</i><small>${i > top ? "" : starText(save.stars[i])}</small></span></button>`).join("")}</div><div class="cap"></div>`;
   const draw = () => { const cv = el.querySelector("canvas"); if (cv.clientWidth) V.world(cv, top - ch * CH, save.stars[ch * CH + CH - 1] > 0, ch); };
   const isMid = () => mid?.level === pick && (!R.LEVELS[pick].easy || mid.hard === !!save.mode);
   const card = () => { const l = T.LEVELS[pick], lock = pick > top, go = isMid(), mode = (hard, w, n) => `<button data-act="${hard ? "hard" : "easy"}" aria-pressed="${!!save.mode === hard}" aria-label="${w}，${n} 顆星">${w}　${starText(n)}</button>`;
@@ -144,7 +146,7 @@ const pt = (r, y) => [(roadX(r, y) * cols / V.COLS + 0.5) * cell, V.tdY(y, P) * 
 /** 空地 i 顧得到哪幾條路（第幾條）；type 是保險塔時只看它管的那一條。 */
 const reach = (i, type) => L().roads.flatMap((r, n) => { for (let y = 0; y < 100; y += 4) if (R.sees(s.level, i, n, y, type, s.slots[i]?.fork)) return [n]; return []; });
 /** 二選一選了第幾個（0＝還沒選）。 */
-const forkNo = (b) => (b.fork ? Object.keys(C[b.type].forks).indexOf(b.fork) + 1 : 0), label = (b) => (b.fork ? W.fork[b.fork][0] + "・" : b.tier ? "擴建的" : "") + W.name[b.type];
+const forkNo = (b) => (b.fork ? Object.keys(C[b.type].forks).indexOf(b.fork) + 1 : 0), label = (b) => (b.dud ? W.old : b.fork ? W.fork[b.fork][0] + "・" : b.tier ? "擴建的" : "") + W.name[b.type];
 function drawMap() {
   const el = $("map"), W0 = el.clientWidth;
   // 桌面：格子放大到直的約 130 列，橫的多出來的格子讓路攤開
@@ -157,7 +159,7 @@ function drawMap() {
       if (!b && sel < 0 && paySave(e)) return; if (b && +b.dataset.i !== sel) openPop(+b.dataset.i); else closePop(); };
     el.onpointerover = el.onpointerout = (e) => { if (e.pointerType !== "mouse") return; const b = e.type === "pointerover" && e.target.closest(".slot"); hov = b ? +b.dataset.i : -1; drawFx(); };
   }
-  const snow = R.winter(s) > 0, built = s.slots.map((b) => b && { type: b.type, tier: b.tier, fork: forkNo(b), sick: sick(b) }), key = [W0, cols, rows, snow, JSON.stringify(built)].join();
+  const snow = R.winter(s) > 0, built = s.slots.map((b) => b && { type: b.type, tier: b.tier, fork: forkNo(b), sick: b.dud || sick(b) }), key = [W0, cols, rows, snow, JSON.stringify(built)].join();
   if (key !== mapKey) {
     mapKey = key; P = V.tdPlan(rows); V.weave(el.querySelector("canvas"), V.tdMap(rows, { roads: l.roads.map((r, i) => ({ k: r.k, x: (y) => roadX(i, y) })), slots: l.slots, built, snow, roof: { pact: C.pact.on, comp: C.comp.on, charm: C.charm.on } }, cols)); el.querySelectorAll(".road").forEach((b) => { b.style.top = wide.matches ? 7 * cell + 4 + "px" : ""; });
     el.querySelectorAll(".slot").forEach((b, i) => { const [x, y] = at(i), w = Math.max(44, 16 * cell), o = s.slots[i]; b.toggleAttribute("data-e", !o); Object.assign(b.style, { left: x - w / 2 + "px", top: y - w / 2 + "px", width: w + "px", height: w + "px" });
@@ -191,7 +193,7 @@ function drawPanel() {
   $("year").innerHTML = `第 ${s.year} 年／${L().years}<small>　${esc(T.LEVELS[s.level].name)}</small>`;
   const run = s.phase !== "plan", loan = L().loan, due = R.goalDue(s), owe = s.debt + (s.soft || 0), key = [owe, s.money, s.house, run, paused, speed].join(); if ($("panel").dataset.k === key) return; $("panel").dataset.k = key;
   $("panel").innerHTML = `<div class="bar"><span>錢<b id="money">${s.money} 萬</b>${owe ? `<i class="owe">${fill(W.owe, { n: owe })}</i>` : ""}</span><span class="${s.house < C.house / 2 ? "low" : ""}" role="img" aria-label="長屋還有 ${s.house} 格，共 ${C.house} 格">長屋<span class="pips">${Array.from({ length: C.house }, (_, i) => `<i class="${i < s.house ? "" : "off"}"></i>`).join("")}</span></span></div>
-    ${run ? `<div class="ctl"><button class="b" data-act="pause">${paused ? "▶ " + W.resume : "⏸ " + W.pause}</button><button class="b" data-act="fast" aria-label="速度 ${speed} 倍，點一下換下一段">▶▶ ${fill(W.speed, { n: speed })}</button></div>` : (L().cheap ? `<div class="ctl loan"><button class="b both" data-act="notes">${W.notes}</button></div>` : loan ? `<div class="ctl loan"><button class="b" data-act="borrow" ${R.canBorrow(s) ? "" : "disabled"}>${fill(W.borrow, { n: loan.lot })}</button><button class="b" data-act="repay" ${s.debt && s.money ? "" : "disabled"}>${fill(W.repay, { n: Math.min(loan.lot, s.debt || loan.lot, s.money || loan.lot) })}</button></div>` : "") + btn("go", due ? fill(W.due, { n: due }) : W.go, "go")}`;
+    ${run ? `<div class="ctl"><button class="b" data-act="pause">${paused ? "▶ " + W.resume : "⏸ " + W.pause}</button><button class="b" data-act="fast" aria-label="速度 ${speed} 倍，點一下換下一段">▶▶ ${fill(W.speed, { n: speed })}</button></div>` : (L().learn && !s.skill ? `<div class="ctl loan"><button class="b both" data-act="learn" ${R.canLearn(s) ? "" : "disabled"}>${fill(W.learn, { n: L().learn.cost, m: L().learn.add })}</button></div>` : "") + (R.renting(s) ? `<div class="ctl loan"><button class="b both" data-act="own" ${R.canOwn(s) ? "" : "disabled"}>${fill(W.own, { n: L().rent.buy })}</button></div>` : "") + (L().cheap ? `<div class="ctl loan"><button class="b both" data-act="notes">${W.notes}</button></div>` : loan ? `<div class="ctl loan"><button class="b" data-act="borrow" ${R.canBorrow(s) ? "" : "disabled"}>${fill(W.borrow, { n: loan.lot })}</button><button class="b" data-act="repay" ${s.debt && s.money ? "" : "disabled"}>${fill(W.repay, { n: Math.min(loan.lot, s.debt || loan.lot, s.money || loan.lot) })}</button></div>` : "") + btn("go", due ? fill(W.due, { n: due }) : W.go, "go")}`;
 }
 /** 兩張借據：借和還都在這裡，利息並排看。 */
 async function notes() {
@@ -214,8 +216,8 @@ function openPop(i) {
   const own = () => { const fc = R.fillCost(s, i), rows = []; if (b.type === "granary") rows.push(row("fill", W.fill, fc ? fc + " 萬" : "", W.fillRole, plan && fc && s.money >= fc, !plan ? W.early : fc ? W.noMoney : W.filled));
     if (R.movable(b)) rows.push(row("move", W.move, L().move ? L().move + " 萬" : W.free, b.type === "granary" ? W.moveRole : "", R.canMove(s, i) && s.slots.includes(null), !plan ? W.early : s.slots.includes(null) ? W.noMoney : W.noRoom));
     for (const u of R.ups(s, i)) rows.push(row(u, u === "up" ? W.up : W.fork[u][0], R.upCost(s, i, u) + " 萬", u === "up" ? W.upRole[b.type] : W.fork[u][1], R.canUp(s, i, u)));
-    if (b.type !== "granary") rows.push(row("sell", `${W.sell}${W.name[b.type]}`, `+${R.refund(s, i)} 萬`, W.sellRole, true)); return rows.join(""); };
-  const el = document.createElement("div"); el.id = "pop"; el.innerHTML = b ? `<p>${esc(label(b))}（${esc(W.real[b.type])}）${L().age && C[b.type].kind === "invest" ? `<br>${esc(fill(W.aged, { n: (b.age || 0) + 1, m: Math.round(R.stat(b, "pay") * (1 + L().age * (b.age || 0))) }))}` : ""}</p>${own()}` : shop();
+    if (b.type !== "granary") rows.push(row("sell", `${W.sell}${b.dud ? W.dud : W.name[b.type]}`, `+${R.refund(s, i)} 萬`, W.sellRole, true)); return rows.join(""); };
+  const el = document.createElement("div"); el.id = "pop"; el.innerHTML = b ? `<p>${esc(label(b))}${b.dud ? `<br>${esc(fill(W.dudRole, { n: L().dud.pay, m: L().dud.fee }))}` : `（${esc(W.real[b.type])}）`}${L().age && C[b.type].kind === "invest" && !b.dud ? `<br>${esc(fill(W.aged, { n: (b.age || 0) + 1, m: Math.round(R.stat(b, "pay") * (1 + L().age * (b.age || 0))) }))}` : ""}</p>${own()}` : shop();
   $(wide.matches ? "shop" : "map").append(el); const place = () => { const [x, y] = at(i), m = $("map"), r = Math.max(22, 8 * cell) + 14, h = el.offsetHeight, above = y - r - h;
   if (!wide.matches) { el.style.left = Math.max(4, Math.min(m.clientWidth - el.offsetWidth - 4, x - el.offsetWidth / 2)) + "px"; el.style.top = (above >= 2 && y > m.clientHeight / 2 || y + r + h > innerHeight - m.getBoundingClientRect().top - 4 ? above : y + r) + "px";  /* 矮螢幕放不下時蓋到下面的按鈕區，不壓住選的空地 */ } }; place();
   document.querySelector(`.slot[data-i="${i}"]`).classList.add("sel"); el.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
@@ -228,8 +230,12 @@ function openPop(i) {
 /* ── 一年 ── */
 const busiest = () => { const n = L().roads.map((_, r) => s.foes.filter((f) => f.road === r).length); return document.querySelector(`.road[data-r="${n.indexOf(Math.max(...n))}"] div`); };
 async function planYear() {
-  const l = L(), w = R.winter(s), n = R.of(s, "invest").length, hot = R.fair(s); floats = []; draw();
+  const l = L(), w = R.winter(s), n = R.of(s, "invest").filter((i) => !s.slots[i].dud).length, hot = R.fair(s); floats = []; draw();
   if (w && l.id === "winter" && s.told !== s.year) { A.play("cold"); await tell(T.WINTER[w - 1]); s.told = s.year; store(); }
+  if (R.lendYear(s)) {
+    const { ask, help } = l.lend, act = await sheet(`<h2>${esc(W.friend)}</h2><p class="q">「${esc(W.lendAsk)}」</p><p>${esc(fill(W.lendTip, { n: help }))}</p><div class="btns">${ask.map((n, k) => `<button class="b" data-act="lend${k}" ${s.money >= n ? "" : "disabled"}>${esc(fill(W.lendYes, { n }))}</button>`).join("")}${btn("lend-1", W.lendNo)}</div>`, { cls: "lend" });
+    R.lend(s, +act.slice(4)); A.play("page"); store(); draw();
+  }
   if (R.lokiYear(s) && (l.feast || l.scam) && s.asked !== s.year && (l.feast || s.money > 0)) {
     s.asked = s.year; A.play("loki"); const f = l.feast, again = l.scam && s.year > l.scam.year, n = f ? f.gift : R.scamAsk(s);
     const act = await sheet(`<h2>${esc(W.loki)}</h2><p>${esc(W.bad[l.id])}</p><p class="q">「${esc(fill(W.whisper[again ? "recipe2" : l.id], { n }))}」</p><div class="btns">${btn("yes", fill(f ? W.feastYes : W.scamYes, { n: f ? f.cost : n }))}${btn("no", f ? W.feastNo : W.scamNo)}</div>`, { cls: "loki" });
@@ -246,7 +252,8 @@ async function planYear() {
   if (l.id === "herd" && s.year === l.from.ranch && empty >= 0) await teach("ranch", slot(empty));
   if (l.id === "herd" && s.year >= l.from.fork) { const i = find((b, i) => R.ups(s, i).length === 2); if (i >= 0) await teach("fork", slot(i)); }
   const one = { roof: ["shed", 1, () => document.querySelector(".road .big") || document.querySelector('.road[data-r="1"]')], basket: ["basket", 1, slot(empty)], wolf: ["ice", 1, slot(empty)], debt: ["loan", 1, () => document.querySelector('[data-act="borrow"]')], deal: ["deal", l.from.deal, () => slot(find((b) => C[b.type].kind === "insure"))() || document.querySelector(".road .big")], fair: ["fair", 1, slot(empty)],
-    idle: ["idle", 1, () => $("money"), { n: l.bad?.live }], boat: ["goal", 1, () => $("note"), { 年: l.goal?.year, n: l.goal?.cost }], flock: ["age", 1, slot(empty)], cut: ["cut", 1, slot(empty)], notes: ["notes", 1, () => document.querySelector('[data-act="notes"]')], sea: ["sea", 1, slot(empty)], rest: ["retire", 1, () => $("money"), { 年: l.retire - 1 }] }[l.id];
+    idle: ["idle", 1, () => $("money"), { n: l.bad?.live }], boat: ["goal", 1, () => $("note"), { 年: l.goal?.year, n: l.goal?.cost }], flock: ["age", 1, slot(empty)], cut: ["cut", 1, slot(empty)], notes: ["notes", 1, () => document.querySelector('[data-act="notes"]')], sea: ["sea", 1, slot(empty)], rest: ["retire", 1, () => $("money"), { 年: l.retire - 1 }],
+    tide: ["tide", 2, () => $("money"), { n: l.live?.each }], craft: ["craft", 1, () => document.querySelector('[data-act="learn"]'), { n: l.learn?.cost, m: l.learn?.add }], swing: ["swing", 1, slot(empty)], dud: ["dud", 1, slot(0), { n: l.dud?.fee }], lease: ["lease", 1, () => document.querySelector('[data-act="own"]'), { 年: s.stay, n: l.rent?.each, m: l.rent?.buy }] }[l.id];
   if (one && s.year === one[1]) await teach(one[0], one[2], false, one[3]);
   if (l.id === "pact" && s.year >= l.from.pact && document.querySelector(".road .big")) await teach("insure", () => document.querySelector(".road .big"));
   if (l.id === "wolf" && s.year === 2) await teach("price", () => $("money"));
@@ -281,7 +288,7 @@ async function finish() {
   const act = await sheet(`<h2>${esc(n ? W.win : W.lose)}</h2><p class="stars" role="img" aria-label="${n} 顆星">${starText(n)}</p><p class="big">${esc(n ? `長屋剩 ${s.house} 格` : fill(W.loseAt, { 年: s.year }))}</p>
     ${n ? "" : `<p>穆寧：「${esc(T.LOSE)}」</p>`}<p class="q">${esc(what)}</p><div class="card"><b>${esc(W.life)}</b><p>${esc(life)}</p></div>${s.had.ranch || s.had.field || s.had.ship ? `<p class="fine">${esc(W.pace + W.noPromise)}</p>` : ""}
     <div class="btns">${n ? btn("map", W.next, "go") + btn("again", W.again) : btn("again", W.retry, "go") + btn("map", W.home)}</div>`);
-  if (n && act === "map") { if (lv === 9) await tell(T.ending(n)); else if (lv === R.LEVELS.length - 1) await tell(T.ending2(n)); else if (first) await tell(T.LEVELS[lv].done); }
+  if (n && act === "map") { if (T.ENDINGS[lv]) await tell(T.ENDINGS[lv](n)); else if (first) await tell(T.LEVELS[lv].done || []); }
   return act;
 }
 const fresh = (level) => { s = R.newGame(level, seedArg ?? (Math.random() * 2 ** 32) >>> 0, !!save.mode); paused = false; floats = []; mapKey = ""; say(""); store(); };
@@ -297,11 +304,11 @@ let go = null;
 /** 玩一關，從 s 現在的年初開始。 */
 async function playLevel() {
   if (s.level === 10) await once("chapter2", T.CHAPTER2);
-  await once("open-" + L().id, T.LEVELS[s.level].open); news(); draw();
+  await once("open-" + L().id, T.LEVELS[s.level].open || []); news(); draw();
   for (;;) {
     const wait = new Promise((ok) => { go = ok; }); await planYear(); news(); await wait; go = null; await runYear();
     if (s.phase === "over") return finish();
-    const a = R.nextYear(s); s.bill = [["薪水", a.salary], ["投資", (a.got.ranch || 0) + (a.got.field || 0), a.got.ranch !== undefined || a.got.field !== undefined], ["商船", a.got.ship, a.got.ship !== undefined], ["抽成", -a.cut, a.cut], ["祕方", a.gain, a.gain], ["宴會", -a.feast, a.feast], ["保費和保養", -a.fee, a.fee], ["欠款", a.interest, a.interest]].filter(([, , on = true]) => on).map(([k, n]) => `${k} ${n < 0 ? "−" : "+"}${Math.abs(n)}`).join("・") + " 萬"; store(); news();
+    const a = R.nextYear(s); s.bill = [["薪水", a.salary], ["投資", (a.got.ranch || 0) + (a.got.field || 0), a.got.ranch !== undefined || a.got.field !== undefined], ["商船", a.got.ship, a.got.ship !== undefined], ["朋友還錢", a.home, a.home], ["抽成", -a.cut, a.cut], ["祕方", a.gain, a.gain], ["宴會", -a.feast, a.feast], [L().dud ? "保費和修理" : "保費和保養", -a.fee, a.fee], ["欠款", a.interest, a.interest]].filter(([, , on = true]) => on).map(([k, n]) => `${k} ${n < 0 ? "−" : "+"}${Math.abs(n)}`).join("・") + " 萬"; store(); news();
   }
 }
 async function main() {
@@ -315,7 +322,7 @@ async function main() {
   const to = save.goto; delete save.goto; if (save.s?.v === R.VERSION && save.s.phase === "plan") snap = JSON.stringify(save.s); delete save.s; A.setSound(save.sound);
   addEventListener("pointerdown", A.wake, true); addEventListener("keydown", A.wake, true);
   $("shop").firstElementChild.textContent = W.pick; $("menu").onclick = menu; $("cm").onclick = () => { if (!$("dlg").open) legal(); }; document.documentElement.style.setProperty("--trim", `url(${V.trim()})`);
-  $("panel").innerHTML = ""; $("panel").onclick = (e) => { const act = e.target.closest("[data-act]")?.dataset.act; if (act === "go") { closePop(); if (!hold) go?.(); } if (act === "pause") paused = !paused; if (act === "fast") faster(); if (act === "notes") return void notes(); if (act === "borrow" || act === "repay") { R[act](s); A.play("page"); store(); } drawPanel(); };
+  $("panel").innerHTML = ""; $("panel").onclick = (e) => { const act = e.target.closest("[data-act]")?.dataset.act; if (act === "go") { closePop(); if (!hold) go?.(); } if (act === "pause") paused = !paused; if (act === "fast") faster(); if (act === "notes") return void notes(); if (["borrow", "repay", "learn", "own"].includes(act)) { R[act](s); if (act === "learn" || act === "own") news(); A.play("page"); store(); } drawPanel(); };
   document.onkeydown = (e) => { if (!s || $("dlg").open || $("intro") || $("spot")) return; if (e.key === "Escape") { if (moving >= 0) { moving = -1; $("map").classList.remove("moving"); news(); } else if (sel >= 0) closePop(); else if (s.phase === "run") paused = !paused; } else if (e.key.toLowerCase() === "f") faster(); else return; drawPanel(); };
   document.onvisibilitychange = () => { if (document.hidden && s?.phase === "run") { paused = true; drawPanel(); } };
   new ResizeObserver(() => { if (!s) return; const i = sel; closePop(); draw(); if (i >= 0) openPop(i); }).observe($("map"));

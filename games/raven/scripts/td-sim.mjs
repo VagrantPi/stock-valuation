@@ -1,13 +1,15 @@
-// 塔防的數字門檻：二十關 × 普通／困難，每種玩法玩很多局，沒過就以錯誤碼結束。
+// 塔防的數字門檻：每關 × 普通／困難，每種玩法玩很多局，沒過就以錯誤碼結束。
 // 用法：node scripts/td-sim.mjs [局數，預設 300] [只跑第幾關] [從哪個種子開始，換一批沒調過的複驗用]；關數填 99 是「每種建築、每個二選一都有用」
 import * as R from "../web/raven-td-rules.js";
 import * as P from "./td-players.mjs";
-/** 每關要教的事：不照做會怎樣。[說明, 一般人改成怎麼玩]；"loki"＝聽洛基的。 */
+/** 每關要教的事：不照做會怎樣。[說明, 一般人改成怎麼玩]；"loki"＝聽洛基的。第三章起兩條以上的是組合關，每條各少 10 就好。 */
 export const LESSON = {
   home: [], herd: [["聽洛基賣光", "loki"]], roof: [["不蓋工具棚", { skip: ["shed"] }]], pact: [["不買保險", { skip: ["pact", "comp"] }]], basket: [["只押牧場", { skip: ["field", "ship"] }]],
   wolf: [["只存錢不投資", { farms: 0 }]], debt: [["不借糧硬撐", { loan: false }], ["借了不還", { lazy: true }]], deal: [["保險不升級", { skip: ["more", "less"] }]], fair: [["聽洛基追高", "loki"]], winter: [["聽洛基賣光", "loki"]],
   idle: [["錢全拿去投資不留", { farms: 4, keep: 0, goal: false }]], boat: [["沒把大筆支出留下來", { goal: false, farms: 4 }]], flock: [["第 4 年才開始投資", { late: 4 }]], cut: [["只看賺多少、不看抽成", { skip: ["field"] }]], feast: [["年年辦宴會", "loki"]],
   recipe: [["把錢交給洛基", "loki"]], notes: [["借貴的那張", { giant: true }]], sea: [["只押商船", { skip: ["ranch", "field"] }]], rest: [["只存錢不投資", { farms: 0 }]], heir: [["聽洛基賣光", "loki"]],
+  tide: [["不留錢過少薪水的年頭", { farms: 4, keep: 0, goal: false }]], craft: [["不學手藝", { learn: false }]], swing: [["不看價錢就買", { blind: true }]], rain: [["不蓋工具棚", { skip: ["shed"] }], ["不留錢", { farms: 4, keep: 0, goal: false }]], slump: [["不看價錢就買", { blind: true }], ["聽洛基賣光", "loki"]],
+  dud: [["留著賠錢的牧場", { dud: true }]], friend: [["借他一大筆", { lend: 1 }]], lease: [["不看住多久", { house: "wrong" }]], weed: [["留著賠錢的牧場", { dud: true }], ["只押牧場", { skip: ["field", "ship"] }]], far: [["留著賠錢的牧場", { dud: true }], ["聽洛基賣光", "loki"]],
 };
 export function check(i, n, hard, from = 50000) {
   P.setHard(hard); const id = R.LEVELS[i].id, f = (p, { m = n, loki = false, cash = [true] } = {}) => cash.map((c) => { P.reseed(99); const [win, three] = P.rate(i, p, m, c, from, loki); return { win, three }; }).sort((a, b) => b.win - a.win)[0], both = { cash: [true, false] };
@@ -16,7 +18,7 @@ export function check(i, n, hard, from = 50000) {
   const cap = i ? (hard ? 30 : 40) : hard ? 40 : 50, c = [["什麼都不做（或只付現）都輸", -o.什麼都不做.win], [`無腦過關 ≤ ${cap}`, cap - o.無腦玩家.win], ["無腦三星 ≤ 10", 10 - o.無腦玩家.three]];
   if (hard) c.push(["仔細算：過關 ≥ 80", z.win - 80], ["仔細算：三星 ≥ 25", z.three - 25]);
   else c.push([`一般人過關 ≥ ${i ? 80 : 85}`, a.win - (i ? 80 : 85)], ["一般人三星 ≥ 20", a.three - 20], ["常看錯路過關 ≥ 60", o.一般人常看錯路.win - 60]);
-  for (const [name, how] of LESSON[id]) { const x = (o[name] = how === "loki" ? f(P.casual(), { loki: true }) : f(P.casual(how))); c.push([`${name}：過關或三星少 20`, Math.max(a.win - x.win, a.three - x.three) - 20]); }
+  for (const [name, how] of LESSON[id]) { const x = (o[name] = how === "loki" ? f(P.casual(), { loki: true }) : f(P.casual(how))); const need = i >= 20 && LESSON[id].length > 1 ? 10 : 20; c.push([`${name}：過關或三星少 ${need}`, Math.max(a.win - x.win, a.three - x.three) - need]); }
   return { o, c };
 }
 /** 每種建築至少有一關、少了它就差 10 個百分點；每組二選一，兩邊各至少有一關比較好（差 3 以上）。先每關粗量，挑差最多的那一關換沒看過的局重量。 */

@@ -97,7 +97,7 @@ test("付現修：錢夠、意外在路上才行，比先補糧貴", () => V.for
 }));
 test("每塊空地只顧一條路，每條路至少兩塊地", () => V.forEach((l, k) => { const own = l.slots.map((_, i) => { const c = l.roads.map((_, r) => { let n = 0; for (let y = 0; y <= 100; y++) n += R.covers(k, i, r, y); return n; }); assert.ok(c.filter((n) => n > 8).length === 1, `${l.id} ${i} 顧得到兩條路：${c}`); return c.indexOf(Math.max(...c)); });
   l.roads.forEach((_, r) => assert.ok(own.filter((x) => x === r).length >= 2, `${l.id} 第 ${r} 條路空地太少`)); }));
-test("二十關都有普通和困難；普通搬家不用錢", () => { assert.equal(V.length, 20); assert.ok(V.every((l) => l.easy)); const s = at(L.home); s.hard = false; put(s, 0, "granary"); s.money = 0; assert.equal(R.move(s, 0, 3), true); assert.equal(s.money, 0); });
+test("每關都有普通和困難；普通搬家不用錢", () => { assert.ok(V.every((l) => l.easy)); const s = at(L.home); s.hard = false; put(s, 0, "granary"); s.money = 0; assert.equal(R.move(s, 0, 3), true); assert.equal(s.money, 0); });
 
 // ── 第二章的新規則 ──
 test("停工：薪水是 0、牧場也停，生活費照付，付不出就拆長屋；洛基不來", () => {
@@ -133,3 +133,26 @@ test("同一片海：風暴那兩年薪水變少、商船沒收入，麥田照�
 });
 test("放下斧頭：第 retire 年起沒有薪水", () => { const { retire, salary } = V[L.rest]; assert.equal(next(at(L.rest, retire - 2)).salary, salary); assert.equal(next(at(L.rest, retire - 1)).salary, 0); });
 test("傳下去：壞年頭來兩次，洛基兩次都來", () => { for (let k = 0; k < 20; k++) { const s = R.newGame(L.heir, k * 7919, true), l = V[L.heir], y = []; for (s.year = 1; s.year <= l.years; s.year++) if (R.plagued(s)) y.push([s.year, R.lokiYear(s)]); assert.equal(y.filter((x) => x[1]).length, 2); assert.ok(y.length >= 3 && s.cold2 >= s.cold + l.bad.len); } });
+
+/* ── 第三章的規則 ── */
+const L3 = (id, year = 1, money = 99) => at(L[id], year, money);
+test("薪水忽高忽低：每年照抽到的倍數發；生活費第 2 年起年年要付，付不夠就拆長屋", () => {
+  const l = V[L.tide]; for (const k of [0, 2]) { const s = L3("tide"); s.luck[1] = k; const a = next(s); assert.equal(a.salary, l.salary * k); assert.equal(R.goalDue(s), l.live.each); s.money = 0; const h = s.house; assert.equal(R.start(s), Math.ceil(l.live.each / l.live.per)); assert.equal(s.house, h - Math.ceil(l.live.each / l.live.per)); }
+  assert.equal(R.goalDue(L3("tide")), 0);
+});
+test("學手藝：付一次、只能學一次，隔年起薪水變多", () => {
+  const l = V[L.craft], s = L3("craft"); assert.equal(R.canLearn(L3("craft", 1, l.learn.cost - 1)), false); assert.equal(R.learn(s), true); assert.equal(s.money, 99 - l.learn.cost); assert.equal(R.learn(s), false); assert.equal(next(s).salary, l.salary + l.learn.add);
+});
+test("投資的價錢每年不同：第 1 年最貴，壞年頭最便宜，別的建築不受影響", () => {
+  for (let i = 0; i < 20; i++) { const s = R.newGame(L.slump, i, true), sw = V[L.slump].swing; assert.equal(R.tag(s), Math.max(...sw)); assert.equal(R.cost(s, "ranch"), Math.round(C.ranch.cost * Math.max(...sw))); assert.equal(R.cost(s, "granary"), C.granary.cost); s.year = s.cold; assert.equal(R.tag(s), Math.min(...sw)); }
+});
+test("快塌的牧場：每年生一點、付很多，不能升級，拆掉只拿回一點", () => {
+  const l = V[L.dud], s = L3("dud"); assert.ok(s.slots[0].dud); assert.deepEqual(R.ups(s, 0), []); const a = next(s); assert.equal(a.got.ranch, l.dud.pay); assert.equal(a.fee, l.dud.fee); const m = s.money; assert.equal(R.sell(s, 0), l.dud.back); assert.equal(s.money, m + l.dud.back); assert.equal(next(s).fee, 0);
+});
+test("朋友借錢：借了就少幾件小意外，錢不一定還；不借就什麼都沒有", () => {
+  const l = V[L.friend].lend, back = new Set(); for (let i = 0; i < 40; i++) { const s = Object.assign(R.newGame(L.friend, i, true), { year: l.year, money: 50 }); assert.ok(R.lendYear(s)); assert.ok(R.lend(s, 0)); assert.equal(s.money, 50 - l.ask[0]); assert.equal(R.lendYear(s), false); back.add(next(s).home); assert.equal(s.friend, l.help); }
+  assert.deepEqual([...back].sort((a, b) => a - b), [0, l.ask[0]]); const s = L3("friend", l.year, 1); assert.equal(R.lend(s, 1), false); assert.ok(R.lend(s, -1)); assert.equal(s.money, 1); assert.equal(s.friend, undefined);
+});
+test("房子：住幾年付幾年房租，買下就不用再付", () => {
+  const l = V[L.lease].rent, s = L3("lease"); assert.ok(l.stay.includes(s.stay)); assert.equal(R.goalDue(s), l.each); assert.ok(R.own(s)); assert.equal(s.money, 99 - l.buy); assert.equal(R.goalDue(s), 0); assert.equal(R.own(s), false); const t = L3("lease"); t.year = t.stay + 1; assert.equal(R.goalDue(t), 0);
+});

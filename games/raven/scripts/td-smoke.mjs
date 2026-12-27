@@ -1,4 +1,4 @@
-// 塔防版冒煙測試：Playwright＋假時鐘，第一次玩，從封面、序章、教學一路打贏二十關到兩個結局；再把每種建築和升級都點一遍、輸一局、續玩、舊存檔升級、圖鑑、設定。
+// 塔防版冒煙測試：Playwright＋假時鐘，第一次玩，從封面、序章、教學一路打贏每一關到每章的結局；再把每種建築和升級都點一遍、輸一局、續玩、舊存檔升級、圖鑑、設定。
 // 用法：node td-smoke.mjs [網址] [截圖資料夾] [寬x高]；網址預設 http://127.0.0.1:8797/raven-td.html
 import { chromium } from "playwright";
 import * as M from "./td-players.mjs";
@@ -45,6 +45,7 @@ async function game(lv, list, { stop, name = "L" + (lv + 1), then = "map" } = {}
   for (let i = 0; i < 9000; i++) {
     const x = await st(); if (stop?.(x)) return rec; reading(x.dlg.replace(/^[^|]*\|/, "")); if (x.intro !== "world") reading(x.cap); reading(x.tip);
     if (x.dlg) {
+      if (x.dlg.startsWith("lend")) { await shot(name + "-lend"); const k = list.findIndex((a) => a[0] === x.year && a[1] === "lend"), v = k < 0 ? -1 : list.splice(k, 1)[0][2]; await click(`#dlg [data-act="lend${v}"]`); await tick(); continue; }
       if (x.dlg.startsWith("loki")) { await shot(name + "-loki"); await click('#dlg [data-act="no"]'); continue; }
       rec = x.save.records.at(-1); await shot(name + "-end" + (rec.stars ? "" : "-lose")); await click(`#dlg [data-act="${then}"]`); await tick(); if (then === "again") return rec; continue;
     }
@@ -69,6 +70,7 @@ async function game(lv, list, { stop, name = "L" + (lv + 1), then = "map" } = {}
     // 年初：照清單蓋，錢不夠就等明年
     await shot(`${name}-plan${x.year}`);
     while (list[0]?.[0] === x.year) { const [, k, i, j] = list.shift(); if (k === "borrow" || k === "repay") { if (LEVELS[lv].cheap) { await click('#panel [data-act="notes"]'); await shot(name + "-notes"); await click(`#dlg [data-act="${k}-${i || ""}"]`); await tick(); await click('#dlg [data-act="x"]'); await tick(); continue; } await click(`#panel [data-act="${k}"]`); await shot(name + "-" + k); continue; }
+      if (k === "learn" || k === "own") { await click(`#panel [data-act="${k}"]`); await shot(name + "-" + k); continue; }
       await pick(i, k, `${name}-pop${x.year}`); if (k === "move") { await shot(name + "-moving"); await click(`.slot[data-i="${j}"]`); } }
     await click('#panel [data-act="go"]');
   }
@@ -109,13 +111,15 @@ for (const t of [...types].sort((a, b) => (CFG[b].kind === "insure") - (CFG[a].k
 await shot("all-built"); await click('.slot[data-i="0"]'); await shot("all-own"); await page.keyboard.press("Escape");
 // 上一版（五關）的存檔：星星照關卡代號對過去
 await page.evaluate(() => localStorage.setItem("sv.raven-td", JSON.stringify({ records: [], taught: [], stars: [3, 2, 1, 0, 0], hard: [1, 0, 0, 0, 0], open: 3, seen: ["prologue", "open0", "open3"], story: true, s: { v: 5, phase: "plan" } }))); await page.reload(); await page.waitForSelector(".world"); await click('#intro [data-act="hard"]'); let q = (await st()).save;
-if (q.stars.join() !== "3,2,0,1" + ",0".repeat(16) || q.hard[0] !== 1 || q.open !== 5 || !q.seen.includes("open-wolf")) errors.push("上一版存檔沒對好：" + JSON.stringify([q.stars, q.hard, q.open, q.seen]));
+if (q.stars.join() !== "3,2,0,1" + ",0".repeat(LEVELS.length - 4) || q.hard[0] !== 1 || q.open !== 5 || !q.seen.includes("open-wolf")) errors.push("上一版存檔沒對好：" + JSON.stringify([q.stars, q.hard, q.open, q.seen]));
 // 十關版的存檔：打贏過大寒冬，第 11 關直接開
 const ten = LEVELS.slice(0, 10).map((l) => l.id); await page.evaluate((ids) => localStorage.setItem("sv.raven-td", JSON.stringify({ records: [], taught: [], stars: Array(10).fill(2), hard: Array(10).fill(0), open: 9, seen: ["prologue"], ids })), ten); await page.reload(); await page.waitForSelector(".world"); await click('#intro [data-act="hard"]'); q = (await st()).save;
-if (q.open !== 10 || q.stars.length !== 20 || q.hard.length !== 20 || !(await page.locator("#intro .go").innerText()).includes("第 11 關") || await page.locator("#intro .go").isDisabled()) errors.push("十關版存檔沒有開第 11 關：" + JSON.stringify([q.open, q.stars])); await shot("map-ch2-new");
+if (q.open !== 10 || q.stars.length !== LEVELS.length || q.hard.length !== LEVELS.length || !(await page.locator("#intro .go").innerText()).includes("第 11 關") || await page.locator("#intro .go").isDisabled()) errors.push("十關版存檔沒有開第 11 關：" + JSON.stringify([q.open, q.stars])); await shot("map-ch2-new");
+// 舊版打完最後一關（二十關版…）：下一章的第一關直接開
+for (const n of [20, 30, 40].filter((n) => n < LEVELS.length)) { await page.evaluate((ids) => localStorage.setItem("sv.raven-td", JSON.stringify({ records: [], taught: [], stars: ids.map(() => 2), hard: ids.map(() => 0), open: ids.length - 1, seen: ["prologue"], ids })), LEVELS.slice(0, n).map((l) => l.id)); await page.reload(); await page.waitForSelector(".world"); if (!(await page.locator("#intro .go").innerText()).includes(`第 ${n + 1} 關`) || await page.locator("#intro .go").isDisabled()) errors.push(`${n} 關版存檔沒有開第 ${n + 1} 關`); await shot("map-new" + n); }
 // 更舊的存檔升級：紀錄留著，從封面重來
 await page.evaluate(() => localStorage.setItem("sv.raven-td", JSON.stringify({ records: [{ stars: 2 }], taught: ["slot"], story: true, s: { v: 2, phase: "plan" } }))); await page.goto(URL_); await page.waitForSelector(".cover"); await click("#intro .go"); await click(".skip"); await page.waitForSelector(".story"); await click(".skip"); await page.waitForSelector("#spot"); y = await st(); if (y.save.records.length !== 1 || y.save.s.level !== 0) errors.push("舊存檔沒有升級好");
-if (spots.filter((x) => x !== "fork").join() !==  /* 二選一的教學要有擴建過的建築才出現 */ "busy,slot,granary,save,shift,up,ranch,shed,insure,basket,ice,price,loan,deal,fair,idle,goal,age,cut,notes,sea,retire") errors.push("教學順序不對：" + spots);
+if (spots.filter((x) => x !== "fork").join() !==  /* 二選一的教學要有擴建過的建築才出現 */ "busy,slot,granary,save,shift,up,ranch,shed,insure,basket,ice,price,loan,deal,fair,idle,goal,age,cut,notes,sea,retire,tide,craft,swing,dud,lease") errors.push("教學順序不對：" + spots);
 console.log({ "每關 [星, 累計點幾下]": JSON.stringify(got), 故事幾格: told.length, 開始前: first, 輸在第幾年: lose.year }); await browser.close();
 if (bad.length) console.log("版面問題：\n" + bad.join("\n")); if (errors.length) console.log("錯誤：\n" + errors.join("\n"));
 if (errors.length || bad.length) process.exit(1); console.log("通過");
