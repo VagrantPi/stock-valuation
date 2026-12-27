@@ -1,6 +1,7 @@
 // 山雀小幫手：網站吉祥物（只放主網站頁面；學習頁與遊戲頁不載入）
 // - 平常坐在右下角（手機在底部分頁列上方），點一下說一句話：白話小知識／推薦入門文章／啾／依頁面說話，隨機出現
 // - 拖到哪裡放開就停在哪裡（換頁也記得）；拖到碰到左右邊緣會被吸過去，躲著只露出臉，點一下會探出來，拖出來就停在新位置
+// - 沒人理牠時隨機輪流做一個小動作：散步、東張西望、啄地、伸展翅膀、抖毛、打瞌睡（躲著時只探頭和張望）
 // - 存 localStorage：sv.bird（shimaenaga 銀喉長尾山雀，預設／shijukara 白頰山雀／yamagara 赤腹山雀／off 不顯示）、
 //   sv.mascot（{ m: sit 右下角｜free 自己擺的位置｜hide 躲著, x: 中心佔視窗寬度的比例, y: 上緣佔視窗高度的比例, s: 躲在哪邊 l｜r }）
 // - <html data-bird> 讓 settings.js 在設定面板加「山雀小幫手」；設定改了會發 sv:bird 事件
@@ -38,11 +39,13 @@
           <path d="${BODY}" fill="${p.body}"/>
           <g clip-path="url(#svb-c)">${p.mark}</g>
           <g class="wr"><g transform="translate(74 56) rotate(-10)">${wing}</g></g>
-          <g class="f1"><g class="e"><circle cx="33" cy="35" r="2.9" fill="#2b2725"/><circle cx="55" cy="33" r="2.9" fill="#2b2725"/></g><path d="M41.5 37 L47 36.2 L44 41 Z" fill="#4a4541"/></g>
+          <g class="fc"><g class="f1"><g class="e"><circle cx="33" cy="35" r="2.9" fill="#2b2725"/><circle cx="55" cy="33" r="2.9" fill="#2b2725"/></g><path d="M41.5 37 L47 36.2 L44 41 Z" fill="#4a4541"/></g>
+          <path class="f3" d="M30 34.5 Q33 37.5 36 34.5 M52 32.5 Q55 35.5 58 32.5" fill="none" stroke="#2b2725" stroke-width="2.3" stroke-linecap="round"/>
           <g class="f2"><path d="M30 35 Q33 31.5 36 35 M52 33 Q55 29.5 58 33" fill="none" stroke="#2b2725" stroke-width="2.3" stroke-linecap="round"/><path d="M41 36.5 L47.5 35.5 L44.5 38.5 Z M42 40 L47 39.3 L44.5 43 Z" fill="#4a4541"/></g>
-          <ellipse cx="26" cy="42" rx="4" ry="2.4" fill="#f6b3ae" opacity=".7"/><ellipse cx="62" cy="40" rx="4" ry="2.4" fill="#f6b3ae" opacity=".7"/>
+          <ellipse cx="26" cy="42" rx="4" ry="2.4" fill="#f6b3ae" opacity=".7"/><ellipse cx="62" cy="40" rx="4" ry="2.4" fill="#f6b3ae" opacity=".7"/></g>
         </g>
       </g>
+      <g class="zz" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M82 18 h7 l-7 8 h7"/><path d="M94 4 h9 l-9 10 h9"/></g>
     </svg>`;
   };
 
@@ -66,7 +69,8 @@
 .svb .wr { transform-origin: 74px 56px; }
 .svb .l1 { transform-box: view-box; transform-origin: 46px 90px; }
 .svb .l2 { transform-box: view-box; transform-origin: 63px 91px; }
-.svb .f2, .svb.joy .f1 { display: none; }
+.svb .f2, .svb .f3, .svb.joy .f1, .svb.nap .e { display: none; }
+.svb.nap .f3 { display: inline; }
 .svb.joy .f2 { display: inline; }
 .svb.joy .wl { transform: rotate(104deg); }
 .svb.joy .wr { transform: rotate(-108deg); }
@@ -77,6 +81,26 @@
 .svb.run .fl { animation: svb-bob .2s infinite alternate ease-in-out; }
 .svb.run .l1 { animation: svb-leg .2s infinite alternate ease-in-out; }
 .svb.run .l2 { animation: svb-leg .2s infinite alternate-reverse ease-in-out; }
+/* 沒人理時的小動作 */
+.svb.walk .fl { animation: svb-bob .34s infinite alternate ease-in-out; }
+.svb.walk .bd { animation: svb-waddle .68s infinite ease-in-out; }
+.svb.walk .l1 { animation: svb-leg .34s infinite alternate ease-in-out; }
+.svb.walk .l2 { animation: svb-leg .34s infinite alternate-reverse ease-in-out; }
+.svb.look .fc { animation: svb-look 3s ease-in-out; }
+.svb.peck .br { transform-origin: 48px 90px; animation: svb-peck 2.4s ease-in-out; }
+.svb.stretch .bd { animation: svb-lean-back 2.6s ease-in-out; }
+.svb.stretch .wr { animation: svb-st-r 2.6s ease-in-out; }
+.svb.stretch .wl { animation: svb-st-l 2.6s ease-in-out; }
+.svb.fluff .br { animation: svb-fluff 1.2s ease-in-out; }
+.svb.nap .br { animation: svb-snore 3s infinite ease-in-out; }
+.svb.nap .bd { transform: rotate(-5deg); }
+.svb.lean .bd { animation: svb-lean 2.8s ease-in-out; }
+.svb .zz { opacity: 0; stroke: var(--ink-mut); }
+.svb .zz path { transform-box: fill-box; transform-origin: center; }
+.svb.nap .zz { opacity: 1; }
+.svb.nap .zz path { animation: svb-z 3s infinite ease-out both; }
+.svb.nap .zz path + path { animation-delay: .9s; }
+.svb.face-r .zz path { scale: -1 1; }
 .svb.drag .wl { animation: svb-flap-l .14s infinite alternate ease-in-out; }
 .svb.drag .wr { animation: svb-flap-r .14s infinite alternate ease-in-out; }
 .svb svg { transition: scale .15s; }
@@ -90,6 +114,16 @@
 @keyframes svb-leg { from { transform: rotate(-28deg); } to { transform: rotate(24deg); } }
 @keyframes svb-flap-l { from { transform: rotate(50deg); } to { transform: rotate(110deg); } }
 @keyframes svb-flap-r { from { transform: rotate(-50deg); } to { transform: rotate(-115deg); } }
+@keyframes svb-waddle { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes svb-look { 0%, 100% { transform: none; } 18%, 42% { transform: translate(-7px, 0); } 60%, 84% { transform: translate(9px, -1px); } }
+@keyframes svb-peck { 0%, 100% { transform: none; } 14%, 22% { transform: translate(0, 4px) rotate(-24deg); } 32% { transform: translate(0, 2px) rotate(-9deg); } 42%, 48% { transform: translate(0, 4px) rotate(-24deg); } 58% { transform: translate(0, 2px) rotate(-9deg); } 68%, 74% { transform: translate(0, 4px) rotate(-24deg); } 88% { transform: rotate(3deg); } }
+@keyframes svb-lean-back { 0%, 100% { transform: none; } 25%, 70% { transform: rotate(6deg) scale(.97, 1.05); } }
+@keyframes svb-st-r { 0%, 100% { transform: none; } 25%, 60% { transform: rotate(-112deg) scale(1.15); } 70% { transform: rotate(-96deg) scale(1.15); } }
+@keyframes svb-st-l { 0%, 100% { transform: none; } 25%, 60% { transform: rotate(108deg) scale(1.15); } 70% { transform: rotate(92deg) scale(1.15); } }
+@keyframes svb-fluff { 0%, 100% { transform: none; } 20% { transform: scale(1.09, 1.04) rotate(-4deg); } 32% { transform: scale(1.1, 1.04) rotate(4deg); } 44% { transform: scale(1.1, 1.04) rotate(-4deg); } 56% { transform: scale(1.09, 1.03) rotate(4deg); } 70% { transform: scale(1.06, 1.02) rotate(-2deg); } }
+@keyframes svb-snore { 0%, 100% { transform: scale(1.02, .96); } 50% { transform: scale(1.04, 1.01); } }
+@keyframes svb-lean { 0%, 100% { transform: rotate(-9deg); } 25%, 70% { transform: translate(-13px, 0) rotate(-16deg); } }
+@keyframes svb-z { 0% { opacity: 0; translate: 0 6px; } 30% { opacity: 1; } 100% { opacity: 0; translate: 3px -8px; } }
 @keyframes svb-breath { 0%, 100% { transform: none; } 50% { transform: scale(1.012, .982); } }
 .svb-say { position: fixed; z-index: 46; max-width: min(280px, calc(100vw - 32px)); padding: 12px 14px; border-radius: 14px 14px 4px 14px;
   background: var(--raised); color: var(--ink); box-shadow: var(--shadow-md), inset 0 0 0 1px var(--ring);
@@ -208,8 +242,61 @@
   // 說話時：瞇眼張嘴、舉翅膀跳一下，一會兒就放下
   let joyT = 0;
   const joy = () => { el.classList.add("joy"); clearTimeout(joyT); joyT = setTimeout(() => el.classList.remove("joy"), 1500); anim("hop"); };
-  // 坐著沒事時偶爾歪一下
-  setInterval(() => { if (st.m !== "hide" && !busy && !down && !document.hidden && !el.hidden && !/run|hop|joy/.test(el.className)) anim("tilt"); }, 11000);
+
+  // ── 沒人理時的小動作：洗牌輪流播，中間隔 4～8 秒；點牠、拖牠、說話時停下 ──
+  const ACTS = { look: 3000, peck: 2400, stretch: 2600, fluff: 1200, nap: 9000, lean: 2800 };  // walk 另外處理
+  const DECK = ["walk", "look", "peck", "walk", "stretch", "fluff", "nap"];
+  let deck = ["peck", "walk"], lastAct = "", actEnd = 0, walk = null, over = false;
+  const talking = () => say.classList.contains("on");
+  const calm = () => !still.matches && !document.hidden && !el.hidden && !down && !busy && !walk && !talking() && !/run|joy|hop/.test(el.className);
+  const stopAct = () => { clearTimeout(actEnd); el.classList.remove(...Object.keys(ACTS)); };
+  function doAct() {
+    let a;
+    if (st.m === "hide") a = lastAct === "lean" ? "look" : "lean";
+    else {
+      if (!deck.length) deck = DECK.map((k) => [Math.random(), k]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+      a = deck.pop();
+      if (a === lastAct && deck.length) { deck.unshift(a); a = deck.pop(); }
+    }
+    lastAct = a;
+    if (a === "walk") return startWalk();
+    stopAct();
+    el.classList.add(a);
+    actEnd = setTimeout(stopAct, ACTS[a]);
+    return ACTS[a];
+  }
+  // 散步：往空間大的那邊走一小段、停一下再走回來，所以不會離開你擺的位置
+  function startWalk() {
+    const r = el.getBoundingClientRect(), roomL = r.left - 14, roomR = innerWidth - r.right - 14, dir = roomL > roomR ? -1 : 1;
+    const d = Math.min(Math.max(roomL, roomR), 50 + Math.random() * 60);
+    if (d < 24) return 0;
+    const go = d / 38 * 1000, rest = 1100, ms = go * 2 + rest, x = `${dir * d}px 0`;
+    const an = el.animate([{ translate: "0 0" }, { translate: x, offset: go / ms }, { translate: x, offset: (go + rest) / ms }, { translate: "0 0" }], { duration: ms });
+    walk = { an, go, rest, dir };
+    an.onfinish = endWalk;
+    walk.t = setInterval(stepWalk, 60);
+    stepWalk();
+    return ms;
+  }
+  // 滑鼠移到牠身上、按住、說話時先站住（比較好點），之後再接著走
+  function stepWalk() {
+    if (!walk) return;
+    const { an, go, rest, dir } = walk;
+    if (down || over || talking()) { if (an.playState === "running") an.pause(); el.classList.remove("walk"); return; }
+    if (an.playState === "paused") an.play();
+    const t = an.currentTime, out = t < go, back = t > go + rest;
+    el.classList.toggle("walk", out || back);
+    if (out || back) el.classList.toggle("face-r", (out ? dir : -dir) > 0);
+  }
+  function endWalk() {
+    if (!walk) return;
+    clearInterval(walk.t); walk.an.onfinish = null; walk.an.cancel(); walk = null;
+    el.classList.remove("walk");
+    if (st.m === "sit") el.classList.remove("face-r"); else if (st.m === "free") face();
+  }
+  (function idle(wait) { setTimeout(() => idle((calm() ? doAct() : 0) + 4000 + Math.random() * 4000), wait); })(4000);
+  el.addEventListener("pointerenter", (e) => { over = e.pointerType === "mouse"; });
+  el.addEventListener("pointerleave", () => { over = false; });
 
   // ── 說話 ──
   let sayT = 0;
@@ -217,6 +304,7 @@
   function show(html, cls = "") {
     say.className = "svb-say " + cls;
     say.innerHTML = html;
+    stopAct();
     if (st.m !== "hide") joy();
     const r = el.getBoundingClientRect();
     // 泡泡放上面，上面放不下就放下面；鳥在左半邊時靠左對齊
@@ -287,7 +375,7 @@
 
   let peekT = 0, hints = 0;
   function peek() {
-    clearTimeout(peekT);
+    clearTimeout(peekT); stopAct();
     el.classList.add("slide");
     placeHidden(true);
     anim("tilt");
@@ -305,6 +393,7 @@
     down = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, id: e.pointerId };
     drag = false;
     try { el.setPointerCapture(e.pointerId); } catch {}
+    stopAct(); stepWalk();
   });
   el.addEventListener("pointermove", (e) => {
     if (!down || e.pointerId !== down.id) return;
@@ -312,7 +401,7 @@
     if (!drag && Math.hypot(dx, dy) < 6) return;
     if (!drag) {
       drag = true;
-      clearTimeout(peekT); closeSay(); el.classList.remove("joy");
+      clearTimeout(peekT); closeSay(); endWalk(); el.classList.remove("joy");
       el.classList.remove("slide", "hid");
       el.classList.add("free", "drag");
     }
