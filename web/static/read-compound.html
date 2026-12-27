@@ -89,10 +89,10 @@ html[data-theme="light"] .sg text { fill: #fff; }
   </figure>
   <div class="rd-steps">
     <div class="rd-step" data-side="l" data-note="第 1 年：本金 10 萬，賺 &lt;em&gt;6,000&lt;/em&gt; 元"><div>假設每年賺 <b>6%</b>。第一年，10 萬多了 <b>6,000</b> 元。</div></div>
-    <div class="rd-step" data-side="r" data-note="第 2 年：除了本金的 6,000，還多了 &lt;em&gt;360&lt;/em&gt; 元，是那 6,000 元賺來的"><div>第二年，那 <b>6,000</b> 元也開始幫你賺錢。</div></div>
-    <div class="rd-step" data-side="c" data-note="10 年多了 7.9 萬，其中 &lt;em&gt;1.9 萬&lt;/em&gt; 是利息生的利息"><div>10 年後變 <b>17.9 萬</b>。多出來的 7.9 萬裡，有 <b>1.9 萬</b>是「利息生的利息」。</div></div>
+    <div class="rd-step" data-side="l" data-note="第 2 年：除了本金的 6,000，還多了 &lt;em&gt;360&lt;/em&gt; 元，是那 6,000 元賺來的"><div>第二年，那 <b>6,000</b> 元也開始幫你賺錢。</div></div>
+    <div class="rd-step" data-side="l" data-note="10 年多了 7.9 萬，其中 &lt;em&gt;1.9 萬&lt;/em&gt; 是利息生的利息"><div>10 年後變 <b>17.9 萬</b>。多出來的 7.9 萬裡，有 <b>1.9 萬</b>是「利息生的利息」。</div></div>
     <div class="rd-step" data-side="l" data-note="利息生的利息 &lt;em&gt;29.4 萬&lt;/em&gt;，本金只有 10 萬"><div>30 年後變 <b>57.4 萬</b>。光是利息生的利息就有 <b>29 萬</b>，比你當初放進去的 10 萬還多。</div></div>
-    <div class="rd-step" data-side="r" data-note="前 10 年多了 7.9 萬，最後 10 年多了 &lt;em&gt;25.4 萬&lt;/em&gt;"><div>越後面的年份，長條長得越快。這就是<b style="font-family:inherit">複利</b>：時間越長，越像滾雪球。</div></div>
+    <div class="rd-step" data-side="c" data-note="前 10 年多了 7.9 萬，最後 10 年多了 &lt;em&gt;25.4 萬&lt;/em&gt;"><div>越後面的年份，長條長得越快。這就是<b style="font-family:inherit">複利</b>：時間越長，越像滾雪球。</div></div>
   </div>
 </section>
 
@@ -184,7 +184,7 @@ html[data-theme="light"] .sg text { fill: #fff; }
   const YEAR = [0, 1, 2, 10, 30, 30];
   const yearAt = (u) => { const k = Math.min(4, Math.floor(u)); return mix(YEAR[k], YEAR[k + 1], u - k); };
   let W = 0, H = 0, L = null, U = -1, ang = [];
-  // 每一段的鏡頭：主角的左右位置 x、10 萬的球半徑 r、地面高度 g
+  // 每一段的鏡頭：主角的左右位置 x、10 萬的球半徑 r、地面高度 g。鏡頭固定，雪球原地變大；只有最後換成長條圖時移到中間
   function layout() {
     W = fig.clientWidth; H = fig.clientHeight;
     if (!W || !H) return;
@@ -192,8 +192,8 @@ html[data-theme="light"] .sg text { fill: #fff; }
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     const q = Math.min(H, W * 0.72), big = (m ? Math.min(H * 0.215, W * 0.3) : Math.min(H * (H < 520 ? .19 : .235), W * .17)) / Math.sqrt(tot(30) / P);
     const bn = m ? { w: W - 28, h: Math.min((W - 28) * .62, innerHeight * .5) } : { w: Math.min(960, W - 40), h: Math.min(960, W - 40) * .5625 };   // 和 read.css 的 --bw、--bh 一致
-    L = m ? { m, x: [.62, .62, .42, .52, .56, .5], r: [bn.h * .2, H * .12, H * .2, H * .125, big, big], g: [bn.h / H * .84, .82, .86, .84, .86, .84].map((v) => v * H), b0: bn.h * .4, bw: clamp(H * .17, 52, 84), aw: W - 64, ah: H * .42 }
-          : { m, x: [.57, .7, .3, .52, .7, .29], r: [bn.h * .2, q * .1, q * .17, q * .088, big, big], g: [bn.h / H * .84, .8, .8, .6, .86, .84].map((v) => v * H), b0: bn.h * .4, bw: clamp(q * .13, 48, 112), aw: Math.min(W * .46, 660), ah: H * .5 };
+    L = m ? { m, x: [.6, .56, .56, .56, .56, .5], r: [bn.h * .2, big, big, big, big, big], g: [bn.h / H * .84, .85, .85, .85, .85, .85].map((v) => v * H), b0: bn.h * .4, bw: clamp(H * .17, 52, 84), aw: W - 64, ah: H * .42 }
+          : { m, x: [.57, .67, .67, .67, .67, .5], r: [bn.h * .2, big, big, big, big, big], g: [bn.h / H * .84, .84, .84, .84, .84, .7].map((v) => v * H), b0: bn.h * .4, bw: clamp(q * .13, 48, 112), aw: Math.min(W * .62, 860), ah: H * .42 };
     L.g0 = L.g[0];
     // 每段路程滾過的角度，先累加好，往回捲才會正確倒著滾
     ang = [0];
@@ -215,7 +215,7 @@ html[data-theme="light"] .sg text { fill: #fff; }
   }
   const dist = (u) => u * 640;   // 世界裡走過的距離
   function cam(u) {
-    const k = Math.min(4, Math.floor(u)), f = u - k, r10 = mix(L.r[k], L.r[k + 1], f), t = yearAt(u);
+    const k = Math.min(4, Math.floor(u)), f = k === 4 ? sm(clamp((u - 4) / .3)) : u - k, r10 = mix(L.r[k], L.r[k + 1], f), t = yearAt(u);
     return { x: mix(L.x[k], L.x[k + 1], f) * W, r10, t, R: rad(tot(t), r10), g: mix(L.g[k], L.g[k + 1], f), z: r10 / L.r[1] };
   }
   // 停留：文字在閱讀位置附近時畫面不動，中間才移動
@@ -237,7 +237,7 @@ html[data-theme="light"] .sg text { fill: #fff; }
   function draw(raw) {
     U = raw;
     if (!L) return;
-    L.g[0] = mix(L.g0, H * .82, E);   // 放大時地面跟著往下移，下半部才不會太空
+    L.g[0] = mix(L.g0, L.g[1], E);   // 放大時地面跟著往下移，下半部才不會太空
     const u = still() ? Math.round(raw) : hold(raw), c = cam(u), D = dist(u), { R: r, g, x, z } = c;
     const toBars = clamp(u - 4);                       // 最後一段：雪球 → 長條
     const ballO = 1 - clamp(toBars / .22), barsO = clamp((toBars - .12) / .2);

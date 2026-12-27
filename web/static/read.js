@@ -1,7 +1,7 @@
 // 入門文章（報導者式捲動故事）共用框架：
 // - 追蹤目前捲到哪一段（.rd-step[data-step]），標上 .on，並發 rd:step 事件（detail: { el, i }）讓該篇自己的腳本換圖
 // - 滿版場景（.rd-sc.full）：另外發 rd:progress（detail.u：連續的段落位置，0＝開場、1＝第一段的文字在閱讀位置、1.5＝第一二段中間…），
-//   讓場景跟著捲動連續變化；.rd-step[data-side] 決定文字在左 l／中 c／右 r
+//   讓場景跟著捲動連續變化；.rd-step[data-side] 決定文字在左 l／中 c／右 r。同一篇固定一邊，只有最後的重點換成置中（一直換邊會覺得晃）
 // - 小測驗（.rd-quiz：button[data-ok="1"] 是正解，答完顯示 .rd-why）
 // - 讀過紀錄：捲到 .rd-after（文章最後）就記在 localStorage 的 sv.read（{ 文章 id: 時間 }），目錄頁用來標「讀過了」
 // - 回目錄：.rd-back（開頭）和 .rd-nav（結尾：上一篇、全部入門文章）寫在 HTML；讀到一半的「目錄」按鈕 .rd-toc 由這裡產生
@@ -33,8 +33,11 @@
     // 每一段「文字停在閱讀位置」時的捲動高度：左右＝畫面中間、置中＝畫面下方、手機＝場景下方
     const measure = () => {
       const H = innerHeight, m = matchMedia("(max-width: 720px)").matches;
+      const end = full.getBoundingClientRect().bottom + scrollY - H;
       S = items.map((x, k) => {
         if (!k) return full.getBoundingClientRect().top + scrollY;
+        // 最後一段置中：文字黏在下方不動（CSS sticky），動作在場景捲走前剛好做完
+        if (k === items.length - 1 && x.dataset.side === "c") return end - H * 0.12;
         const r = x.firstElementChild.getBoundingClientRect();
         return r.top + r.height / 2 + scrollY - H * (m ? 0.72 : x.dataset.side === "c" ? 0.79 : 0.52);
       });
@@ -50,7 +53,7 @@
       full.style.setProperty("--e", e.toFixed(4));
       const f = Math.max(0, Math.min(1, (y - S[k]) / (S[k + 1] - S[k]))), u = k + f;
       // 置中的文字往上捲時會壓到主角，先淡出
-      items.forEach((x, n) => { if (n && x.dataset.side === "c") x.firstElementChild.style.opacity = matchMedia("(max-width: 720px)").matches ? "" : Math.max(0, Math.min(1, 1 - (u - n - 0.08) / 0.12)); });
+      items.forEach((x, n) => { if (n && n < items.length - 1 && x.dataset.side === "c") x.firstElementChild.style.opacity = matchMedia("(max-width: 720px)").matches ? "" : Math.max(0, Math.min(1, 1 - (u - n - 0.08) / 0.12)); });
       dispatchEvent(new CustomEvent("rd:progress", { detail: { u, e } }));
     };
     addEventListener("scroll", () => { raf ||= requestAnimationFrame(tick); }, { passive: true });
