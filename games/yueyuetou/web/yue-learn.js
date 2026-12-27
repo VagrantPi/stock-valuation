@@ -27,7 +27,7 @@ export function drift(put, up, down) { const now = { ...put }; now[up] += 3; if 
 export const share = (put) => { const t = Object.values(put).reduce((a, b) => a + b, 0); return Object.fromEntries(Object.entries(put).map(([k, v]) => [k, Math.round((v / t) * 100)])); };
 
 // ───────── 畫面 ─────────
-const TITLE = { 1: "試試看：說好的，做得到嗎？", 2: "試試看：猜哪個月最便宜", 3: "試試看：8 枚金幣怎麼放", 4: "試試看：要留多少應急金", 7: "試試看：把帳調回原本的計畫", 8: "試試看：你想怎麼分" };
+const TITLE = { 1: "每個月放幾枚金幣？", 2: "試試看：猜哪個月最便宜", 3: "試試看：8 枚金幣怎麼放", 4: "試試看：要留多少應急金", 7: "試試看：把帳調回原本的計畫", 8: "試試看：你想怎麼分" };
 export const HAS_TRY = Object.keys(TITLE).map(Number);
 /** ui：{ sheet, close, tile(id), suits, sfx, still }。做完或略過都會 resolve。 */
 export const tryOut = (n, ui) => new Promise((res) => {
@@ -39,19 +39,18 @@ export const tryOut = (n, ui) => new Promise((res) => {
   $("t-skip").onclick = end;
   const M = (i) => `${i + 1}月`;
 
-  if (n === 1) {
-    const day = ["發薪日到了。", "市集正在特價。", "好想買新靴子。", "下雨天，懶得出門。", "祭典快到了。", "又到發薪日了。"], got = [];
-    body.innerHTML = `<p>你和自己約好：<b>每個月撥 1 枚金幣</b>給魔晶工坊，連續六個月。每個月都會遇到一件事，你會照撥，還是跳過？</p><div class="tcells">${day.map((_, i) => `<div class="tcell" id="t-c${i}"><small>${M(i)}</small></div>`).join("")}</div>`;
-    const ask = () => { const i = got.length; body.querySelectorAll(".tcell").forEach((c, k) => c.classList.toggle("now", k === i)); say(`<b>${M(i)}</b>：${day[i]}這個月要撥嗎？`); };
-    const put = (v) => {
-      const c = $("t-c" + got.length); got.push(v); c.classList.remove("now"); if (v) c.innerHTML = ui.tile(`s${got.length}a`); else c.classList.add("gap"); ui.sfx(v ? "put" : "tap");
-      if (got.length < 6) return ask();
-      const k = got.filter(Boolean).length;
-      body.querySelector("p").textContent = "六個月過完了，這是你的帳本：";
-      const miss = got.flatMap((v, j) => (v ? [] : [M(j)])).join("、");
-      done(k === 6 ? "六個月都照約定撥了！不管那個月發生什麼事，都撥一樣多，這就是<b>定期定額</b>。" : k ? `你撥了 ${k} 個月，${miss}跳過了。<b>定期定額</b>就是不管那個月發生什麼事，都照約定撥一樣多。` : "六個月都跳過了，帳本還是空的。<b>定期定額</b>就是先說好，每個月都撥一點。");
+  if (n === 1) {  // 只點一下：選每月幾枚，看六個月自己堆起來
+    const start = () => {
+      body.innerHTML = `<div class="tpick">${[1, 2, 3].map((k) => `<button type="button" class="btn" data-n="${k}">${k} 枚</button>`).join("")}</div>`;
+      say("選一個，之後每個月都放一樣多。"); btns([]);
+      body.querySelectorAll("[data-n]").forEach((b) => (b.onclick = async () => {
+        const k = +b.dataset.n, slow = !document.body.classList.contains("still");
+        body.innerHTML = `<div class="tpile">${[0, 1, 2, 3, 4, 5].map((m) => `<div><span></span><small>${M(m)}</small></div>`).join("")}</div>`; say(`每個月 ${k} 枚……`);
+        for (const c of [...body.querySelectorAll(".tpile span")]) { if (slow) await new Promise((r) => setTimeout(r, 350)); if (!c.isConnected) return; c.innerHTML = "<i></i>".repeat(k); if (slow) ui.sfx("coin"); }
+        done(`每個月 ${k} 枚，六個月就有 <b>${k * 6} 枚</b>。<br>每個月固定放一樣多，就叫<b>定期定額</b>。`, [["換個數字", start]]);
+      }));
     };
-    btns([["照約定，撥 1 枚", () => put(true), "pri"], ["這個月跳過", () => put(false)]]); ask();
+    start();
   }
 
   if (n === 2) {
