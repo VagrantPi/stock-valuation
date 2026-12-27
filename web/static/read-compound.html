@@ -193,7 +193,7 @@ html[data-theme="light"] .sg text { fill: #fff; }
     const q = Math.min(H, W * 0.72), big = (m ? Math.min(H * 0.215, W * 0.3) : Math.min(H * (H < 520 ? .19 : .235), W * .17)) / Math.sqrt(tot(30) / P);
     const bn = m ? { w: W - 28, h: Math.min((W - 28) * .62, innerHeight * .5) } : { w: Math.min(960, W - 40), h: Math.min(960, W - 40) * .5625 };   // 和 read.css 的 --bw、--bh 一致
     L = m ? { m, x: [.6, .56, .56, .56, .56, .5], r: [bn.h * .2, big, big, big, big, big], g: [bn.h / H * .84, .85, .85, .85, .85, .85].map((v) => v * H), b0: bn.h * .4, bw: clamp(H * .17, 52, 84), aw: W - 64, ah: H * .42 }
-          : { m, x: [.57, .67, .67, .67, .67, .5], r: [bn.h * .2, big, big, big, big, big], g: [bn.h / H * .84, .84, .84, .84, .84, .7].map((v) => v * H), b0: bn.h * .4, bw: clamp(q * .13, 48, 112), aw: Math.min(W * .62, 860), ah: H * .42 };
+          : { m, x: [.57, .67, .67, .67, .67, .5], r: [bn.h * .2, big, big, big, big, big], g: [bn.h / H * .84, .84, .84, .84, .84, H < 520 ? .62 : .7].map((v) => v * H), b0: bn.h * .4, bw: clamp(q * .13, 48, 112), aw: Math.min(W * .62, 860), ah: H * (H < 520 ? .27 : .42) };
     L.g0 = L.g[0];
     // 每段路程滾過的角度，先累加好，往回捲才會正確倒著滾
     ang = [0];

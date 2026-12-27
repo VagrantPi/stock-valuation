@@ -161,7 +161,7 @@
   .js .rd-sc.full { --bw: calc(100vw - 28px); --bh: min(calc(var(--bw) * .62), 50vh); }
   .js .full .rd-step { min-height: 84vh; min-height: 84svh; padding-top: 0; align-items: center; }
   .js .full .rd-step[data-side="c"]:last-child { min-height: 150vh; padding-bottom: 86px; }
-  .js .full .rd-step[data-side="c"]:last-child > div { bottom: 86px; }
+  .js .full .rd-step[data-side="c"]:last-child > div { bottom: 86px; text-wrap: wrap; }
   .js .full .rd-step > div, .js .full .rd-step[data-side="c"] > div { width: 100%; text-align: left; }
   .full .rd-cap { top: 10px; width: min(330px, 92vw); }
   .full .rd-cap .rd-note { min-height: 0; }
