@@ -33,15 +33,6 @@
 <script>/* "__V__" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "__V__"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
 
 <style>
-/* 這篇的圖：一年賺的錢（淨利）是一塊長條，切成一格一格（1 格＝100 股）。格子越窄，每一股分到的越少 */
-.ep-col { fill: var(--brass); transition: x .6s, width .6s, opacity .4s; }
-.ep-col.me { fill: var(--ink); }
-.ep-t { font: 700 16px var(--sans); fill: var(--ink); transition: opacity .4s; }
-.ep-s { font: 600 14px var(--sans); fill: var(--ink-2); transition: opacity .4s; }
-.ep-ln { stroke: var(--ink); stroke-width: 1.4; transition: opacity .4s; }
-.ep-off { opacity: 0; }
-@media (max-width: 720px) { .ep-t { font-size: 24px; } .ep-s { font-size: 20px; } }
-.still .ep-col, .still .ep-t, .still .ep-s, .still .ep-ln { transition: none; }
 /* 真實例子：5 年前到現在，淨利、股數、每股 EPS 各變多少 */
 .ep-rows { list-style: none; margin: 12px 0 4px; padding: 0; }
 .ep-rows li { display: grid; grid-template-columns: 58px 1fr 1fr 1fr; align-items: center; gap: 8px; padding: 6px 0; font-family: var(--num); font-size: 14px; border-top: 1px solid var(--grid); }
@@ -52,7 +43,7 @@
 .ep-rows em { font-style: normal; color: var(--ink-2); }
 </style>
 </head>
-<body class="pg-rd">
+<body class="pg-rd pal dusk">
 <header>
   <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
   <span class="statusline">入門・看懂股價貴不貴</span>
@@ -66,26 +57,25 @@
   <div class="rd-by"><span>理財白話文</span><time datetime="2026-12-21">2026/12/21</time><span>約 2 分鐘</span></div>
   <p class="rd-dek">早餐店一年賺 10 萬，切成 1,000 股，每一股賺 <span class="rd-big">100</span> 元。</p>
 </section>
-<figure class="rd-banner"><img src="banner/eps.svg" alt="" width="1200" height="675" fetchpriority="high"></figure>
-<div class="rd-scroll-hint">往下捲，圖會跟著變</div>
+<noscript><figure class="rd-banner"><img src="banner/eps.svg" alt="" width="1200" height="675"></figure></noscript>
 
-<section class="rd-sc" aria-label="一年賺的錢除以股數，就是每一股賺多少">
+<section class="rd-sc full" aria-label="一個大派代表店一年賺的錢，切成越多片，每一片越小">
+  <div class="rd-scroll-hint">往下捲，看一塊派怎麼切</div>
   <figure class="rd-fig" aria-hidden="true">
-    <div class="rd-num" id="ep-num"></div>
-    <svg id="ep-svg" viewBox="0 0 600 220" role="img"></svg>
-    <div class="rd-note" id="ep-note"></div>
-    <div class="rd-legend"><span><i style="background:var(--brass)"></i>1 格＝100 股分到的</span><span><i style="background:var(--ink)"></i>你的 10 股在這一格裡</span></div>
+    <svg id="ep-svg"></svg>
+    <div class="rd-cap"><div class="rd-num" id="ep-num"></div><div class="rd-note" id="ep-note"></div></div>
+    <div class="rd-legend"><span>整個派＝一年賺的錢</span><span>一片＝100 股，深色那片裡有你的 10 股</span></div>
   </figure>
   <div class="rd-steps">
-    <div class="rd-step" data-k="profit" data-p="10" data-n="1" data-note="付完食材、薪水、房租、稅，剩下的叫&lt;em&gt;淨利&lt;/em&gt;"><div>上一篇的早餐店，今年扣掉所有成本，賺了 <b>10</b> 萬。</div></div>
-    <div class="rd-step" data-k="split" data-p="10" data-n="10" data-note="EPS＝淨利 ÷ 股數＝10 萬 ÷ 1,000 股"><div>把 10 萬平分給 <b>1,000</b> 股，每一股賺 <b>100</b> 元。這就是 <b>EPS</b>（每股盈餘）。</div></div>
-    <div class="rd-step" data-k="dilute" data-p="10" data-n="20" data-note="股數變多，每一股分到的變少，叫&lt;em&gt;稀釋&lt;/em&gt;"><div>老闆多印 <b>1,000</b> 股發給員工。店賺一樣多，每一股只剩 <b>50</b> 元。</div></div>
-    <div class="rd-step" data-k="grow" data-p="20" data-n="20" data-note="淨利多一倍，股數也多一倍，每一股&lt;em&gt;沒有多賺&lt;/em&gt;"><div>隔年生意變好，賺了 <b>20</b> 萬。可是股數是 2,000 股，每一股還是 <b>100</b> 元。</div></div>
-    <div class="rd-step" data-k="grow" data-p="20" data-n="20" data-note="看&lt;em&gt;每一股&lt;/em&gt;分到的，才知道你那一塊有沒有變大"><div>所以公司說「今年賺更多」還不夠，要看 <b>EPS</b> 有沒有跟著變多。</div></div>
+    <div class="rd-step" data-side="l" data-note="付完食材、薪水、房租、稅，剩下的叫&lt;em&gt;淨利&lt;/em&gt;"><div>上一篇的早餐店，今年扣掉所有成本，賺了 <b>10</b> 萬。</div></div>
+    <div class="rd-step" data-side="l" data-note="EPS＝淨利 ÷ 股數＝10 萬 ÷ 1,000 股"><div>把 10 萬平分給 <b>1,000</b> 股，每一股賺 <b>100</b> 元。這就是 <b>EPS</b>（每股盈餘）。</div></div>
+    <div class="rd-step" data-side="l" data-note="股數變多，每一股分到的變少，叫&lt;em&gt;稀釋&lt;/em&gt;"><div>老闆多印 <b>1,000</b> 股發給員工。店賺一樣多，每一股只剩 <b>50</b> 元。</div></div>
+    <div class="rd-step" data-side="l" data-note="淨利多一倍，股數也多一倍，每一股&lt;em&gt;沒有多賺&lt;/em&gt;"><div>隔年生意變好，賺了 <b>20</b> 萬。可是股數是 2,000 股，每一股還是 <b>100</b> 元。</div></div>
+    <div class="rd-step" data-side="c" data-note="看&lt;em&gt;每一股&lt;/em&gt;分到的，才知道你那一塊有沒有變大"><div>所以公司說「今年賺更多」還不夠，要看 <b>EPS</b> 有沒有跟著變多。</div></div>
   </div>
 </section>
 
-<section class="rd-after">
+<section class="rd-after zig">
   <div class="rd-card rd-try">
     <h3>動手試試</h3>
     <p class="rd-q"><label for="ep-p">店一年賺</label> <b id="ep-pv">10 萬</b></p>
@@ -133,35 +123,50 @@
 
 <script src="articles.js"></script>
 <script src="read.js"></script>
+<script src="mascot.js"></script>
+<script src="story.js"></script>
 <script>
 /* 第二季第 2 篇：EPS。圖和動手都是固定的例子（淨利 10 萬、1,000 股）；真實例子讀 data/history/*.json 的 quarters（近四季淨利、股數、EPS） */
 (() => {
-  const svg = document.getElementById("ep-svg"), NS = "http://www.w3.org/2000/svg", MAX = 20, X0 = 10, U = 28; // 1 萬＝28 單位寬
-  const el = (n, a) => { const e = document.createElementNS(NS, n); for (const [x, y] of Object.entries(a)) e.setAttribute(x, y); svg.append(e); return e; };
-  const cols = Array.from({ length: MAX }, () => el("rect", { class: "ep-col", x: X0, y: 64, width: 0, height: 112, rx: 3 }));
-  const top = el("text", { class: "ep-t", x: X0, y: 44 }), sub = el("text", { class: "ep-s", x: X0, y: 206 });
-  const ln = el("line", { class: "ep-ln", x1: X0, y1: 184, x2: X0, y2: 190 });
-  const num = document.getElementById("ep-num"), note = document.getElementById("ep-note");
-  if (window.SVRead?.still()) svg.classList.add("still");
+  const { clamp, mix, sm, el, txt, scene, at } = window.SVStory;
   const wan = (x) => `${x.toLocaleString()} 萬`;
-  function show(st) {
-    const p = +st.dataset.p, n = +st.dataset.n, W = p * U, gap = n > 1 ? 3 : 0, w = (W - gap * (n - 1)) / n;
-    cols.forEach((c, i) => {
-      const on = i < n;
-      c.style.x = `${X0 + (on ? i : n - 1) * (w + gap)}px`; c.style.width = `${on ? w : 0}px`;
-      c.classList.toggle("ep-off", !on);
-      c.classList.toggle("me", on && i === 0 && n > 1);
-    });
-    top.textContent = `一年賺 ${wan(p)}` + (n > 1 ? `・${(n * 100).toLocaleString()} 股` : "");
-    const eps = n > 1 ? p * 1e4 / (n * 100) : 0;
-    sub.textContent = n > 1 ? `1 格（100 股）分到 ${(eps * 100).toLocaleString()} 元` : "";
-    ln.setAttribute("x1", X0 + w / 2); ln.setAttribute("x2", X0 + w / 2);
-    ln.classList.toggle("ep-off", n === 1); sub.classList.toggle("ep-off", n === 1);
-    num.innerHTML = n > 1 ? `每一股賺（EPS）<b>${eps.toLocaleString()} 元</b>` : `一年賺（淨利）<b>${wan(p)}</b>`;
-    note.innerHTML = st.dataset.note || "";
-  }
-  show(document.querySelector(".rd-step"));
-  addEventListener("rd:step", (e) => show(e.detail.el));
+  // 派的面積＝一年賺的錢（20 萬是 10 萬的 2 倍面積），片數＝股數 ÷ 100
+  const PROFIT = [10, 10, 10, 10, 20, 20], CUT = [0, 0, 10, 20, 20, 20];
+  let pie, plate, crust, fill, cuts, mine, berries, tag, knife;
+  const arc = (r, a, b) => `M0 0L${Math.cos(a) * r} ${Math.sin(a) * r}A${r} ${r} 0 ${b - a > Math.PI ? 1 : 0} 1 ${Math.cos(b) * r} ${Math.sin(b) * r}Z`;
+  scene({
+    ground: [.86, .7, .9], seed: 2.5, sun: .12,
+    init(c) {
+      pie = el("g", {}, c.g); plate = el("g", {}, pie);
+      el("circle", { r: 122, fill: "#fff" }, plate); el("circle", { r: 114, fill: "#EFE3CC" }, plate);
+      crust = el("circle", { r: 100, fill: "#B08636" }, pie); fill = el("circle", { r: 90, fill: "#EFCB82" }, pie);
+      berries = Array.from({ length: 20 }, () => el("circle", { r: 6, fill: "#B5543C" }, pie));
+      mine = el("path", { fill: "#80591A", opacity: .9 }, pie); cuts = el("path", { stroke: "#80591A", "stroke-width": 1.8, fill: "none" }, pie);
+      tag = txt(c.g, "lb"); knife = el("g", {}, c.g);
+      knife.innerHTML = '<path d="M0 0L46-5Q58-6 58 4L0 7Z" fill="#fff" stroke="#8b978c" stroke-width="1.5"/><rect x="-24" y="-2" width="26" height="10" rx="4" fill="#80591A"/>';
+    },
+    draw(c) {
+      const { u, v, m, gy, H } = c, p = at(PROFIT, u), k = Math.min(4, Math.floor(u)), f = u - k;
+      // 派放在店門口的地上空間：20 萬那麼大時剛好放得下
+      const top = c.capB + (m ? 24 : 34), room = c.zone(c.bn.h * .62, c.g1 - top, c.g2 - top), bw = c.zone(c.bn.h * .28, m ? 60 : clamp(H * .125, 54, 110), m ? 60 : clamp(H * .125, 54, 110));
+      const Rmax = Math.min(room / 2 / 1.22, (c.cw - bw * 1.3) / 2 / 1.22), R = Rmax * Math.sqrt(p / 20) * c.zone(1.25, 1, 1), s = R / 100, px = c.cx + bw * .55, py = gy - 122 * s;
+      pie.setAttribute("transform", `translate(${px} ${py}) scale(${s})`);
+      // 切：一刀一刀出現。10 片 → 20 片是在每片中間再切一刀
+      const A = (i, n) => i / n * Math.PI * 2 - Math.PI / 2, c1 = clamp((u - 1.2) / .6) * 10, c2 = clamp((u - 2.2) / .6) * 10;
+      let d = ""; for (let i = 0; i < 10; i++) { const q = clamp(c1 - i); if (q) d += `M0 0L${Math.cos(A(i, 10)) * 100 * q} ${Math.sin(A(i, 10)) * 100 * q}`; const w = clamp(c2 - i); if (w) d += `M0 0L${Math.cos(A(i + .5, 10)) * 100 * w} ${Math.sin(A(i + .5, 10)) * 100 * w}`; }
+      cuts.setAttribute("d", d || "M0 0");
+      const n = c2 >= 1 ? 20 : 10, show = clamp((u - 1.8) / .15); mine.setAttribute("d", arc(100, A(0, 10), A(1, n === 20 ? 20 : 10))); mine.setAttribute("opacity", show * .9);
+      berries.forEach((e, i) => { const a = A(i + .5, 20), two = c2 > Math.floor(i / 2) + .5; e.setAttribute("cx", Math.cos(two ? a : A(Math.floor(i / 2) + .5, 10)) * 68); e.setAttribute("cy", Math.sin(two ? a : A(Math.floor(i / 2) + .5, 10)) * 68); e.setAttribute("opacity", two || i % 2 === 0 ? 1 : 0); e.setAttribute("r", 6); });
+      // 標籤：深色那片（100 股）分到多少
+      const pcs = CUT[Math.min(5, Math.round(u))], eps = pcs ? Math.round(p) * 1e4 / (pcs * 100) : 0;
+      tag.setAttribute("x", px); tag.setAttribute("y", py - 122 * s - 8); tag.textContent = pcs ? `一片 ${(eps * 100).toLocaleString()} 元` : ""; tag.setAttribute("opacity", show * clamp(2 - Math.abs(u - Math.round(u)) * 8));
+      // 山雀：站在派旁邊切；切的時候手上有刀
+      const cut = (u > 1.12 && u < 1.86) || (u > 2.12 && u < 2.86), bx = px - 122 * s - bw * .5, chop = cut ? Math.abs(Math.sin((u % 1) * Math.PI * 10)) : 0;
+      c.bird.put(bx, gy + 3, bw, true); c.bird.pose(v > .8 ? "joy" : Math.abs(u - 3) < .12 ? "tilt" : cut ? "" : Math.abs(u - 4) < .12 ? "look" : "");
+      knife.setAttribute("opacity", u < .3 ? 1 - u / .3 : clamp((u - 1.05) / .1) * (1 - clamp((u - 2.86) / .1))); knife.setAttribute("transform", `translate(${bx + bw * .3} ${gy - bw * .34 - chop * bw * .16}) scale(${bw / 110}) rotate(${-14 + chop * -16})`);
+      const r = Math.round(u); return r < 2 ? ["n", "一年賺（淨利）<b>10 萬</b>"] : ["e" + eps, `每一股賺（EPS）<b>${eps.toLocaleString()} 元</b>`];
+    },
+  });
 
   // 動手：淨利 ÷ 股數
   const $ = (id) => document.getElementById(id), pr = $("ep-p"), nr = $("ep-n");
@@ -201,7 +206,6 @@
   }).catch(() => { $("ep-rows").innerHTML = `<li class="muted">資料暫時讀不到，請稍後再試。</li>`; });
 })();
 </script>
-<script src="mascot.js"></script>
 <script src="settings.js"></script>
 </body>
 </html>

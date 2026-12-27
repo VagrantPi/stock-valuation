@@ -33,14 +33,6 @@
 <script>/* "__V__" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "__V__"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
 
 <style>
-/* 這篇的圖：外框長度＝一股的價錢，一格＝一年賺回來的錢。填滿要幾格，本益比就是幾倍 */
-.pe-box { fill: none; stroke: var(--ink); stroke-width: 1.6; }
-.pe-y { fill: var(--brass); transition: x .6s, width .6s, opacity .35s; }
-.pe-y.off { opacity: 0; }
-.pe-t { font: 700 16px var(--sans); fill: var(--ink); }
-#pe-b { transition: opacity .5s; } #pe-b.off { opacity: 0; }
-@media (max-width: 720px) { .pe-t { font-size: 22px; } }
-.still .pe-y, .still #pe-b { transition: none; }
 /* 真實例子：現在的本益比，和自己過去約 10 年的中間值 */
 .pe-rows { list-style: none; margin: 12px 0 4px; padding: 0; }
 .pe-rows li { display: grid; grid-template-columns: 64px 1fr 1fr; align-items: center; gap: 8px; padding: 6px 0; font-family: var(--num); font-size: 14px; border-top: 1px solid var(--grid); }
@@ -51,7 +43,7 @@
 .pe-rows em { font-style: normal; color: var(--ink-2); }
 </style>
 </head>
-<body class="pg-rd">
+<body class="pg-rd pal sage">
 <header>
   <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
   <span class="statusline">入門・看懂股價貴不貴</span>
@@ -65,26 +57,25 @@
   <div class="rd-by"><span>理財白話文</span><time datetime="2026-12-21">2026/12/21</time><span>約 2 分鐘</span></div>
   <p class="rd-dek">一股 1,000 元，一年賺 100 元，要 <span class="rd-big">10</span> 年才賺得回來。</p>
 </section>
-<figure class="rd-banner"><img src="banner/pe.svg" alt="" width="1200" height="675" fetchpriority="high"></figure>
-<div class="rd-scroll-hint">往下捲，圖會跟著變</div>
+<noscript><figure class="rd-banner"><img src="banner/pe.svg" alt="" width="1200" height="675"></figure></noscript>
 
-<section class="rd-sc" aria-label="每年賺的錢一格一格填滿股價，要幾年填滿，本益比就是幾倍">
+<section class="rd-sc full" aria-label="早餐店和飲料店前面各疊積木，一塊是一年賺的錢，疊到股價那麼高要 10 塊和 30 塊">
+  <div class="rd-scroll-hint">往下捲，看要疊幾塊</div>
   <figure class="rd-fig" aria-hidden="true">
-    <div class="rd-num" id="pe-num"></div>
-    <svg id="pe-svg" viewBox="0 0 600 220" role="img"></svg>
-    <div class="rd-note" id="pe-note"></div>
-    <div class="rd-legend"><span><i style="background:none;box-shadow:inset 0 0 0 1.5px var(--ink)"></i>一股的價錢</span><span><i style="background:var(--brass)"></i>1 格＝一年賺的</span></div>
+    <svg id="pe-svg"></svg>
+    <div class="rd-cap"><div class="rd-num" id="pe-num"></div><div class="rd-note" id="pe-note"></div></div>
+    <div class="rd-legend"><span>一塊＝那一年每股賺的錢</span><span>虛線＝一股的價錢</span></div>
   </figure>
   <div class="rd-steps">
-    <div class="rd-step" data-a="1" data-num="第 1 年|賺回 100 元" data-note="EPS 就是上一篇的「&lt;em&gt;每一股賺多少&lt;/em&gt;」"><div>早餐店一股賣 <b>1,000</b> 元，每一股一年賺 <b>100</b> 元。</div></div>
-    <div class="rd-step" data-a="10" data-num="本益比|10 倍" data-note="本益比＝股價 ÷ EPS＝1,000 ÷ 100"><div>照這個速度，<b>10</b> 年賺回 1,000 元。這就是<b style="font-family:inherit">本益比</b> <b>10</b> 倍。</div></div>
-    <div class="rd-step" data-a="10" data-b="30" data-num="隔壁飲料店・本益比|30 倍" data-note="一樣賺 100 元，價錢卻是 &lt;em&gt;3 倍&lt;/em&gt;"><div>隔壁飲料店，每一股也賺 <b>100</b> 元，一股卻賣 <b>3,000</b> 元。要 <b>30</b> 年才賺回來。</div></div>
-    <div class="rd-step" data-a="10" data-b="11" data-g="1" data-num="每年多賺 20%|約 11 年" data-note="格子一年比一年寬，因為賺得&lt;em&gt;越來越多&lt;/em&gt;"><div>為什麼有人買？因為他們相信飲料店每年能多賺 <b>20%</b>。真的做到，大約 <b>11</b> 年就賺回來。</div></div>
-    <div class="rd-step" data-a="10" data-b="30" data-num="沒有成長|30 年" data-note="付得越貴，就越&lt;em&gt;不能失望&lt;/em&gt;"><div>要是沒做到，就還是 <b>30</b> 年。本益比高，代表大家<b style="font-family:inherit">期待很高</b>。</div></div>
+    <div class="rd-step" data-side="r" data-note="EPS 就是上一篇的「&lt;em&gt;每一股賺多少&lt;/em&gt;」"><div>早餐店一股賣 <b>1,000</b> 元，每一股一年賺 <b>100</b> 元。</div></div>
+    <div class="rd-step" data-side="r" data-note="本益比＝股價 ÷ EPS＝1,000 ÷ 100"><div>照這個速度，<b>10</b> 年賺回 1,000 元。這就是<b style="font-family:inherit">本益比</b> <b>10</b> 倍。</div></div>
+    <div class="rd-step" data-side="r" data-note="一樣賺 100 元，價錢卻是 &lt;em&gt;3 倍&lt;/em&gt;"><div>隔壁飲料店，每一股也賺 <b>100</b> 元，一股卻賣 <b>3,000</b> 元。要 <b>30</b> 年才賺回來。</div></div>
+    <div class="rd-step" data-side="r" data-note="積木一年比一年厚，因為賺得&lt;em&gt;越來越多&lt;/em&gt;"><div>為什麼有人買？因為他們相信飲料店每年能多賺 <b>20%</b>。真的做到，大約 <b>11</b> 年就賺回來。</div></div>
+    <div class="rd-step" data-side="c" data-note="付得越貴，就越&lt;em&gt;不能失望&lt;/em&gt;"><div>要是沒做到，就還是 <b>30</b> 年。本益比高，代表大家<b style="font-family:inherit">期待很高</b>。</div></div>
   </div>
 </section>
 
-<section class="rd-after">
+<section class="rd-after zig">
   <div class="rd-card rd-try">
     <h3>動手試試</h3>
     <p class="rd-q"><label for="pe-p">一股賣</label> <b id="pe-pv">1,000 元</b></p>
@@ -132,38 +123,48 @@
 
 <script src="articles.js"></script>
 <script src="read.js"></script>
+<script src="mascot.js"></script>
+<script src="story.js"></script>
 <script>
 /* 第二季第 3 篇：本益比。圖和動手是固定的例子（EPS 100 元；股價 1,000 和 3,000 元）；真實例子讀 data/history/*.json：股價 ÷ 當時已公布的近四季 EPS */
 (() => {
-  const svg = document.getElementById("pe-svg"), NS = "http://www.w3.org/2000/svg", X0 = 10, U = 580 / 3000, H = 46;
-  const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const [x, y] of Object.entries(a)) e.setAttribute(x, y); (p || svg).append(e); return e; };
-  function shop(name, price, y, id) {
-    const g = el("g", { id });
-    el("text", { class: "pe-t", x: X0, y: y - 12 }, g).textContent = `${name}・一股 ${price.toLocaleString()} 元`;
-    const seg = Array.from({ length: price / 100 }, () => el("rect", { class: "pe-y off", x: X0, y, width: 0, height: H, rx: 2 }, g));
-    el("rect", { class: "pe-box", x: X0, y, width: price * U, height: H, rx: 3 }, g);
-    // 填 n 年；grow＝每年多賺 20%，最後一年只畫到填滿為止
-    return { g, fill(n, grow) {
-      let sum = 0;
-      seg.forEach((r, i) => {
-        const on = i < n, w = on ? Math.min(100 * (grow ? 1.2 ** i : 1), price - sum) : 0;
-        r.style.x = `${X0 + sum * U + 1}px`; r.style.width = `${Math.max(w * U - 2, 0)}px`;
-        r.classList.toggle("off", !on); sum += w;
-      });
-    } };
-  }
-  const A = shop("早餐店", 1000, 42, "pe-a"), B = shop("飲料店", 3000, 148, "pe-b");
-  const num = document.getElementById("pe-num"), note = document.getElementById("pe-note");
-  if (window.SVRead?.still()) svg.classList.add("still");
-  function show(st) {
-    const [k, v] = st.dataset.num.split("|");
-    A.fill(+st.dataset.a);
-    B.g.classList.toggle("off", !st.dataset.b); B.fill(+st.dataset.b || 0, !!st.dataset.g);
-    num.innerHTML = `${k}<b>${v}</b>`;
-    note.innerHTML = st.dataset.note || "";
-  }
-  show(document.querySelector(".rd-step"));
-  addEventListener("rd:step", (e) => show(e.detail.el));
+  const { clamp, mix, sm, el, txt, scene } = window.SVStory;
+  // 每年賺的錢：平平的 100 元，或每年多 20%（最後一年只算到剛好賺回 3,000 元）
+  const FLAT = Array(30).fill(100), GROW = []; { let sum = 0; for (let i = 0; sum < 3000 - 1e-9; i++) { const e = Math.min(100 * 1.2 ** i, 3000 - sum); GROW.push(e); sum += e; } }
+  const YRS = GROW.length;
+  let a, b, dashA, dashB, tA, tB, pA, pB;
+  scene({
+    ground: [.8, .66, .85], seed: 3.4,
+    init(c) {
+      const stack = (n) => { const g = el("g", {}, c.g); return { g, r: Array.from({ length: n }, (_, i) => el("rect", { rx: 3, fill: ["#80591A", "#B08636", "#D9B878"][i % 3] }, g)) }; };
+      a = stack(10); b = stack(30); dashA = el("path", { class: "ghost" }, c.g); dashB = el("path", { class: "ghost" }, c.g);
+      tA = txt(c.g, "lb", {}, "早餐店"); tB = txt(c.g, "lb", {}, "飲料店"); pA = txt(c.g, "lb s", {}, "股價 1,000"); pB = txt(c.g, "lb s", {}, "股價 3,000");
+    },
+    draw(c) {
+      const { u, v, m, gy, H } = c, k100 = c.zone(c.bn.h * .6, c.g1 - c.capB - (m ? 40 : 54), c.g2 - c.capB - (m ? 40 : 54)) / 30, w = Math.min(c.cw * .2, m ? 74 : 150), dx = c.cw * (m ? .3 : .27);
+      const ax = c.cx - dx * .55, bx = c.cx + dx, g = (s, x, E, n) => { let y = gy, t = 0; s.r.forEach((r, i) => { const e = (E[i] || 0) * k100 / 100, p = clamp(n - i), h = Math.max(0, e * p - 1.6); r.setAttribute("x", x - w / 2 + (i % 2 ? 1.5 : -1.5)); r.setAttribute("width", w); r.setAttribute("y", y - e * p + .8 - (1 - p) * (p ? 16 : 0)); r.setAttribute("height", h); r.setAttribute("opacity", p); y -= e * p; }); return gy - y; };
+      const nA = u < 1 ? mix(6, 1, sm(clamp(u * 1.4))) : 1 + clamp((u - 1.12) / .76) * 9;
+      g(a, ax, FLAT, nA);
+      // 飲料店：30 塊 → 收掉重疊成每年多 20% → 收掉再疊回 30 塊
+      const grow = u > 3.4 && v < .16, nB = u < 1 ? mix(18, 0, sm(clamp(u * 1.4))) : u < 3.4 ? clamp((u - 2.12) / .72) * 30 * (1 - clamp((u - 3.12) / .26)) : grow ? clamp((u - 3.42) / .44) * YRS * (1 - clamp(v / .15)) : clamp((v - .18) / .62) * 30;
+      g(b, bx, grow ? GROW : FLAT, nB);
+      const oB = Math.max(1 - clamp(u / .4), clamp((u - 2) / .25)); b.g.setAttribute("opacity", oB);
+      const D = (e, x, P, o) => { e.setAttribute("d", `M${x - w * .72} ${gy - P * k100 / 100}H${x + w * .72}`); e.setAttribute("opacity", o); };
+      const oA = clamp((u - .6) / .3); D(dashA, ax, 1000, oA); D(dashB, bx, 3000, clamp((u - 2) / .25));
+      [[tA, ax, oA, 0], [tB, bx, clamp((u - 2) / .25), 0]].forEach(([t, x, o]) => { t.setAttribute("x", x); t.setAttribute("y", gy + 23); t.setAttribute("opacity", o); });
+      [[pA, ax, 1000, oA], [pB, bx, 3000, clamp((u - 2) / .25)]].forEach(([t, x, P, o]) => { t.setAttribute("x", x); t.setAttribute("y", gy - P * k100 / 100 - 9); t.setAttribute("opacity", o); });
+      // 山雀：先幫早餐店疊，再走到飲料店前面；疊的時候一跳一跳
+      const bw = c.zone(c.bn.h * .26, m ? 56 : clamp(H * .115, 54, 100), m ? 56 : clamp(H * .115, 54, 100)), walk = sm(clamp((u - 2.02) / .3)), x0 = ax - w * .72 - bw * .5, x1 = (ax + bx) / 2, busy = (u > 1.12 && u < 1.88) || (u > 2.34 && u < 2.86) || (u > 3.42 && u < 3.88) || (v > .2 && v < .8);
+      const hop = busy ? Math.abs(Math.sin((u % 1) * Math.PI * 14)) * bw * .14 : 0, going = walk > .02 && walk < .98;
+      c.bird.put(mix(Math.max(x0, bw * .5 + 4), x1, walk), gy + 3 - hop - Math.sin(Math.PI * walk) * bw * .1, bw, true);
+      c.bird.pose(going ? "fly" : busy ? "" : Math.abs(u - 3) < .1 || v > .9 ? "look" : Math.abs(u - 2) < .1 || Math.abs(u - 4) < .1 ? "joy" : "");
+      const cnt = Math.floor(nB + 1e-6);
+      if (v > .18) return cnt < 30 ? ["f" + cnt, `沒有成長・第 ${cnt} 年<b>賺回 ${(cnt * 100).toLocaleString()} 元</b>`] : ["f", "沒有成長<b>30 年</b>"];
+      if (u > 3.4) return ["g", `每年多賺 20%<b>約 ${YRS} 年</b>`];
+      if (u > 2.1) return cnt < 30 && u < 3 ? ["b" + cnt, `飲料店・第 ${cnt} 年<b>賺回 ${(cnt * 100).toLocaleString()} 元</b>`] : ["b", "隔壁飲料店・本益比<b>30 倍</b>"];
+      const y = Math.max(1, Math.floor(nA + 1e-6)); return u >= 1 && y >= 10 ? ["a", "本益比<b>10 倍</b>"] : [`a${u < 1 ? 1 : y}`, `第 ${u < 1 ? 1 : y} 年<b>賺回 ${((u < 1 ? 1 : y) * 100).toLocaleString()} 元</b>`];
+    },
+  });
 
   // 動手：股價 ÷ EPS
   const $ = (id) => document.getElementById(id), pr = $("pe-p"), er = $("pe-e");
@@ -204,7 +205,6 @@
   }).catch(() => { $("pe-rows").innerHTML = `<li class="muted">資料暫時讀不到，請稍後再試。</li>`; });
 })();
 </script>
-<script src="mascot.js"></script>
 <script src="settings.js"></script>
 </body>
 </html>

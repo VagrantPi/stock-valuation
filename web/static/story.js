@@ -87,6 +87,8 @@
   // ── 道具（SVG 字串，原點在底部中間；顏色固定，深淺色都看得清楚） ──
   const props = {
     egg: "M0-26C12-26 19-9 19 3 19 16 10 22 0 22S-19 16-19 3C-19-9-12-26 0-26Z",
+    /** 早餐店正面（第二季共用）：500×200，左上角是原點 */
+    shop: `<rect y="58" width="500" height="142" fill="#F6EAD0"/><rect width="500" height="34" rx="5" fill="#80591A"/><circle cx="250" cy="17" r="13" fill="#FFFDF8"/><circle cx="250" cy="17" r="6.5" fill="#F0B93A"/>${Array.from({ length: 10 }, (_, i) => `<path d="M${i * 50} 34h50v24a25 25 0 0 1-50 0Z" fill="${i % 2 ? "#FFFDF8" : "#C0693F"}"/>`).join("")}<rect x="40" y="98" width="250" height="66" rx="5" fill="#F7D994"/><path d="M123 98v66M207 98v66" stroke="#B08636" stroke-width="5"/><rect x="28" y="164" width="274" height="10" rx="4" fill="#80591A"/><rect x="350" y="96" width="92" height="104" rx="5" fill="#B08636"/><rect x="362" y="108" width="68" height="40" rx="4" fill="#F7D994"/><circle cx="364" cy="160" r="4.5" fill="#F3DFAE"/>`,
     basketBack: '<path d="M-50-52Q0-140 50-52" fill="none" stroke="#80591A" stroke-width="6"/>',
     basket: '<path d="M-58-50H58L46-6Q44 0 36 0H-36Q-44 0-46-6Z" fill="#B08636"/><path d="M-55-36H55M-51-19H51M-28-50-22 0M0-50V0M28-50 22 0" stroke="#80591A" stroke-width="4" opacity=".55"/><rect x="-62" y="-57" width="124" height="13" rx="6.5" fill="#80591A"/>',
   };
