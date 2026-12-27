@@ -81,6 +81,7 @@
     addEventListener("rd:progress", (e) => { E = e.detail.e; draw(e.detail.u); });
     if (c.bird) { setInterval(() => { if (U < .1 && !still() && !document.hidden) c.bird.play("tilt", 950); }, 3800); window.SVBird.away(true); }
     quizPal();
+    c.redraw = () => { if (U >= 0) draw(U); };   // 資料晚到時重畫
     return c;
   }
   // ── 道具（SVG 字串，原點在底部中間；顏色固定，深淺色都看得清楚） ──

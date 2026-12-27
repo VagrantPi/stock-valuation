@@ -33,24 +33,9 @@
 <script>/* "__V__" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "__V__"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
 
 <style>
-/* 這篇的圖：上面是 12 個月的股價線，下面是每個月用 5,000 元買到的股數長條。捲到不同段落時一個月一個月長出來，再強調便宜的月份 */
-.dc-b { fill: var(--brass); opacity: .55; transition: opacity .45s, fill .45s; }
-#dc-svg .dc-b.off, #dc-svg .dc-pt.off, #dc-svg .dc-pl.off { opacity: 0 !important; }  /* 還沒長出來的月份，強調色也不能讓它露出來 */
-#dc-svg[data-hl="cheap"] .dc-b.cheap, #dc-svg[data-hl="all"] .dc-b { fill: var(--brass-2); opacity: 1; }
-#dc-svg[data-hl="cheap"] .dc-b:not(.cheap) { opacity: .25; }
-.dc-line { fill: none; stroke: var(--ink); stroke-width: 2; transition: clip-path .9s; }
-.dc-pt { fill: var(--ink); transition: opacity .45s; }
-.dc-clip rect { transition: width .9s cubic-bezier(.4,0,.2,1); }
-.dc-ax { stroke: var(--axis); stroke-width: 1; }
-.dc-lb { font: 600 12px var(--num); fill: var(--ink-mut); }
-.dc-n { font: 700 12px var(--num); fill: var(--ink-2); text-anchor: middle; transition: opacity .45s; }
-.dc-n.off { opacity: 0; }
-.dc-pl { font: 700 12px var(--num); fill: var(--ink); text-anchor: middle; transition: opacity .45s; }
-@media (max-width: 720px) { .dc-lb { font-size: 18px; } .dc-n, .dc-pl { font-size: 16px; } }
-.still .dc-b, .still .dc-pt, .still .dc-pl, .still .dc-clip rect, .still .dc-n { transition: none; }
 </style>
 </head>
-<body class="pg-rd">
+<body class="pg-rd pal ">
 <header>
   <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
   <span class="statusline">入門・錢怎麼會長大</span>
@@ -64,26 +49,25 @@
   <div class="rd-by"><span>理財白話文</span><time datetime="2026-12-21">2026/12/21</time><span>約 2 分鐘</span></div>
   <p class="rd-dek">每個月固定買 5,000 元。股價跌了又漲回原點，6 萬卻變成 <span class="rd-big">8.5</span> 萬。</p>
 </section>
-<figure class="rd-banner"><img src="banner/dca.svg" alt="" width="1200" height="675" fetchpriority="high"></figure>
-<div class="rd-scroll-hint">往下捲，圖會跟著變</div>
+<noscript><figure class="rd-banner"><img src="banner/dca.svg" alt="" width="1200" height="675"></figure></noscript>
 
-<section class="rd-sc" aria-label="每月固定金額，股價便宜時買到比較多股">
+<section class="rd-sc full" aria-label="股價先跌再漲回來的一條山路，每個月種一棵樹，股價越低樹越高">
+  <div class="rd-scroll-hint">往下捲，看哪個月買得最多</div>
   <figure class="rd-fig" aria-hidden="true">
-    <div class="rd-num" id="dc-num"></div>
-    <svg id="dc-svg" viewBox="0 0 600 340" role="img"></svg>
-    <div class="rd-note" id="dc-note"></div>
-    <div class="rd-legend"><span><i style="background:var(--ink)"></i>股價</span><span><i style="background:var(--brass);opacity:.55"></i>這個月買到幾股</span></div>
+    <svg id="dc-svg"></svg>
+    <div class="rd-cap"><div class="rd-num" id="dc-num"></div><div class="rd-note" id="dc-note"></div></div>
+    <div class="rd-legend"><span>山路的高低＝股價</span><span>樹的高度＝這個月買到幾股</span></div>
   </figure>
   <div class="rd-steps">
-    <div class="rd-step" data-m="1" data-hl="" data-note="下面的長條，是每個月買到的股數"><div>每個月固定買 <b>5,000</b> 元，不管股價多少。第 1 個月股價 100 元，買到 <b>50</b> 股。</div></div>
-    <div class="rd-step" data-m="6" data-hl="cheap" data-note="便宜的月份，自動買得 &lt;em&gt;多&lt;/em&gt;"><div>股價跌到 <b>50</b> 元。同樣 5,000 元，這個月買到 <b>100</b> 股。</div></div>
-    <div class="rd-step" data-m="12" data-hl="" data-note="股價繞一圈，回到原點"><div>一年後股價回到 <b>100</b> 元。12 個月一共花 <b>6 萬</b>，買到 <b>846</b> 股。</div></div>
-    <div class="rd-step" data-m="12" data-hl="all" data-note="平均每股只花了 &lt;em&gt;71 元&lt;/em&gt;"><div>846 股 × 100 元 ＝ <b>8.5 萬</b>。股價沒有漲，你的錢卻多了 <b>41%</b>。</div></div>
-    <div class="rd-step" data-m="12" data-hl="cheap" data-note="但如果跌下去 &lt;em&gt;不回來&lt;/em&gt;，還是會虧"><div>這就是<b style="font-family:inherit">定期定額</b>：不用猜哪天最便宜，跌的時候自動多買。</div></div>
+    <div class="rd-step" data-side="r" data-note="路旁每個月種一棵樹，樹越高＝買到越多股"><div>每個月固定買 <b>5,000</b> 元，不管股價多少。第 1 個月股價 100 元，買到 <b>50</b> 股。</div></div>
+    <div class="rd-step" data-side="r" data-note="便宜的月份，自動買得 &lt;em&gt;多&lt;/em&gt;"><div>股價跌到 <b>50</b> 元。同樣 5,000 元，這個月買到 <b>100</b> 股。</div></div>
+    <div class="rd-step" data-side="r" data-note="股價繞一圈，回到原點"><div>一年後股價回到 <b>100</b> 元。12 個月一共花 <b>6 萬</b>，買到 <b>846</b> 股。</div></div>
+    <div class="rd-step" data-side="r" data-note="平均每股只花了 &lt;em&gt;71 元&lt;/em&gt;"><div>846 股 × 100 元 ＝ <b>8.5 萬</b>。股價沒有漲，你的錢卻多了 <b>41%</b>。</div></div>
+    <div class="rd-step" data-side="c" data-note="但如果跌下去 &lt;em&gt;不回來&lt;/em&gt;，還是會虧"><div>這就是<b style="font-family:inherit">定期定額</b>：不用猜哪天最便宜，跌的時候自動多買。</div></div>
   </div>
 </section>
 
-<section class="rd-after">
+<section class="rd-after zig">
   <div class="rd-card rd-try">
     <h3>動手試試</h3>
     <p class="rd-q">每月買 5,000 元、買 12 個月。股價從 100 元開始：</p>
@@ -134,6 +118,8 @@
 
 <script src="articles.js"></script>
 <script src="read.js"></script>
+<script src="mascot.js"></script>
+<script src="story.js"></script>
 <script>
 /* 第 4 篇：定期定額。股價路徑：100 元一路跌到第 6、7 個月的最低點，再回到第 12 個月的終點（預設 50 → 100），每月 5,000 元。
    真實例子讀 data/history/AAPL.json：每月第一週收盤買 100 美元 */
@@ -141,40 +127,51 @@
   const AMT = 5000, N = 12;
   const prices = (lo, end) => Array.from({ length: N }, (_, i) => i < 6 ? 100 + (lo - 100) * i / 5 : i === 6 ? lo : lo + (end - lo) * (i - 6) / 5);
   const PR = prices(50, 100), SH = PR.map((p) => AMT / p);
-  const svg = document.getElementById("dc-svg"), NS = "http://www.w3.org/2000/svg";
-  const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const [x, y] of Object.entries(a)) e.setAttribute(x, y); (p || svg).append(e); return e; };
-  const X0 = 30, W = 540, slot = W / N, cx = (i) => X0 + (i + 0.5) * slot;
-  const PY = (p) => 120 - (p / 110) * 100, BY0 = 300, BK = 120 / 100;   // 上面股價、下面股數（100 股 = 120 高）
-  const cp = el("clipPath", { id: "dc-cp", class: "dc-clip" }, el("defs", {})), cr = el("rect", { x: 0, y: 0, width: 0, height: 340 }, cp);
-  el("path", { class: "dc-line", "clip-path": "url(#dc-cp)", d: PR.map((p, i) => `${i ? "L" : "M"}${cx(i)},${PY(p)}`).join("") });
-  const pts = PR.map((p, i) => el("circle", { class: "dc-pt", cx: cx(i), cy: PY(p), r: 3.5 }));
-  const bars = SH.map((s, i) => el("rect", { class: "dc-b" + (PR[i] <= 60 ? " cheap" : ""), x: cx(i) - slot * 0.34, width: slot * 0.68, y: BY0 - s * BK, height: s * BK, rx: 2 }));
-  // 股價標籤只標第 1、6、12 個月（起點、最低、終點），其他月份放空字串，陣列長度和其他圖層一致
-  const pls = PR.map((p, i) => { const t = el("text", { class: "dc-pl", x: cx(i), y: i === 5 ? PY(p) + 20 : PY(p) - 10 }); t.textContent = [0, 5, 11].includes(i) ? `${p} 元` : ""; return t; });
-  const ns = SH.map((s, i) => { const t = el("text", { class: "dc-n", x: cx(i), y: BY0 - s * BK - 6 }); t.textContent = Math.round(s); return t; });
-  el("line", { class: "dc-ax", x1: X0, x2: X0 + W, y1: BY0 + .5, y2: BY0 + .5 });
-  const lb = (x, y, t, a = "start") => { const e = el("text", { class: "dc-lb", x, y, "text-anchor": a }); e.textContent = t; };
-  lb(X0, BY0 + 22, "第 1 個月"); lb(X0 + W, BY0 + 22, "第 12 個月", "end"); lb(X0, 164, "買到幾股");
-  const num = document.getElementById("dc-num"), note = document.getElementById("dc-note");
-  if (window.SVRead?.still()) svg.classList.add("still");
-  const tot = SH.reduce((a, b) => a + b), wan = (x) => `${(x / 1e4).toFixed(1)} 萬`;
+  const { clamp, mix, sm, el, txt, scene } = window.SVStory;
+  const tot = SH.reduce((a, b) => a + b), wan = (x) => `${(x / 1e4).toFixed(1)} 萬`, AVG = AMT * N / tot;
+  const MON = [1, 1, 6, 12, 12, 12];   // 每段走到第幾個月
+  let hillP, road, trees, pl, avg, avgT;
+  scene({
+    ground: [.86, .69, .88], sun: .6, seed: 2,
+    init(c) {
+      trees = SH.map((s, i) => { const g = el("g", {}, c.g); return { s, k: el("rect", { fill: "var(--trunk)" }, g), l: el("rect", { fill: i % 2 ? "var(--leaf)" : "var(--leaf2)" }, g), h: el("rect", { fill: "#fff", opacity: .13 }, g), t: txt(g, "lb"), g }; });
+      hillP = el("path", { style: "fill:var(--gr1)", "data-bg": 1 }, c.g); road = el("path", { fill: "none", stroke: "var(--trunk)", "stroke-width": 3, "stroke-linejoin": "round", opacity: .55, "data-bg": 1 }, c.g);
+      pl = [0, 5, 11].map((i) => [i, txt(c.g, "lb", {}, `股價 ${PR[i]} 元`)]);
+      avg = el("path", { class: "ghost" }, c.g); avgT = txt(c.g, "lb g", {}, `平均成本 ${Math.round(AVG)} 元`);
+    },
+    draw(c) {
+      const { u, v, m, gy, W, H } = c, k = Math.min(4, Math.floor(u)), t = mix(MON[k], MON[k + 1], u - k);
+      const slot = c.cw / 13, sp = c.zone(c.bn.h * .62, c.g1 - c.capB - 30, c.g2 - c.capB - 30), pk = sp * .56 / 100, tk = Math.min(sp * .3 / 50, slot * 3.4 / 100);
+      const x = (i) => c.cx + (i - 5.75) * slot, price = (i) => { const a = clamp(i, 0, 11), f = Math.floor(a); return f >= 11 ? PR[11] : mix(PR[f], PR[f + 1], a - f); }, y = (i) => gy - price(i) * pk;
+      const line = PR.map((_, i) => `L${x(i).toFixed(1)} ${y(i).toFixed(1)}`).join("");
+      hillP.setAttribute("d", `M0 ${H}V${y(0)}${line}H${W}V${H}Z`); road.setAttribute("d", `M0 ${y(0)}${line}H${W}`);
+      const cheap = v;   // 收尾：便宜的那幾個月留著，其他淡一點
+      trees.forEach((o, i) => {
+        const p = Math.max(1 - sm(clamp(u / .32)), i === 0 ? sm(clamp((u - .35) / .4)) : sm(clamp((t - i - .35) / .6))),   // 開場先看到整排樹，往下捲收回種子，再一個月一個月種
+          h = o.s * tk * p, w = slot * .7, X = x(i), Y = y(i) + 3;
+        o.g.setAttribute("opacity", p ? 1 - (PR[i] <= 60 ? 0 : cheap * .5) : 0); if (!p) return;
+        const a = (e, q) => { for (const n in q) e.setAttribute(n, q[n]); };
+        a(o.k, { x: X - w * .08, y: Y - h * .3, width: w * .16, height: h * .3 }); a(o.l, { x: X - w / 2, y: Y - h, width: w, height: h * .84, rx: w / 2 }); a(o.h, { x: X - w * .3, y: Y - h * .93, width: w * .22, height: h * .45, rx: w * .11 });
+        o.t.setAttribute("x", X); o.t.setAttribute("y", Y - h - 7); o.t.setAttribute("opacity", u < .33 ? 0 : clamp((p - .7) / .3)); o.t.textContent = Math.round(o.s) + (i === 0 && !m ? " 股" : "");
+      });
+      pl.forEach(([i, e]) => { e.setAttribute("x", clamp(x(i) - (i || m ? 0 : slot * .8), 42, W - 42)); e.setAttribute("y", y(i) + (i || m || slot > 58 ? 26 : 48)); e.setAttribute("opacity", clamp((i ? t - i - .3 : u - .6) / .4)); });
+      const ay = gy - AVG * pk; avg.setAttribute("d", `M${x(-.4)} ${ay}H${x(11.6)}`); avg.setAttribute("opacity", clamp(v / .25)); avgT.setAttribute("opacity", clamp(v / .25)); avgT.setAttribute("x", x(1.1)); avgT.setAttribute("y", Math.max(ay + 20, y(0) + 65));
+      // 山雀：沿著山路走，走過的月份就種下一棵；最後走回最便宜的谷底
+      const back = sm(clamp((v - .3) / .5)), bw = c.zone(c.bn.h * .17, m ? 46 : clamp(slot * 1.15, 50, 86), m ? 46 : clamp(slot * 1.15, 50, 86));
+      const pos = u < 1 ? mix(-.9, .62, sm(clamp(u * 1.6))) : v ? mix(11.62, 5.5, back) : t - 1 + .62, go = (u > .05 && u < .6) || (t > MON[k] + .05 && t < MON[k + 1] - .05) || (back > .02 && back < .98);
+      c.bird.put(clamp(x(pos), bw * .5 + c.zone((W - c.bn.w) / 2 + 6, 0, 0), W - bw * .5), y(pos) + 3, bw, !v);
+      c.bird.pose(go ? "go" : (u > 3.8 && !v) || v > .9 ? "joy" : "");
+      const mo = Math.floor(t + 1e-6);
+      if (v) return ["avg", `平均每股成本<b>${Math.round(AVG)} 元</b>`];
+      if (u > 3.5) return ["val", `${Math.round(tot)} 股 × 100 元<b>${wan(tot * 100)}</b>`];
+      if (mo >= 12) return ["tot", `12 個月・一共花 6 萬<b>${Math.round(tot)} 股</b>`];
+      return ["m" + mo, `第 ${mo} 個月・股價 ${Math.round(PR[mo - 1])} 元<b>買到 ${Math.round(SH[mo - 1])} 股</b>`];
+    },
+  });
 
-  function show(st) {
-    const m = +st.dataset.m || 1, hl = st.dataset.hl || "";
-    cr.style.width = `${X0 + m * slot}px`;
-    [bars, pts, pls, ns].forEach((a) => a.forEach((e, i) => e.classList.toggle("off", i >= m)));
-    svg.dataset.hl = hl;
-    const k = [...document.querySelectorAll(".rd-step")].indexOf(st);
-    num.innerHTML = [
-      `第 1 個月・股價 100 元<b>買到 50 股</b>`, `第 6 個月・股價 50 元<b>買到 100 股</b>`,
-      `12 個月・一共花 6 萬<b>${Math.round(tot)} 股</b>`, `${Math.round(tot)} 股 × 100 元<b>${wan(tot * 100)}</b>`,
-      `平均每股成本<b>${Math.round(AMT * N / tot)} 元</b>`][k] || "";
-    note.innerHTML = st.dataset.note || "";
-  }
-  addEventListener("rd:step", (e) => show(e.detail.el));
-
+  const $ = (id) => document.getElementById(id);
   // 動手：最低價 × 一年後的價格 → 定期定額值多少，和「第 1 個月一次買 6 萬」比
-  const $ = (id) => document.getElementById(id), lo = $("dc-lo"), end = $("dc-end");
+  const lo = $("dc-lo"), end = $("dc-end");
   function calc() {
     const p = prices(+lo.value, +end.value), sh = p.reduce((a, x) => a + AMT / x, 0), v = sh * +end.value, cost = AMT * N, once = cost * +end.value / 100;
     $("dc-lov").textContent = `${lo.value} 元`; $("dc-endv").textContent = `${end.value} 元`;
@@ -198,7 +195,6 @@
   }).catch(() => { $("rl-out").innerHTML = `<small>資料暫時讀不到，請稍後再試。</small>`; });
 })();
 </script>
-<script src="mascot.js"></script>
 <script src="settings.js"></script>
 </body>
 </html>
