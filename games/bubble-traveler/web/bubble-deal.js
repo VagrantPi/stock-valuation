@@ -12,6 +12,8 @@ export function open(G) {
   for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } const f = d.findIndex((c) => c.v); [d[0], d[f]] = [d[f], d[0]];
   G.W = { r, deck: d, i: 0, in: [0, 1, 2, 3], held: 0, lit: Array(KINDS).fill(false), crash: null, over: false, out: [null, null, null, null], left: [], hist: [], mood: [0, 9 + r() * 9, .6 + r() * 1, r()] }; return G.W;
 }
+/** 新手練習：固定四張牌。好消息 → 警訊亮燈（小安走）→ 好消息、人少分得多 → 同一種警訊再來，崩盤。 */
+export function practice() { const G = newGame("practice", 1), W = open(G); W.deck = [{ v: 8 }, { h: 1 }, { v: 24 }, { h: 1 }]; W.plan = [0, 2, 99, 99]; return G; }
 /** 翻一張。回傳 {v, h, share, crash}。 */
 export function flip(G) {
   const W = G.W, c = W.deck[W.i++]; let share = 0; if (c.v) { share = Math.floor(c.v / W.in.length); W.held += share; } else if (W.lit[c.h]) { W.crash = c.h; W.over = true; W.lost = W.held; G.copies[c.h]--; for (const p of W.in) W.out[p] = { x: 0, at: W.i, crash: true }; } else W.lit[c.h] = true;
@@ -22,7 +24,7 @@ export const risk = (G) => { const W = G.W, rest = W.deck.slice(W.i); return res
 const lamps = (W) => W.lit.filter(Boolean).length;
 /** 對手只看檯面上看得到的：亮幾盞燈、記著幾點、上一張誰走了。 */
 export function bot(G, p) {
-  const W = G.W, k = lamps(W), n = W.in.length, m = W.mood[p], r = W.r();
+  if (G.W.plan) return G.W.i >= G.W.plan[p]; const W = G.W, k = lamps(W), n = W.in.length, m = W.mood[p], r = W.r();
   if (p === 1) return W.held >= m || r < [0, .1, .3, .55, .8, 1][k];
   if (p === 2) { const q = risk(G), gain = (1 - q) * .5 * MEAN / Math.max(1, n - .5); return q * W.held > gain * m; }
   const gone = W.left.at(-1)?.length || 0; return gone ? r < .35 + .2 * gone : k >= 4 ? r < .5 : r < .04;
