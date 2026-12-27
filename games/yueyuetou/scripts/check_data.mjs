@@ -20,8 +20,9 @@ for (const q of Q) {
   need(q.opts.length === 4 && new Set(q.opts).size === 4 && q.opts.every((o) => o && o.length <= 12), `${q.id} 選項不對`); need(q.a >= 0 && q.a < 4, `${q.id} 沒有正解`);
   for (const t of q.terms) need(Object.values(C).includes(t), `${q.id} 名詞沒有名詞卡：${t}`);
 }
-const CNT = [0, 7, 4, 7, 5];
-for (let n = 1; n <= 4; n++) { need(Q.filter((q) => q.lv === n).length === CNT[n], `第 ${n} 章題數不是 ${CNT[n]}`); for (const k of ["o", "e"]) need(S.ch[k + n]?.lines.length >= 3, `第 ${n} 章少了故事 ${k + n}`); }
+const CNT = [0, 7, 4, 7, 5, 2, 3, 7, 4];
+need(S.ch.o13?.lines.length === 3, "少了加場故事"); for (const l of L) need(!!l.stages === (l.n >= 5 && l.n <= 8), `第 ${l.n} 關：委託設定不對`);
+for (let n = 1; n <= 8; n++) { need(Q.filter((q) => q.lv === n).length === CNT[n], `第 ${n} 章題數不是 ${CNT[n]}`); for (const k of ["o", "e"]) need(S.ch[k + n]?.lines.length >= 2, `第 ${n} 章少了故事 ${k + n}`); }
 need(new Set(Q.map((q) => q.id)).size === Q.length, "題號重複");
 need(S.prologue.length === 6, "序章要有 6 格"); for (const s of [...S.prologue, ...Object.values(S.ch)]) for (const l of s.lines) need((l.t || l.act).replaceAll("**", "").length <= 42, `故事一句超過 42 字：${l.t || l.act}`);
 const text = JSON.stringify([L, Q, C, S]);

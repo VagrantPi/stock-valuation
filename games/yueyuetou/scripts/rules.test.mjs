@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as R from "../web/yue-rules.js";
 import * as L from "../web/yue-learn.js";
+import { jobsOf, metWant, metAll } from "../web/yue-jobs.js";
 import { solve, planMoves, applyStep, solutionSig } from "../web/yue-solver.js";
 
 const LV = JSON.parse(readFileSync(new URL("../web/yue/levels.json", import.meta.url)));
@@ -92,7 +93,7 @@ test("出題：洗牌後正解不變、四個位置都會出現", () => {
   for (const q of QS) { const at = [0, 0, 0, 0]; for (let i = 0; i < 400; i++) { const d = L.deal(q); assert.equal(d.opts[d.a], q.opts[q.a]); assert.deepEqual([...d.opts].sort(), [...q.opts].sort()); at[d.a]++; } assert.ok(at.every((n) => n > 50), at.join()); }
 });
 test("出題：本章題輪完才重複；答錯的會回來、答對就移除", () => {
-  for (const lv of [1, 2, 3, 4]) { const log = {}, n = QS.filter((q) => q.lv === lv).length, ids = Array.from({ length: n }, () => { const q = L.pickMain(QS, log, lv); assert.equal(q.lv, lv); L.record(log, q.id, true); return q.id; }); assert.equal(new Set(ids).size, n); }
+  for (const lv of [1, 2, 3, 4, 5, 6, 7, 8]) { const log = {}, n = QS.filter((q) => q.lv === lv).length, ids = Array.from({ length: n }, () => { const q = L.pickMain(QS, log, lv); assert.equal(q.lv, lv); L.record(log, q.id, true); return q.id; }); assert.equal(new Set(ids).size, n); }
   const log = {}; L.record(log, "lv01-b", false); for (let i = 0; i < 20; i++) assert.equal(L.pickReview(QS, log, 3, "lv03-a").id, "lv01-b"); L.record(log, "lv01-b", true);
   for (let i = 0; i < 50; i++) { assert.ok(L.pickReview(QS, log, 3, "lv03-a").lv < 3); const q = L.pickReview(QS, {}, 1, "lv01-a"); assert.ok(q.lv === 1 && q.id !== "lv01-a"); }
   L.record(log, "lv04-a", false); assert.notEqual(L.pickReview(QS, log, 2, "lv02-b").id, "lv04-a");  // 還沒學到的章不拿來複習
@@ -102,4 +103,30 @@ test("小實驗的計算", () => {
   const once = new Set(); for (let i = 0; i < 6; i++) { const r = L.buy(L.PRICES, i); once.add(r.once); assert.equal(r.each, 18); } assert.deepEqual([...once].sort((a, b) => a - b), [12, 18, 24]);
   assert.deepEqual(L.seasons({ s: 8, f: 0, m: 0, c: 0 }, ["f", "s", "c", "m"]), [0, 8, 0, 0]);
   assert.deepEqual(L.pay(5, [2, 3]), { rows: [{ fund: 2, plan: 0 }, { fund: 3, plan: 0 }], left: 0, plan: 5, took: 0 }); assert.equal(L.pay(3, [2, 3]).took, 2); assert.equal(L.pay(0, [2, 3]).plan, 5); assert.equal(L.pay(10, [2, 3]).plan, 0);
+});
+
+// ───────── 公會開工與委託（SPEC §4b）─────────
+const XT = JSON.parse(readFileSync(new URL("../web/yue/story.json", import.meta.url))).extra;
+const J = (...gs) => jobsOf(g(gs.join(" ")).reduce((a, t) => { if (a.n[a.i] === a.g[a.i]?.length) a.i++; (a.g[a.i] ||= []).push(t); if (a.g[a.i].length === a.n[a.i]) a.i++; return a; }, { i: 0, g: [], n: gs.map((x) => x.split(" ").length) }).g);
+test("開工：合法的組才開工，順子算長度、同數群算公會；金幣能確定代表誰才算", () => {
+  assert.deepEqual(J("s1 s2 s3 s4", "f5 f6", "s7 m7 c7").map(({ key, ...x }) => x), [{ kind: "run", suit: "s", n: 4 }, { kind: "set", suits: ["s", "m", "c"], num: 7 }]);
+  assert.deepEqual(J("m6 J m8")[0].suit, "m"); assert.deepEqual(J("s3 c3 J")[0].suits, ["s", "c"]); assert.deepEqual(J("s3 c3 m3 J")[0].suits, ["s", "f", "m", "c"]);
+});
+test("四個公會對稱：互換公會，開工結果只換人", () => {
+  const next = { s: "f", f: "m", m: "c", c: "s" }, turn = (t) => next[t[0]] + t.slice(1), order = (a) => ["s", "f", "m", "c"].filter((x) => a.includes(x));
+  for (const l of LV) { const a = l.board.filter((b) => !b.some(R.isJoker)), p = jobsOf(a), q = jobsOf(a.map((b) => b.map(turn))); assert.deepEqual(q.map((j) => [j.kind, j.n, j.kind === "run" ? j.suit : j.suits]), p.map((j) => [j.kind, j.n, j.kind === "run" ? next[j.suit] : order(j.suits.map((s) => next[s]))])); }
+});
+for (const n of [5, 6, 7, 8]) test(`第 ${n} 關：加上委託只剩一種解，而且就是文件的解法；開局還沒全做到`, () => {
+  const lv = LV[n - 1], fit = solve(lv).solutions.filter((s) => metAll(jobsOf(s.groups), lv.stages[0])); assert.equal(fit.length, 1);
+  assert.ok(lv.solution.every((x) => fit[0].groups.some((y) => solutionSig([y]) === [...x].sort().join(" ")))); assert.equal(metAll(jobsOf(lv.board), lv.stages[0]), false);
+});
+test("委託：拆掉就取消", () => { const P = B(["s2 s3 s4"], "s5"); const w = { run: "s", n: 3 }; assert.ok(metWant(jobsOf(P.board.map((x) => x.t)), w)); R.place(P, ["s4a"], { fresh: true }); assert.equal(metWant(jobsOf(P.board.map((x) => x.t)), w), false); });
+test("加場：只有兩種排法，正好是前後兩段委託；從第一段排得到第二段", () => {
+  const r = solve(XT); assert.equal(r.solutions.length, 2); const [a, b] = XT.stages.map((w) => r.solutions.filter((s) => metAll(jobsOf(s.groups), w))); assert.equal(a.length, 1); assert.equal(b.length, 1); assert.notEqual(a[0], b[0]);
+  const mid = { board: a[0].groups, hand: [] }, steps = planMoves(mid, b[0].groups), P = R.newBoard(XT); assert.ok(steps);
+  for (const s of planMoves(XT, a[0].groups)) assert.equal(applyStep(P, s), null); for (const s of steps) assert.equal(applyStep(P, s), null);
+  assert.ok(metAll(jobsOf(P.board.map((x) => x.t)), XT.stages[1])); assert.ok(R.submit(P).ok);
+});
+test("小實驗 8：比例跑掉", () => {
+  assert.deepEqual(L.drift({ s: 4, f: 2, m: 2, c: 2 }, "s", "f"), { s: 7, f: 1, m: 2, c: 2 }); assert.deepEqual(L.share({ s: 4, f: 2, m: 2, c: 2 }), { s: 40, f: 20, m: 20, c: 20 }); assert.equal(L.share(L.drift({ s: 10, f: 0, m: 0, c: 0 }, "s")).s, 100);
 });

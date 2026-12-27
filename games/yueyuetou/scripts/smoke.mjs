@@ -11,7 +11,7 @@ const URL_ = process.argv[2] || "http://127.0.0.1:8791/yue.html", SHOT = process
 const [VW, VH] = (process.argv[4] || "375x548").split("x").map(Number);
 if (SHOT) mkdirSync(SHOT, { recursive: true });
 const get = (f) => JSON.parse(readFileSync(new URL(`../web/yue/${f}.json`, import.meta.url), "utf8"));
-const LV = get("levels"), QS = get("questions");
+const LV = get("levels"), XT = get("story").extra, QS = get("questions");
 const errors = [], browser = await chromium.launch();
 const need = (ok, t) => { if (!ok) throw new Error(t); };
 let page, cdp, mode, tag;
@@ -78,10 +78,12 @@ async function tryIt(n, pic) {
   if (n === 2) for (let k = 0; k < 2; k++) { await press('[data-m="0"]'); const v = await page.locator(".tbar b").allInnerTexts(); need(/^(12|18|24) 塊$/.test(v[0]) && v[1] === "18 塊", "小實驗 2：" + v); if (!k) await b("再猜一次"); }
   if (n === 3) { for (let i = 0; i < 8; i++) await press('[data-k="s"]'); await b("過四季"); need(/8 枚全部受影響/.test(await text()), "小實驗 3：" + (await text())); }
   if (n === 4) { for (let i = 0; i < 3; i++) await press("#t-more"); await b("決定好了"); need(/少了 2 枚/.test(await text()), "小實驗 4：" + (await text())); }
+  if (n === 7) { await press('[data-k="s"]'); need(/太重/.test(await text()), "點太重的欄沒有說明"); for (const k of ["f", "m", "c"]) await press(`[data-k="${k}"]`); need(/每欄都回到 5 枚/.test(await text()), "小實驗 7：" + (await text())); }
+  if (n === 8) { for (let i = 0; i < 10; i++) await press(`[data-k="${"sfmc"[i % 4]}"]`); await b("過一季"); await page.waitForTimeout(100); if (pic) await shot(pic + "-t2"); need(/原本是/.test(await text()), "小實驗 8：" + (await text())); await b("調回"); }
   if (pic) { await page.waitForTimeout(900); await shot(pic + "-t1"); } const o = await page.evaluate(() => { const e = document.getElementById("sheet"); return e.scrollWidth - e.clientWidth; }); need(o <= 0, "小實驗橫向超出 " + o); await b("接著答題");
 }
 /** 過關後：動手試 → 兩題 → 成果。 */
-async function learn(n, wrong, pic) { await tryIt(n, pic); const a = await answer(wrong, pic), b = await answer(false); need(a !== b, "兩題重複"); need(QS.find((x) => x.id === a).lv === n, "第 1 題不是本章"); await page.locator("#sheet .res").waitFor(); if (pic) await shot(pic + "-end"); }
+async function learn(n, wrong, pic) { if (![5, 6].includes(n)) await tryIt(n, pic); const a = await answer(wrong, pic), b = await answer(false); need(a !== b, "兩題重複"); need(QS.find((x) => x.id === a).lv === n, "第 1 題不是本章"); await page.locator("#sheet .res").waitFor(); if (pic) await shot(pic + "-end"); }
 /** 看完一段故事（一句一句點），回傳看到幾句。 */
 async function cut(pic) {
   await page.waitForFunction(() => document.body.dataset.scr === "pro" && document.getElementById("pro-box")?.dataset.st !== "end"); let last = "", k = 0;
@@ -119,7 +121,7 @@ async function story(m, opt) {
   need((await cut(`${m}-10-o1`)) === 3, "第 1 章前故事句數不對"); await page.locator("#tapall").waitFor(); await fits();
   await shot(`${m}-11-tut`); await tapOn(); await tapOn(); need(await page.locator("#legend .yt").count() === 4, "沒有公會對照卡"); await shot(`${m}-12-legend`); await tapOn(); await shot(`${m}-12-tut3`); await tapOn(); await page.locator("#mask:not([hidden])").waitFor(); await shot(`${m}-13-mask`);
   const s1 = line(1, ["s1", "s2", "s3"]); await step(s1[0]); await page.waitForTimeout(150); await shot(`${m}-14-mask2`); await step(s1[1]); await step(s1[2]); await page.waitForTimeout(150); await shot(`${m}-15-done`);
-  await press("#o-done"); await page.locator("#stamp").waitFor(); await shot(`${m}-16-stamp`); await seal(); await tapOn(); await learn(1, false, `${m}-17`); await btn("下一章"); need((await cut(`${m}-19-e1o2`)) === 6, "第 1、2 章間故事句數不對");
+  await press("#o-done"); await page.locator("#stamp").waitFor(); await shot(`${m}-16-stamp`); await seal(); await tapOn(); await learn(1, false, `${m}-17`); await btn("下一章"); need((await cut(`${m}-19-e1o2`)) === 7, "第 1、2 章間故事句數不對");
   // 第 2 章：故意放錯一次
   await tapOn(); await tapOn(); const a = line(2, ["m2", "m3", "m4"]), b = line(2, ["c2", "c3", "c4"]);
   await step(a[0]); await step(a[1]); await step({ ids: [id(2, "c4")], to: { near: id(2, "m3"), side: "R" } }); await shot(`${m}-21-wrong`);
@@ -136,6 +138,37 @@ async function story(m, opt) {
   for (const s of line(4, ["s6", "m6", "c6"])) await step(s); await press("#o-done"); await seal(); await tapOn(); await learn(4, false, `${m}-43`); await btn("回地圖"); need((await cut()) === 3, "第 4 章後故事句數不對"); await page.locator("#s-map .node").first().waitFor(); await shot(`${m}-44-map`);
   const D = await page.evaluate(() => JSON.parse(localStorage.getItem("sv.yue"))); need(JSON.stringify(D.stars) === '{"1":3,"2":2,"3":3,"4":3}', "星等不對 " + JSON.stringify(D.stars));
   await page.context().close(); console.log(`✓ ${m}：第 1～4 章`);
+}
+/** 第 5～8 章＋加場：接第 4 章的舊存檔（沒有新欄位）。委託、教學、兩段加場。 */
+async function town(m, opt = {}) {
+  const seen = Object.fromEntries([1, 2, 3, 4].flatMap((n) => ["o" + n, "e" + n, "t" + n]).map((k) => [k, 1]));
+  await open(m, { save: { v: 1, ok: true, name: "", pro: true, stars: { 1: 3, 2: 2, 3: 3, 4: 3 }, terms: [], log: {}, seen, tut: true }, ...opt }); tag = m + " 第 5 章"; await press("#h-go");
+  const oks = () => page.evaluate(() => [...document.querySelectorAll("#p-want .want")].map((e) => +e.classList.contains("ok")).join("")), st = () => page.locator("#b-status").innerText();
+  const on = async (v, w) => need((await oks()) === v, `${tag} ${w}：委託狀態 ${await oks()}，應該是 ${v}`);
+  const seal2 = async (p) => { await press("#o-done"); await page.locator("#stamp").waitFor({ timeout: 4000 }).catch(async () => need(false, `${tag} 沒過關：${await st()}`)); await shot(p); await seal(); };
+  const bid = (n, f) => LV[n - 1].board.flat().find((t) => R.face(t) === f), to = (a, b, side = "R") => ({ ids: [a], to: { near: b, side } }), fresh = (a) => ({ ids: [a], to: { fresh: true } });
+  need((await cut(`${m}-50-o5`)) === 4, "第 5 章前句數"); await page.locator("#tapall").waitFor(); await fits(); need(/不計時/.test(await page.locator("#p-sec").innerText()), "第一次玩不該計時：" + (await page.locator("#p-sec").innerText())); await on("0", "開局"); await shot(`${m}-51-tut`); await tapOn();
+  await next("金庫12"); await shot(`${m}-52-mask`); await step(to(id(5, "f12"), bid(5, "s12"))); await on("1", "放好金庫12"); need(/四個公會合作開工/.test(await st()), "沒有說開工：" + (await st())); await page.waitForTimeout(1500); await shot(`${m}-53-all`);
+  await press("#p-want .want"); await page.locator("#sheet .blanks").waitFor(); need((await page.locator("#sheet .blanks .yt").count()) === 4, "示範張數不對"); await shot(`${m}-54-want`); await btn("繼續"); need(!(await page.locator("#o-hint").isDisabled()), "看委託不該算提示");
+  await step(to(id(5, "f4"), bid(5, "f5"), "L")); await step(to(id(5, "f8"), bid(5, "f7"))); await step(to(id(5, "m8"), bid(5, "m9"), "L")); await seal2(`${m}-55-stamp`); await learn(5, false, `${m}-56`); await btn("下一章"); need((await cut(`${m}-57-e5o6`)) === 6, "第 5、6 章間句數");
+  // 第 6 章：先排成「牌都對、委託沒做到」的另一種解
+  tag = m + " 第 6 章"; await fits(); await on("00", "開局"); await shot(`${m}-60-open`); const c5 = bid(6, "c5"), s4 = bid(6, "s4");
+  await step(to(id(6, "m8"), bid(6, "m9"), "L")); await step(to(id(6, "m7"), id(6, "m8"), "L")); await step(to(id(6, "s1"), bid(6, "s2"), "L")); await step(to(id(6, "c13"), bid(6, "c12"))); await on("10", "食堂連四個月"); await step(to(id(6, "m5"), c5)); await on("11", "四家合作");
+  await step(to(bid(6, "s5"), s4)); await on("10", "拿走魔晶5"); await press("#o-done"); need(/委託還差：四個公會同月合作/.test(await st()), "沒說還差哪件：" + (await st())); await shot(`${m}-61-short`); need(await page.locator("#stamp").isHidden(), "委託沒做到不該過關");
+  await press("#o-undo"); await on("11", "上一步之後"); await seal2(`${m}-62-stamp`); await learn(6, true, `${m}-63`); await btn("下一章"); need((await cut(`${m}-64-e6o7`)) === 7, "第 6、7 章間句數");
+  // 第 7 章：拆牌教學
+  tag = m + " 第 7 章"; await page.locator("#tapall").waitFor(); await fits(); await on("10", "開局"); await shot(`${m}-70-tut`); await tapOn(); await shot(`${m}-71-tut2`); await tapOn(); await next("拆下來"); await shot(`${m}-72-mask`); const s5 = bid(7, "s5");
+  await step(fresh(s5)); await on("10", "拆下魔晶5，燈不熄"); await next("再把"); await shot(`${m}-73-mask`); await step(to(id(7, "m5"), s5)); await step(to(id(7, "c5"), id(7, "m5"))); await on("11", "三家合作"); await next("從這章起"); await page.waitForTimeout(1300); await shot(`${m}-74-done`); await seal2(`${m}-75-stamp`);
+  await learn(7, false, `${m}-76`); await btn("下一章"); need((await cut(`${m}-77-e7o8`)) === 6, "第 7、8 章間句數");
+  tag = m + " 第 8 章"; await fits(); await on("00", "開局"); await shot(`${m}-80-open`); for (const x of planMoves(LV[7], solve(LV[7]).solutions.find((q) => q.groups.some((y) => y.length === 4)).groups)) await step(x); await on("11", "排完"); await page.waitForTimeout(1300); await shot(`${m}-81-done`); await seal2(`${m}-82-stamp`);
+  await learn(8, false, `${m}-83`); await btn("去加場"); need((await cut(`${m}-84-e8x`)) === 6, "加場前句數");
+  // 加場：做完一件、拆開再做下一件
+  tag = m + " 加場"; await fits(); await on("0", "開局"); await shot(`${m}-90-open`); const [a, b] = solve(XT).solutions, X = (f) => f + "a";
+  for (const x of planMoves(XT, a.groups)) await step(x); await page.waitForTimeout(200); need(/換下一件/.test(await st()), "沒有換下一件：" + (await st())); await on("0", "第二段"); await page.waitForTimeout(1200); await shot(`${m}-91-stage2`);
+  await press("#o-done"); need(/還差/.test(await st()), "第二段沒做不該過"); for (const n of [4, 5, 6]) { await step(fresh(X("s" + n))); await step(to(X("f" + n), X("s" + n))); await step(to(X("m" + n), X("f" + n))); if (n === 5) await shot(`${m}-92-half`); }
+  await on("1", "三組合作"); await page.waitForTimeout(1500); await shot(`${m}-93-done`); await seal2(`${m}-94-stamp`); await shot(`${m}-95-end`); await btn("回地圖"); await page.locator("#s-map .extra").waitFor(); await shot(`${m}-96-map`); void b;
+  const D = await page.evaluate(() => JSON.parse(localStorage.getItem("sv.yue"))); need(JSON.stringify(D.stars) === '{"1":3,"2":2,"3":3,"4":3,"5":3,"6":2,"7":3,"8":3}' && D.seen.x13, "紀錄不對 " + JSON.stringify(D.stars));
+  await press('#s-map [data-n="5"]'); need(/60/.test(await page.locator("#sheet").innerText()), "重玩應該有倒數"); await page.context().close(); console.log(`✓ ${m}：第 5～8 章、加場`);
 }
 /** 練習桌：12 個盤面照解題器的步驟打完。 */
 async function lab(m) {
@@ -227,6 +260,7 @@ try {
   await run("pace", pace); await run("review", review); await run("fixed", fixed); await run("desk", desk);
   await run("lab", () => lab("touch")); await run("lab", () => lab("tap")); await run("lab", () => lab("mouse"));
   await run("story", () => story("touch")); await run("story", () => story("tap")); await run("mouse", () => story("mouse", { w: 1440, h: 900 }));
+  await run("town", () => town("touch")); await run("town", () => town("tap")); await run("townm", () => town("mouse", { w: 1440, h: 900 }));
   await run("time", () => timeout(false)); await run("time", () => timeout(true));
 } catch (e) { if (SHOT) await page.screenshot({ path: `${SHOT}/fail.png` }).catch(() => {}); console.error(`✗ ${tag}：`, e.message, e.stack.split("\n").filter((l) => l.includes("smoke.mjs")).slice(0, 4).join("\n")); process.exitCode = 1; }
 await browser.close();

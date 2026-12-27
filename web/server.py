@@ -58,4 +58,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8788
     print(f"股價合理性看板 http://127.0.0.1:{port}")
+    ThreadingHTTPServer.request_queue_size = 64  # 預設 5：頁面一次載入多個模組時會被重設連線
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

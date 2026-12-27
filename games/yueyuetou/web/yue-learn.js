@@ -24,8 +24,13 @@ export const seasons = (put, cold) => cold.map((k) => put[k]);
 /** 4 緊急預備金：依序付錢，應急金不夠的部分從計畫拿。 */
 export function pay(keep, costs, total = 10) { let left = keep, plan = total - keep; const rows = costs.map((c) => { const a = Math.min(left, c); left -= a; plan -= c - a; return { fund: a, plan: c - a }; }); return { rows, left, plan, took: rows.reduce((s, r) => s + r.plan, 0) }; }
 
+/** 8 資產配置：過一季，一間多 up 枚、一間少 down 枚；share 是四捨五入的百分比。 */
+export function drift(put, up, down) { const now = { ...put }; now[up] += 3; if (down) now[down] -= 1; return now; }
+export const share = (put) => { const t = Object.values(put).reduce((a, b) => a + b, 0); return Object.fromEntries(Object.entries(put).map(([k, v]) => [k, Math.round((v / t) * 100)])); };
+
 // ───────── 畫面 ─────────
-const TITLE = { 1: "試試看：連續六個月", 2: "試試看：猜哪個月最便宜", 3: "試試看：8 枚金幣怎麼放", 4: "試試看：要留多少應急金" };
+const TITLE = { 1: "試試看：連續六個月", 2: "試試看：猜哪個月最便宜", 3: "試試看：8 枚金幣怎麼放", 4: "試試看：要留多少應急金", 7: "試試看：把帳調回原本的計畫", 8: "試試看：你想怎麼分" };
+export const HAS_TRY = Object.keys(TITLE).map(Number);
 /** ui：{ sheet, close, tile(id), suits, sfx, still }。做完或略過都會 resolve。 */
 export const tryOut = (n, ui) => new Promise((res) => {
   const end = () => { ui.close(); res(); };
@@ -76,6 +81,35 @@ export const tryOut = (n, ui) => new Promise((res) => {
     };
     body.innerHTML = `<div class="tguild">${K.map((k) => `<button type="button" class="${k}" data-k="${k}"><span>${ui.suits[k].full}</span><b id="t-${k}">0</b></button>`).join("")}</div>`;
     body.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { if (!left) return; put[b.dataset.k]++; left--; ui.sfx("coin"); paint(); })); paint();
+  }
+
+  const K4 = ["s", "f", "m", "c"], guild = (f) => `<div class="tguild">${K4.map((k) => `<button type="button" class="${k}" data-k="${k}"><span>${ui.suits[k].full}</span><b id="t-${k}">${f(k)}</b></button>`).join("")}</div>`;
+  if (n === 7) {
+    let put; body.innerHTML = `<p>計畫是四個公會各 5 枚。過了半年，魔晶工坊那欄變成 8 枚。</p>` + guild(() => "");
+    const paint = () => { for (const k of K4) { $("t-" + k).textContent = put[k]; $("t-" + k).parentNode.classList.toggle("over", put[k] > 5); } };
+    const reset = () => { put = { s: 8, f: 4, m: 4, c: 4 }; paint(); say("點一個不到 5 枚的公會，從最多的那欄搬 1 枚過去。"); btns([]); };
+    body.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => {
+      const k = b.dataset.k; if (K4.every((x) => put[x] === 5)) return; if (put[k] >= 5) return say(put[k] > 5 ? "這欄太重了，點其他公會。" : "這欄已經是 5 枚了。");
+      put.s--; put[k]++; ui.sfx("coin"); paint();
+      if (K4.every((x) => put[x] === 5)) { body.querySelectorAll("[data-k]").forEach((x) => (x.disabled = true)); done("每欄都回到 5 枚。這就是<b>再平衡</b>：看的是原本的計畫，不是猜哪一間接下來會更好。"); } else say(`魔晶那欄剩 <b>${put.s}</b> 枚，繼續搬。`);
+    })); reset();
+  }
+
+  if (n === 8) {
+    let put, left; const start = () => {
+      put = { s: 0, f: 0, m: 0, c: 0 }; left = 10; body.innerHTML = `<p>你有 10 枚金幣。每個公會各放多少，由你決定。</p>` + guild(() => 0);
+      body.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { if (!left) return; put[b.dataset.k]++; left--; ui.sfx("coin"); paint(); })); paint();
+    };
+    const paint = () => { for (const k of K4) $("t-" + k).textContent = put[k]; say(left ? `還有 <b>${left}</b> 枚，點公會放進去。` : "這就是你的<b>資產配置</b>。過一季看看。"); btns(left ? (left < 10 ? [["重放", start]] : []) : [["過一季", season, "pri"], ["重放", start]]); };
+    const season = () => {
+      const own = shuffle(K4.filter((k) => put[k])), up = own[0], down = own[1], now = drift(put, up, down), a = share(put), b = share(now);
+      const bars = (v) => K4.map((k) => `<div class="tbar"><span>${ui.suits[k].full}</span><i style="--v:${v[k] / 100}"></i><b>${v[k]}%</b></div>`).join("");
+      body.innerHTML = `<p>${ui.suits[up].full}多了 3 枚${down ? `，${ui.suits[down].full}少了 1 枚` : ""}。現在的比例：</p><div id="t-bar">${bars(b)}</div>`;
+      if (!down) return done("只放一個公會，比例不會跑掉；但它冷清的時候，也沒有別間幫忙撐著。", [["換個分法", start]]);
+      say(`${ui.suits[up].full}原本是 ${a[up]}%，現在是 ${b[up]}%。要調回來嗎？`);
+      btns([["調回原本的比例", () => { body.querySelector("p").textContent = "調回來之後的比例："; $("t-bar").innerHTML = bars(a); done("比例回到你一開始決定的樣子。<b>資產配置</b>先決定比例，再平衡把它調回來。", [["換個分法", start]]); }, "pri"], ["先不動", () => done("先不動也可以。重點是定期看一次，照自己的計畫決定，不是看心情。", [["換個分法", start]])]]);
+    };
+    start();
   }
 
   if (n === 4) {

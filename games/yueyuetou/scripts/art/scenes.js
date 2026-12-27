@@ -107,6 +107,29 @@ function train() {
   for (const x of [-4, 0, 4]) { const b = box(2.6, .08, .5, x, 5.84, .4, "#fff", { emissive: 0xffffff, emissiveIntensity: 1.4 }); b.castShadow = false; s.add(b); const l = new T.PointLight(0xdfe8ff, 8, 11, 1.5); l.position.set(x, 5.3, .8); s.add(l); } sun(s, 0xffe9cc, .7, [2, 14, 9], 12);
   s.add(sprite(person({ h: "#4A342A", c: "#5A6378", w: "#fff", p: "#2E3446", item: "bag" }), 2.7, -.35, .32, -.7)); s.add(box(.26, .4, .06, -.52, .98, -.6, "#BFE4FF", { emissive: 0x9fd8ff, emissiveIntensity: 1.6 })); { const l = new T.PointLight(0x9fd8ff, .9, 3, 1.8); l.position.set(-.35, 2, .1); s.add(l); } s.add(sprite(person({ h: "#8A8A92", c: "#6A5648", p: "#3A3A44" }), 2.7, 2.75, .32, -.7)); s.add(sprite(person({ h: "#2A2630", c: "#8E4A5C", w: "#F2E6CC", p: "#4A4358" }), 2.7, -3.1, .32, -.7)); return s;
 }
+/** 牌桌下方街景的四個公會小人：每列一個公會（魔晶、金庫、礦山、食堂），每格 30×36：站、做事 A、做事 B、走路 A、走路 B。 */
+function crew() {
+  const who = [{ h: "#3B3350", c: "#2F66BF", hat: "cap" }, { h: "#D9B45A", c: "#3C9A72", w: "#FFFFFF" }, { h: "#2E2320", c: "#A5502C", w: "#D9B48C" }, { h: "#6B3E26", c: "#E8913A", hat: "hood" }];
+  const px = (g, x, y, c, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, O = "#2A1C24";
+  const tool = [
+    (g, up) => { px(g, 24, up ? 4 : 9, O, 3, 22); px(g, 25, up ? 5 : 10, "#8A6238", 1, 20); px(g, 23, up ? 1 : 6, O, 5, 5); px(g, 24, up ? 2 : 7, "#BFF3FF", 3, 3); },
+    (g, up) => { const y = up ? 12 : 18; px(g, 21, y, O, 8, 7); px(g, 22, y + 1, "#F2E6CC", 6, 5); px(g, 23, y + 2, "#3C9A72", 4, 1); px(g, 23, y + 4, "#3C9A72", 3, 1); if (up) { px(g, 23, 5, O, 5, 5); px(g, 24, 6, "#F4C95A", 3, 3); } },
+    (g, up) => { if (up) { px(g, 24, 8, O, 3, 13); px(g, 25, 9, "#8A6238", 1, 12); px(g, 21, 4, O, 9, 6); px(g, 22, 5, "#AEB7C6", 7, 4); } else { px(g, 20, 20, O, 7, 3); px(g, 20, 21, "#8A6238", 6, 1); px(g, 25, 17, O, 5, 9); px(g, 26, 18, "#AEB7C6", 3, 7); } },
+    (g, up) => { const y = up ? 9 : 15; px(g, 24, y, O, 3, 14); px(g, 25, y + 1, "#C9A878", 1, 12); px(g, 23, y + 12, O, 6, 5); px(g, 24, y + 13, "#E7D3A8", 4, 3); },
+  ];
+  return cv(150, 144, (g) => who.forEach((p, r) => {
+    const b = person(p);
+    for (let k = 0; k < 5; k++) {
+      const c = cv(30, 36, (q) => {
+        q.drawImage(b, 2, k === 2 || k > 2 && k % 2 ? 3 : 2);
+        if (r === 2) { px(q, 7, 7, O, 12, 5); px(q, 8, 7, "#F0C04A", 10, 3); px(q, 7, 10, "#C8932C", 12, 1); }
+        if (k === 1 || k === 2) { q.save(); q.translate(-4, 0); tool[r](q, k === 1); q.restore(); px(q, 18, k === 1 ? 20 : 23, O, 4, 4); px(q, 19, k === 1 ? 21 : 24, "#F3C9A2", 2, 2); }
+        if (k > 2) q.clearRect(k === 3 ? 7 : 14, 33, 6, 3);
+      });
+      g.drawImage(c, k * 30, r * 36);
+    }
+  }));
+}
 const TG = { morning: [["soft-light", "rgba(255,220,150,.32)", "rgba(40,60,110,.22)"]], eve: [["soft-light", "rgba(255,150,120,.3)", "rgba(50,40,120,.35)"]] };
 const NIGHT = [["soft-light", "rgba(60,80,190,.35)", "rgba(255,130,60,.14)"]], campCam = () => (WIDE ? cam(27, [0, 8.2, 17.4], [0, .1, 0]) : cam(35, [0, 8.6, 17.2], [0, .9, -1]));
 const campO = { focus: 17.6, near: 10, far: 26, blur: 10, bloom: .8, th: 160, exposure: 1.1, motes: { n: 46, y0: .2, y1: .62, c: "#FFB45A" }, grade: NIGHT, vig: .6 };
@@ -116,6 +139,7 @@ const S = {
   tent: () => shoot(tent(), WIDE ? cam(46, [0, 4, 8.6], [0, 1.1, 0]) : cam(44, [0, 5.4, 12.4], [0, 1.5, 0]), W, H, { focus: WIDE ? 8.6 : 12.2, near: 8, far: 16, blur: 9, bloom: .6, th: 190, exposure: .95, rays: [[.52, .2, .12, .7, .12, .3], [.6, .2, -.16, .6, .08, .22]], motes: { n: 70, y0: .2, y1: .8, c: "#FFF1C0" }, grade: TG.morning, vig: .6 }),
   train: () => shoot(train(), WIDE ? cam(33, [0, 4.4, 11.4], [0, 1.5, 0]) : cam(41, [0, 4.6, 11.4], [0, 1.6, 0]), W, H, { focus: 12.2, near: 8, far: 14, blur: 8, bloom: .5, th: 200, exposure: .9, grade: [["soft-light", "rgba(70,100,190,.35)", "rgba(30,30,90,.4)"]], vig: .68 }),
   yan: () => spirit(),
+  crew,
   town: () => shoot(town("morning"), townCam(), W, H, { focus: 25.5, near: 14, far: 30, blur: 10, bloom: .5, th: 196, exposure: .96, rays: [[-.05, .02, -.5, .9, .1, .3], [.16, -.02, -.44, .8, .06, .22], [.42, -.04, -.4, .7, .05, .16]], motes: { n: 60, y0: .3, y1: .95, c: "#FFF1C0" }, grade: TG.morning, vig: .55 }),
   eve: () => shoot(town("eve"), townCam(), W, H, { focus: 25.5, near: 14, far: 30, blur: 10, bloom: .8, th: 165, exposure: 1.02, motes: { n: 50, y0: .35, y1: .9, c: "#FFD98A" }, grade: TG.eve, vig: .62 }),
 };

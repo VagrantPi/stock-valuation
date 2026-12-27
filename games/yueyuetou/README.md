@@ -11,13 +11,16 @@ design/                  使用者提供的定稿（不進 git）
 web/yue.html             頁面與樣式
 web/yue.js               畫面流程：首頁、序章、地圖、殘局、教學引導、答題、設定、存檔（localStorage 的 sv.yue）
 web/yue-board.js         牌桌：畫牌、拖曳、點選、鍵盤、落位動畫
+web/yue-jobs.js          公會開工與委託判定（純計算）
+web/yue-town.js          牌桌下方的小鎮街景動畫
+web/yue-learn.js         出題與「動手試一次」
 web/yue-rules.js         規則（純計算，瀏覽器與測試共用）
 web/yue-solver.js        解題器（列舉解法、要動幾組、排出示範步驟）
 web/yue/*.json           關卡、題目、文案、劇情：由 scripts/build_data.mjs 從 design/ 轉出，不要手改
 scripts/build_data.mjs   轉資料
 scripts/check_data.mjs   資料檢查
 scripts/rules.test.mjs   規則與解題器測試
-scripts/smoke.mjs        冒煙測試（Playwright）：拖曳與點選各打完第 1～4 章
+scripts/smoke.mjs        冒煙測試（Playwright）：拖曳與點選各打完第 1～8 章
 ```
 
 ## 常用指令（repo 根目錄）
@@ -39,7 +42,7 @@ node games/yueyuetou/scripts/smoke.mjs [網址] [截圖資料夾] [寬x高]   # 
 NODE_PATH=~/.claude/skills/gstack/node_modules node games/yueyuetou/scripts/art/render.mjs games/yueyuetou/web/yue \
   town:1080x1920:.84:art-town train:1080x1920:.84:art-train tent:1080x1920:.84:art-tent \
   camp:1080x1920:.84:art-camp lead:1080x1920:.84:art-lead quiet:1080x1920:.84:art-quiet \
-  eve:1080x1920:.84:art-eve town:270x480:.8:art-town-s eve:270x480:.8:art-eve-s yan:20x18:1
+  eve:1080x1920:.84:art-eve town:270x480:.8:art-town-s eve:270x480:.8:art-eve-s yan:20x18:1 crew:150x144:1
 ```
 
 電腦版（≥1000px）用橫式圖，檔名多 `-w`；寬大於高時場景會自動換橫式鏡頭：

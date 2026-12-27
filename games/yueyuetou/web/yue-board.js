@@ -158,6 +158,7 @@ export function createBoard(el, copy, opt) {
     if (back.length) act("back", back); else select([]);
   }
   el.root.addEventListener("click", (e) => {
+    if (e.target.closest(".want")) return;  // 委託有自己的按鈕
     if (skipClick) { skipClick = false; return; }
     if (!on || !P) return;
     openPop.kb = e.detail === 0;
