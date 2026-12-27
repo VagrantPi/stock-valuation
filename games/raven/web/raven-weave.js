@@ -150,8 +150,8 @@ export const NODES = [[0.17, 0.86], [0.49, 0.89], [0.82, 0.83], [0.83, 0.62], [0
 /** 第二章的節點左右相反，兩張地圖一眼分得出來。 */
 const NODES2 = NODES.map(([x, y]) => [1 - x, y]);
 export const nodesOf = (ch) => (ch % 2 ? NODES2 : NODES);
-/** 每章的水：[多寬, 往哪邊彎]；第三章是山裡的小溪，旁邊有幾戶人家；第四章是開闊的大海。 */
-const WATER = [[5, 1], [11, -1], [2, 1], [24, -1]];
+/** 每章的水：[多寬, 往哪邊彎]；第三章是山裡的小溪，旁邊有幾戶人家；第四章是開闊的大海；第五章回到峽灣。 */
+const WATER = [[5, 1], [11, -1], [2, 1], [24, -1], [5, -1]];
 /** open＝這一章開放到第幾關（0 起算，-1＝還沒開）；spring＝結局後，雪化了；ch＝第幾章（0 起算），第二章是春天的海岸。 */
 export function world(cv, open, spring, ch = 0) {
   const cols = Math.max(110, Math.round((cv.clientWidth / cv.clientHeight) * 130)), h = Math.floor(cv.clientHeight / (cv.clientWidth / cols)), G = grid(cols, h);

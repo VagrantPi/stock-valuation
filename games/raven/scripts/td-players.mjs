@@ -45,17 +45,17 @@ const then = (s, todo, { learn = true, house = "think" }) => {
   const l = R.rules(s), left = years(s) - s.year; if (learn && R.canLearn(s) && s.money >= l.learn.cost + 1 && l.learn.add * left > l.learn.cost) todo(["learn"]);
   if (R.renting(s)) { const good = l.rent.each * (s.stay - s.year + 1) > l.rent.buy; if (R.canOwn(s) && (house === "think" ? good : !good)) todo(["own"]); }
 };
-/** 先講明的大筆支出：之前第 2 年起照比例把錢留下來不動，那年不夠就先賣投資。停工那年的生活費也一樣。 */
+/** on＝"boat" 只留大筆支出、"live" 只留停工那年的生活費。先講明的大筆支出：之前第 2 年起照比例把錢留下來不動，那年不夠就先賣投資。停工那年的生活費也一樣。 */
 const saving = (plan, on, log) => (s) => {
-  const g = R.rules(s).goal, due = R.goalDue(s); if (!on || (!due && !(g && s.year < g.year))) return plan(s);
+  const boat = R.rules(s).goal?.year >= s.year, g = R.rules(s).goal, due = R.goalDue(s); if (!on || on === (boat ? "live" : "boat") || (!due && !(g && s.year < g.year))) return plan(s);
   for (const i of R.of(s, "invest")) if (s.money < due && act(s, ["sell", i])) log?.push([s.year, "sell", i]);
   const h = Math.min(s.money, due || Math.ceil((g.cost * (s.year - 1)) / (g.year - 1))); s.money -= h; plan(s); s.money += h;
 };
 /** 借哪一張：有便宜的先借便宜的；giant＝偏要借貴的。 */
 const which = (s, giant) => (R.LEVELS[s.level].cheap && !giant ? "cheap" : undefined);
 /** 仔細算的人：每次挑「少扣一格最便宜」的一步，划算才做；剩的錢投資。tau＝願意花多少萬少扣一格；slip＝幾成機率選到第二好的；skip＝不用哪些建築或升級；loan＝要不要借。 */
-export const smart = ({ tau = 6, keep = 2, slip = 0, farms = 3, skip = [], spread = true, loan = true, lazy = false, goal = true, log, ...more } = {}) => saving((s) => {
-  const todo = (a) => act(s, a) && (log?.push([s.year, ...a]), true), last = s.year === years(s); first(s, todo, more);
+export const smart = ({ tau = 6, keep: hold, slip = 0, farms = 3, skip = [], spread = true, loan = true, lazy = false, goal = true, log, ...more } = {}) => saving((s) => {
+  const todo = (a) => act(s, a) && (log?.push([s.year, ...a]), true), last = s.year === years(s), keep = hold ?? (R.rules(s).kid?.each || 2); first(s, todo, more);
   for (let k = 0; k < 9; k++) {
     const g = guess(s), now = g.d; if (!now) break; const c = [], m = s.money, on = (i, t) => [...g.at].some((q) => near(s, i, q, t) > 3);
     const add = (f) => { if (skip.includes(f[0])) return; const x = structuredClone(s); if (!act(x, f)) return; const d = now - guess(x).d; if (d > 0) c.push([(m - x.money + 0.2) / d, f]); };

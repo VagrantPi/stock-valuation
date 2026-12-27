@@ -184,3 +184,8 @@ test("規則發出的每種事件都有音效（少一個，畫面就會卡住�
   const read = (f) => readFileSync(new URL(`../web/${f}.js`, import.meta.url), "utf8"), sound = read("raven-td-sound");
   for (const [, k] of read("raven-td-rules").matchAll(/ev\.push\(\{ k: "(\w+)"/g)) if (k !== "over") assert.match(sound, new RegExp(`\\b${k}: \\(\\) =>`), k);
 });
+test("第五章：朋友和金杯的幫忙可以加在一起；兩筆準備各付各的；新船和停工不會同一年", () => {
+  let s = at(L.tabs, 2); R.lokiYes(s); const one = s.friend; s.year = 3; assert.ok(R.lend(s, 0)); assert.equal(s.friend, one + R.rules(s).lend.help);
+  for (const hard of [true, false]) { const l = R.rules({ level: L.dock, hard }); assert.ok(!l.bad.from.includes(l.goal.year)); }
+  s = at(L.dock, V[L.dock].goal.year); s.cold = 5; assert.equal(R.goalDue(s), V[L.dock].goal.cost); s.year = 5; assert.equal(R.goalDue(s), V[L.dock].bad.live);
+});

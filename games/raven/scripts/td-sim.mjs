@@ -12,6 +12,9 @@ export const LESSON = {
   dud: [["留著賠錢的牧場", { dud: true }]], friend: [["借他一大筆", { lend: 1 }]], lease: [["不看住多久", { house: "wrong" }]], weed: [["留著賠錢的牧場", { dud: true }], ["只押牧場", { skip: ["field", "ship"] }]], far: [["留著賠錢的牧場", { dud: true }], ["聽洛基賣光", "loki"]],
   fog: [["看不清楚還只賭一條路", { bet: true }]], rates: [["借了不還", { lazy: true }]], baby: [["不留錢", { farms: 4, keep: 0, goal: false }]], mist: [["只賭一條路", { bet: true }], ["沒把大筆支出留下來", { goal: false, farms: 4 }]], port: [["借了不還", { lazy: true }], ["不留錢", { farms: 4, keep: 0, goal: false }]],
   cup: [["分期買金杯", "loki"]], gold: [["馬上花掉", "loki"]], climb: [["保費漲了也不調整", { skip: ["less"] }]], nest: [["年年辦宴會", "loki"], ["不留錢", { farms: 4, keep: 0, goal: false }]], storm: [["聽洛基賣光", "loki"], ["只賭一條路", { bet: true }]],
+  aged: [["第 4 年才開始投資", { late: 4 }], ["只看賺多少、不看抽成", { skip: ["field"] }]], dock: [["沒把船錢留下來", { goal: "live", farms: 4, keep: 0 }], ["沒留停工的錢", { goal: "boat", farms: 4, keep: 0 }]], trick: [["把錢交給洛基", "loki"], ["借了不還", { lazy: true }]],
+  late: [["只存錢不投資", { farms: 0 }], ["快退休才開始投資", { late: 5 }]], dark: [["只賭一條路", { bet: true }], ["聽洛基賣光", "loki"]], tabs: [["分期買金杯", "loki"], ["借他一大筆", { lend: 1 }]], busy: [["不學手藝", { learn: false }], ["不留錢", { farms: 4, keep: 0, goal: false }]],
+  crash: [["聽洛基追高", "loki"], ["不看價錢就買", { blind: true }]], elder: [["保費漲了也不調整", { skip: ["less"] }], ["只存錢不投資", { farms: 0 }]], last: [["聽洛基賣光", "loki"], ["只賭一條路", { bet: true }]],
 };
 export function check(i, n, hard, from = 50000) {
   P.setHard(hard); const id = R.LEVELS[i].id, f = (p, { m = n, loki = false, cash = [true] } = {}) => cash.map((c) => { P.reseed(99); const [win, three] = P.rate(i, p, m, c, from, loki); return { win, three }; }).sort((a, b) => b.win - a.win)[0], both = { cash: [true, false] };
