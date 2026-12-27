@@ -31,6 +31,8 @@ if [ -d data/logos ]; then mkdir -p _site/data/logos && cp data/logos/* _site/da
 # CSS/JS 網址加版本號：Pages 讓瀏覽器快取 10 分鐘（手機 Safari 可能更久），不加的話更新後手機還看到舊樣式
 V=$(date +%Y%m%d%H%M)
 sed -i '' -E "s#(href|src)=\"([a-z/.]+\.(css|js))\"#\1=\"\2?v=$V\"#g" _site/*.html
+# JS 之間的靜態 import 也要加：不加的話剛發布的 10 分鐘內會拿到「新的主程式＋舊的文字檔」，畫面出現 undefined
+sed -i '' -E "s#(from|import) \"\./([a-zA-Z0-9_-]+\.js)\"#\1 \"./\2?v=$V\"#g" _site/*.js
 sed -i '' "s/__V__/$V/g" _site/sw.js _site/*.html   # sw 版本＋資料網址版本＝這次發布：瀏覽器拿新資料並清掉舊快取
 touch _site/.nojekyll   # 不讓 GitHub 用 Jekyll 處理（保留原樣）
 
