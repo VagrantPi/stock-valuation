@@ -1,0 +1,42 @@
+/** 精簡牌桌的規則（2026-12-27）：回到「見好就收」桌遊機制，只留核心。純計算，不碰畫面、不用 Math.random。規格見 ../SPEC.md 第 0.02 節。
+ *  翻一張牌 → 好消息由在場的人平分（記著，還沒收下）；同一種警訊第二次就崩盤，在場的人這一波歸零 → 大家同時選續抱或出場。 */
+import { rngOf } from "./bubble-rules.js";
+export const GOOD = [8, 8, 8, 12, 12, 12, 16, 16, 24, 24, 32, 32], KINDS = 5, COPIES = 3;
+const MEAN = GOOD.reduce((a, b) => a + b, 0) / GOOD.length;
+/** 座位 0 是玩家；1 小安：容易怕；2 老K：會算；3 阿凡：跟風。 */
+export const BOTS = ["you", "scared", "calc", "herd"];
+export const newGame = (seed, waves = 2) => ({ seed, waves, wave: -1, bank: [0, 0, 0, 0], copies: Array(KINDS).fill(COPIES), W: null });
+/** 開一波：第一張一定是好消息。崩盤過的警訊會少一張，帶到下一波。 */
+export function open(G) {
+  G.wave++; const r = rngOf(G.seed, "deal", G.wave), d = [...GOOD.map((v) => ({ v })), ...G.copies.flatMap((n, h) => Array.from({ length: n }, () => ({ h })))];
+  for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } const f = d.findIndex((c) => c.v); [d[0], d[f]] = [d[f], d[0]];
+  G.W = { r, deck: d, i: 0, in: [0, 1, 2, 3], held: 0, lit: Array(KINDS).fill(false), crash: null, over: false, out: [null, null, null, null], left: [], hist: [], mood: [0, 9 + r() * 9, .6 + r() * 1, r()] }; return G.W;
+}
+/** 翻一張。回傳 {v, h, share, crash}。 */
+export function flip(G) {
+  const W = G.W, c = W.deck[W.i++]; let share = 0; if (c.v) { share = Math.floor(c.v / W.in.length); W.held += share; } else if (W.lit[c.h]) { W.crash = c.h; W.over = true; W.lost = W.held; G.copies[c.h]--; for (const p of W.in) W.out[p] = { x: 0, at: W.i, crash: true }; } else W.lit[c.h] = true;
+  const e = { ...c, share, crash: W.crash !== null, held: W.held, n: W.in.length }; W.hist.push(e); return e;
+}
+/** 下一張崩盤的機會。 */
+export const risk = (G) => { const W = G.W, rest = W.deck.slice(W.i); return rest.length ? rest.filter((c) => c.h !== undefined && W.lit[c.h]).length / rest.length : 1; };
+const lamps = (W) => W.lit.filter(Boolean).length;
+/** 對手只看檯面上看得到的：亮幾盞燈、記著幾點、上一張誰走了。 */
+export function bot(G, p) {
+  const W = G.W, k = lamps(W), n = W.in.length, m = W.mood[p], r = W.r();
+  if (p === 1) return W.held >= m || r < [0, .1, .3, .55, .8, 1][k];
+  if (p === 2) { const q = risk(G), gain = (1 - q) * .5 * MEAN / Math.max(1, n - .5); return q * W.held > gain * m; }
+  const gone = W.left.at(-1)?.length || 0; return gone ? r < .35 + .2 * gone : k >= 4 ? r < .5 : r < .04;
+}
+/** 大家同時亮出選擇。me：玩家要不要出場。回傳這次走的座位。 */
+export function choose(G, me) {
+  const W = G.W, go = W.in.filter((p) => (p ? bot(G, p) : me)); for (const p of go) { W.out[p] = { x: W.held, at: W.i, k: lamps(W) }; G.bank[p] += W.held; } W.in = W.in.filter((p) => !go.includes(p)); W.left.push(go); if (!W.in.length || W.i >= W.deck.length) { W.over = true; } return go;
+}
+export const lit = (G) => lamps(G.W);
+/** 名次：同分並列。 */
+export const rank = (G, p = 0) => 1 + G.bank.filter((b) => b > G.bank[p]).length;
+/** 事後看：你走了以後，同一副牌、還在場的人裡如果多一個你，崩盤前最多能記到幾點。 */
+export function best(G) {
+  const W = G.W, lamp = {}; let h = 0;
+  for (let i = 0; i < W.deck.length; i++) { const c = W.deck[i]; if (c.v) h += Math.floor(c.v / (1 + [1, 2, 3].filter((p) => !W.out[p] || W.out[p].at > i).length)); else if (lamp[c.h]) break; else lamp[c.h] = 1; }
+  return h;
+}
