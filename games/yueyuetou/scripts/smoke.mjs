@@ -74,7 +74,7 @@ async function answer(wrong, pic) {
 /** 動手試一次。 */
 async function tryIt(n, pic) {
   await page.locator("#t-body").waitFor(); if (pic) await shot(pic + "-t0"); const b = (t) => press(`#t-btns button:has-text("${t}")`), text = () => page.locator("#t-say").innerText();
-  if (n === 1) { for (let i = 0; i < 6; i++) await b(i === 2 ? "先不撥" : "照約定"); need(/撥了 5 個月，最長連續 3 個月/.test(await text()), "小實驗 1：" + (await text())); }
+  if (n === 1) { for (let i = 0; i < 6; i++) await b(i === 2 ? "跳過" : "照約定"); need(/撥了 5 個月，3月跳過了/.test(await text()), "小實驗 1：" + (await text())); }
   if (n === 2) for (let k = 0; k < 2; k++) { await press('[data-m="0"]'); const v = await page.locator(".tbar b").allInnerTexts(); need(/^(12|18|24) 塊$/.test(v[0]) && v[1] === "18 塊", "小實驗 2：" + v); if (!k) await b("再猜一次"); }
   if (n === 3) { for (let i = 0; i < 8; i++) await press('[data-k="s"]'); await b("過四季"); need(/8 枚全部受影響/.test(await text()), "小實驗 3：" + (await text())); }
   if (n === 4) { for (let i = 0; i < 3; i++) await press("#t-more"); await b("決定好了"); need(/少了 2 枚/.test(await text()), "小實驗 4：" + (await text())); }

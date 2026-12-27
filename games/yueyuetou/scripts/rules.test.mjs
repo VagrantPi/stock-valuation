@@ -99,7 +99,6 @@ test("出題：本章題輪完才重複；答錯的會回來、答對就移除",
   L.record(log, "lv04-a", false); assert.notEqual(L.pickReview(QS, log, 2, "lv02-b").id, "lv04-a");  // 還沒學到的章不拿來複習
 });
 test("小實驗的計算", () => {
-  assert.equal(L.longest([1, 1, 0, 1, 1, 1]), 3); assert.equal(L.longest([0, 0, 0, 0, 0, 0]), 0); assert.equal(L.longest([1, 1, 1, 1, 1, 1]), 6);
   const once = new Set(); for (let i = 0; i < 6; i++) { const r = L.buy(L.PRICES, i); once.add(r.once); assert.equal(r.each, 18); } assert.deepEqual([...once].sort((a, b) => a - b), [12, 18, 24]);
   assert.deepEqual(L.seasons({ s: 8, f: 0, m: 0, c: 0 }, ["f", "s", "c", "m"]), [0, 8, 0, 0]);
   assert.deepEqual(L.pay(5, [2, 3]), { rows: [{ fund: 2, plan: 0 }, { fund: 3, plan: 0 }], left: 0, plan: 5, took: 0 }); assert.equal(L.pay(3, [2, 3]).took, 2); assert.equal(L.pay(0, [2, 3]).plan, 5); assert.equal(L.pay(10, [2, 3]).plan, 0);
