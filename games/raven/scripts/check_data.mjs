@@ -1,4 +1,4 @@
-// 檢查劇本：每格的圖都存在、字數沒超過、五關都有、沒有禁用的字；檔名不和別的遊戲或網站撞名。用法：node scripts/check_data.mjs
+// 檢查劇本：每格的圖都存在、字數沒超過、十關都有、沒有禁用的字；檔名不和別的遊戲或網站撞名。用法：node scripts/check_data.mjs
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import * as T from "../web/raven-td-story.js";
 import { LEVELS, newGame } from "../web/raven-td-rules.js";

@@ -41,6 +41,9 @@ p { margin: 0; } [hidden] { display: none !important; }
 
 .b { min-height: 48px; border: 0; border-bottom: 2px solid var(--blue); font-weight: 700; font-size: 15px; padding: 0 8px; background: var(--cloth); } .b:active { background: #2c3a55; }
 .go { min-height: 48px; width: 100%; border: 0; background: var(--gold); color: var(--night); font-weight: 800; font-size: 17px; }
+#map:has(#pop) { overflow: visible; z-index: 4; }
+#pop p { padding: 8px 12px 4px; font-size: 15px; font-weight: 700; color: var(--gold); }
+.owe { font-style: normal; font-weight: 700; color: var(--coral); margin-left: 8px; } .loan { margin-bottom: 8px; } .b:disabled { opacity: .5; cursor: default; }
 .ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .wait { text-align: center; padding: 20px 0; }
 
@@ -65,7 +68,7 @@ p { margin: 0; } [hidden] { display: none !important; }
 .story .who { display: block; min-height: 22px; font-size: 15px; color: var(--gold); } .cover .cap > p:first-of-type { font-size: 16px; }
 /* 峽灣地圖 */
 .world .pic { position: relative; flex: 1; min-height: 0; } #intro.world { bottom: calc(env(safe-area-inset-bottom) + 28px); } #intro .pic canvas { position: absolute; inset: 0; height: 100%; }
-.node { position: absolute; transform: translate(-50%, -50%); min-width: 112px; min-height: 48px; border: 2px solid var(--wool); background: var(--night); padding: 3px 10px 3px 4px; display: flex; align-items: center; gap: 8px; text-align: left; font-weight: 700; font-size: 14px; } .node b { flex: none; width: 34px; height: 38px; display: grid; place-items: center; background: var(--wool); color: var(--night); font-size: 19px; } .node span { white-space: nowrap; } .node small { display: block; color: var(--gold); letter-spacing: 2px; line-height: 1.1; }
+.node { position: absolute; transform: translate(-50%, -50%); min-width: 60px; min-height: 48px; border: 2px solid var(--wool); background: var(--night); padding: 3px; display: grid; justify-items: center; gap: 1px; text-align: left; font-weight: 700; font-size: 14px; } .node b { flex: none; width: 100%; height: 26px; display: grid; place-items: center; background: var(--wool); color: var(--night); font-size: 19px; } .node span { white-space: nowrap; } .node i { font-style: normal; } .node small { display: block; color: var(--gold); letter-spacing: 1px; line-height: 1.1; min-height: 15px; }
 .node.sel { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold); } .node.sel b { background: var(--gold); } .node.lock { color: var(--mute); border-color: var(--line); } .node.lock b { background: var(--line); font-size: 15px; } .node.lock.sel { border-color: var(--gold); }
 .world .cap { display: grid; gap: 5px; } .mode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .mode button { min-height: 44px; border: 2px solid var(--line); background: none; color: var(--mute); font: inherit; font-size: 15px; } .mode button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); font-weight: 700; } .world h2 { margin: 0; font-size: 21px; color: var(--gold); } .world .cap p { font-size: 16px; } .world .fine { font-size: 13px !important; color: var(--mute); min-height: 18px; } .world .ttl { color: var(--mute); } .world .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .go:disabled { background: var(--line); color: var(--mute); cursor: default; }
 .b.red { border-color: var(--red); color: var(--coral); }
@@ -94,6 +97,7 @@ dialog.loki { background: #030408; border-top: 3px solid var(--red); padding-top
 @keyframes fadein { from { opacity: 0; } }
 #turn { display: none; position: fixed; inset: 0; z-index: 9; place-content: center; background: var(--night); font-size: 20px; }
 @media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) { #turn { display: grid; } }
+@media (max-height: 700px) and (max-width: 999px) { .node i { display: none; } #panel:has(.loan) { grid-template-columns: 1fr 1fr 1.7fr; } #panel:has(.loan) > * { grid-column: 1 / -1; } #panel .loan { display: contents; } #panel:has(.loan) > .go { grid-column: 3; padding: 0; } }
 @media (max-height: 700px) { .story .cap p { font-size: 19px; min-height: 90px; } .cover h2 { font-size: 27px; } #intro .cap { padding-top: 10px; } }
 /* 桌面：左邊整片地圖，右邊 400px 操作欄（和產業鏈尋寶、自由之路同一個寬度門檻） */
 @media (min-width: 1000px) {
@@ -105,13 +109,13 @@ dialog.loki { background: #030408; border-top: 3px solid var(--red); padding-top
   #panel { display: contents; } .bar { padding: 18px 20px 14px; font-size: 15px; } .bar b { font-size: 32px; } .pips i { width: 13px; height: 20px; } .wait { grid-row: 4; }
   #shop { display: block; grid-row: 4; padding: 4px 20px; overflow-y: auto; } #shop > p { display: grid; place-items: center; min-height: 110px; border: 2px dashed var(--line); color: var(--mute); font-size: 17px; font-weight: 700; } #shop:has(#pop) > p { display: none; }
   #pop { position: static; width: auto; } #pop button { min-height: 68px; padding: 9px 16px; font-size: 18px; } #pop small { font-size: 15px; margin-top: 2px; } #pop button:hover:not(:disabled) { background: var(--cloth); }
-  #panel > .go, #panel > .ctl { grid-row: 5; width: auto; margin: 10px 20px 6px; } #panel .go { min-height: 60px; font-size: 20px; } .ctl .b { min-height: 56px; font-size: 17px; } .go:hover { filter: brightness(1.08); } .b:hover { background: #2c3a55; }
+  #panel > .go, #panel > .ctl { grid-row: 5; width: auto; margin: 10px 20px 6px; } #panel > .loan { grid-row: 4; align-self: end; } #panel .go { min-height: 60px; font-size: 20px; } .ctl .b { min-height: 56px; font-size: 17px; } .go:hover { filter: brightness(1.08); } .b:hover { background: #2c3a55; }
   .cm { grid-row: 6; min-height: 40px; font-size: 13px; }
   .road { font-size: 17px; } .road span, .road b { line-height: 26px; padding: 0 9px; } .float { font-size: 24px; } .reach { stroke-width: 16px; } .yarn { stroke-width: 5px; } .slot:hover { outline: 3px solid var(--wool); outline-offset: 1px; } .slot.sel { outline-color: var(--gold); }
   /* 封面與故事：左邊大圖，右邊文字 */
   #rv > #intro { inset: 0; grid-area: 1 / 1 / -1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 400px; } #intro.cover { z-index: 8; } .cm { position: relative; z-index: 7; }
   #intro canvas { height: 100%; border-right: 3px solid var(--line); } #intro .cap { align-self: end; padding: 24px 24px 56px; } .cover .cap { gap: 12px; } .cover h2 { font-size: 46px; } .cover .fine { font-size: 15px; } .cover .warn { font-size: 16px; }
-  .world .cap { gap: 12px; } .world h2 { font-size: 28px; } .world .cap p { font-size: 19px; } .world .fine { font-size: 15px !important; } .world .pic { border-right: 3px solid var(--line); } #intro .pic canvas { border: 0; } .node { font-size: 19px; min-height: 64px; padding: 5px 16px 5px 6px; } .node b { width: 48px; height: 52px; font-size: 26px; } .node:hover { background: var(--cloth); } #note small { font-size: 14px; } .story .who { font-size: 18px; }
+  .world .cap { gap: 12px; } .world h2 { font-size: 28px; } .world .cap p { font-size: 19px; } .world .fine { font-size: 15px !important; } .world .pic { border-right: 3px solid var(--line); } #intro .pic canvas { border: 0; } .node { display: flex; align-items: center; gap: 8px; font-size: 16px; min-height: 58px; padding: 4px 12px 4px 5px; } .node i { display: block; } .node b { width: 40px; height: 46px; font-size: 23px; } .node:hover { background: var(--cloth); } #note small { font-size: 14px; } .story .who { font-size: 18px; }
   .story .cap p { font-size: 26px; min-height: 164px; } .story .skip { top: 16px; right: 16px; min-width: 76px; } .story .skip:hover, .link:hover { color: var(--gold); }
   dialog { width: 400px; margin: auto 0 0 auto; max-height: calc(100dvh - var(--hd)); } dialog::backdrop { background: rgba(6,9,16,.45); }
 }

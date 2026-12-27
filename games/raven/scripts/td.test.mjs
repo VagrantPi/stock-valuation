@@ -2,81 +2,99 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as R from "../web/raven-td-rules.js";
-import { play, order, PLANS } from "./td-sim.mjs";
-import { smart } from "./td-players.mjs";
-const C = R.CFG, V = R.LEVELS, at = (level, year = 1, money = 99) => Object.assign(R.newGame(level, 1, true), { year, money });
-const run = (s) => { const ev = []; R.start(s); while (s.phase === "run") ev.push(...R.step(s, 0.05)); return ev; };
+import { smart, play, setHard } from "./td-players.mjs";
+const C = R.CFG, V = R.LEVELS, L = Object.fromEntries(V.map((l, i) => [l.id, i])), at = (level, year = 1, money = 99) => Object.assign(R.newGame(level, 1, true), { year, money });
+const run = (s) => { const ev = []; R.start(s); while (s.phase === "run") ev.push(...R.step(s, 0.05)); return ev; }, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} 應該是 ${b}`);
+/** 第 l 關、顧得到路 k 的第一塊空地。 */
+const land = (l, k, type) => { const r = V[l].roads.findIndex((x) => x.k === k); return V[l].slots.findIndex((_, i) => { let n = 0; for (let y = 5; y < 90; y++) n += R.sees(l, i, r, y, type); return n > 15; }); };
 /** 只放一件意外，走指定的路。 */
 const foe = (s, k, big, hp = 5) => { const road = V[s.level].roads.findIndex((r) => r.k === k); s.foes = [{ road, big, at: 0, y: -1, hp, max: hp, state: "wait" }]; return s; };
-const HOME = 0, HERD = 1, PACT = 2, WOLF = 3, WINTER = 4, good = (l) => (V[l].vary ? smart() : order(PLANS[l].好[0]));
+/** 直接放一座（不管錢和開放年份）。 */
+const put = (s, i, type, tier = 0, fork = "") => { const b = s.slots[i] = { type, tier, fork, stock: 0, left: 0, paid: C[type].cost }; b.stock = R.full(b); b.left = R.stat(b, "times"); return b; };
+const next = (s) => { foe(s, V[s.level].roads[0].k, false, 0.1); s.house = 10; run(s); return R.nextYear(s); };
+setHard(true);
 
 test("每關的資料完整：年數和波次一樣長、每塊空地顧得到路、離路夠遠、彼此不重疊", () => V.forEach((l, k) => {
   assert.equal(l.waves.length, l.years); assert.ok(l.bigOn.every((b) => l.roads.some((r) => r.k === b)));
   l.slots.forEach(([x, y], i) => { let seen = 0, gap = 99; l.roads.forEach((_, r) => { for (let q = 0; q <= 100; q++) { if (R.covers(k, i, r, q)) seen++; if (Math.abs(q - y) <= 10) gap = Math.min(gap, Math.abs(R.roadX(k, r, q) - x)); } });
     assert.ok(seen > 10, `${l.id} ${i} 顧不到路`); assert.ok(gap >= 13, `${l.id} ${i} 離路 ${gap}`); l.slots.forEach(([a, b], j) => assert.ok(i === j || Math.abs(a - x) >= 16 || Math.abs(b - y) >= 21, `${l.id} ${i} ${j} 重疊`)); });
 }));
-test("什麼都不蓋，五關都輸", () => V.forEach((_, k) => { for (let i = 0; i < 100; i++) assert.equal(R.stars(play(k, i, () => {})), 0); }));
+test("什麼都不蓋，十關都輸", () => V.forEach((_, k) => { for (let i = 0; i < 100; i++) assert.equal(R.stars(play(k, i, () => {})), 0); }));
 test("錢不夠、還沒開放、這關沒有、已經有東西的地都蓋不了", () => {
-  assert.equal(R.build(at(HOME, 1, C.granary.cost - 1), 0, "granary"), false); assert.equal(R.build(at(HOME, 4), 0, "ranch"), false);
-  assert.equal(R.build(at(HERD, 1), 0, "ranch"), false); assert.equal(R.build(at(HERD, 2), 0, "ranch"), true);
-  const s = at(PACT, 3); R.build(s, 0, "granary"); const m = s.money; assert.equal(R.build(s, 0, "ranch"), false); assert.equal(s.money, m);
+  assert.equal(R.build(at(L.home, 1, C.granary.cost - 1), 0, "granary"), false); assert.equal(R.build(at(L.home, 4), 0, "ranch"), false);
+  assert.equal(R.build(at(L.herd, 1), 0, "ranch"), false); assert.equal(R.build(at(L.herd, 2), 0, "ranch"), true);
+  const s = at(L.pact, 3); R.build(s, 0, "granary"); const m = s.money; assert.equal(R.build(s, 0, "ranch"), false); assert.equal(s.money, m);
 });
-test("糧倉只修得到範圍內的路，修多少就少多少存糧", () => {
-  const near = foe(at(PACT), "sea", false), far = foe(at(PACT), "hill", false); for (const s of [near, far]) R.build(s, 0, "granary");
-  assert.equal(run(near).filter((e) => e.k === "fixed").length, 1); assert.ok(Math.abs(near.slots[0].stock - (C.granary.stock - 5)) < 1e-6); assert.equal(near.house, C.house);
-  assert.ok(run(far).some((e) => e.k === "leak")); assert.equal(far.house, C.house - C.small.dmg); assert.equal(far.slots[0].stock, C.granary.stock);
+test("九種建築都有名目：三類都有，除了護身符都能二選一", () => { assert.equal(R.TYPES.length, 9); assert.deepEqual([...new Set(R.TYPES.map((t) => C[t].kind))], R.KINDS); assert.deepEqual(R.TYPES.filter((t) => Object.keys(C[t].forks || {}).length !== 2), ["charm"]); });
+test("糧倉只修得到範圍內的路，修多少就少多少存糧；快手倉比較省", () => {
+  const i = land(L.pact, "wood"); for (const [k, tier, fork, left] of [["wood", 0, "", 5], ["wood", 1, "swift", 5 * C.granary.forks.swift.mul.use], ["hill", 0, "", 0]]) {
+    const s = foe(at(L.pact), k, false), b = put(s, i, "granary", tier, fork), f = R.full(b), ev = run(s); near(f - b.stock, left); assert.equal(ev.some((e) => e.k === "fixed"), left > 0); assert.equal(s.house, C.house - (left ? 0 : C.small.dmg)); }
 });
 test("保險只接自己那條路、那一種意外，一年一次；隔年付得起保費才恢復", () => {
-  const s = foe(at(PACT, 3), "snow", true, 999); s.foes.push({ ...s.foes[0], at: 1 }); R.build(s, 2, "pact");
+  const i = land(L.pact, "snow", "pact"), s = foe(at(L.pact, 3), "snow", true, 999); s.foes.push({ ...s.foes[0], at: 1 }); put(s, i, "pact");
   const ev = run(s); assert.equal(ev.filter((e) => e.k === "covered").length, 1); assert.equal(ev.filter((e) => e.k === "leak").length, 1);
-  const m = s.money, a = R.nextYear(s); assert.equal(a.fee, C.pact.fee); assert.equal(s.money, m + V[PACT].salary - C.pact.fee); assert.equal(s.slots[2].left, 1);
-  s.phase = "done"; s.money = -99; R.nextYear(s); assert.equal(s.slots[2].left, 0);
-  for (const [type, k, big, slot, ok] of [["pact", "snow", false, 2, 0], ["pact", "hill", true, 2, 0], ["comp", "hill", true, 2, 1], ["charm", "wood", false, 1, 1], ["charm", "wood", true, 1, 0], ["charm", "snow", false, 1, 0]]) {
-    const t = foe(at(PACT, 3), k, big); R.build(t, slot, type); assert.equal(run(t).filter((e) => e.k === "covered").length, ok, `${type} ${k} ${big}`); }
+  assert.equal(R.nextYear(s).fee, C.pact.fee); assert.equal(s.slots[i].left, 1); s.phase = "done"; s.money = -99; R.nextYear(s); assert.equal(s.slots[i].left, 0);
+  for (const [type, k, big, ok] of [["pact", "snow", false, 0], ["comp", "hill", true, 1], ["comp", "hill", false, 0], ["charm", "wood", false, 1], ["charm", "wood", true, 0]]) { const t = foe(at(L.pact, 3), k, big); put(t, land(L.pact, k, type), type); assert.equal(run(t).filter((e) => e.k === "covered").length, ok, `${type} ${k} ${big}`); }
 });
-test("牛瘟那年牧場沒收入、拆掉只拿一半；隔年拿平常的 1～3 倍", () => {
-  const p = V[HERD].plague, s = foe(at(HERD, p - 1), "sea", false); R.build(s, 6, "ranch"); assert.equal(R.refund(s, 6), C.ranch.cost); run(s);
-  assert.equal(R.nextYear(s).ranch, 0); assert.ok(R.plagued(s) && R.lokiYear(s)); assert.equal(R.refund(s, 6), Math.floor(C.ranch.cost / 2));
-  foe(s, "sea", false); run(s); const a = R.nextYear(s); assert.equal(a.ranch, C.ranch.pay * s.rebound); assert.ok(a.back);
-  const seen = new Set(); for (let k = 0; k < 40; k++) { const x = play(HERD, k * 7919, good(HERD)); if (x.rebound) seen.add(x.rebound); }; assert.deepEqual([...seen].sort(), C.rebound);
+test("保險二選一：加保一年接兩次；自付額保費便宜，剩下的一小部分自己修，不會再接同一件", () => {
+  const i = land(L.deal, "snow", "pact"), a = foe(at(L.deal, 3), "snow", true, 999); a.foes.push({ ...a.foes[0], at: 1 }); put(a, i, "pact", 0, "more"); assert.equal(run(a).filter((e) => e.k === "covered").length, 2);
+  const b = foe(at(L.deal, 3), "snow", true, 40); put(b, i, "pact", 0, "less"); const ev = run(b); assert.equal(ev.filter((e) => e.k === "covered").length, 1); near(b.foes[0].hp, 40 * C.pact.forks.less.set.ded); assert.equal(b.foes[0].state, "leak");
+  assert.ok(R.fee(b, b.slots[i]) < R.fee(a, a.slots[i]) / 2); const s = at(L.deal, 1); put(s, i, "pact"); assert.deepEqual(R.ups(s, i), []); s.year = V[L.deal].from.deal; assert.deepEqual(R.ups(s, i), ["more", "less"]);
 });
-test("聽洛基：牧場全拆，隔年沒有收入", () => {
-  const p = V[HERD].plague, s = at(HERD, p - 1); R.build(s, 6, "ranch"); R.build(s, 5, "ranch"); s.year = p; s.money = 0;
-  assert.equal(R.lokiSell(s), 2 * Math.floor(C.ranch.cost / 2)); assert.equal(s.sold, 2); assert.equal(R.ranches(s).length, 0);
-  foe(s, "sea", false); run(s); assert.equal(R.nextYear(s).ranch, 0);
+test("工具棚：意外變小、變慢；保養費付不出來就停", () => {
+  const i = land(L.roof, "wood"), time = (type) => { const s = foe(at(L.roof), "wood", true, 40); if (type) put(s, i, type); run(s); return [s.t, s.foes[0].hp]; }, [t0] = time(), [t1, hp] = time("shed"); assert.ok(t1 > t0 + 1); near(hp, 40 * (1 - C.shed.cut));
+  const s = at(L.roof); put(s, i, "shed"); s.money = 0; next(s); assert.ok(s.slots[i].left > 0); s.money = -99; next(s); assert.equal(s.slots[i].left, 0);
 });
-test("擴建：開放後才能、只能一次、存糧上限變多", () => {
-  const y = V[HERD].from.up, s = at(HERD, y - 1); R.build(s, 0, "granary"); assert.equal(R.upgrade(s, 0), false); s.year = y; assert.equal(R.upgrade(s, 0), true); assert.equal(s.slots[0].stock, C.granary.stock * 2); assert.equal(R.upgrade(s, 0), false);
+test("冰窖：每年自己長回一部分，補不了也搬不動", () => {
+  const s = at(L.wolf), b = put(s, 0, "ice"); b.stock = 0; assert.equal(R.fillCost(s, 0), 0); assert.equal(R.canMove(s, 0), false); next(s); near(b.stock, R.full(b) * C.ice.grow); next(s); next(s); near(b.stock, R.full(b));
 });
-test("追日的狼：價錢、薪水、牧場收入每年一起漲，糧倉存量不變；其他關不漲", () => {
-  const a = at(WOLF, 1), b = at(WOLF, 7), k = V[WOLF].price ** 6; assert.equal(R.cost(b, "granary"), Math.round(C.granary.cost * k)); assert.equal(R.pay(b), Math.round(C.ranch.pay * k));
-  R.build(a, 0, "granary"); R.build(b, 0, "granary"); assert.equal(a.slots[0].stock, b.slots[0].stock); assert.equal(R.cost(at(HERD, 6), "granary"), C.granary.cost);
+test("牛瘟那年牧場沒收入、拆掉只拿一半，混養還有一半；隔年抽倍數", () => {
+  const s = at(L.herd, V[L.herd].bad.from[0] - 1); put(s, 0, "ranch"); assert.equal(R.refund(s, 0), C.ranch.cost); assert.equal(next(s).got.ranch, 0); assert.ok(R.plagued(s) && R.lokiYear(s)); assert.equal(R.refund(s, 0), Math.floor(C.ranch.cost / 2));
+  const a = next(s); assert.equal(a.got.ranch, C.ranch.pay * s.rebound); assert.ok(a.back && C.rebound.includes(s.rebound));
+  const m = at(L.herd, V[L.herd].bad.from[0] - 1), b = put(m, 0, "ranch", 1, "mix"); assert.equal(next(m).got.ranch, Math.round(R.stat(b, "pay") * 0.5));
 });
-test("大寒冬：第 4～6 年開始、連三年；牧場停、薪水少、糧倉只補回一部分，過後恢復", () => {
-  const w = V[WINTER].winter, seen = new Set(); for (let i = 0; i < 100; i++) seen.add(R.newGame(WINTER, i * 7919).cold); assert.deepEqual([...seen].sort(), w.from);
-  const s = at(WINTER, 3); s.cold = 4; R.build(s, 0, "granary"); R.build(s, 7, "ranch"); const next = () => { foe(s, "sea", false, 1); run(s); s.slots[0].stock = 0; return R.nextYear(s); };
-  for (let n = 1; n <= 3; n++) { const a = next(); assert.equal(R.winter(s), n); assert.equal(R.lokiYear(s), n === 1); assert.equal(a.ranch, 0); assert.equal(a.salary, Math.round(V[WINTER].salary * w.pay)); assert.ok(Math.abs(s.slots[0].stock - C.granary.stock * w.fill) < 1e-6); }
-  const a = next(); assert.equal(R.winter(s), 0); assert.ok(a.back && a.ranch >= C.ranch.pay); assert.equal(s.slots[0].stock, C.granary.stock);
+test("三種投資：麥田壞年頭照樣有收成；商船每年抽倍數，船隊不會抽到 0", () => {
+  const s = at(L.basket, 1); s.cold = 2; put(s, 0, "field"); assert.equal(next(s).got.field, Math.round(C.field.pay * C.field.bad));
+  for (const [fork, rolls] of [["", C.ship.rolls], ["fleet", C.ship.forks.fleet.set.rolls]]) { const seen = new Set(); for (let k = 0; k < 60; k++) { const x = Object.assign(R.newGame(L.basket, k * 7919, true), { cold: 9 }), b = put(x, 0, "ship", fork ? 1 : 0, fork); next(x); seen.add(b.roll); } assert.deepEqual([...seen].sort(), [...new Set(rolls)].sort()); }
 });
-test("預告就是今年會來的；同一個種子結果一樣；存檔往返不影響", () => V.forEach((l, k) => {
-  const plan = good(k), a = play(k, 42, plan), b = play(k, 42, (s) => { Object.assign(s, JSON.parse(JSON.stringify(s))); plan(s); });
-  assert.deepEqual(a, b); const s = R.newGame(k, 7, true); if (!l.vary) assert.equal(s.foes.length, l.waves[0][0] + l.waves[0][1]); assert.ok(s.foes.every((f) => f.state === "wait"));
+test("每種建築不管升到哪一步，每個數字都算得出來，過一年錢不會壞掉", () => { for (const t of R.TYPES) for (const [tier, fork] of [[0, ""], ...(C[t].up ? [[1, ""]] : []), ...Object.keys(C[t].forks || {}).map((f) => [C[t].up ? 1 : 0, f])]) {
+  const s = at(L.winter, 2), b = put(s, 0, t, tier, fork); for (const k of ["pay", "rate", "stock", "fee", "use", "bad", "grow"]) assert.ok(Number.isFinite(R.stat(b, k)), `${t} ${tier} ${fork} ${k}`); for (let n = 0; n < 5; n++) { next(s); assert.ok(Number.isFinite(s.money), `${t} ${tier} ${fork}`); } } });
+test("市集：商船一年比一年貴、賺得多，崩跌那年沒收入、只剩兩成", () => {
+  const f = V[L.fair].bad.boom, s = Object.assign(at(L.fair, 1), { cold: 4 }); put(s, 0, "ship"); assert.equal(R.cost(s, "ship"), C.ship.cost); assert.equal(next(s).got.ship, Math.round(C.ship.pay * f.pay)); next(s); assert.equal(R.cost(s, "ship"), Math.round(C.ship.cost * f.price ** 2)); assert.ok(R.lokiYear(s));
+  s.money = 20; const spent = R.lokiBuy(s); assert.ok(spent > 0 && s.money < R.cost(s, "ship")); assert.equal(next(s).got.ship, 0); assert.equal(R.cost(s, "ship"), C.ship.cost); assert.equal(R.refund(s, 0), 0);
+});
+test("借糧：馬上拿到錢、每年滾三成、有上限；沒還完，過關時拆長屋", () => {
+  const s = at(L.debt, 1, 0), n = V[L.debt].loan; assert.equal(n.rate, 0.3); assert.deepEqual(V[L.debt].easy.loan, n); while (R.borrow(s)); assert.equal(s.debt, n.max); assert.equal(s.money, n.max); assert.equal(R.repay(s), n.lot); const d = s.debt; assert.equal(next(s).interest, Math.ceil(d * n.rate)); assert.equal(s.debt, d + Math.ceil(d * n.rate));
+  s.year = V[L.debt].years; s.house = 10; foe(s, "sea", false, 0.1); const ev = run(s); assert.equal(ev.find((e) => e.k === "debt").d, R.debtHit(s)); assert.equal(s.house, 10 - 1 - Math.ceil(s.debt / n.per)); assert.equal(R.canBorrow(at(L.home)), false);
+});
+test("聽洛基：投資全拆，隔年沒有收入", () => {
+  const s = at(L.herd, V[L.herd].bad.from[0], 0); put(s, 0, "ranch"); put(s, 1, "ranch"); assert.equal(R.lokiSell(s), 2 * Math.floor(C.ranch.cost / 2)); assert.equal(s.sold, 2); assert.equal(R.of(s, "invest").length, 0); assert.deepEqual(next(s).got, {});
+});
+test("升級：先擴建再二選一，只能選一種，要開放、要夠錢", () => {
+  const f = V[L.herd].from, s = at(L.herd, f.up - 1); put(s, 0, "granary"); assert.equal(R.upgrade(s, 0, "up"), false); s.year = f.up; assert.equal(R.upgrade(s, 0, "vault"), false); assert.equal(R.upgrade(s, 0, "up"), true); assert.equal(s.slots[0].stock, C.granary.stock * C.granary.up.mul.stock);
+  s.year = f.fork; assert.deepEqual(R.ups(s, 0), ["vault", "swift"]); s.money = 0; assert.equal(R.upgrade(s, 0, "vault"), false); s.money = 50; assert.equal(R.upgrade(s, 0, "vault"), true); assert.equal(s.slots[0].stock, R.full(s.slots[0])); assert.deepEqual(R.ups(s, 0), []);
+});
+test("追日的狼：價錢、薪水、投資收入每年一起漲，存糧不變；其他關不漲", () => {
+  const b = at(L.wolf, 5), k = V[L.wolf].price ** 4; assert.equal(R.cost(b, "granary"), Math.round(C.granary.cost * k)); put(b, 0, "field"); assert.equal(next(b).got.field, Math.round(C.field.pay * k * V[L.wolf].price)); assert.equal(R.full(put(b, 1, "granary")), C.granary.stock); assert.equal(R.cost(at(L.herd, 6), "granary"), C.granary.cost);
+});
+test("大寒冬：連三年牧場停、薪水少、補糧變貴，過後恢復", () => {
+  const w = V[L.winter].bad, s = at(L.winter, 3); s.cold = 4; put(s, 0, "granary").stock = 0; put(s, 1, "ranch"); const c = R.fillCost(s, 0);
+  for (let n = 1; n <= 3; n++) { const a = next(s); assert.equal(R.winter(s), n); assert.equal(R.lokiYear(s), n === 1); assert.equal(a.got.ranch, 0); assert.equal(a.salary, Math.round(V[L.winter].salary * w.pay)); assert.equal(R.fillCost(s, 0), Math.ceil(c * w.fill)); }
+  const a = next(s); assert.equal(R.winter(s), 0); assert.ok(a.back && a.got.ranch >= C.ranch.pay);
+});
+test("同一個種子結果一樣；存檔往返不影響", () => V.forEach((_, k) => {
+  const plan = smart(), a = play(k, 42, plan, false), b = play(k, 42, (s) => { Object.assign(s, JSON.parse(JSON.stringify(s))); plan(s); }, false); assert.deepEqual(a, b); assert.ok(R.newGame(k, 7, true).foes.every((f) => f.state === "wait"));
 }));
-test("第 1、2 關：小意外幾乎都走最忙的路，每局各年的忙閒總量一樣", () => { for (const k of [HOME, HERD]) for (let i = 0; i < 30; i++) { const s = R.newGame(k, i * 7919, true), l = V[k];
-  assert.deepEqual([...s.size.slice(1)].sort(), [...l.vary.size].slice(0, l.years - 1).sort()); assert.ok(s.foes.filter((f) => !f.big).every((f) => f.road === s.busy[0])); assert.ok(new Set(s.busy).size > 1); } });
+test("小意外都走最忙的路，每局各年的忙閒總量一樣", () => V.forEach((l, k) => { for (let i = 0; i < 30; i++) { const s = R.newGame(k, i * 7919, true);
+  if (l.years - 1 === l.vary.size.length) assert.deepEqual([...s.size.slice(1)].sort(), [...l.vary.size].sort()); if (l.vary.share === 1) assert.ok(s.foes.filter((f) => !f.big).every((f) => f.road === s.busy[0])); assert.ok(new Set(s.busy).size > 1); } }));
 test("補糧要錢、不會自動補；搬家連糧食一起；都只能在年初", () => {
-  const s = foe(at(HERD), "sea", false, 9), l = V[HERD]; R.build(s, 1, "granary"); run(s); const left = s.slots[1].stock; assert.ok(left < C.granary.stock); s.phase = "done"; R.nextYear(s); assert.equal(s.slots[1].stock, left);
-  const m = s.money, c = R.fillCost(s, 1); assert.equal(c, Math.ceil(((C.granary.stock - left) / C.granary.stock) * l.fill)); assert.equal(R.move(s, 1, 3), true); assert.equal(s.slots[3].stock, left); assert.equal(s.slots[1], null); assert.equal(s.money, m - l.move);
-  assert.equal(R.fill(s, 3), true); assert.equal(s.money, m - l.move - c); assert.equal(R.fill(s, 3), false); s.slots[3].stock = 1; R.start(s); assert.equal(R.fill(s, 3), false); assert.equal(R.move(s, 3, 0), false);
+  const s = at(L.herd), l = V[L.herd], b = put(s, 1, "granary"); b.stock = 20; next(s); assert.ok(b.stock <= 20); b.stock = 20; s.money = 50; const c = R.fillCost(s, 1); assert.equal(c, Math.ceil(((C.granary.stock - 20) / C.granary.stock) * l.fill)); assert.equal(R.move(s, 1, 3), true); assert.equal(s.slots[3].stock, 20); assert.equal(s.slots[1], null);
+  assert.equal(R.fill(s, 3), true); assert.equal(s.money, 50 - l.move - c); assert.equal(R.fill(s, 3), false); s.slots[3].stock = 1; R.start(s); assert.equal(R.fill(s, 3), false); assert.equal(R.move(s, 3, 0), false);
 });
-test("付現修：錢夠、意外在路上才行，比先補糧貴", () => {
-  const s = foe(at(HERD), "sea", false, 9), l = V[HERD]; assert.equal(R.save(s, 0), false); R.start(s); R.step(s, 0.05); const c = R.saveCost(s, 0), m = s.money; assert.equal(c, Math.ceil(9 / l.save)); assert.ok(l.save * 5 < C.granary.stock / l.fill);
-  s.money = c - 1; assert.equal(R.save(s, 0), false); s.money = m; assert.equal(R.save(s, 0), true); assert.equal(s.money, m - c); assert.equal(s.foes[0].state, "fixed"); assert.equal(R.save(at(PACT), 0), false);
-});
-test("第 1、2 關：每塊空地只顧一條路，每條路至少兩塊地", () => { for (const k of [HOME, HERD]) { const own = V[k].slots.map((_, i) => { const c = V[k].roads.map((_, r) => { let n = 0; for (let y = 0; y <= 100; y++) n += R.covers(k, i, r, y); return n; }), m = Math.max(...c); assert.ok(c.filter((n) => n > 8).length === 1, `${V[k].id} ${i} 顧得到兩條路：${c}`); return c.indexOf(m); });
-  V[k].roads.forEach((_, r) => assert.ok(own.filter((x) => x === r).length >= 2, `${V[k].id} 第 ${r} 條路空地太少`)); } });
-test("普通／困難：只有第 1、2 關分難度，普通的大意外扣 2 格、搬家不用錢", () => {
-  assert.deepEqual(V.map((l) => !!l.easy), [true, true, false, false, false]); assert.equal(R.newGame(2, 1, true).hard, false); assert.equal(R.rules({ level: 2 }).move, undefined);
-  for (const [hard, d] of [[false, 2], [true, C.big.dmg]]) { const s = R.newGame(HERD, 5, hard); s.foes = s.foes.slice(0, 1); Object.assign(s.foes[0], { big: true, hp: 99, max: 99 }); run(s); assert.equal(s.house, C.house - d); }
-  const s = at(HOME); s.hard = false; R.build(s, 0, "granary"); s.money = 0; assert.equal(R.move(s, 0, 3), true); assert.equal(s.money, 0);
-});
+test("付現修：錢夠、意外在路上才行，比先補糧貴", () => V.forEach((l, k) => {
+  const s = foe(at(k), l.roads[0].k, false, 9); assert.equal(R.save(s, 0), false); R.start(s); R.step(s, 0.05); const c = R.saveCost(s, 0), m = s.money; assert.equal(c, Math.ceil(9 / l.save)); assert.ok(l.save * 2 < C.granary.stock / l.fill, l.id);
+  s.money = c - 1; assert.equal(R.save(s, 0), false); s.money = m; assert.equal(R.save(s, 0), true); assert.equal(s.money, m - c); assert.equal(s.foes[0].state, "fixed");
+}));
+test("每塊空地只顧一條路，每條路至少兩塊地", () => V.forEach((l, k) => { const own = l.slots.map((_, i) => { const c = l.roads.map((_, r) => { let n = 0; for (let y = 0; y <= 100; y++) n += R.covers(k, i, r, y); return n; }); assert.ok(c.filter((n) => n > 8).length === 1, `${l.id} ${i} 顧得到兩條路：${c}`); return c.indexOf(Math.max(...c)); });
+  l.roads.forEach((_, r) => assert.ok(own.filter((x) => x === r).length >= 2, `${l.id} 第 ${r} 條路空地太少`)); }));
+test("十關都有普通和困難；普通搬家不用錢", () => { assert.equal(V.length, 10); assert.ok(V.every((l) => l.easy)); const s = at(L.home); s.hard = false; put(s, 0, "granary"); s.money = 0; assert.equal(R.move(s, 0, 3), true); assert.equal(s.money, 0); });

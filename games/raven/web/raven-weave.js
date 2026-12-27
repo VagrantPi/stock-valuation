@@ -9,6 +9,10 @@ export const ART = {
   sheep: ["..######...", "########...", "k########..", "##########.", ".#########.", "..#.#..#.#.", "..#.#..#.#."],
   wolf: ["..#.#..................", ".#####...............##", "########..........####.", "###################....", "..################.....", "....##############.....", "....##..#....##..#.....", "...##..##...##..##.....", "..##..##...##..##......"],
   raven: ["......#####...........", "....########..........", "..####w######.........", "#############.........", ".....##########.......", ".....#############....", "......##bbbbbbb#####..", "......###bbbbbbbb#####", ".......###bbbbb##..###", "........#######.......", "..........o..o........", ".........oo.oo........"],
+  ice: ["...######...", "..#wwwwww#..", ".#w##ww##w#.", ".##########.", "############", "#w##kkkk##w#", "####kkkk####", "#w##kkkk##w#", "####kkkk####", "############", ".##########."],
+  shed: [".....##.....", "....####....", "...######...", "..########..", ".##########.", ".wwwwwwwwww.", ".wwbbbwwkkw.", ".wwbbbwwkkw.", ".wwwowwwkkw.", ".wwwowwwkkw.", ".wwwowwwkkw.", ".wwwwwwwkkw."],
+  wheat: ["#...", "###.", ".#..", "###.", ".#..", "###.", ".g..", ".g..", ".gg.", "gg..", ".g.."],
+  ship: [".....w......", ".....ww.....", ".....www....", "....rrrr....", "....wwww....", "....rrrr....", "....wwww....", ".....o......", "#....o....#.", "##########..", ".########..."],
   sack: ["##..##", ".####.", "..rr..", ".####.", "######", "######", ".####."],
 };
 
@@ -97,9 +101,20 @@ const SCENES = {
   you(G, o, gy) { person(G, o + 27, gy, "b", "o"); const y = Math.max(10, gy - 58); ravenCard(G, o + 44, y, 2); },
   wolf(G, o, gy, w) { hills(G, o, w, gy); const y = Math.max(24, Math.round(gy * 0.36)); gem(G, o + 20, y, 13, "y"); put(G, ART.wolf, o + 42, y - 11, "f", 2); },
   cold(G, o, gy, w) { hills(G, o, w, gy - 26, true); for (let y = gy - 26; y < gy; y++) for (let x = 0; x < w; x++) set(G, x, y, (x + y * 3) % 23 < 2 ? "w" : "f"); house(G, o + 50, gy - 6, 1, true, "d"); snowfall(G, gy - 26); },
+  roof(G, o, gy, w) { hills(G, o, w, gy - 30, true); house(G, o + 50, gy, 2); [[-14, -44], [10, -38], [22, -30]].forEach(([x, y], i) => { gem(G, o + 50 + x, gy + y, 3, "k"); for (let k = 0; k < 3; k++) rect(G, o + 50 + x, gy + y + 7 + k * 7 + i, 1, 4, "b"); }); },
+  shed(G, o, gy, w) { hills(G, o, w, gy - 30); put(G, ART.shed, o + 14, gy - 48, "o", 4); person(G, o + 80, gy, "b", "o"); },
+  field(G, o, gy, w) { gem(G, o + 78, 28, 9, "y"); hills(G, o, w, gy - 34); for (let i = 0; i * 14 < w + 14; i++) put(G, ART.wheat, (o % 14) + i * 14 - 14, gy - 33, "y", 3); },
+  ship(G, o, gy, w) { sea(G, gy, w); put(G, ART.ship, o + 18, gy - 58, "o", 5); },
+  ice(G, o, gy, w) { hills(G, o, w, gy - 30, true); put(G, ART.ice, o + 26, gy - 49, "f", 4); snowfall(G, gy - 50); },
+  giant(G, o, gy, w) { hills(G, o, w, gy - 24, true); house(G, o + 20, gy, 1, true); const z = Math.min(2, (gy - 12) / 42); giant(G, o + 68, gy, z); snowfall(G, gy); },
+  contract(G, o, gy) { person(G, o + 14, gy, "r", "o", "chief"); person(G, o + 86, gy, "b", "o"); rect(G, o + 32, gy - 46, 36, 44, "k"); rect(G, o + 33, gy - 45, 34, 42, "w"); [["y", 24], ["y", 24], ["b", 12]].forEach(([c, n], i) => rect(G, o + 38, gy - 38 + i * 9, n, 3, c)); gem(G, o + 60, gy - 11, 4, "r"); },
+  market(G, o, gy, w) { sea(G, gy, w, 3); put(G, ART.ship, o + 4, gy - 42, "o", 3); put(G, ART.ship, o + 58, gy - 42, "o", 3); if (gy > 88) put(G, ART.ship, o + 31, gy - 80, "o", 3); [["r", 40], ["g", 54]].forEach(([c, x]) => person(G, o + x, gy, c, "o")); },
   dawn(G, o, gy, w) { gem(G, o + 74, gy - 46, 14, "y"); hills(G, o, w, gy - 24, true); house(G, o + 34, gy, 1, true); },
   spring(G, o, gy, w) { gem(G, o + 20, 28, 10, "y"); hills(G, o, w, gy - 24); for (let y = gy - 24; y < gy; y++) for (let x = 0; x < w; x++) set(G, x, y, hash(x, y) > 0.985 ? "y" : "g"); house(G, o + 36, gy - 8); person(G, o + 64, gy - 2, "b", "o"); put(G, FACE, o + 76, gy - 16, "w", 2); },
 };
+const sea = (G, gy, w, n = 4) => { for (let r = 0; r < n; r++) for (let x = 0; x < w; x++) set(G, x, gy - 3 - r * 4 + (Math.floor(x / 3) % 4 < 2 ? 0 : 1), "b"); };
+/** 霜巨人：比長屋高的人，冰藍色，臉上只有兩點。 */
+function giant(G, cx, gy, z) { const q = (x, y, w, h, c) => rect(G, Math.round(cx + x * z), Math.round(gy + y * z), Math.round(w * z), Math.round(h * z), c); q(-9, -27, 18, 27, "d"); q(-13, -26, 4, 18, "f"); q(9, -26, 4, 18, "f"); q(-6, -40, 12, 13, "f"); q(-6, -31, 12, 6, "w"); q(-3, -36, 2, 2, "k"); q(2, -36, 2, 2, "k"); }
 const FACE = ART.sheep.map((r) => r.replace("k", "o"));
 /** 意外圖示放在羊毛色的織片上。 */
 function tile(G, icon, x, y, z) { const w = 13 * z + 8, h = 9 * z + 6; rect(G, x, y, w, h, "k"); rect(G, x + 1, y + 1, w - 2, h - 2, "w"); put(G, icon, x + 4, y + 3, "k", z); }
@@ -112,8 +127,8 @@ export function scene(cv, name, icons, cols = SW) {
 }
 
 /* ── 峽灣地圖（關卡選擇） ── */
-/** 五個節點在圖上的位置（0～1），由下往上走向北邊的大寒冬。 */
-export const NODES = [[0.24, 0.84], [0.68, 0.7], [0.27, 0.53], [0.72, 0.36], [0.4, 0.2]];
+/** 十個節點在圖上的位置（0～1），由下往上來回三趟，走向北邊的大寒冬。 */
+export const NODES = [[0.17, 0.86], [0.49, 0.89], [0.82, 0.83], [0.83, 0.62], [0.51, 0.66], [0.18, 0.61], [0.17, 0.39], [0.5, 0.43], [0.82, 0.37], [0.5, 0.17]];
 /** open＝開放到第幾關（0 起算）；spring＝結局後，雪化了。 */
 export function world(cv, open, spring) {
   const cols = Math.max(110, Math.round((cv.clientWidth / cv.clientHeight) * 130)), h = Math.floor(cv.clientHeight / (cv.clientWidth / cols)), G = grid(cols, h);
@@ -121,28 +136,33 @@ export function world(cv, open, spring) {
   for (let y = Math.round(h * 0.26); y < h; y++) { const c = shore(y), w = 5 + Math.round((y / h) * 7); for (let x = -w; x <= w; x++) set(G, c + x, y, (y + Math.floor((c + x) / 3)) % 7 === 0 ? "b" : "d"); }
   const step = 21; for (let i = 0; i * step < cols + step; i++) { const H = 13 + ((i * 7) % 5) * 2, y = Math.round(h * 0.13) + 9; for (let j = 0; j < H; j++) for (let x = -j; x <= j; x++) set(G, i * step + 4 + x, y - H + j + 4, spring ? (j < 3 ? "w" : "g") : j < 9 ? "w" : "f"); }
   const p = NODES.map(([x, y]) => [x * cols, y * h]);
-  for (let i = 1; i < 5; i++) { const [a, b] = p[i - 1], [c, d] = p[i], n = Math.hypot(c - a, d - b); for (let t = 0; t < n; t += 4) rect(G, Math.round(a + ((c - a) * t) / n), Math.round(b + ((d - b) * t) / n), 2, 2, i <= open ? "y" : "f"); }
+  for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, d] = p[i], n = Math.hypot(c - a, d - b); for (let t = 0; t < n; t += 4) rect(G, Math.round(a + ((c - a) * t) / n), Math.round(b + ((d - b) * t) / n), 2, 2, i <= open ? "y" : "f"); }
   trimTop(G, 0); trimTop(G, h - 7); weave(cv, G);
 }
 
 /* ── 塔防的地圖 ── */
 const TOWER = ["....bb....", "...bbbb...", "..bbbbbb..", ".bbbbbbbb.", "bbbbbbbbbb", ".########.", ".###kk###.", ".###kk###.", ".########.", ".########.", ".###kk###.", ".##kkkk##.", ".##kkkk##."];
+const FARM = ["ranch", "field", "ship"];
 /** 抽象棋盤（0～100）對到第幾列。 */
 export const tdPlan = (rows) => { const gy = rows - 9; return { rows, gy, top: 24, end: gy - 21 }; };
 export const tdY = (y, P) => P.top + ((P.end - P.top) * y) / 100;
-/** roads：[{ k, x(y) }]；slots：[[x, y]]；built：每塊地上的建築，roof＝保險塔屋頂顏色；sick＝牧場停擺；snow＝大寒冬。一塊地 16×16 格。cols 比 COLS 多時（桌面）路和空地往兩旁攤開。 */
-export function tdMap(rows, { roads, slots, built, sick, snow, roof }, cols = COLS) {
+/** roads：[{ k, x(y) }]；slots：[[x, y]]；built：每塊地上的建築 { type, tier, fork 0｜1｜2, sick 停擺 }，roof＝保險塔屋頂顏色；snow＝大寒冬。一塊地 16×16 格。cols 比 COLS 多時（桌面）路和空地往兩旁攤開。 */
+export function tdMap(rows, { roads, slots, built, snow, roof }, cols = COLS) {
   const P = tdPlan(rows), G = grid(cols, rows), k = cols / COLS;
   roads.forEach((r) => { for (let y = 7; y <= P.end + 3; y++) band(G, Math.round(r.x(((y - P.top) / (P.end - P.top)) * 100) * k), y, ROAD_C[r.k]); });
   if (snow) snowfall(G, P.gy);
   house(G, Math.round(65 * k), P.gy, 1, snow); for (let x = 0; x < cols; x++) set(G, x, P.gy, "w");
   slots.forEach(([ax, sy], i) => {
-    const sx = Math.round(ax * k), x0 = sx - 8, y0 = Math.round(tdY(sy, P)) - 8, b = built[i], edge = !b ? "w" : b.big ? "y" : "k", fill = !b ? "n" : b.type === "ranch" ? (sick ? "o" : "g") : "d";
+    const sx = Math.round(ax * k), x0 = sx - 8, y0 = Math.round(tdY(sy, P)) - 8, b = built[i], edge = !b ? "w" : b.tier || b.fork ? "y" : "k", fill = !b ? "n" : FARM.includes(b.type) ? (b.sick ? "o" : b.type === "ship" ? "b" : "g") : "d";
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const e = x === 0 || y === 0 || x === 15 || y === 15; set(G, x0 + x, y0 + y, e ? (b || (x + y) % 4 < 2 ? edge : "n") : fill); }
     if (!b) { for (let a = -4; a < 4; a++) for (let j = -1; j < 1; j++) { set(G, sx + a, y0 + 8 + j, "w"); set(G, sx + j, y0 + 8 + a, "w"); } return; }
     if (b.type === "granary") put(G, ART.sack, x0 + 2, y0 + 1, "y", 2);
     else if (b.type === "ranch") { put(G, ART.sheep, x0 + 2, y0 + 3, "w"); for (let x = 1; x < 15; x++) { set(G, x0 + x, y0 + 12, "y"); if (x % 3 === 1) for (let y = 11; y < 14; y++) set(G, x0 + x, y0 + y, "y"); } }
+    else if (b.type === "field") for (const x of [1, 6, 11]) put(G, ART.wheat, x0 + x + 1, y0 + 3, "y");
+    else if (ART[b.type]) put(G, ART[b.type], x0 + 2, y0 + 2, b.type === "ice" ? "f" : "o");
     else put(G, TOWER.map((r) => r.replace(/b/g, ROAD_C[roof[b.type]])), x0 + 3, y0 + 1, "w");
+    // 二選一：左上紅旗或右上白旗
+    if (b.fork) for (let j = 0; j < 5; j++) for (let x = 0; x < 5 - j; x++) set(G, b.fork === 1 ? x0 + x : x0 + 15 - x, y0 + j, b.fork === 1 ? "r" : "w");
   });
   trimTop(G, 0); trimTop(G, rows - 7); return G;
 }
