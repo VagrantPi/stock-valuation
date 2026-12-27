@@ -156,11 +156,10 @@
     }).join("") || `<li class="muted">近期沒有排定的事件</li>`;
   }
 
-  /** 入口封面（文章上線前先用學習、合理價頂替頭條；桌遊用 index.html 裡的海報圖） */
+  /** 合理價的封面（文章用 banner/、遊戲用海報圖，都寫在 index.html） */
   function covers(q) {
     const C = window.SVCover?.cover; if (!C) return;
     const set = (id, o) => { const el = $(id)?.querySelector(".cv"); if (el) el.innerHTML = C(o); };
-    set("cv-learn", { term: "猜謎王", en: "QUIZ NIGHT", big: "6 關", sub: "一關 5～7 分鐘", at: 0.2, tone: "blue", label: "深夜股海猜謎王", h: 420 });
     if (q) {
       const all = q.ok.length, mid = q.ok.map((s) => s.prem).sort((a, b) => a - b)[Math.floor(all / 2)];
       set("cv-fair", { term: "合理價", en: "FAIR VALUE", big: `${q.n.neg} / ${all}`, sub: "檔偏貴", at: pos(mid ?? 0) / 100, tone: "ink", label: "合理價" });

@@ -6,7 +6,8 @@
 <title>複利：雪球為什麼越滾越快｜理財白話文入門</title>
 <meta name="description" content="存 10 萬，什麼都不做，30 年後變 57 萬。往下捲，看複利的雪球怎麼越滾越快。理財白話文入門系列「錢怎麼會長大」第 1 篇。">
 <meta name="theme-color" content="#F0EBE1">
-<meta property="og:type" content="website">
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-12-20">
 <meta property="og:site_name" content="理財白話文">
 <meta property="og:title" content="複利：雪球為什麼越滾越快｜理財白話文入門">
 <meta property="og:description" content="存 10 萬，什麼都不做，30 年後變 57 萬。往下捲，看複利的雪球怎麼越滾越快。理財白話文入門系列「錢怎麼會長大」第 1 篇。">
@@ -76,21 +77,22 @@ html[data-theme="light"] .sg text { fill: #fff; }
   <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html">學習</a></nav>
 </header>
 <main class="rd" data-id="compound">
+<section class="rd-head">
+  <a class="rd-back" href="read.html#s1">← 全部文章</a>
+  <div class="rd-tags"><a href="read.html#s1">入門</a><a href="read.html#s1">錢怎麼會長大・第 1 篇</a></div>
+  <h2>複利：雪球為什麼越滾越快</h2>
+  <div class="rd-by"><span>理財白話文</span><time datetime="2026-12-20">2026/12/20</time><span>約 2 分鐘</span></div>
+  <p class="rd-dek">存 10 萬，什麼都不做，30 年後變 <span class="rd-big">57</span> 萬。</p>
+</section>
+<noscript><figure class="rd-banner"><img src="banner/compound.svg" alt="" width="1200" height="675" fetchpriority="high"></figure></noscript>
 <section class="rd-sc full" aria-label="複利怎麼長大">
+  <div class="rd-scroll-hint">往下捲，山雀就開始推</div>
   <figure class="rd-fig" aria-hidden="true">
     <svg id="cp-svg"></svg>
     <div class="rd-cap" id="cp-cap"><div class="rd-num" id="cp-num"></div><div class="rd-note" id="cp-note"></div></div>
     <div class="rd-legend" id="cp-leg"><span><i style="background:var(--core)"></i>本金 10 萬</span><span><i style="background:var(--int)"></i>本金賺的利息</span><span><i style="background:var(--brass-2)"></i>利息生的利息</span></div>
   </figure>
   <div class="rd-steps">
-    <div class="rd-hero">
-      <a class="rd-back" href="read.html#s1">← 全部文章</a>
-      <div class="rd-kick">入門・錢怎麼會長大・1／6</div>
-      <h2>複利：雪球為什麼越滾越快</h2>
-      <p>存 10 萬，什麼都不做，30 年後變 <span class="rd-big">57</span> 萬。</p>
-      <div class="rd-meta">約 2 分鐘・往下捲，圖會跟著變</div>
-      <div class="rd-scroll-hint">往下捲</div>
-    </div>
     <div class="rd-step" data-side="l" data-note="第 1 年：本金 10 萬，賺 &lt;em&gt;6,000&lt;/em&gt; 元"><div>假設每年賺 <b>6%</b>。第一年，10 萬多了 <b>6,000</b> 元。</div></div>
     <div class="rd-step" data-side="r" data-note="第 2 年：除了本金的 6,000，還多了 &lt;em&gt;360&lt;/em&gt; 元，是那 6,000 元賺來的"><div>第二年，那 <b>6,000</b> 元也開始幫你賺錢。</div></div>
     <div class="rd-step" data-side="c" data-note="10 年多了 7.9 萬，其中 &lt;em&gt;1.9 萬&lt;/em&gt; 是利息生的利息"><div>10 年後變 <b>17.9 萬</b>。多出來的 7.9 萬裡，有 <b>1.9 萬</b>是「利息生的利息」。</div></div>
@@ -146,6 +148,7 @@ html[data-theme="light"] .sg text { fill: #fff; }
   <a href="learn.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
 </nav>
 
+<script src="articles.js"></script>
 <script src="read.js"></script>
 <script src="mascot.js"></script>
 <script>
@@ -173,7 +176,9 @@ html[data-theme="light"] .sg text { fill: #fff; }
   for (let i = 0; i < 16; i++) { const a = rnd() * 6.283, d = 0.25 + rnd() * 0.68; el("ellipse", { class: "fl2", cx: Math.cos(a) * d, cy: Math.sin(a) * d, rx: 0.03 + rnd() * 0.035, ry: 0.018 + rnd() * 0.02, transform: `rotate(${a * 57} ${Math.cos(a) * d} ${Math.sin(a) * d})` }, gRoll); }
   const TREE = "M0 -92 L22 -52 L12 -54 L31 -24 L17 -27 L36 0 L-36 0 L-17 -27 L-31 -24 L-12 -54 L-22 -52 Z", CAPS = "M0 -92 L13 -68 Q5 -62 0 -68 Q-6 -61 -13 -68 Z M12 -54 L22 -39 Q8 -32 0 -40 Q-9 -32 -22 -39 L-12 -54 Q0 -46 12 -54 Z";
   const trees = [];
-  for (let i = 0; i < 26; i++) { const far = i % 2, g = el("g", { class: "tr" + (far ? " far" : "") }, far ? gFar : gNear); el("path", { d: TREE }, g); el("path", { class: "sn", d: CAPS }, g); trees.push({ g, far, x: -700 + i * 215 + rnd() * 120, s: (far ? 0.55 : 0.95) + rnd() * 0.4 }); }
+  for (let i = 0; i < 26; i++) { const far = i % 2, tx = -700 + i * 215 + rnd() * 120, ts0 = (far ? 0.55 : 0.95) + rnd() * 0.4;
+    if (tx > -340 && tx < 60) continue;   // 開場時山雀和雪球站的地方不要有樹
+    const g = el("g", { class: "tr" + (far ? " far" : "") }, far ? gFar : gNear); el("path", { d: TREE }, g); el("path", { class: "sn", d: CAPS }, g); trees.push({ g, far, x: tx, s: ts0 }); }
   const signs = [5, 10, 20, 30].map((y) => { const g = el("g", { class: "sg" }, gNear); el("rect", { x: -2.5, y: -44, width: 5, height: 46 }, g); el("rect", { x: -34, y: -66, width: 68, height: 26, rx: 5 }, g); el("text", { x: 0, y: -47.5 }, g).textContent = `第 ${y} 年`; return { g, y }; });
   const bars = Array.from({ length: N }, (_, i) => { const g = el("g", i >= 10 && i < 20 ? { class: "mid" } : {}, gBars); return { g, p: el("rect", { class: "p" }, g), s: el("rect", { class: "s" }, g), e: el("rect", { class: "e" }, g) }; });
   const ax = el("line", { class: "cp-ax" }, gBars), lb1 = el("text", { class: "cp-lb" }, gBars), lb2 = el("text", { class: "cp-lb", "text-anchor": "end" }, gBars);
@@ -191,8 +196,10 @@ html[data-theme="light"] .sg text { fill: #fff; }
     const m = matchMedia("(max-width: 720px)").matches;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     const q = Math.min(H, W * 0.72), big = (m ? Math.min(H * 0.215, W * 0.3) : Math.min(H * (H < 520 ? .19 : .235), W * .17)) / Math.sqrt(tot(30) / P);
-    L = m ? { m, x: [.56, .62, .42, .52, .56, .5], r: [H * .085, H * .12, H * .2, H * .125, big, big], g: [.8, .82, .86, .84, .86, .84].map((v) => v * H), bw: clamp(H * .17, 52, 84), aw: W - 64, ah: H * .42 }
-          : { m, x: [.54, .7, .3, .52, .7, .29], r: [q * .062, q * .1, q * .17, q * .088, big, big], g: [.86, .8, .8, .6, .86, .84].map((v) => v * H), bw: clamp(q * .13, 48, 112), aw: Math.min(W * .46, 660), ah: H * .5 };
+    const bn = m ? { w: W - 28, h: Math.min((W - 28) * .62, innerHeight * .5) } : { w: Math.min(960, W - 40), h: Math.min(960, W - 40) * .5625 };   // 和 read.css 的 --bw、--bh 一致
+    L = m ? { m, x: [.62, .62, .42, .52, .56, .5], r: [bn.h * .2, H * .12, H * .2, H * .125, big, big], g: [bn.h / H * .84, .82, .86, .84, .86, .84].map((v) => v * H), b0: bn.h * .4, bw: clamp(H * .17, 52, 84), aw: W - 64, ah: H * .42 }
+          : { m, x: [.57, .7, .3, .52, .7, .29], r: [bn.h * .2, q * .1, q * .17, q * .088, big, big], g: [bn.h / H * .84, .8, .8, .6, .86, .84].map((v) => v * H), b0: bn.h * .4, bw: clamp(q * .13, 48, 112), aw: Math.min(W * .46, 660), ah: H * .5 };
+    L.g0 = L.g[0];
     // 每段路程滾過的角度，先累加好，往回捲才會正確倒著滾
     ang = [0];
     for (let i = 1; i <= 500; i++) { const c = cam(i / 100); ang[i] = ang[i - 1] + (dist(i / 100) - dist((i - 1) / 100)) * c.z / c.R; }
@@ -231,9 +238,11 @@ html[data-theme="light"] .sg text { fill: #fff; }
     bird.style.transform = `translate(${x - w * .5}px, ${y - w * .8}px)`;
     bird.classList.toggle("face-r", face);
   }
+  let E = 0;   // 開頭 banner 放大到滿版的進度
   function draw(raw) {
     U = raw;
     if (!L) return;
+    L.g[0] = mix(L.g0, H * .82, E);   // 放大時地面跟著往下移，下半部才不會太空
     const u = still() ? Math.round(raw) : hold(raw), c = cam(u), D = dist(u), { R: r, g, x, z } = c;
     const toBars = clamp(u - 4);                       // 最後一段：雪球 → 長條
     const ballO = 1 - clamp(toBars / .22), barsO = clamp((toBars - .12) / .2);
@@ -270,7 +279,7 @@ html[data-theme="light"] .sg text { fill: #fff; }
     fig.classList.toggle("late", toBars > .97);
     let yr = c.t < 1 ? 0 : Math.floor(c.t + 1e-6);    // 上方數字：一年一年跳；最後一段跟著山雀站的那一年
     // 山雀
-    const bw = L.bw, h2 = Math.min(bw * .34, r), side = Math.sqrt(Math.max(0, r * r - (r - h2) ** 2));
+    const bw = mix(L.b0, L.bw, clamp(u * 1.4)), h2 = Math.min(bw * .34, r), side = Math.sqrt(Math.max(0, r * r - (r - h2) ** 2));
     const px = x - side - bw * .33;                    // 推的位置：身體貼著球
     if (u < .12) { put(x - e - bw * .62, g + 2, bw, true); pose(""); }
     else if (u < 3.12) {
@@ -299,7 +308,7 @@ html[data-theme="light"] .sg text { fill: #fff; }
   // 路標要立在「那一年」走到的地方：先找出每個年份對應的 u
   signs.forEach((s) => { let u = 0; while (u < 4 && yearAt(u) < s.y - 1e-6) u += .002; s.d = dist(Math.min(u, 4)); });
   new ResizeObserver(layout).observe(fig); layout();
-  addEventListener("rd:progress", (e) => draw(e.detail.u));
+  addEventListener("rd:progress", (e) => { E = e.detail.e; draw(e.detail.u); });
   // 開場：偶爾歪頭看你
   setInterval(() => { if (U < .1 && !still() && !document.hidden) Bird.play(bird, "tilt", 950); }, 3800);
   // 故事裡已經有一隻，右下角那隻先離開

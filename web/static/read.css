@@ -2,20 +2,35 @@
    每段 .rd-step 帶 data-step，read.js 依目前捲到哪一段發 rd:step 事件，該篇自己的腳本換圖。
    沒有 JS（.rd 沒有 .js）時：不顯示圖，文字全部照常可讀。顏色只用中性的墨色與黃銅色，不借用估值／漲跌／品質的語意色。 */
 .rd { max-width: 1120px; margin: 0 auto; }
-.rd-hero { padding: 40px 0 8px; max-width: 34ch; }
+/* blog 開頭：標籤 → 標題 → 日期與分享 → 一句開場 → banner（後面墊一塊錯開的黃銅色） */
+.rd-head { max-width: 960px; margin: 0 auto; padding: 22px 0 26px; }
+.rd-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.rd-tags a { text-decoration: none; } .rd-tags a:hover { color: var(--brass-2); }
+.rd-head h2 { margin: 16px 0 14px; font-family: var(--serif); font-weight: 700; font-size: clamp(30px, 4vw, 46px); line-height: 1.28; color: var(--ink); text-wrap: balance; }
+.rd-head h2::after { content: none; }
+.rd-by { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 13.5px; color: var(--ink-mut); }
+.rd-by time { font-family: var(--num); } .rd-by span:first-child { font-weight: 700; color: var(--ink-2); }
+.rd-share { margin-left: auto; min-height: 40px; padding: 0 16px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 99px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--grid); font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.rd-share:hover { box-shadow: inset 0 0 0 1px var(--brass); }
+.rd-share svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rd-dek { margin: 18px 0 0; font-size: 19px; line-height: 1.75; color: var(--ink-2); }
+.rd-dek .rd-big { font-family: var(--num); font-stretch: 80%; font-weight: 700; font-size: 1.5em; color: var(--brass-2); }
+.rd-banner { position: relative; max-width: 960px; margin: 0 auto; }
+.rd-banner::before, .js .rd-sc.full::before { content: ""; position: absolute; z-index: -1; background: var(--brass); border-radius: 14px; }
+.rd-banner::before { inset: 16px -16px -16px 38%; }
+.rd-banner img { display: block; width: 100%; height: auto; border-radius: 14px; }
+.rd { position: relative; z-index: 0; }
+/* 延伸閱讀 */
+.rd-more { max-width: 1080px; margin: 30px auto 0; padding: 28px 0 20px; border-top: 1px solid var(--grid); }
+.rd-more > h2 { margin: 0 0 18px; font-family: var(--serif); font-weight: 700; font-size: 22px; color: var(--ink); } .rd-more > h2::after { content: none; }
+.rd-more > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 /* 回目錄：開頭的連結；捲過之後由 read.js 換成右上角固定的小按鈕（.rd-toc） */
 .rd-back { display: inline-block; margin: 0 0 12px; padding: 8px 0; font-size: 14px; font-weight: 600; color: var(--ink-2); text-decoration: none; }
 .rd-back:hover { color: var(--brass-2); text-decoration: underline; }
 .rd-toc { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: 14px; z-index: 3; display: flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 99px;
   background: var(--surface); box-shadow: inset 0 0 0 1px var(--grid), 0 4px 14px var(--shadow-md); font-size: 13.5px; font-weight: 600; color: var(--ink); text-decoration: none; transition: opacity .25s; }
 .rd-toc.off { opacity: 0; visibility: hidden; }
-.rd-kick { font-size: 12.5px; font-weight: 700; letter-spacing: .14em; color: var(--brass-2); }
-.rd-hero h2 { margin: 10px 0 12px; font-family: var(--serif); font-weight: 700; font-size: clamp(30px, 4.2vw, 48px); line-height: 1.25; color: var(--ink); }
-.rd-hero h2::after { content: none; }
-.rd-hero p { margin: 0; font-size: 17px; line-height: 1.75; color: var(--ink-2); }
-.rd-hero .rd-big { font-family: var(--num); font-stretch: 80%; font-weight: 700; font-size: 1.6em; color: var(--brass-2); }
-.rd-meta { margin-top: 14px; font-size: 12.5px; color: var(--ink-mut); }
-.rd-scroll-hint { margin-top: 26px; font-size: 13px; color: var(--ink-mut); display: flex; align-items: center; gap: 8px; }
+.rd-scroll-hint { max-width: 960px; margin: 34px auto 0; font-size: 13px; color: var(--ink-mut); display: flex; align-items: center; gap: 8px; }
 .rd-scroll-hint::before { content: ""; width: 1px; height: 26px; background: linear-gradient(var(--brass), transparent); }
 
 /* ── 捲動區 ── */
@@ -73,9 +88,12 @@
 .rd-next p { margin: 0 0 6px; font-family: var(--serif); font-weight: 700; font-size: 19px; color: var(--ink); }
 
 @media (max-width: 720px) {
-  .rd-hero { padding: 10px 0 4px; }
+  .rd-head { padding: 8px 0 20px; }
+  .rd-dek { font-size: 17px; }
+  .rd-banner::before { inset: 12px -8px -10px 38%; }
+  .rd-more > div { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px; margin: 0 -14px; padding: 0 14px 8px; scroll-padding: 14px; scrollbar-width: none; }
+  .rd-more .ac { flex: 0 0 76%; scroll-snap-align: start; }
   .rd-back { margin-bottom: 6px; }
-  .rd-hero p { font-size: 16px; }
   .rd-sc { display: block; margin-top: 4px; }
   /* 手機：圖黏在上半部（不透明底），文字卡從下面捲上來、捲到圖底下就被蓋住 */
   .rd.js .rd-fig { position: sticky; top: 0; z-index: 2; height: auto; padding: 10px 0 12px; background: var(--page); box-shadow: 0 10px 14px -12px var(--shadow-md); }
@@ -102,10 +120,12 @@
 .js .full .rd-fig > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; }
 .js .full .rd-steps { grid-area: 1 / 1; position: relative; z-index: 1; padding: 0 max(5vw, 50vw - 600px) 60vh; pointer-events: none; }
 .js .full .rd-steps > * > * { pointer-events: auto; }
-.js .full .rd-hero { height: 100vh; height: 100svh; max-width: none; padding: 5vh 0 0; text-align: center; }
-.js .full .rd-hero > * { margin-left: auto; margin-right: auto; }
-.js .full .rd-hero h2 { display: block; max-width: 16em; margin: 10px auto 12px; text-wrap: balance; }
-.js .full .rd-scroll-hint { justify-content: center; margin-top: 14px; }
+/* 一開始場景裁成 banner 大小，捲動時（--e 0→1，read.js 設）放大到滿版 */
+.js .rd-sc.full { position: relative; --e: 0; --bw: min(960px, 100vw - 40px); --bh: calc(var(--bw) * .5625); }
+.js .full .rd-fig { clip-path: inset(0 calc((100vw - var(--bw)) / 2 * (1 - var(--e))) calc((100% - var(--bh)) * (1 - var(--e))) round calc(14px * (1 - var(--e)))); }
+.js .rd-sc.full::before { top: 16px; height: var(--bh); width: calc(var(--bw) * .62); left: calc(50% + var(--bw) / 2 + 16px - var(--bw) * .62); opacity: calc(1 - var(--e) * 5); }
+.js .full .rd-scroll-hint { position: absolute; top: calc(var(--bh) + 34px); left: 0; right: 0; margin: 0 auto; width: var(--bw); opacity: calc(1 - var(--e) * 4); }
+.js .full .rd-steps { padding-top: 62vh; }
 .js .full .rd-step { min-height: 135vh; }
 .js .full .rd-step > div { width: min(400px, 40vw); opacity: 1; box-shadow: inset 0 0 0 1px var(--grid), 0 10px 30px var(--shadow-md); }
 .js .full .rd-step[data-side="r"] { justify-content: flex-end; }
@@ -126,11 +146,11 @@
 }
 
 @media (max-width: 720px) {
-  .js .rd-sc.full { display: block; margin-top: -8px; }
+  .js .rd-sc.full { display: block; }
   .js.rd .full .rd-fig { height: 54vh; height: 54svh; padding: 0; z-index: 2; }
-  .js .full .rd-steps { padding: 0 16px 30vh; }
-  .js .full .rd-hero { height: auto; padding: 6px 0 26vh; }
-  .js .full .rd-scroll-hint { margin-top: 8px; }
+  .js .full .rd-steps { padding: 34vh 16px 30vh; }
+  .js .rd-sc.full::before { left: calc(50% + var(--bw) / 2 + 8px - var(--bw) * .62); top: 10px; }
+  .js .rd-sc.full { --bw: calc(100vw - 28px); --bh: min(calc(var(--bw) * .62), 50vh); }
   .js .full .rd-step { min-height: 84vh; min-height: 84svh; padding-top: 0; align-items: center; }
   .js .full .rd-step > div, .js .full .rd-step[data-side="c"] > div { width: 100%; text-align: left; }
   .full .rd-cap { top: 10px; width: min(330px, 92vw); }

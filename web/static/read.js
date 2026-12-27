@@ -28,7 +28,7 @@
 
   const full = rd.querySelector(".rd-sc.full");
   if (full) {
-    const items = [full.querySelector(".rd-hero"), ...full.querySelectorAll(".rd-step")];
+    const items = [full, ...full.querySelectorAll(".rd-step")];
     let S = [], raf = 0;
     // 每一段「文字停在閱讀位置」時的捲動高度：左右＝畫面中間、置中＝畫面下方、手機＝場景下方
     const measure = () => {
@@ -45,10 +45,13 @@
       const y = scrollY;
       let k = 0;
       while (k < S.length - 2 && y >= S[k + 1]) k++;
+      // 開頭：場景從 banner 大小放大到滿版（頁首捲出畫面時剛好放滿）
+      const e = still.matches ? 1 : Math.max(0, Math.min(1, y / Math.max(1, S[0])));
+      full.style.setProperty("--e", e.toFixed(4));
       const f = Math.max(0, Math.min(1, (y - S[k]) / (S[k + 1] - S[k]))), u = k + f;
       // 置中的文字往上捲時會壓到主角，先淡出
-      items.forEach((x, n) => { if (x.dataset.side === "c") x.firstElementChild.style.opacity = matchMedia("(max-width: 720px)").matches ? "" : Math.max(0, Math.min(1, 1 - (u - n - 0.08) / 0.12)); });
-      dispatchEvent(new CustomEvent("rd:progress", { detail: { u } }));
+      items.forEach((x, n) => { if (n && x.dataset.side === "c") x.firstElementChild.style.opacity = matchMedia("(max-width: 720px)").matches ? "" : Math.max(0, Math.min(1, 1 - (u - n - 0.08) / 0.12)); });
+      dispatchEvent(new CustomEvent("rd:progress", { detail: { u, e } }));
     };
     addEventListener("scroll", () => { raf ||= requestAnimationFrame(tick); }, { passive: true });
     addEventListener("resize", measure);
@@ -74,17 +77,41 @@
     o.disconnect();
   }).observe(end);
 
-  // 讀到一半也回得去目錄：開頭的「全部文章」捲出畫面後，右上角出現「目錄」；看得到結尾的連結時收起來
+  // 讀到一半也回得去目錄：文章開頭捲出畫面後，右上角出現「目錄」；看得到結尾的連結時收起來
   const back = rd.querySelector(".rd-back"), nav = rd.querySelector(".rd-nav");
   if (back) {
-    const a = document.createElement("a"), seen = new Set([back]);
+    const a = document.createElement("a"), top = rd.querySelector(".rd-head") || back, seen = new Set([top]);
     a.className = "rd-toc off"; a.href = back.getAttribute("href"); a.textContent = "目錄"; a.setAttribute("aria-label", "回全部入門文章");
     rd.append(a);
     const o = new IntersectionObserver((es) => {
       es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
       a.classList.toggle("off", seen.size > 0);
     });
-    [back, nav].forEach((x) => x && o.observe(x));
+    [top, nav].forEach((x) => x && o.observe(x));
+  }
+
+  // 分享：手機跳系統分享，其他複製網址
+  const by = rd.querySelector(".rd-by");
+  if (by) {
+    const b = document.createElement("button"), label = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12.5V20h14v-7.5"/></svg>`;
+    b.type = "button"; b.className = "rd-share"; b.innerHTML = label + "分享";
+    b.onclick = async () => {
+      const url = location.origin + location.pathname, title = rd.querySelector(".rd-head h2").textContent;
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) { navigator.share({ title, url }).catch(() => {}); return; }
+      try { await navigator.clipboard.writeText(url); b.innerHTML = label + "已複製網址"; } catch { b.innerHTML = label + url; }
+      setTimeout(() => (b.innerHTML = label + "分享"), 2200);
+    };
+    by.append(b);
+  }
+  // 延伸閱讀：這篇之後還沒讀的三篇（不含這篇和結尾已經連過去的下一篇）
+  const A = window.SVArticles, nextHref = rd.querySelector(".rd-next a")?.getAttribute("href");
+  if (A && id) {
+    const me = A.list.findIndex((a) => a.id === id), r = A.read(), ok = (a) => a.id !== id && a.href !== nextHref;
+    const order = [...A.list.slice(me + 1), ...A.list.slice(0, me)].filter(ok), more = [...order.filter((a) => !r[a.id]), ...order.filter((a) => r[a.id])];
+    const m = document.createElement("section");
+    m.className = "rd-more";
+    m.innerHTML = `<h2>延伸閱讀</h2><div>${more.slice(0, 3).map((a) => A.card(a)).join("")}</div>`;
+    rd.append(m);
   }
 
   window.SVRead = { still: () => still.matches };
