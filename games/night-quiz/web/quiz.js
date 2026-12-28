@@ -453,6 +453,7 @@ function chapterArt(meta, d, { after = true } = {}) {
   }
   if (after && meta.after) storyArt(set, STORY[meta.after]);
   if (after) set.add(UI.artFile(`badge-${meta.n}`));  // 章末結算的通關徽章
+  if (after) { set.add(UI.artFile(`${d.boss}-clear`)); set.add(UI.artFile("miao-calm")); }  // 通關分享卡（被說服的表情；喵董那章用比讚圖）
   if (after && meta.final) { for (const k of ["epilogueWin", "epilogueLose", "egg"]) storyArt(set, STORY[k]); for (const k of ["me-rookie", "miao-calm", "share-bg", ...TITLE_ICON]) set.add(UI.artFile(k)); }
   return [...set].filter((f) => UI.artSize(f));
 }
@@ -554,7 +555,7 @@ async function chapterResult(meta) {
     <button type="button" class="nq-btn">繼續</button><button type="button" class="nq-btn ghost" data-share>分享通關徽章「${esc(C.badges[meta.n])}」</button>
     <p class="nq-disc">※ ${esc(C.disclaimer.short)}</p></div>`, "dark");
   sfx("coin");
-  el.querySelector("[data-share]").addEventListener("click", () => shareCard({ who: meta.boss, icon: `badge-${meta.n}`, title: `打贏${C.cast[meta.boss].name}`, line: `通關徽章「${C.badges[meta.n]}」`,
+  el.querySelector("[data-share]").addEventListener("click", () => shareCard({ who: UI.artSize(UI.artFile(`${meta.boss}-clear`)) ? `${meta.boss}-clear` : "miao-calm", icon: `badge-${meta.n}`, title: `打贏${C.cast[meta.boss].name}`, line: `通關徽章「${C.badges[meta.n]}」`,
     text: fill(C.share.chapter, { boss: C.cast[meta.boss].name, badge: C.badges[meta.n] }) }));
   await tap(el.querySelector(".nq-btn")); el.hidden = true;
 }

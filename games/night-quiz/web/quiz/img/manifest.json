@@ -1,7 +1,11 @@
 {
- "auntie.webp": {
+ "auntie-clear.webp": {
   "h": "19b294f4",
   "size": 62862
+ },
+ "auntie.webp": {
+  "h": "40e194d8",
+  "size": 77128
  },
  "badge-1.webp": {
   "h": "88e0ac8a",
@@ -83,9 +87,9 @@
   "h": "1ea8b6b0",
   "size": 83814
  },
- "miao-boss.svg": {
-  "h": "602780d8",
-  "size": 1154
+ "miao-boss.webp": {
+  "h": "1c1d16db",
+  "size": 60034
  },
  "miao-calm.webp": {
   "h": "154a69d9",
@@ -95,21 +99,33 @@
   "h": "2f78b74d",
   "size": 74764
  },
- "moon.webp": {
+ "moon-clear.webp": {
   "h": "249ef3c6",
   "size": 63524
  },
- "panic.webp": {
+ "moon.webp": {
+  "h": "c95aa11a",
+  "size": 65808
+ },
+ "panic-clear.webp": {
   "h": "9d08ba50",
   "size": 65012
+ },
+ "panic.webp": {
+  "h": "a2482eb4",
+  "size": 86482
  },
  "share-bg.jpg": {
   "h": "e67a8bf4",
   "size": 125578
  },
- "suoha.webp": {
+ "suoha-clear.webp": {
   "h": "0a5735bf",
   "size": 61328
+ },
+ "suoha.webp": {
+  "h": "0365d128",
+  "size": 69078
  },
  "title-calm.webp": {
   "h": "17e3f3c6",
@@ -127,8 +143,12 @@
   "h": "5a4c830d",
   "size": 223294
  },
- "wang.webp": {
+ "wang-clear.webp": {
   "h": "145f1ab0",
   "size": 50990
+ },
+ "wang.webp": {
+  "h": "87acd0e7",
+  "size": 79324
  }
 }

@@ -93,42 +93,42 @@ original stylish anime game art, high-contrast palette limited to crimson red #D
 Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh
 ```
 
-**梭哈哥（suoha）・得意**（半身、去背）
+**梭哈哥（suoha）・得意** ✅ 已交件（半身、去背）
 ```
 original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, half-body portrait of a man in his late twenties, neatly slicked-back black hair, plain sunglasses pushed up on his head, open-collar red patterned shirt, thin gold chain, holding plain unmarked casino chips, facing three-quarter to the left, cocky wide grin, thumb pointing at himself, eyes gleaming, plain light gray background, same character design as the reference image
 
 Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, brown hair, messy hair, wavy hair, curly hair
 ```
 
-**恐慌姐（panic）・恐慌**（半身、去背）
+**恐慌姐（panic）・恐慌** ✅ 已交件（半身、去背）
 ```
 original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, half-body portrait of a woman around thirty, messy black high ponytail, large round glasses, beige office cardigan over a white blouse, clutching a smartphone, facing three-quarter to the left, eyes wide behind glasses, mouth open shouting, sweat drops, plain light gray background, same character design as the reference image
 
 Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, brown hair
 ```
 
-**老王（wang）・熱情**（半身、去背）
+**老王（wang）・熱情** ✅ 已交件（半身、去背）
 ```
 original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, half-body portrait of a friendly retired man in his sixties, short gray hair, reading glasses on the tip of his nose, plain navy polo shirt, holding a smartphone, facing three-quarter to the left, big warm smile, waving the phone, eyebrows up, plain light gray background, same character design as the reference image
 
 Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh
 ```
 
-**月光少爺（moon）・炫耀**（半身、去背）
+**月光少爺（moon）・炫耀** ✅ 已交件（半身、去背）
 ```
 original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, half-body portrait of a young man in his mid twenties, styled wavy black hair, trendy oversized jacket without any logos, white t-shirt, holding blank credit cards, facing three-quarter to the left, proud grin, showing off the jacket collar, blank credit cards fanned out, plain light gray background, same character design as the reference image
 
 Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, brown hair
 ```
 
-**定存阿姨（auntie）・說教**（半身、去背）
+**定存阿姨（auntie）・說教** ✅ 已交件（半身、去背）
 ```
 original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, half-body portrait of a woman in her fifties, short permed black hair, cardigan over a floral blouse, holding an old bankbook and a thermos, facing three-quarter to the left, stern face, index finger raised, lecturing, plain light gray background, same character design as the reference image
 
 Negative prompt: text, letters, chinese characters, watermark, logo, brand names, signature, mask, playing cards, realistic photo, 3d render, soft gradients, pastel colors, low contrast, muddy colors, blurry, extra fingers, deformed hands, brand logo on clothing, apple logo, credit card logo, sneaker logo, swoosh, brown hair, curly brown hair
 ```
 
-**喵董魔王版（miao-boss）**（半身、去背；過場五、最終章）
+**喵董魔王版（miao-boss）** ✅ 已交件（半身、去背；過場五、最終章）
 ```
 original stylish anime game art, high-contrast palette limited to crimson red #D7141A, ink black #111111 and off-white #F5F2EB with small gold #F2C230 accents, sharp diagonal composition tilted about 10 degrees, angular cut-out shapes, halftone dot shading, thick clean black outlines, flat cel shading with hard-edged shadows, graphic pop-art energy, bold negative space, crisp vector-like finish, no text, no letters, no logos, half-body portrait of the same white lucky cat host seen from a low angle, red collar with a golden bell, black tuxedo jacket with the collar turned up, red bow tie, eyes glowing gold, menacing but playful smile, dark red shadows across the face, facing three-quarter to the left, plain light gray background, same character design as the reference image
 
