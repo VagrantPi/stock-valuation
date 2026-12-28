@@ -76,18 +76,6 @@
 </section>
 
 <section class="rd-after zig">
-  <div class="rd-card rd-try">
-    <h3>動手試試</h3>
-    <p class="rd-q"><label for="yd-m">放進去</label> <b id="yd-mv">50 萬</b></p>
-    <input class="rd-range" id="yd-m" type="range" min="10" max="500" step="10" value="50" aria-describedby="yd-out">
-    <div class="rd-scale"><span>10 萬</span><span>255 萬</span><span>500 萬</span></div>
-    <p class="rd-q"><label for="yd-y">殖利率</label> <b id="yd-yv">4%</b></p>
-    <input class="rd-range" id="yd-y" type="range" min="0.5" max="8" step="0.5" value="4" aria-describedby="yd-out">
-    <div class="rd-scale"><span>0.5%</span><span>4.25%</span><span>8%</span></div>
-    <div class="rd-out" id="yd-out" aria-live="polite">2 萬<small>一年領的股利・平均一個月 1,667 元</small></div>
-    <p class="muted">股利不是多送的錢：發股利那天，股價通常會先扣掉差不多的金額。</p>
-  </div>
-
   <div class="rd-card rd-real" id="yd-real">
     <h3>真實例子</h3>
     <p>網站追蹤的公司裡，有發股利的（每股金額是美元）：</p>
@@ -127,7 +115,7 @@
 <script src="mascot.js"></script>
 <script src="story.js"></script>
 <script>
-/* 第二季第 4 篇：殖利率。圖和動手是固定的例子；真實例子讀 data/history/*.json：近四季每股股利（dps）÷ 最近一週收盤價，和合理價頁同一個算法 */
+/* 第二季第 4 篇：殖利率。圖是固定的例子；真實例子讀 data/history/*.json：近四季每股股利（dps）÷ 最近一週收盤價，和合理價頁同一個算法 */
 (() => {
   const { clamp, mix, sm, el, txt, props, scene } = window.SVStory;
   // 樹高 1,000 元＝100 單位。果子的位置（單位座標），前 4 顆會掉進籃子
@@ -175,16 +163,7 @@
     },
   });
 
-  // 動手：投入 × 殖利率
-  const $ = (id) => document.getElementById(id), mr = $("yd-m"), yr = $("yd-y");
-  const money = (x) => x >= 1e4 ? `${+(x / 1e4).toFixed(2)} 萬` : `${Math.round(x).toLocaleString()} 元`;
-  function calc() {
-    const m = +mr.value * 1e4, y = +yr.value, a = m * y / 100;
-    $("yd-mv").textContent = `${mr.value} 萬`; $("yd-yv").textContent = `${y}%`;
-    $("yd-out").innerHTML = `${money(a)}<small>一年領的股利・平均一個月 ${money(a / 12)}</small>`;
-  }
-  mr.addEventListener("input", calc); yr.addEventListener("input", calc); calc();
-
+  const $ = (id) => document.getElementById(id);
   // 真實例子
   const Q = window.SV_Q || "", get = (u) => fetch(u + Q, window.SV_OPT).then((x) => x.ok ? x.json() : Promise.reject());
   get("data/summary.json").then(async (S) => {

@@ -33,9 +33,6 @@
 <script>/* "__V__" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "__V__"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
 
 <style>
-/* 動手：你的 1%，被切成幾片 */
-#sp-svg { display: block; width: 100%; height: auto; margin: 6px 0 2px; }
-#sp-svg rect { fill: var(--ink); }
 /* 真實例子：市值長條，旁邊是一股的價錢 */
 .sh-rows { list-style: none; margin: 12px 0 4px; padding: 0; }
 .sh-rows li { display: grid; grid-template-columns: 58px 1fr 66px 64px; align-items: center; gap: 8px; padding: 5px 0; font-family: var(--num); font-size: 14px; }
@@ -80,16 +77,6 @@
 </section>
 
 <section class="rd-after zig">
-  <div class="rd-card rd-try">
-    <h3>動手試試</h3>
-    <p class="rd-q"><label for="sp-r">公司把 1 股拆成</label> <b id="sp-rv">1 股</b></p>
-    <input class="rd-range" id="sp-r" type="range" min="0" max="4" step="1" value="0" aria-describedby="sp-out">
-    <div class="rd-scale"><span>不拆</span><span>拆成 4 股</span><span>拆成 10 股</span></div>
-    <svg id="sp-svg" viewBox="0 0 300 60" aria-hidden="true"></svg>
-    <div class="rd-out" id="sp-out" aria-live="polite">1 萬<small>你有 10 股，一股 1,000 元，還是 1%</small></div>
-    <p class="muted">這叫「拆股」：股數變多、一股變便宜，可是整家店一樣大，你的那一塊也一樣大。輝達、特斯拉都拆過股。</p>
-  </div>
-
   <div class="rd-card rd-real" id="sh-real">
     <h3>真實例子</h3>
     <p>網站追蹤的股票，一股多少錢、整家公司值多少（美元）：</p>
@@ -129,7 +116,7 @@
 <script src="mascot.js"></script>
 <script src="story.js"></script>
 <script>
-/* 第二季第 1 篇：股票是一小塊公司。圖和動手都是固定的例子（早餐店 100 萬、1,000 股、你買 10 股）；真實例子讀 data/history/*.json 算市值 */
+/* 第二季第 1 篇：股票是一小塊公司。圖是固定的例子（早餐店 100 萬、1,000 股、你買 10 股）；真實例子讀 data/history/*.json 算市值 */
 (() => {
   const { clamp, mix, sm, el, txt, props, scene } = window.SVStory, $ = (id) => document.getElementById(id);
   const COLS = 50, ROWS = 20, UNIT = 10;   // 店面 500×200，一格 10×10
@@ -178,16 +165,6 @@
       return u < 1.5 ? ["w", "整家早餐店<b>100 萬</b>"] : u < 2.5 ? ["cut", "1,000 股・一股<b>1,000 元</b>"] : u < 3.5 ? ["mine", "你的 10 股<b>1%</b>"] : ["earn", "店賺 10 萬・你的 1%<b>1,000 元</b>"];
     },
   });
-
-  // 動手：拆股。股數 × n、一股 ÷ n，你的 1% 不變（圖：你的那一塊被切成幾片）
-  const SPLIT = [1, 2, 4, 5, 10], r = $("sp-r"), sp = $("sp-svg");
-  function calc() {
-    const n = SPLIT[+r.value], k = 10 * n, w = 296 / k;
-    $("sp-rv").textContent = n === 1 ? "1 股（不拆）" : `${n} 股`;
-    sp.innerHTML = Array.from({ length: k }, (_, i) => `<rect x="${2 + i * w}" y="4" width="${Math.max(w - (k > 50 ? 1 : 2), 0.6)}" height="52" rx="${k > 50 ? 0.5 : 2}"/>`).join("");
-    $("sp-out").innerHTML = `1 萬<small>你有 ${k.toLocaleString()} 股，一股 ${(1000 / n).toLocaleString()} 元，還是 1%</small>`;
-  }
-  r.addEventListener("input", calc); calc();
 
   // 真實例子：一股的價錢 vs 市值。一股最貴的公司，不一定最大
   const Q = window.SV_Q || "", get = (u) => fetch(u + Q, window.SV_OPT).then((x) => x.ok ? x.json() : Promise.reject());

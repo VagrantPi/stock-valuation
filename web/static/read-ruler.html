@@ -77,19 +77,6 @@
 </section>
 
 <section class="rd-after zig">
-  <div class="rd-card rd-try">
-    <h3>動手試試</h3>
-    <p class="muted" style="margin-top:0">算出來的合理價是 1,000 元。可是，要是算錯了呢？</p>
-    <p class="rd-q"><label for="ru-p">你用多少錢買</label> <b id="ru-pv">850 元</b></p>
-    <input class="rd-range" id="ru-p" type="range" min="500" max="1600" step="10" value="850" aria-describedby="ru-out">
-    <div class="rd-scale"><span>500</span><span>1,050</span><span>1,600</span></div>
-    <p class="rd-q"><label for="ru-w">其實只值</label> <b id="ru-wv">1,000 元（沒算錯）</b></p>
-    <input class="rd-range" id="ru-w" type="range" min="600" max="1000" step="10" value="1000" aria-describedby="ru-out">
-    <div class="rd-scale"><span>600</span><span>800</span><span>1,000</span></div>
-    <div class="rd-out" id="ru-out" aria-live="polite"></div>
-    <p class="muted">買得比合理價便宜一點，算錯時才有得緩衝，這叫「安全邊際」。</p>
-  </div>
-
   <div class="rd-card rd-real" id="ru-real">
     <h3>真實例子</h3>
     <p>網站追蹤的股票，現在落在量尺的哪裡（美元）：</p>
@@ -173,16 +160,7 @@
     },
   });
 
-  // 動手：買進價 vs 真正的價值。分級門檻同 engine.js 的 verdict()
-  const $ = (id) => document.getElementById(id), pr = $("ru-p"), wr = $("ru-w"), yuan = (x) => `${(+x).toLocaleString()} 元`;
-  const word = (r) => (r <= -0.3 ? "明顯低於合理價" : r <= -0.1 ? "偏便宜" : r < 0.1 ? "合理" : r < 0.3 ? "偏貴" : "明顯高於合理價");
-  function calc() {
-    const p = +pr.value, w = +wr.value, r = p / w - 1, d = Math.round(Math.abs(r) * 100);
-    $("ru-pv").textContent = yuan(p); $("ru-wv").textContent = w === 1000 ? "1,000 元（沒算錯）" : yuan(w);
-    $("ru-out").innerHTML = `${d === 0 ? "剛剛好" : r < 0 ? `便宜 ${d}%` : `買貴 ${d}%`}<small>量尺上看是「${word(p / 1000 - 1)}」${w < 1000 ? `，可是其實只值 ${yuan(w)}` : ""}</small>`;
-  }
-  pr.addEventListener("input", calc); wr.addEventListener("input", calc); calc();
-
+  const $ = (id) => document.getElementById(id);
   // 真實例子：直接用合理價頁的結果
   fetch("data/summary.json" + (window.SV_Q || ""), window.SV_OPT).then((x) => x.ok ? x.json() : Promise.reject()).then((S) => {
     const R = S.stocks.filter((s) => s.fair > 0 && s.price > 0).sort((a, b) => a.prem - b.prem);

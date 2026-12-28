@@ -99,9 +99,8 @@ html[data-theme="light"] .sg text { fill: #fff; }
 <section class="rd-after zig">
   <div class="rd-card rd-try">
     <h3>動手試試</h3>
-    <p class="rd-q"><label for="cp-age">幾歲開始存 10 萬？</label></p>
-    <input class="rd-range" id="cp-age" type="range" min="25" max="55" step="1" value="25" aria-describedby="cp-out">
-    <div class="rd-scale"><span>25 歲</span><span>40 歲</span><span>55 歲</span></div>
+    <p class="rd-q">幾歲開始存 10 萬？</p>
+    <div class="rd-picks row" id="cp-age"><button type="button" data-a="25" aria-pressed="true">25 歲</button><button type="button" data-a="35" aria-pressed="false">35 歲</button><button type="button" data-a="45" aria-pressed="false">45 歲</button></div>
     <div class="rd-out" id="cp-out" aria-live="polite">102.9 萬<small>65 歲時（放了 40 年）</small></div>
     <div class="cp-g" id="cp-ball" aria-hidden="true"></div>
     <p class="muted" id="cp-cmp">每年都賺 6%，什麼都沒多做。</p>
@@ -312,14 +311,15 @@ html[data-theme="light"] .sg text { fill: #fff; }
   const age = $("cp-age"), out = $("cp-out"), cmp = $("cp-cmp"), A25 = tot(40);
   const bs = el("svg", { viewBox: "0 0 560 190" }), bl = el("g", { class: "bl" }, bs); $("cp-ball").append(bs);
   const tc = ["e", "s", "p"].map((c) => el("circle", { class: c }, bl)); el("line", { class: "cp-ax", x1: 0, x2: 560, y1: 186.5, y2: 186.5 }, bs);
-  function calc() {
-    const y = 65 - age.value, v = tot(y), r10 = 88 / Math.sqrt(A25 / P);
+  function calc(a) {
+    const y = 65 - a, v = tot(y), r10 = 88 / Math.sqrt(A25 / P);
     out.innerHTML = `${wan(v)}<small>65 歲時（放了 ${y} 年）</small>`;
     [v, simple(y), P].forEach((x, i) => tc[i].setAttribute("r", rad(x, r10)));
     bl.setAttribute("transform", `translate(230 ${185 - rad(v, r10)})`);
-    cmp.textContent = +age.value === 25 ? "每年都賺 6%，什麼都沒多做。" : `比 25 歲就開始的人少了 ${Math.round((1 - v / A25) * 100)}%。${+age.value === 35 ? "晚 10 年開始，少了快一半。" : ""}`;
+    cmp.textContent = a === 25 ? "每年都賺 6%，什麼都沒多做。" : `比 25 歲就開始的人少了 ${Math.round((1 - v / A25) * 100)}%。${a === 35 ? "晚 10 年開始，少了快一半。" : ""}`;
   }
-  age.addEventListener("input", calc); calc();
+  age.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; age.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); calc(+b.dataset.a); });
+  calc(25);
 
   // ── 小測驗旁邊的山雀 ──
   const qb = Bird.actor("qz-pal"); $("cp-quiz").append(qb);

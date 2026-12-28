@@ -68,20 +68,6 @@
 </section>
 
 <section class="rd-after zig">
-  <div class="rd-card rd-try">
-    <h3>動手試試</h3>
-    <p class="rd-q">每月買 5,000 元、買 12 個月。股價從 100 元開始：</p>
-    <p class="rd-q"><label for="dc-lo">中間最低跌到</label> <b id="dc-lov">50 元</b></p>
-    <input class="rd-range" id="dc-lo" type="range" min="20" max="100" step="5" value="50" aria-describedby="dc-out">
-    <div class="rd-scale"><span>20 元</span><span>60 元</span><span>100 元</span></div>
-    <p class="rd-q"><label for="dc-end">一年後回到</label> <b id="dc-endv">100 元</b></p>
-    <input class="rd-range" id="dc-end" type="range" min="30" max="150" step="5" value="100" aria-describedby="dc-out">
-    <div class="rd-scale"><span>30 元</span><span>90 元</span><span>150 元</span></div>
-    <div class="rd-out" id="dc-out" aria-live="polite">8.5 萬<small>花了 6 萬</small></div>
-    <div class="rd-bar" aria-hidden="true"><span id="dc-bar"></span></div>
-    <p class="muted" id="dc-cmp"></p>
-  </div>
-
   <div class="rd-card rd-real" id="dc-real">
     <h3>真實例子</h3>
     <p>如果從 <span id="rl-from">2007 年 12 月</span>起，每個月固定用 <b>100 美元</b>買蘋果（AAPL），到 <span id="rl-to">最近</span>：</p>
@@ -170,18 +156,6 @@
   });
 
   const $ = (id) => document.getElementById(id);
-  // 動手：最低價 × 一年後的價格 → 定期定額值多少，和「第 1 個月一次買 6 萬」比
-  const lo = $("dc-lo"), end = $("dc-end");
-  function calc() {
-    const p = prices(+lo.value, +end.value), sh = p.reduce((a, x) => a + AMT / x, 0), v = sh * +end.value, cost = AMT * N, once = cost * +end.value / 100;
-    $("dc-lov").textContent = `${lo.value} 元`; $("dc-endv").textContent = `${end.value} 元`;
-    const r = Math.round((v / cost - 1) * 100);
-    $("dc-out").innerHTML = `${wan(v)}<small>花了 6 萬（${r >= 0 ? "多了" : "少了"} ${Math.abs(r)}%）</small>`;
-    $("dc-bar").style.transform = `scaleX(${Math.min(1, v / (cost * 2))})`;
-    $("dc-cmp").textContent = `如果第 1 個月就一次買 6 萬：${wan(once)}。` + (v > once + 50 ? "股價中間有跌，便宜時買得多，定期定額比較多。" : v < once - 50 ? "一路漲上去的時候，一次買反而比較多。" : "");
-  }
-  lo.addEventListener("input", calc); end.addEventListener("input", calc); calc();
-
   // 真實例子：每月第一筆週收盤買 100 美元；再找頭兩年最便宜的那個月，和第一個月比買到的股數
   const ym = (d) => `${d.slice(0, 4)} 年 ${+d.slice(5, 7)} 月`;
   fetch("data/history/AAPL.json" + (window.SV_Q || ""), window.SV_OPT).then((r) => r.ok ? r.json() : Promise.reject()).then((h) => {

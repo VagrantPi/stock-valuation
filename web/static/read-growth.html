@@ -76,19 +76,6 @@
 </section>
 
 <section class="rd-after zig">
-  <div class="rd-card rd-try">
-    <h3>動手試試</h3>
-    <p class="muted" style="margin-top:0">你今天用 3,000 元買一股飲料店，它現在每股賺 100 元。</p>
-    <p class="rd-q"><label for="gr-g">之後每年多賺</label> <b id="gr-gv">20%</b></p>
-    <input class="rd-range" id="gr-g" type="range" min="0" max="30" step="1" value="20" aria-describedby="gr-out">
-    <div class="rd-scale"><span>0%</span><span>15%</span><span>30%</span></div>
-    <p class="rd-q"><label for="gr-m">10 年後，大家肯付的本益比</label> <b id="gr-mv">15 倍</b></p>
-    <input class="rd-range" id="gr-m" type="range" min="5" max="45" step="1" value="15" aria-describedby="gr-out">
-    <div class="rd-scale"><span>5 倍</span><span>25 倍</span><span>45 倍</span></div>
-    <div class="rd-out" id="gr-out" aria-live="polite"></div>
-    <p class="muted" id="gr-need"></p>
-  </div>
-
   <div class="rd-card rd-real" id="gr-real">
     <h3>真實例子</h3>
     <p>網站追蹤的公司，過去 5 年營收（賣東西收到的錢）平均每年多多少，和現在的本益比：</p>
@@ -128,7 +115,7 @@
 <script src="mascot.js"></script>
 <script src="story.js"></script>
 <script>
-/* 第二季第 5 篇：成長。圖和動手是固定的例子（現在每股賺 100 元、一股 3,000 元）；真實例子讀 data/history/*.json：近四季營收對大約 5 年前的年化成長、最近收盤價 ÷ 近四季 EPS */
+/* 第二季第 5 篇：成長。圖是固定的例子（現在每股賺 100 元、一股 3,000 元）；真實例子讀 data/history/*.json：近四季營收對大約 5 年前的年化成長、最近收盤價 ÷ 近四季 EPS */
 (() => {
   const { clamp, mix, sm, el, txt, scene } = window.SVStory, eps = (g, y) => 100 * (1 + g) ** y;
   const stalk = (h, k) => { let d = "M0 0"; for (let y = 6; y < h; y += 6) d += `L${(Math.sin(y / 30 + k) * Math.min(7, y * .12)).toFixed(1)} ${-y}`; return d; };
@@ -169,17 +156,7 @@
     },
   });
 
-  // 動手：10 年後的股價＝100 ×（1＋成長）^10 × 本益比，跟買進的 3,000 元比
-  const $ = (id) => document.getElementById(id), gr = $("gr-g"), mr = $("gr-m");
-  function calc() {
-    const g = gr.value / 100, m = +mr.value, p = eps(g, 10) * m, r = p / 3000, need = (3000 / (100 * m)) ** 0.1 - 1;
-    $("gr-gv").textContent = `${gr.value}%`; $("gr-mv").textContent = `${m} 倍`;
-    const d = Math.round((r - 1) * 100);
-    $("gr-out").innerHTML = `${Math.round(p).toLocaleString()} 元<small>10 年後一股・${d === 0 ? "跟買的時候差不多" : r >= 2 ? `是當初的 ${r.toFixed(1)} 倍` : r > 1 ? `賺 ${d}%` : `賠 ${-d}%`}</small>`;
-    $("gr-need").textContent = need > 0 ? `如果 10 年後只值 ${m} 倍，每年至少要多賺 ${(need * 100).toFixed(1)}% 才不會賠。` : `10 年後還有 ${m} 倍的話，就算完全沒成長也不會賠。`;
-  }
-  gr.addEventListener("input", calc); mr.addEventListener("input", calc); calc();
-
+  const $ = (id) => document.getElementById(id);
   // 真實例子
   const Q = window.SV_Q || "", get = (u) => fetch(u + Q, window.SV_OPT).then((x) => x.ok ? x.json() : Promise.reject());
   const mo = (d) => +d.slice(0, 4) * 12 + +d.slice(5, 7);

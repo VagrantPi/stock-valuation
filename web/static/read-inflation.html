@@ -81,19 +81,6 @@ html[data-theme="dark"] .pg-rd { --sky1: #12100E; --sky2: #3B2C1F; --mt1: #2B211
 </section>
 
 <section class="rd-after zig">
-  <div class="rd-card rd-try">
-    <h3>動手試試</h3>
-    <p class="rd-q"><label for="if-r">物價每年漲</label> <b id="if-rv">3%</b></p>
-    <input class="rd-range" id="if-r" type="range" min="1" max="6" step="0.5" value="3" aria-describedby="if-out">
-    <div class="rd-scale"><span>1%</span><span>3.5%</span><span>6%</span></div>
-    <p class="rd-q"><label for="if-y">過了幾年</label> <b id="if-yv">30 年</b></p>
-    <input class="rd-range" id="if-y" type="range" min="5" max="40" step="1" value="30" aria-describedby="if-out">
-    <div class="rd-scale"><span>5 年</span><span>20 年</span><span>40 年</span></div>
-    <div class="rd-out" id="if-out" aria-live="polite">4.1 萬<small>10 萬只買得到這麼多的東西</small></div>
-    <div class="st-g" id="if-pile" aria-hidden="true"></div>
-    <p class="muted" id="if-cmp"></p>
-  </div>
-
   <div class="rd-card rd-real" id="if-real" data-side="r">
     <h3>真實例子</h3>
     <p>美國最新公布的物價：<span id="cpi-m">最近一個月</span>比去年同一個月貴了</p>
@@ -134,7 +121,7 @@ html[data-theme="dark"] .pg-rd { --sky1: #12100E; --sky2: #3B2C1F; --mt1: #2B211
 <script src="mascot.js"></script>
 <script src="story.js"></script>
 <script>
-/* 第 2 篇：通膨。圖和動手的數字都用公式算（便當 100 元、10 萬、每年漲 3%）；真實例子讀 data/events.json 裡最近一次有年增率的 CPI */
+/* 第 2 篇：通膨。圖的數字都用公式算（便當 100 元、10 萬、每年漲 3%）；真實例子讀 data/events.json 裡最近一次有年增率的 CPI */
 (() => {
   const { clamp, mix, sm, el, still, hold, at, banner, mobile, hill, actor, quizPal } = window.SVStory;
   const P = 1e5, B = 100, R = 0.03, G = 0.06, N = 6;
@@ -238,21 +225,6 @@ html[data-theme="dark"] .pg-rd { --sky1: #12100E; --sky2: #3B2C1F; --mt1: #2B211
   addEventListener("rd:progress", (e) => { E = e.detail.e; draw(e.detail.u); });
   setInterval(() => { if (U < .1 && !still() && !document.hidden) bird.play("tilt", 950); }, 3800);
   window.SVBird.away(true);
-
-  // ── 動手：每年漲幅 × 年數 → 10 萬剩下多少購買力（便當堆同樣一盒＝10 個） ──
-  const r = $("if-r"), yr = $("if-y"), wan = (x) => `${(x / 1e4).toFixed(1)} 萬`, pct = (x) => `${+(+x).toFixed(1)}%`;
-  const ps = el("svg", { viewBox: "0 0 560 236" }); $("if-pile").append(ps);
-  const pb = 26, px = 230, pg = 228; el("path", { class: "ghost", d: `M${px - 5 * pb} ${pg}V${pg - 10 * BH * pb}H${px + 5 * pb}V${pg}` }, ps); el("text", { class: "lb s", x: px + 5 * pb + 14, y: pg - 10 * BH * pb + 14, style: "text-anchor:start" }, ps).textContent = "今天 1,000 個";
-  const pp = pile(ps, 100); pp.g.setAttribute("transform", `translate(${px} ${pg}) scale(${pb})`); const pt = el("text", { class: "lb g", x: px + 5 * pb + 14, style: "text-anchor:start" }, ps);
-  el("line", { x1: 0, x2: 560, y1: pg + .5, y2: pg + .5, stroke: "var(--axis)" }, ps);
-  function calc() {
-    const k = r.value / 100, y = +yr.value, v = P / (1 + k) ** y, n = v / 100;
-    $("if-rv").textContent = pct(r.value); $("if-yv").textContent = `${y} 年`;
-    $("if-out").innerHTML = `${wan(v)}<small>10 萬只買得到這麼多的東西</small>`;
-    pp.set(n); const h = topOf(n) * pb; pt.setAttribute("y", pg - Math.max(8, Math.min(h, 10 * BH * pb - 26)) + 12); pt.textContent = `剩 ${fmt(n)} 個`;
-    $("if-cmp").textContent = `一個便當從 100 元變 ${Math.round(price(y, k))} 元。錢每年至少要長 ${pct(r.value)}，才不會被吃掉。`;
-  }
-  r.addEventListener("input", calc); yr.addEventListener("input", calc); calc();
 
   quizPal();
   // 真實例子：最近一次公布、有年增率的 CPI，以及下一次公布的日子

@@ -76,17 +76,6 @@
 </section>
 
 <section class="rd-after zig">
-  <div class="rd-card rd-try">
-    <h3>動手試試</h3>
-    <p class="rd-q"><label for="pe-p">一股賣</label> <b id="pe-pv">1,000 元</b></p>
-    <input class="rd-range" id="pe-p" type="range" min="200" max="5000" step="100" value="1000" aria-describedby="pe-out">
-    <div class="rd-scale"><span>200</span><span>2,600</span><span>5,000</span></div>
-    <p class="rd-q"><label for="pe-e">每一股一年賺</label> <b id="pe-ev">100 元</b></p>
-    <input class="rd-range" id="pe-e" type="range" min="20" max="300" step="10" value="100" aria-describedby="pe-out">
-    <div class="rd-scale"><span>20</span><span>160</span><span>300</span></div>
-    <div class="rd-out" id="pe-out" aria-live="polite">10 倍<small>本益比・大約 10 年賺回股價</small></div>
-  </div>
-
   <div class="rd-card rd-real" id="pe-real">
     <h3>真實例子</h3>
     <p>網站追蹤的公司，現在的本益比，和它自己過去約 10 年的中間值：</p>
@@ -126,7 +115,7 @@
 <script src="mascot.js"></script>
 <script src="story.js"></script>
 <script>
-/* 第二季第 3 篇：本益比。圖和動手是固定的例子（EPS 100 元；股價 1,000 和 3,000 元）；真實例子讀 data/history/*.json：股價 ÷ 當時已公布的近四季 EPS */
+/* 第二季第 3 篇：本益比。圖是固定的例子（EPS 100 元；股價 1,000 和 3,000 元）；真實例子讀 data/history/*.json：股價 ÷ 當時已公布的近四季 EPS */
 (() => {
   const { clamp, mix, sm, el, txt, scene } = window.SVStory;
   // 每年賺的錢：平平的 100 元，或每年多 20%（最後一年只算到剛好賺回 3,000 元）
@@ -166,15 +155,7 @@
     },
   });
 
-  // 動手：股價 ÷ EPS
-  const $ = (id) => document.getElementById(id), pr = $("pe-p"), er = $("pe-e");
-  function calc() {
-    const p = +pr.value, e = +er.value, x = +(p / e).toFixed(1);
-    $("pe-pv").textContent = `${p.toLocaleString()} 元`; $("pe-ev").textContent = `${e} 元`;
-    $("pe-out").innerHTML = `${x} 倍<small>本益比・${x < 1 ? "不到 1" : `大約 ${Math.round(x)}`} 年賺回股價</small>`;
-  }
-  pr.addEventListener("input", calc); er.addEventListener("input", calc); calc();
-
+  const $ = (id) => document.getElementById(id);
   // 真實例子：現在的本益比 vs 過去約 10 年每週本益比的中位數（只用當週已公布的財報；虧錢的時候不算）
   const Q = window.SV_Q || "", get = (u) => fetch(u + Q, window.SV_OPT).then((x) => x.ok ? x.json() : Promise.reject());
   const f = (x) => x >= 100 ? Math.round(x).toLocaleString() : x.toFixed(1);

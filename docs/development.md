@@ -215,7 +215,7 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
 - **banner**：`web/static/banner/<slug>.svg`（1200×675、不放字），由 `node scripts/build_banners.mjs` 產生，山雀直接取 `mascot.js` 的畫法，改了鳥要重跑。首頁、目錄、文章開頭、延伸閱讀用同一張。
 - **blog 開頭**：`.rd-head`（全部文章 → 標籤 → 標題 → 日期 → 一句開場）→ `.rd-banner`。分享鈕與「延伸閱讀」由 `read.js` 產生。滿版場景的文章沒有靜態 banner（只放在 `<noscript>`），場景一開始裁成 banner 大小（CSS `--e` 0），頁首捲出畫面時放大到滿版（`rd:progress` 的 `detail.e`）。
 - **新增一篇**：`articles.js` 一行、`read.html` 一張卡、`build_banners.mjs` 一個場景、`sw.js` 的 `precache()`、分享圖。
-- **每篇的格式**：blog 開頭與 banner → 捲動段落 5～6 段（每段兩句、40 字內）→ 動手（拉桿或按鈕）→ 真實例子 → 小測驗（三選一）→ 下一篇預告。
+- **每篇的格式**：blog 開頭與 banner → 捲動段落 5～6 段（每段兩句、40 字內）→（少數幾篇）動手：按一下就有結果才放 → 真實例子 → 小測驗（三選一）→ 下一篇預告。
 - **標記**：`<main class="rd" data-id="<slug>">`；捲動段落 `.rd-step`，段落要給圖的參數放在 `data-*`（例如第 1 篇的 `data-n` 年數、`data-hl` 強調哪一層、`data-note` 圖下說明）；
   `read.js` 依捲到的段落發 `rd:step` 事件（`detail.el` 是那一段），各篇頁內的 `<script>` 自己畫圖（SVG）。小測驗 `.rd-quiz`，正解按鈕加 `data-ok="1"`。
 - **回目錄與上一篇**：每篇開頭 `.rd-back`（`read.html#s<季>`）、結尾 `.rd-nav`（上一篇＋全部入門文章），都寫在 HTML；讀到一半右上角的「目錄」按鈕由 `read.js` 產生。新篇要照樣放，並把上一篇填對。

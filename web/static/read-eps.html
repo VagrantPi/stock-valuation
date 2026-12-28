@@ -76,17 +76,6 @@
 </section>
 
 <section class="rd-after zig">
-  <div class="rd-card rd-try">
-    <h3>動手試試</h3>
-    <p class="rd-q"><label for="ep-p">店一年賺</label> <b id="ep-pv">10 萬</b></p>
-    <input class="rd-range" id="ep-p" type="range" min="5" max="30" step="1" value="10" aria-describedby="ep-out">
-    <div class="rd-scale"><span>5 萬</span><span>17.5 萬</span><span>30 萬</span></div>
-    <p class="rd-q"><label for="ep-n">一共有幾股</label> <b id="ep-nv">1,000 股</b></p>
-    <input class="rd-range" id="ep-n" type="range" min="500" max="3000" step="100" value="1000" aria-describedby="ep-out">
-    <div class="rd-scale"><span>500</span><span>1,750</span><span>3,000</span></div>
-    <div class="rd-out" id="ep-out" aria-live="polite">100 元<small>每一股賺的（EPS）・你的 10 股一年賺 1,000 元</small></div>
-  </div>
-
   <div class="rd-card rd-real" id="ep-real">
     <h3>真實例子</h3>
     <p>網站追蹤的公司，<span id="ep-from">5 年前</span> 到 <span id="ep-to">最近一季</span>，一年賺的錢（近四季加起來）變多少：</p>
@@ -126,7 +115,7 @@
 <script src="mascot.js"></script>
 <script src="story.js"></script>
 <script>
-/* 第二季第 2 篇：EPS。圖和動手都是固定的例子（淨利 10 萬、1,000 股）；真實例子讀 data/history/*.json 的 quarters（近四季淨利、股數、EPS） */
+/* 第二季第 2 篇：EPS。圖是固定的例子（淨利 10 萬、1,000 股）；真實例子讀 data/history/*.json 的 quarters（近四季淨利、股數、EPS） */
 (() => {
   const { clamp, mix, sm, el, txt, scene, at } = window.SVStory;
   const wan = (x) => `${x.toLocaleString()} 萬`;
@@ -168,15 +157,7 @@
     },
   });
 
-  // 動手：淨利 ÷ 股數
-  const $ = (id) => document.getElementById(id), pr = $("ep-p"), nr = $("ep-n");
-  function calc() {
-    const p = +pr.value, n = +nr.value, eps = p * 1e4 / n, f = (x) => x >= 100 ? Math.round(x).toLocaleString() : (+x.toFixed(1)).toLocaleString();
-    $("ep-pv").textContent = wan(p); $("ep-nv").textContent = `${n.toLocaleString()} 股`;
-    $("ep-out").innerHTML = `${f(eps)} 元<small>每一股賺的（EPS）・你的 10 股一年賺 ${f(eps * 10)} 元</small>`;
-  }
-  pr.addEventListener("input", calc); nr.addEventListener("input", calc); calc();
-
+  const $ = (id) => document.getElementById(id);
   // 真實例子：最近一季 vs 大約 5 年前那一季（近四季加總）。還在虧錢或財報不滿 5 年的不算
   const Q = window.SV_Q || "", get = (u) => fetch(u + Q, window.SV_OPT).then((x) => x.ok ? x.json() : Promise.reject());
   const mo = (d) => +d.slice(0, 4) * 12 + +d.slice(5, 7), ym = (d) => `${d.slice(0, 4)} 年 ${+d.slice(5, 7)} 月`;
