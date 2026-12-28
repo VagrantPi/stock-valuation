@@ -292,22 +292,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 /* ── 電腦版（≥1000px）：左邊舞台放背景與角色，右邊 420px 操作欄（同渡鴉的預言、產業鏈尋寶）；平板與手機維持直式 ── */
 @media (min-width: 1000px) {
-  .nq { --col: 420px; --stage: calc(100% - var(--col)); width: 100%; box-shadow: none; }
+  /* 圖都是直式 9:16：舞台維持直式比例，右邊緊貼操作欄，整組置中；兩側用模糊的當前背景補滿 */
+  .nq { --col: 420px; --stage: calc((100vh - var(--hd)) * 9 / 16); --stage: calc((100dvh - var(--hd)) * 9 / 16); width: calc(var(--stage) + var(--col)); box-shadow: 0 0 60px rgba(0,0,0,.7); }
+  body::before { content: ""; position: fixed; inset: -40px; background: var(--bg, none) center / cover; filter: blur(30px) brightness(.4); z-index: 0; pointer-events: none; }
   .nq::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: var(--col); z-index: 2; background: var(--dots), #121212; border-left: 3px solid var(--red); pointer-events: none; }
-  #nq-bg { right: var(--col); background-position: center 30%; }
-  /* 標題圖是直式：整張放在舞台中間（::after），兩側用同一張圖放大模糊補滿（::before） */
-  #nq-bg.fit { background-image: none !important; overflow: hidden; }
-  #nq-bg.fit::before, #nq-bg.fit::after { content: ""; position: absolute; inset: 0; }
-  #nq-bg.fit::before { background: var(--bg) center / cover; filter: blur(28px) brightness(.45); transform: scale(1.1); }
-  #nq-bg.fit::after { background: var(--bg) center / contain no-repeat; }
+  #nq-bg { right: var(--col); }
   /* 舞台：出題時角色站中間、放大；對話時站滿高度，主角在左、其他角色在右 */
-  #nq-who { left: calc(var(--stage) / 2); top: 8%; width: auto; height: 84%; max-width: calc(var(--stage) * .8); object-fit: contain; object-position: center bottom; }
-  #nq-who.talk { right: calc(var(--col) + 3%); bottom: 0; height: 90%; max-width: calc(var(--stage) * .75); }
-  #nq-who.talk.left { left: 3%; }
+  #nq-who { left: calc(var(--stage) / 2); top: 10%; width: auto; height: 60%; max-width: calc(var(--stage) * .9); object-fit: contain; object-position: center bottom; }
+  #nq-who.talk { right: calc(var(--col) + 2%); bottom: 0; height: 75%; max-width: calc(var(--stage) * .92); }
+  #nq-who.talk.left { left: 2%; }
   #nq-who[src$=".webp"] { -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent 99%); mask-image: linear-gradient(180deg, #000 80%, transparent 99%); }
   #nq-skip { top: 20px; right: calc(var(--col) + 20px); }
   #nq-dmg { left: calc(var(--stage) / 2); top: 30%; font-size: 64px; }
-  #nq-react { left: 32px; top: 32px; max-width: calc(var(--stage) * .42); font-size: 20px; padding: 12px 18px; } #nq-react b { font-size: 13px; }
+  #nq-react { left: 20px; top: 20px; max-width: calc(var(--stage) * .6); font-size: 20px; padding: 12px 18px; } #nq-react b { font-size: 13px; }
   /* 操作欄：本金、倒數、血條在上；題目、對話、解說在下半 */
   .nq-hud, #nq-boss { left: calc(var(--stage) + 18px); right: 18px; }
   .nq-hud { top: 18px; } #nq-boss { top: 104px; } #nq-boss > span { max-width: 40%; }

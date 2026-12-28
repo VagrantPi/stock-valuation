@@ -47,8 +47,8 @@ const tap = (el) => new Promise((r) => el.addEventListener("click", r, { once: t
 function setBg(name) {
   if (!name) return;
   const el = $("nq-bg"), url = `url("${UI.pic(name)}")`;
-  el.style.backgroundImage = url; el.style.setProperty("--bg", url);
-  el.classList.toggle("fit", name === "title.jpg");  // 電腦版：標題圖整張放進舞台，兩側用模糊的同一張圖補
+  el.style.backgroundImage = url;
+  document.body.style.setProperty("--bg", url);  // 電腦版：遊戲框兩側用模糊的同一張背景補滿
 }
 function portrait(who, talk = false) {
   const el = $("nq-who");
