@@ -1,7 +1,7 @@
 // 入門文章的清單（唯一來源）：首頁頭條與文章卡、文章結尾的「延伸閱讀」都讀這裡。
 // 新增一篇：這裡加一行、read.html 加一張卡（寫在 HTML，沒有 JS 也看得到）、scripts/build_banners.mjs 加一個場景，其餘見 docs/development.md 10-1。
 (() => {
-  const SEASON = ["", "錢怎麼會長大", "看懂股價貴不貴"];
+  const SEASON = ["", "錢怎麼會長大", "看懂股價貴不貴", "欸，這是什麼意思？"];   // 3＝生活裡會遇到的問題，每篇獨立、1 分鐘、不編號
   const R = [
     ["compound", 1, "2026-12-20", "複利：雪球為什麼越滾越快", "存 10 萬、每年賺 6%，30 年後變 57 萬。"],
     ["inflation", 1, "2026-12-20", "通膨：你的錢在偷偷變小", "30 年後一個便當要 243 元，看物價怎麼吃掉你的錢。"],
@@ -15,8 +15,9 @@
     ["yield", 2, "2026-12-21", "殖利率：每年領回多少", "股價腰斬，殖利率反而從 4% 變 8%。"],
     ["growth", 2, "2026-12-21", "成長：為什麼貴的也有人買", "公司越賺越多，抱 10 年卻賠 46%。"],
     ["ruler", 2, "2026-12-22", "合理價量尺：把幾種算法合起來", "四種算法、四個答案，該信哪個？"],
+    ["rate", 3, "2026-12-29", "廣告說存款 10%，我怎麼只拿到 250 元？", "戶頭有 5 萬，10% 不是 5,000 元嗎？"],
   ];
-  const list = R.map(([id, season, date, title, dek]) => ({ id, season, series: SEASON[season], date, title, dek, mins: 2, href: `read-${id}.html`, img: `banner/${id}.svg` }));
+  const list = R.map(([id, season, date, title, dek]) => ({ id, season, series: SEASON[season], date, title, dek, mins: season === 3 ? 1 : 2, href: `read-${id}.html`, img: `banner/${id}.svg` }));
   const read = () => { try { return JSON.parse(localStorage.getItem("sv.read") || "{}"); } catch { return {}; } };
   /** 一張文章卡。lazy=false 用在第一眼就看得到的圖 */
   const card = (a, { cls = "", h = "h3", lazy = true, done = read()[a.id] } = {}) => `<a class="ac ${cls}${done ? " done" : ""}" href="${a.href}" data-id="${a.id}">
