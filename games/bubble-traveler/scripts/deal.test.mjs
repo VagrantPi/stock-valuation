@@ -1,4 +1,4 @@
-// 精簡牌桌規則測試：node --test scripts/deal.test.mjs
+// 牌桌規則測試：node --test scripts/deal.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as R from "../web/bubble-deal.js";

@@ -1,11 +1,22 @@
-/** 精簡牌桌的規則（2026-12-27）：回到「見好就收」桌遊機制，只留核心。純計算，不碰畫面、不用 Math.random。規格見 ../SPEC.md 第 0.02 節。
+/** 規則：純計算，不碰畫面、不讀時間、不用 Math.random。規格見 ../SPEC.md。
  *  翻一張牌 → 好消息由在場的人平分（記著，還沒收下）；同一種警訊第二次就崩盤，在場的人這一波歸零 → 大家同時選續抱或出場。 */
-import { rngOf } from "./bubble-rules.js";
+/** 亂數只看傳進來的鍵（種子、波、角色），和呼叫順序無關：同一個種子每次都一樣。 */
+export function rngOf(...keys) {
+  let h = 2166136261;
+  for (const c of keys.join("|")) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  h ^= h >>> 16; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); h ^= h >>> 16;
+  return () => {
+    h = (h + 0x6d2b79f5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 export const GOOD = [8, 8, 8, 12, 12, 12, 16, 16, 24, 24, 32, 32], KINDS = 5, COPIES = 3;
 const MEAN = GOOD.reduce((a, b) => a + b, 0) / GOOD.length;
 /** 座位 0 是玩家；1 小安：容易怕；2 老K：會算；3 阿凡：跟風。 */
 export const BOTS = ["you", "scared", "calc", "herd"];
-export const newGame = (seed, waves = 2) => ({ seed, waves, wave: -1, bank: [0, 0, 0, 0], copies: Array(KINDS).fill(COPIES), W: null });
+export const newGame = (seed, waves = 3) => ({ seed, waves, wave: -1, bank: [0, 0, 0, 0], copies: Array(KINDS).fill(COPIES), W: null });
 /** 開一波：第一張一定是好消息。崩盤過的警訊會少一張，帶到下一波。 */
 export function open(G) {
   G.wave++; const r = rngOf(G.seed, "deal", G.wave), d = [...GOOD.map((v) => ({ v })), ...G.copies.flatMap((n, h) => Array.from({ length: n }, () => ({ h })))];
