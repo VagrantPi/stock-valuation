@@ -98,7 +98,7 @@ function card(s) {
       <span>殖利率${Q("yield")} <b>${s.yield > 0 ? (s.yield * 100).toFixed(2) + "%" : "不配息"}</b></span>
     </div>
     ${s.trap ? `<div class="sc-trap">⚠ 價值陷阱${Q("trap")}：合理價遠高於股價，但體質轉弱</div>` : ""}
-    ${s.peak && !s.trap ? `<div class="sc-note muted">盈餘處於高峰${Q("peak")}，本益比類方法已改用正常化 EPS</div>` : ""}
+    ${s.peak && !s.trap ? `<div class="sc-note muted">盈餘處於高峰${Q("peak")}：最近賺得特別多，本益比改用平常賺的錢來算</div>` : ""}
   </a>`;
 }
 
