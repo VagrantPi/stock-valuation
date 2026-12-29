@@ -19,6 +19,9 @@ service worker（`web/static/sw.js`）對帶 `?v=` 的請求 **cache-first**，�
 - 網頁一律用相對路徑讀 `data/`；本機伺服器 `web/server.py` 的 `/data/` 是白名單。
 - `data/` 不進版控（`data/macro_dates.json` 除外）；發布只透過 `scripts/publish_pages.sh`（會替換 `__V__` 版本號）。
 - 新增 JS 檔／頁面時，記得加進 `sw.js` 的 `precache()` 清單，並在三種寬度（390／768／1440）檢查版面。
+- **文章寫完一定要用 `humanizer-zh` skill 掃過一次才能發布**（使用者 2026-12-29 定）：新文章和改寫過的文章都算，範圍包含內文、圖說、小測驗、標題、摘要與分享描述。
+  成稿用繁體與台灣說法（skill 的例句是簡體）；數字、假設、「不構成投資建議」與資料日期不可被改掉或刪掉。檢查重點見 `docs/article-styles.md`「文案檢查」。
+  skill 裝在 `~/.claude/skills/humanizer-zh/`；如果沒有這個 skill，照「文案檢查」逐項看，並告訴使用者。
 - 網站會分享給別人：資料時效標記與「不構成投資建議」不可拿掉，且維持紅色警示樣式（`--alert`）。
 - SEC／yfinance 請求維持既有 User-Agent 與節流，不偽裝 UA。
 - three.js 只在自由之路（`game.html`）、產業鏈尋寶（`hunt.html`）載入：three 不進 `sw.js` 預快取、要等頁面載完才抓；必須保留按鈕／鍵盤操作與無 WebGL 的退路（文字版或平面版）。
