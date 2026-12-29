@@ -11,6 +11,7 @@ await page.clock.install();
 const shots = new Set();
 const shot = async (n) => {
   if (shots.has(n)) return; shots.add(n);
+  await page.evaluate(() => Promise.allSettled([...document.querySelectorAll(".land")].flatMap((e) => e.getAnimations().map((x) => x.finished))));  // 等換章的捲動結束
   const p = await page.evaluate(() => { const out = [], dlg = document.querySelector("dialog[open]"), b = (e) => e.getBoundingClientRect(), rv = b(document.getElementById("rv"));
     if (document.documentElement.scrollWidth > innerWidth) out.push("橫向捲動");
     for (const e of (dlg || document).querySelectorAll("button")) { const r = b(e); if (!r.width) continue; const n = e.getAttribute("aria-label") || e.innerText;
@@ -21,6 +22,7 @@ const shot = async (n) => {
     s.forEach((a, i) => { s.slice(i + 1).forEach((c) => { if (hit(a, c)) out.push("空地重疊 " + i); }); for (const r of document.querySelectorAll(".road")) if (hit(a, b(r))) out.push("路牌壓到空地 " + i); });
     const pop = document.getElementById("pop"), sel = document.querySelector(".slot.sel"); const nodes = [...document.querySelectorAll(".node")].map(b), cap = document.querySelector("#intro .cap"); nodes.forEach((a, i) => nodes.slice(i + 1).forEach((c) => { if (hit(a, c)) out.push("關卡節點重疊 " + i); })); if (cap && (b(cap).bottom > innerHeight + 1 || cap.scrollHeight > cap.clientHeight + 1)) out.push("說明文字超出畫面"); const pic = document.querySelector("#intro canvas"); if (pic && b(pic).height < 150) out.push("圖太矮 " + b(pic).height);
     if (pop && hit(b(pop), b(sel))) out.push("選單蓋住選到的空地");
+    const chart = document.querySelector(".world .pic"), signs = [...document.querySelectorAll(".sign")].map(b).filter((r) => r.width); if (chart) { const t = b(document.querySelector(".tabs")); if (Math.abs(t.right - b(chart).right) > 2 || Math.abs(t.bottom - b(chart).top) > 2) out.push("章節分頁沒貼在地圖上緣"); if (!signs.length === innerWidth >= 1000) out.push("地圖路牌該有沒有或不該有"); if (signs.some((r) => nodes.some((c) => c.width && hit(r, c)))) out.push("路牌壓到關卡"); if (document.querySelector(".ghost")) out.push("換章後舊地圖沒拿掉"); }
     // 桌面（1000px 以上）：地圖佔滿左邊、右欄 400px，選單不蓋住地圖、不用捲動
     if (innerWidth >= 1000 && !document.getElementById("intro")) { const m = b(document.getElementById("map")), h = document.getElementById("shop"), x = b(document.querySelector(".rv-site")); if (Math.abs(m.width - (innerWidth - 400)) > 2 || Math.abs(m.bottom - innerHeight) > 2 || Math.abs(m.top - x.bottom) > 2) out.push(`地圖沒佔滿左邊 ${m.width}×${m.height}`);
       if (pop && hit(b(pop), m)) out.push("選單蓋住地圖"); if (h.scrollHeight > h.clientHeight + 1) out.push("右欄要捲動"); if (dlg && (b(dlg).left < m.right - 2 || (dlg.className !== "codex" && dlg.scrollHeight > dlg.clientHeight + 1))) out.push("抽屜不在右欄或要捲動"); }

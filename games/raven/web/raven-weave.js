@@ -152,15 +152,15 @@ const NODES2 = NODES.map(([x, y]) => [1 - x, y]);
 export const nodesOf = (ch) => (ch % 2 ? NODES2 : NODES);
 /** 每章的水：[多寬, 往哪邊彎]；第三章是山裡的小溪，旁邊有幾戶人家；第四章是開闊的大海；第五章回到峽灣。 */
 const WATER = [[5, 1], [11, -1], [2, 1], [24, -1], [5, -1]];
-/** open＝這一章開放到第幾關（0 起算，-1＝還沒開）；spring＝結局後，雪化了；ch＝第幾章（0 起算），第二章是春天的海岸。 */
-export function world(cv, open, spring, ch = 0) {
+/** open＝這一章開放到第幾關（0 起算，-1＝還沒開）；spring＝結局後，雪化了；ch＝第幾章（0 起算），第二章是春天的海岸；on＝路接到右上角的路牌（桌面）。 */
+export function world(cv, open, spring, ch = 0, on = false) {
   const cols = Math.max(110, Math.round((cv.clientWidth / cv.clientHeight) * 130)), h = Math.floor(cv.clientHeight / (cv.clientWidth / cols)), G = grid(cols, h);
   const shore = (y) => Math.round(cols * (0.5 + 0.13 * Math.sin((y / h) * 9 + 0.6) * WATER[ch][1]));  // 峽灣：一條彎彎的水
   for (let y = Math.round(h * 0.26); y < h; y++) { const c = shore(y), w = WATER[ch][0] + Math.round((y / h) * 7); for (let x = -w; x <= w; x++) set(G, c + x, y, (y + Math.floor((c + x) / 3)) % 7 === 0 ? "b" : "d"); }
   const step = 21; for (let i = 0; i * step < cols + step; i++) { const H = 13 + ((i * 7) % 5) * 2, y = Math.round(h * 0.13) + 9; for (let j = 0; j < H; j++) for (let x = -j; x <= j; x++) set(G, i * step + 4 + x, y - H + j + 4, spring || ch ? (j < 3 ? "w" : "g") : j < 9 ? "w" : "f"); }
   if (ch === 2) for (const [x, y] of [[0.34, 0.55], [0.67, 0.55], [0.33, 0.31]]) { const cx = Math.round(x * cols), y0 = Math.round(y * h); for (let j = 0; j < 5; j++) for (let k = -j - 1; k <= j + 1; k++) set(G, cx + k, y0 - 9 + j, "o"); rect(G, cx - 4, y0 - 4, 9, 5, "w"); rect(G, cx - 1, y0 - 2, 3, 3, "k"); }
-  if (ch === 1 || ch === 3) { const c = shore(h * 0.53); put(G, ART.ship, c - 6, Math.round(h * 0.52), "o"); if (spring) gem(G, Math.round(cols * 0.82), Math.round(h * 0.16), 7, "y"); }
-  const p = nodesOf(ch).map(([x, y]) => [x * cols, y * h]);
+  if (ch === 1 || ch === 3) { const c = shore(h * 0.53); put(G, ART.ship, c - 6, Math.round(h * 0.52), "o"); if (spring) gem(G, Math.round(cols * (on ? 0.3 : 0.82)), Math.round(h * 0.16), 7, "y"); }
+  const p = [...nodesOf(ch), ...(on ? [[0.9, 0.17]] : [])].map(([x, y]) => [x * cols, y * h]);
   for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, d] = p[i], n = Math.hypot(c - a, d - b); for (let t = 0; t < n; t += 4) rect(G, Math.round(a + ((c - a) * t) / n), Math.round(b + ((d - b) * t) / n), 2, 2, i <= open ? "y" : "f"); }
   trimTop(G, 0); trimTop(G, h - 7); weave(cv, G);
 }
