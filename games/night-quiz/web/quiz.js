@@ -427,14 +427,24 @@ async function chapterData(n) {
 
 /* ── 圖片預載：開場先載第一章要用的（有進度條），標題出現後在背景照章節順序一張張抓；每章開頭確認這章的圖到了 ── */
 const loaded = new Set(), loading = new Map();
-function fetchArt(f) {  // 單張：經過 service worker（會寫進快取）；失敗就略過，用到時再抓
+function fetchArt(f, onBytes) {  // 單張：經過 service worker（會寫進快取）；邊下載邊回報收到幾 bytes，進度條才不會卡在大圖上；失敗就略過，用到時再抓
   if (loaded.has(f)) return Promise.resolve();
-  if (!loading.has(f)) loading.set(f, new Promise((ok) => {
-    const i = new Image();
-    i.onload = i.onerror = () => { loaded.add(f); loading.delete(f); ok(); };
-    i.src = UI.pic(f);
-  }));
-  return loading.get(f);
+  if (!loading.has(f)) loading.set(f, (async () => {
+    let done = false;
+    try {
+      const res = await fetch(UI.pic(f));
+      if (res.ok && res.body) {
+        const rd = res.body.getReader();
+        for (let r; !(r = await rd.read()).done; ) loading.get(f)?.tick?.(r.value.length);
+        done = true;  // 已寫進快取，之後 <img> 直接從快取拿
+      }
+    } catch { /* 斷線：改用 <img> 再試一次，還不行就用到時再抓 */ }
+    if (!done) await new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = UI.pic(f); });
+    loaded.add(f); loading.delete(f);
+  })());
+  const job = loading.get(f);
+  if (onBytes) job.tick = onBytes;
+  return job;
 }
 function storyArt(set, seg) {
   if (!seg?.lines) return;
@@ -466,7 +476,13 @@ async function ready(files, label) {
   const draw = () => { if (el) { const pct = Math.round((got / total) * 100); el.querySelector("i").style.width = pct + "%"; el.querySelector("b").textContent = pct + "%"; } };
   const t = setTimeout(() => { el = screen(`<div class="nq-box nq-load"><h2>${esc(label)}</h2><div class="nq-bar"><i></i></div><p><b>0%</b>　第一次比較久，之後會記在瀏覽器裡</p></div>`, "dark"); draw(); }, 300);
   const queue = [...todo];  // 同時抓兩張：進度條才會一格一格走，不會全部最後一起到
-  await Promise.all([0, 1].map(async () => { for (let f; (f = queue.shift()); ) { await fetchArt(f); got += UI.artSize(f); draw(); } }));
+  await Promise.all([0, 1].map(async () => {
+    for (let f; (f = queue.shift()); ) {
+      const size = UI.artSize(f); let seen = 0;
+      await fetchArt(f, (n) => { const add = Math.min(n, size - seen); seen += add; got += add; draw(); });
+      got += size - seen; draw();  // 從快取拿到或沒回報的部分一次補齊
+    }
+  }));
   clearTimeout(t);
   if (el) { await sleep(150); screen(""); }
 }
