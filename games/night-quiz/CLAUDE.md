@@ -6,7 +6,7 @@
 - 規則只寫在 `web/quiz-rules.js`：純計算、不碰 DOM。改了要跑 `node --test games/night-quiz/scripts/rules.test.mjs`。
 - 改 `web/quiz/*.json` 後跑 `node games/night-quiz/scripts/check_data.mjs`（repo 根目錄）。
 - 換或新增 `web/quiz/img/` 的圖後跑 `node games/night-quiz/scripts/build_art.mjs` 更新清單（網址帶雜湊才會重抓；`check_data` 會擋）。背景 jpg 品質約 45、立繪去背用 webp。
-  立繪一律 600×624，用「臉的面積」對齊（使用者 2026-12-30 選定，比過臉寬、眼距）：露出的臉部膚色面積人約 14000px²、喵董約 28000px²，臉的重心放在 (300, 240)；瀏海和轉頭會讓面積失真，最後並排看再微調（目前梭哈哥 ×1.06、恐慌姐 ×0.94）。
+  立繪一律 600×624，用「臉的面積」對齊（使用者 2026-12-30 選定，比過臉寬、眼距）：露出的臉部膚色面積人約 14000px²、喵董約 28000px²，臉的重心放在 (300, 240)；瀏海和轉頭會讓面積失真，最後並排看再微調（目前梭哈哥 ×1.06、恐慌姐 ×0.94）。分享卡用的 `*-clear`、`miao-calm`、`me-rookie` 也照同一標準。
   圖片由 `quiz.js` 分章預載（開場包有進度條、標題後背景預載、每章開頭 `ready()` 把關），新增會用到圖的劇情或關卡欄位時，記得加進 `chapterArt()`。
 - 每階段收尾前跑 `scripts/smoke.mjs`（至少 390 寬），並在 360×640、390、768、1440 四種寬度看截圖。
   電腦版（≥1000px）是另一套版面（直式 9:16 舞台＋右 420px 操作欄整組置中、兩側模糊背景，`quiz.html` 最後的 `@media (min-width: 1000px)`，JS 用 `WIDE` 判斷），動到版面要兩邊都看。

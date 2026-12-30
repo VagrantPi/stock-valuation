@@ -48,7 +48,7 @@ export async function drawCard({ who = "miao", icon, bg, title, line, dare, url,
     const p = await img(pic(who));
     const ch = size === "og" ? H * 0.9 : H * 0.5, cw = ch * (p.width / p.height || 1);
     const cx = size === "og" ? W / 2 - 150 : W / 2;
-    g.drawImage(p, cx - cw / 2, size === "og" ? H - ch : 90, cw, ch);
+    g.drawImage(p, cx - cw / 2, size === "og" ? H - ch : 124, cw, ch);  // 下緣伸進標題黑條，才不會像被切斷
   } catch { /* 圖載不到就只放字 */ }
 
   // 稱號圖示／通關徽章（左上角）
