@@ -172,6 +172,29 @@
   .full .rd-cap .rd-note { min-height: 0; }
   .full .rd-legend { bottom: 6px; gap: 2px 12px; font-size: 11px; }
 }
+/* 關鍵字小卡與反向連結（links.js） */
+.kw { display: inline; margin: 0; padding: 0 1px; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; cursor: pointer; text-decoration: underline dotted var(--brass) 2px; text-underline-offset: 5px; }
+.kw:hover, .kw.on { background: color-mix(in srgb, var(--brass) 20%, transparent); border-radius: 4px; } .kw:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; border-radius: 3px; }
+.kw-card { position: absolute; z-index: 60; width: 340px; padding: 18px 20px 16px; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--grid), 0 14px 40px var(--shadow-md); opacity: 0; transform: translateY(6px); transition: opacity .18s, transform .18s; }
+.kw-card.on { opacity: 1; transform: none; }
+.kw-card > b { font-family: var(--serif); font-size: 19px; color: var(--ink); } .kw-card p { margin: 6px 0 0; font-size: 15.5px; line-height: 1.7; color: var(--ink); }
+.kw-card h4 { margin: 14px 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .1em; color: var(--ink-mut); } .kw-card ul { list-style: none; margin: 0; padding: 0; }
+.kw-card li a { display: block; padding: 7px 0; font-size: 14.5px; font-weight: 600; line-height: 1.5; color: var(--brass-2); }
+.kw-x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; background: none; color: var(--ink-2); font-size: 24px; line-height: 1; cursor: pointer; }
+.rd-back2 { max-width: 640px; margin: 34px auto 0; } .rd-back2 h2 { margin: 0 0 12px; font-family: var(--serif); font-weight: 700; font-size: 20px; color: var(--ink); } .rd-back2 h2::after { content: none; }
+.rd-back2 ul { list-style: none; margin: 0; padding: 0; } .rd-back2 li { border-top: 1px solid var(--grid); }
+.rd-back2 a { display: block; padding: 13px 0; text-decoration: none; } .rd-back2 b { display: block; font-size: 15.5px; color: var(--ink); } .rd-back2 a:hover b { text-decoration: underline; }
+.rd-back2 span { display: block; margin-top: 3px; font-size: 14px; line-height: 1.65; color: var(--ink-2); } .rd-back2 mark { background: color-mix(in srgb, var(--brass) 28%, transparent); color: inherit; border-radius: 3px; padding: 0 2px; }
+/* 短篇結尾接到深入篇 */
+.rd-deepl { display: block; padding: 20px 24px; border-radius: var(--r-lg); text-decoration: none; background: var(--raised); } .rd-deepl small { font-size: 12.5px; font-weight: 700; letter-spacing: .1em; color: var(--brass-2); }
+.rd-deepl b { display: block; margin: 4px 0 2px; font-family: var(--serif); font-size: 20px; line-height: 1.45; color: var(--ink); } .rd-deepl span { font-size: 15px; line-height: 1.7; color: var(--ink-2); } .rd-deepl:hover b { text-decoration: underline; }
+/* 深入篇：在資料報導的單欄上加小標、清單與出處 */
+.rd-deep h3 { margin: 52px 0 14px; font-family: var(--serif); font-weight: 700; font-size: 24px; line-height: 1.45; color: var(--ink); } .rd-deep h3::after { content: none; }
+.rd-deep > p a, .rd-deep li a { color: var(--brass-2); font-weight: 600; } .rd-deep > p > b.w, .rd-deep li b { font-family: inherit; font-size: 1em; color: var(--ink); }
+.rd-deep > ul { margin: 0 0 24px; padding-left: 1.2em; } .rd-deep > ul li { margin: 0 0 12px; font-size: 17px; line-height: 1.85; color: var(--ink); }
+.rd-src { margin: 40px 0 0; padding: 18px 20px; border-radius: var(--r-lg); background: var(--raised); font-size: 13.5px; line-height: 1.8; color: var(--ink-2); } .rd-src b { color: var(--ink); } .rd-src p { margin: 6px 0 0; } .rd-src a { color: var(--brass-2); }
+@media (max-width: 720px) { .kw-card { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; padding: 20px 20px calc(22px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; transform: translateY(100%); transition: transform .24s cubic-bezier(.2,.8,.2,1), opacity .1s; } .rd-deep h3 { font-size: 21px; margin-top: 42px; } .rd-deep > ul li { font-size: 16.5px; } .rd-deepl { padding: 18px; } }
+@media (prefers-reduced-motion: reduce) { .kw-card { transition: none; } }
 /* 資料報導：單欄內文，同一種圖重複幾次。標題、圖例、來源的位置每張都一樣；圖捲進畫面時由左往右畫出來（read.js 加 .on） */
 .rd-data { max-width: 640px; margin: 44px auto 20px; }
 .rd-data > p { font-size: 18px; line-height: 1.95; color: var(--ink); margin: 0 0 22px; }
