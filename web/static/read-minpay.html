@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html class="site" lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>帳單寫最低繳 3,000，那我繳 3,000 就好？｜理財白話文</title>
+<meta name="description" content="信用卡刷了 3 萬，帳單說最低繳 3,000 元。往下捲，看每期只繳最低，最後會多付多少錢。理財白話文「欸，這是什麼意思？」系列。">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F0EBE1">
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-12-30">
+<meta property="og:site_name" content="理財白話文">
+<meta property="og:title" content="帳單寫最低繳 3,000，那我繳 3,000 就好？｜理財白話文">
+<meta property="og:description" content="信用卡刷了 3 萬，帳單說最低繳 3,000 元。往下捲，看每期只繳最低，最後會多付多少錢。理財白話文「欸，這是什麼意思？」系列。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/read-minpay.html">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-read-minpay.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="帳單寫最低繳 3,000，那我繳 3,000 就好？">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="理財白話文">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="read.css">
+<script>/* "__V__" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "__V__"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
+
+<style>
+.rt-src { font-size: 13.5px; } .rt-ls { margin: 12px 0 0; padding-left: 1.3em; line-height: 1.9; color: var(--ink); } .rt-ls b { color: var(--brass-2); }
+</style>
+</head>
+<body class="pg-rd pal rain">
+<header>
+  <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
+  <span class="statusline">欸，這是什麼意思？</span>
+  <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html">學習</a></nav>
+</header>
+<main class="rd" data-id="minpay">
+<section class="rd-head">
+  <a class="rd-back" href="read.html#s3">← 全部文章</a>
+  <div class="rd-tags"><a href="read.html#s3">欸，這是什麼意思？</a></div>
+  <h2>帳單寫最低繳 3,000，那我繳 3,000 就好？</h2>
+  <div class="rd-by"><span>理財白話文</span><time datetime="2026-12-30">2026/12/30</time><span>約 1 分鐘</span></div>
+  <p class="rd-dek">第一張信用卡，刷了 3 萬。</p>
+</section>
+<noscript><figure class="rd-banner"><img src="banner/minpay.svg" alt="" width="1200" height="675"></figure></noscript>
+
+<section class="rd-sc full" aria-label="信用卡欠款一塊一塊還，付給銀行的利息在另一邊越疊越高">
+  <div class="rd-scroll-hint">往下捲，看欠的錢多久才還完</div>
+  <figure class="rd-fig" aria-hidden="true">
+    <svg id="rt-svg"></svg>
+    <div class="rd-cap"><div class="rd-num" id="rt-num"></div><div class="rd-note" id="rt-note"></div></div>
+    <div class="rd-legend"><span>一塊＝1,000 元</span><span>假設之後不再刷卡</span></div>
+  </figure>
+  <div class="rd-steps">
+    <div class="rd-step" data-side="r" data-note="旁邊那行小字比較好繳"><div>帳單寫著應繳 <b>3 萬</b>，下面一行是最低應繳 <b>3,000</b>。那先繳 3,000 就好？</div></div>
+    <div class="rd-step" data-side="r" data-note="2.7 萬 × 15% ÷ 12 個月"><div>繳了 3,000，還欠 <b>2.7 萬</b>。沒繳清的部分開始算利息，年利率最高 <b>15%</b>，一個月大約 <b>338</b> 元。</div></div>
+    <div class="rd-step" data-side="r" data-note="繳了 1,688，還欠 &lt;em&gt;25,650&lt;/em&gt;"><div>下個月又只繳最低，大約 <b>1,688</b> 元。其中 338 元是利息，欠的錢只少了 <b>1,350</b> 元。</div></div>
+    <div class="rd-step" data-side="c" data-note="東西早就買完了，錢還在付"><div>每期都只繳最低，還要再繳 <b>29</b> 個月，多付 <b>4,713</b> 元。這筆一直跟著你的利息，叫<b style="font-family:inherit">循環利息</b>。</div></div>
+  </div>
+</section>
+
+<section class="rd-after zig">
+  <div class="rd-card rd-real">
+    <h3>有沒有不用付利息的方法？</h3>
+    <p>有。在繳款截止日前，把帳單寫的「應繳總額」全部繳清，循環利息就是</p>
+    <div class="rd-out">0 元</div>
+    <p>最低應繳的意思，是「至少要繳這麼多才不算遲繳」，不是「繳這樣就夠了」。</p>
+    <p class="muted rt-src">試算假設：年利率 15%、之後不再刷卡、沒有其他費用；每期最低＝欠款的 5% 加利息，至少 1,000 元。各家銀行算法不同，實際看你的帳單。15% 是<a href="https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=G0380001&amp;flno=47-1" target="_blank" rel="noopener">銀行法第 47-1 條</a>規定的上限，最低應繳的組成見<a href="https://law.banking.gov.tw/chi/NewsContent.aspx?msgid=1793" target="_blank" rel="noopener">金管會銀行局</a>。</p>
+  </div>
+
+  <div class="rd-card">
+    <h3>現在就能做</h3>
+    <p>打開信用卡 App，找到「自動扣繳」。如果有設定，看一下扣的是「全額」還是「最低」。</p>
+  </div>
+
+
+  <div class="rd-next">
+    <p>利息會一直滾，欠錢時很可怕。換成是你在賺利息呢？</p>
+    <a href="read-compound.html">接著看：複利，雪球為什麼越滾越快 →</a>
+  </div>
+  <nav class="rd-nav" aria-label="其他文章"><a href="read.html#s3">全部文章</a></nav>
+</section>
+</main>
+
+<nav class="tabbar" aria-label="頁面">
+  <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 3.8l8.5 6.7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg>首頁</a>
+  <a href="fair.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>合理價</a>
+  <a href="calendar.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</a>
+  <a href="learn.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
+</nav>
+
+<script src="articles.js"></script>
+<script src="read.js"></script>
+<script src="mascot.js"></script>
+<script src="story.js"></script>
+<script>
+/* 「欸，這是什麼意思？」第 2 篇：循環利息。第一期繳 3,000，之後每期只繳最低（欠款 5%＋利息，至少 1,000 元），年利率 15%，不再刷卡 */
+(() => {
+  const { clamp, mix, sm, el, txt, scene } = window.SVStory, fmt = (x) => Math.round(x).toLocaleString();
+  const OWE = [27000], PAID = [0]; while (OWE.at(-1) > 1e-6) { const b = OWE.at(-1), i = b * .15 / 12, p = Math.min(b + i, Math.max(1000, b * .05 + i)); OWE.push(b + i - p); PAID.push(PAID.at(-1) + i); }
+  const N = OWE.length - 1;
+  let bill, big, lab, sub, L, R, tL, tR, was, wT;
+  scene({
+    ground: [.8, .66, .85], seed: 4.7,
+    init(c) {
+      was = el("path", { class: "ghost" }, c.g); wT = txt(c.g, "lb s", {}, "原本 3 萬");
+      const st = (n, f) => Array.from({ length: n }, (_, i) => el("rect", { rx: 3, fill: f[i % 2] }, c.g));
+      L = st(30, ["#80591A", "#B08636"]); R = st(6, ["#C0693F", "#D98A5F"]); tL = txt(c.g, "lb"); tR = txt(c.g, "lb");
+      bill = el("g", {}, c.g); bill.innerHTML = '<path d="M-72-176H72V-8l-12 8-12-8-12 8-12-8-12 8-12-8-12 8-12-8-12 8-12-8-12 8-12-8Z" fill="#FFFDF8" stroke="#80591A" stroke-width="2"/><path d="M-54-150H20" stroke="#B9B1A0" stroke-width="7" stroke-linecap="round"/>';
+      const t = (y, s, w, f) => txt(bill, "", { y, "text-anchor": "middle", style: `font:${w} ${s}px var(--num);fill:${f}` });
+      lab = t(-112, 14, 600, "#5E6B62"); big = t(-78, 31, 800, "#15221C"); sub = t(-42, 14, 700, "#A8452F");
+    },
+    draw(c) {
+      const { u, v, m, gy, H } = c, sp = c.zone(c.bn.h * .66, c.g1 - c.capB - 34, c.g2 - c.capB - 34), bh = sp / 31, w = Math.min(c.cw * .2, m ? 70 : 132), lx = c.cx - c.cw * (m ? .36 : .33), rx = c.cx + c.cw * (m ? .36 : .33);
+      const t = u < 2.2 ? 0 : v ? 1 + clamp((v - .08) / .74) * (N - 1) : sm(clamp((u - 2.25) / .5)), k = Math.min(N - 1, Math.floor(t)), owe = u < 2 ? mix(30000, 27000, sm(clamp((u - 1.2) / .4))) : mix(OWE[k], OWE[k + 1], t - k), paid = mix(PAID[k], PAID[k + 1], t - k);
+      const pile = (a, x, q) => a.forEach((r, i) => { const p = clamp(q / 1000 - i); r.setAttribute("x", x - w / 2 + (i % 2 ? 1.5 : -1.5)); r.setAttribute("width", w); r.setAttribute("y", gy - i * bh - p * (bh - 1.5)); r.setAttribute("height", Math.max(0, p * (bh - 1.5))); });
+      pile(L, lx, owe); pile(R, rx, paid);
+      const on = clamp((u - .6) / .3), T = (e, x, y, o, s) => { e.setAttribute("x", x); e.setAttribute("y", y); e.setAttribute("opacity", o); e.textContent = s; };
+      T(tL, lx, gy + 23, on, owe < 1 ? "還完了" : `還欠 ${fmt(owe)}`); T(tR, rx, gy + 23, on * clamp((u - 1.4) / .3), `付掉的利息 ${fmt(paid)}`);
+      const wo = clamp((u - 1.5) / .3); was.setAttribute("d", `M${lx - w * .64} ${gy - 30 * bh}H${lx + w * .64}`); was.setAttribute("opacity", wo); T(wT, lx, gy - 30 * bh - 8, wo, "原本 3 萬");
+      const bw = c.zone(c.bn.h * .26, m ? 56 : clamp(H * .12, 54, 104), m ? 56 : clamp(H * .12, 54, 104)), bs = Math.min(m ? .8 : 1.3, (sp - bw * .8) / 190, c.cw * .34 / 150);
+      bill.setAttribute("transform", `translate(${c.cx} ${gy - bw * .84}) scale(${bs})`);
+      const mo = v ? Math.min(N, Math.floor(t + 1e-6)) : 1; [lab.textContent, big.textContent, sub.textContent] = u < 1.5 ? ["應繳總額", "30,000", "最低應繳 3,000"] : u < 2.5 ? ["還沒繳清", "27,000", "年利率 15%"] : v < .05 ? ["第 1 個月", "1,688", "利息 338"] : ["又過了", `${mo} 個月`, "每期只繳最低"];
+      c.bird.put(c.cx, gy + 3, bw, u > 1.2 && u < 3.2); c.bird.pose(Math.abs(u - 1) < .14 ? "joy" : Math.abs(u - 2) < .14 || Math.abs(u - 3) < .12 ? "look" : v > .1 ? "tilt" : "");
+      if (u < 1.5) return ["a", "這期帳單<b>3 萬</b>"]; if (u < 2.5) return ["b", "一個月的利息<b>338 元</b>"]; if (v < .05) return ["c", "繳了 1,688 元，欠款少了<b>1,350 元</b>"];
+      return ["m" + mo, `${mo < N ? `繳到第 ${mo} 個月` : `又繳了 ${N} 個月`}・利息<b>${fmt(PAID[mo])} 元</b>`];
+    },
+  });
+})();
+</script>
+<script src="settings.js"></script>
+</body>
+</html>
