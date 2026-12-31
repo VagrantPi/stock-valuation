@@ -1,6 +1,6 @@
 // 入門文章（報導者式捲動故事）共用框架：
 // - 追蹤目前捲到哪一段（.rd-step[data-step]），標上 .on，並發 rd:step 事件（detail: { el, i }）讓該篇自己的腳本換圖
-// - 滿版場景（.rd-sc.full）：另外發 rd:progress（detail.u：連續的段落位置，0＝開場、1＝第一段的文字在閱讀位置、1.5＝第一二段中間…），
+// - 滿版場景（.rd-sc.full）：另外發 rd:progress（detail.u：連續的段落位置，0＝開場、1＝第一段的圖演完、1.5＝第一二段中間…），
 //   讓場景跟著捲動連續變化；.rd-step[data-side] 決定文字在左 l／中 c／右 r。同一篇固定一邊，只有最後的重點換成置中（一直換邊會覺得晃）
 // - 小測驗（.rd-quiz：button[data-ok="1"] 是正解，答完顯示 .rd-why）
 // - 讀過紀錄：捲到 .rd-after（文章最後）就記在 localStorage 的 sv.read（{ 文章 id: 時間 }），目錄頁用來標「讀過了」
@@ -33,17 +33,20 @@
   const full = rd.querySelector(".rd-sc.full");
   if (full) {
     const items = [full, ...full.querySelectorAll(".rd-step")];
-    let S = [], raf = 0;
-    // 每一段「文字停在閱讀位置」時的捲動高度：左右＝畫面中間、置中＝畫面下方、手機＝場景下方
+    let S = [], P = [], raf = 0;
+    // 每一段「圖演完」時的捲動高度。文字卡是 sticky：y0 開始停住、停 len 那麼長才被下一張頂走；
+    // 取停留的 80% 處，配合 story.js hold() 的停留節奏，圖會在文字卡到位前後開始動、停留到一半左右演完，剩下的時間不動讓人讀
     const measure = () => {
       const H = innerHeight, m = matchMedia("(max-width: 720px)").matches;
       const end = full.getBoundingClientRect().bottom + scrollY - H;
+      P = [];
       S = items.map((x, k) => {
         if (!k) return full.getBoundingClientRect().top + scrollY;
         // 最後一段置中：文字黏在下方不動（CSS sticky），動作在場景捲走前剛好做完
-        if (k === items.length - 1 && x.dataset.side === "c") return end - H * 0.12;
-        const r = x.firstElementChild.getBoundingClientRect();
-        return r.top + r.height / 2 + scrollY - H * (m ? 0.72 : x.dataset.side === "c" ? 0.79 : 0.52);
+        const c = x.firstElementChild, r = x.getBoundingClientRect(), y0 = r.top + scrollY - (parseFloat(getComputedStyle(c).top) || 0), len = r.height - (parseFloat(getComputedStyle(x).paddingBottom) || 0) - c.offsetHeight;
+        P[k] = k === items.length - 1 && !m ? [y0, end - y0] : [y0, len];   // 文字停住的起點與長度（進度線用）
+        if (k === items.length - 1 && x.dataset.side === "c") return m ? y0 + len - H * 0.12 : end - H * 0.12;
+        return y0 + len * 0.8;
       });
       tick();
     };
@@ -56,8 +59,12 @@
       const e = still.matches ? 1 : Math.max(0, Math.min(1, y / Math.max(1, S[0])));
       full.style.setProperty("--e", e.toFixed(4));
       const f = Math.max(0, Math.min(1, (y - S[k]) / (S[k + 1] - S[k]))), u = k + f;
+      P.forEach(([a, l], n) => items[n].firstElementChild.style.setProperty("--p", Math.max(0, Math.min(1, (y - a) / Math.max(1, l))).toFixed(3)));
       // 置中的文字往上捲時會壓到主角，先淡出
       items.forEach((x, n) => { if (n && n < items.length - 1 && x.dataset.side === "c") x.firstElementChild.style.opacity = matchMedia("(max-width: 720px)").matches ? "" : Math.max(0, Math.min(1, 1 - (u - n - 0.08) / 0.12)); });
+      // 桌機：鏡頭要移到中間收尾時，左右那張卡先淡出，免得壓到圖（這時下方的收尾文字已經出現）
+      const L = items.length - 2;
+      if (L > 0 && items[L + 1].dataset.side === "c") items[L].firstElementChild.style.opacity = matchMedia("(max-width: 720px)").matches ? "" : Math.max(0, Math.min(1, 1 - (u - L - 0.05) / 0.08));
       dispatchEvent(new CustomEvent("rd:progress", { detail: { u, e } }));
     };
     addEventListener("scroll", () => { raf ||= requestAnimationFrame(tick); }, { passive: true });

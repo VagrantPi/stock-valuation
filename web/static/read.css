@@ -131,15 +131,21 @@
 .js .rd-sc.full::before { top: 16px; height: var(--bh); width: calc(var(--bw) * .62); left: calc(50% + var(--bw) / 2 + 16px - var(--bw) * .62); opacity: calc(1 - var(--e) * 5); }
 .js .full .rd-scroll-hint { position: absolute; top: calc(var(--bh) + 34px); left: 0; right: 0; margin: 0 auto; width: var(--bw); opacity: calc(1 - var(--e) * 4); }
 .js .full .rd-steps { padding-top: 62vh; }
-.js .full .rd-step { min-height: 135vh; }
-.js .full .rd-step > div { width: min(400px, 40vw); opacity: 1; box-shadow: inset 0 0 0 1px var(--grid), 0 10px 30px var(--shadow-md); }
+/* 文字卡停在原地（sticky）等圖演完，再被下一張頂走：畫面上隨時有字，也不會還沒讀完就飄走。停的位置＝top，read.js 會讀這個值算進度 */
+.js .full .rd-step { min-height: 112vh; align-items: flex-start; padding-bottom: 16px; }
+.js .full .rd-step > div { position: sticky; top: max(84px, 50vh - 90px); width: min(400px, 40vw); opacity: 1; box-shadow: inset 0 0 0 1px var(--grid), 0 10px 30px var(--shadow-md); }
 .js .full .rd-step[data-side="r"] { justify-content: flex-end; }
 .js .full .rd-step[data-side="c"] { justify-content: center; }
 .js .full .rd-step[data-side="c"] > div { width: min(560px, 80vw); text-align: center; text-wrap: balance; }
 /* 收尾的置中段：文字黏在畫面下方，看著上面的圖動完 */
 .js .full .rd-step[data-side="c"]:last-child { min-height: 190vh; align-items: flex-end; padding-bottom: 7vh; }
-.js .full .rd-step[data-side="c"]:last-child > div { position: sticky; bottom: 7vh; }
+.js .full .rd-step[data-side="c"]:last-child > div { position: sticky; top: auto; bottom: 7vh; }
 .js .full .rd-steps:has(> [data-side="c"]:last-child) { padding-bottom: 0; }
+/* 收尾的圖沒有大動作的文章（data-short）：縮短，免得捲了半天畫面都沒變 */
+.js .full .rd-step[data-short]:last-child { min-height: 150vh; }
+/* 卡片底部的進度線（--p 由 read.js 設）：文字停著的時候，看得出還在往前 */
+.js .full .rd-step > div { overflow: hidden; }
+.js .full .rd-step > div::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--brass-2); transform: scaleX(var(--p, 0)); transform-origin: 0 50%; }
 /* 場景上方的數字與說明，跟著主角左右移動（left 由各篇設定） */
 .full .rd-cap { position: absolute; top: 5vh; left: 50%; width: min(400px, 44vw); transform: translateX(-50%); text-align: center; transition: opacity .3s; }
 .full .rd-legend { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; justify-content: center; color: var(--ink-2); transition: opacity .3s; }
@@ -161,13 +167,15 @@
   .js .rd-sc.full { display: block; }
   .rd-quiz.rd-pal { margin-top: 34px; }
   .js.rd .full .rd-fig { height: 54vh; height: 54svh; padding: 0; z-index: 2; }
-  .js .full .rd-steps { padding: 34vh 16px 30vh; }
+  .js .full .rd-steps { padding: 26vh 16px 30vh; }
   .js .rd-sc.full::before { left: calc(50% + var(--bw) / 2 + 8px - var(--bw) * .62); top: 10px; }
   .js .rd-sc.full { --bw: calc(100vw - 28px); --bh: min(calc(var(--bw) * .62), 50vh); }
-  .js .full .rd-step { min-height: 84vh; min-height: 84svh; padding-top: 0; align-items: center; }
-  .js .full .rd-step[data-side="c"]:last-child { min-height: 150vh; padding-bottom: 86px; }
-  .js .full .rd-step[data-side="c"]:last-child > div { bottom: 86px; text-wrap: wrap; }
-  .js .full .rd-step > div, .js .full .rd-step[data-side="c"] > div { width: 100%; text-align: left; }
+  .js .full .rd-step { min-height: 76vh; min-height: 76svh; padding-top: 0; }
+  .js .full .rd-step > div { top: calc(54vh + 14px); top: calc(54svh + 14px); }
+  .js .full .rd-step[data-side="c"]:last-child { min-height: 112vh; min-height: 112svh; padding-bottom: 0; align-items: flex-start; }
+  .js .full .rd-step[data-side="c"]:last-child > div { top: calc(54vh + 14px); top: calc(54svh + 14px); bottom: auto; text-wrap: wrap; }
+  .js .full .rd-step[data-short]:last-child { min-height: 84vh; min-height: 84svh; }
+  .js .full .rd-step > div, .js .full .rd-step[data-side="c"] > div { width: 100%; text-align: left; font-size: 17.5px; }
   .full .rd-cap { top: 10px; width: min(330px, 92vw); }
   .full .rd-cap .rd-note { min-height: 0; }
   .full .rd-legend { bottom: 6px; gap: 2px 12px; font-size: 11px; }
