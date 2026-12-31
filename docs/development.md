@@ -245,6 +245,7 @@ web/static/（純靜態網頁，全部在瀏覽器計算）
   - 手機小卡從下面滑出，桌機出現在字旁邊；Esc 或點外面關閉，焦點回到原本的字。反向連結放在「延伸閱讀」前面，最多 5 篇。
   - 關係圖先不做：文章超過 30 篇再考慮。
 - **深入篇「認真讀」**（`articles.js` 季別 4、`read.html#s4`，檔名 `read-<短篇>-deep.html`）：接在短篇結尾的 `.rd-deepl` 卡後面，約 5 分鐘。版型 `.rd-data rd-deep`：小標（寫成結論）、段落、同款 `figure`、「這些數字沒有告訴你的事」、出處 `.rd-src`。
+  - 已上線：compound、inflation、etf、dca（可搜尋）；hold、emergency、minpay（2026-12-31，先 `noindex`，等使用者看過）。卡債試算的每月金額不可低於當期最低應繳（10 萬第一期約 6,250 元）；主計總處的「平均失業週數」是還在找工作的人已經找了多久，不是找到工作要花的時間。
   - 數據算好寫死並註明查詢日期，內文與圖用同一組；一定要寫反面與限制。已上線：`compound`、`inflation`、`etf`、`dca`。圖用 `deep.js` 的 `SVDeep`（長條、線、最差～最好範圍）；`compound-deep` 是第一篇，圖寫在頁內。
   - 資料來源備忘：物價＝主計總處 `cpispl.xls`（到 2024 年中）＋IMF datamapper；存款利率＝央行 `A13Rate.csv`；0050 在 Yahoo 的 2014 年以前還原股價有錯（分割沒調整），不要用。
 - 公司規模類的真實例子（第二季起）：市值＝`prices` 最後一筆收盤 × `quarters` 最後一季的 `shares`；EPS、淨利也從 `quarters` 取。
