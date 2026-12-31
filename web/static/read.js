@@ -45,7 +45,7 @@
         // 最後一段置中：文字黏在下方不動（CSS sticky），動作在場景捲走前剛好做完
         const c = x.firstElementChild, r = x.getBoundingClientRect(), y0 = r.top + scrollY - (parseFloat(getComputedStyle(c).top) || 0), len = r.height - (parseFloat(getComputedStyle(x).paddingBottom) || 0) - c.offsetHeight;
         P[k] = k === items.length - 1 && !m ? [y0, end - y0] : [y0, len];   // 文字停住的起點與長度（進度線用）
-        if (k === items.length - 1 && x.dataset.side === "c") return m ? y0 + len - H * 0.12 : end - H * 0.12;
+        if (k === items.length - 1 && x.dataset.side === "c") return end - (m ? 0 : H * 0.12);   // 手機：下一張卡片露出來之前就演完
         return y0 + len * 0.8;
       });
       tick();
