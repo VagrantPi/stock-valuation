@@ -1,6 +1,7 @@
 // 產生文章之間的關鍵字連結：讀 scripts/terms.json（關鍵字表）和所有 web/static/read-*.html，寫出 web/static/links-data.js。
 // 用法：node scripts/build_links.mjs。新增或改寫文章、改關鍵字表之後都要重跑，產出一起 commit。
 //   terms    關鍵字：t 名稱、m 內文裡的寫法、one 一句話、main 主要講它的文章
+//            nb 太常見的詞，不列進反向連結
 //   seen[k]  哪些文章提到這個詞（文章 id，依清單順序）
 //   back[id] 哪些文章提到這一篇講的東西：[文章 id, 那句話]
 import fs from "node:fs";
@@ -27,7 +28,7 @@ for (const t of terms) {
   for (const d of docs) {
     const s = d.said.filter((x) => t.m.some((w) => x.includes(w))).sort((a, b) => Math.abs(a.length - 32) - Math.abs(b.length - 32))[0]; if (!s) continue;
     seen[t.id].push(d.id);
-    if (t.main && t.main !== d.id && t.m[0] === t.t && !(back[t.main] ??= []).some((x) => x[0] === d.id)) back[t.main].push([d.id, s, t.id]);
+    if (t.main && !t.nb && t.main !== d.id && t.m[0] === t.t && !(back[t.main] ??= []).some((x) => x[0] === d.id)) back[t.main].push([d.id, s, t.id]);
   }
 }
 for (const d of docs) if (d.next && !(back[d.next[0]] ??= []).some((x) => x[0] === d.id)) back[d.next[0]].push([d.id, d.next[1]]);

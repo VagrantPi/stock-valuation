@@ -10,7 +10,7 @@
   for (const z of zones) {
     const w = document.createTreeWalker(z, NodeFilter.SHOW_TEXT), nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
     for (let node of nodes) {
-      if (node.parentElement.closest("a, button, .rd-q, [id]:not(.rd-card):not(main)")) continue;
+      if (node.parentElement.closest("a, button, .rd-q, .rd-src, [id]:not(.rd-card):not(main)")) continue;
       while (n < max) {
         let best = null; for (const [t, k] of words) { if (used.has(k.id)) continue; const i = node.data.indexOf(t); if (i >= 0 && (!best || i < best.i)) best = { i, t, k }; }
         if (!best) break;
