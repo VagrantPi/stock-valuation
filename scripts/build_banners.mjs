@@ -105,6 +105,14 @@ const S = {
     return scene("sage", t + sh(390, G + 14, 105) + bird(390, G + 14, 2.95, { flip: 1, lean: 6, wl: 88 }), { seed: 3.1, ground: "#E9EDDD", ground2: "#D3DCC8" }); },
   "minpay-deep": () => { let t = ""; [5, 4, 3, 2, 1].forEach((n, c) => { const x = 610 + c * 118; for (let i = 0; i < n; i++) t += `<rect x="${x - 48}" y="${G + 6 - (i + 1) * 46}" width="96" height="40" rx="8" fill="${(i + c) % 2 ? B2 : B}"/>`; });
     return scene("day", sh(850, G + 10, 300) + t + sh(340, G + 14, 105) + bird(340, G + 14, 2.95, { flip: 1, lean: 5, wl: 92 }) + cloud(980, 200, .9), { seed: 2.9, ground: "#EDEFE0", ground2: "#D8DEC8" }); },
+  "pe-deep": () => { let t = ""; [5, 3, 6, 2, 7].forEach((n, c) => { const x = 610 + c * 118; for (let i = 0; i < n; i++) t += `<rect x="${x - 46}" y="${G + 6 - (i + 1) * 38}" width="92" height="32" rx="7" fill="${c === 3 ? (i % 2 ? LEAF : LEAF2) : i % 2 ? B2 : B3}"/>`; });
+    return scene("sage", sh(850, G + 10, 300) + t + sh(340, G + 14, 105) + bird(340, G + 14, 2.95, { flip: 1, lean: 5, wl: 84 }), { seed: 3.4, ground: "#E9EDDD", ground2: "#D3DCC8" }); },
+  "yield-deep": () => { let f = ""; for (const [x, y] of [[880, 250], [950, 215], [1010, 270], [930, 310], [1060, 235]]) f += `<circle cx="${x}" cy="${y}" r="17" fill="${CLAY}"/>`;
+    return scene("dusk", round(970, G + 4, 3.3, LEAF) + f + `<circle cx="800" cy="${G - 10}" r="17" fill="${CLAY}"/><circle cx="700" cy="${G - 10}" r="17" fill="${CLAY}" opacity=".45"/>` + sh(400, G + 14, 105) + bird(400, G + 14, 2.95, { flip: 1, lean: 8, wl: 80 }), { seed: 4.1, ground: "#F7E9D2", ground2: "#E9CFA8" }); },
+  "growth-deep": () => { let t = ""; [250, 170, 110, 90, 82].forEach((h, i) => { const x = 610 + i * 118; t += sh(x, G + 8, 40) + `<path d="M${x} ${G + 6}V${G - h}" stroke="${LEAF}" stroke-width="12" stroke-linecap="round"/><path d="M${x} ${G - h * .55}q-46-8-52-44 44 0 52 44ZM${x} ${G - h}q46-8 52-44-44 0-52 44Z" fill="${i ? LEAF2 : LEAF}"/>`; });
+    return scene("day", t + sh(340, G + 14, 105) + bird(340, G + 14, 2.95, { flip: 1, lean: -5, wl: 78 }), { seed: 2.4, ground: "#EDEFE0", ground2: "#D8DEC8" }); },
+  "ruler-deep": () => { let t = ""; for (let i = 0; i <= 16; i++) t += `<path d="M${600 + i * 33} ${G - 92}v${i % 4 ? 22 : 40}" stroke="#FFFDF8" stroke-width="5" stroke-linecap="round"/>`;
+    return scene("dusk", sh(860, G + 12, 310) + `<rect x="570" y="${G - 106}" width="590" height="104" rx="14" fill="${B}"/>` + t + `<path d="M810 ${G - 118}l-24-44h48Z" fill="${CLAY}"/><path d="M1010 ${G - 118}l-24-44h48Z" fill="${LEAF}"/>` + sh(340, G + 14, 105) + bird(340, G + 14, 2.95, { flip: 1, lean: 6, wl: 90 }), { seed: 3.7, ground: "#F7E9D2", ground2: "#E9CFA8" }); },
 };
 fs.mkdirSync(OUT, { recursive: true });
 for (const [id, f] of Object.entries(S)) { const s = f().replace(/svb-c\d+/g, (m) => `${id}-${m}`); fs.writeFileSync(path.join(OUT, `${id}.svg`), s); console.log(id, (s.length / 1024).toFixed(1) + " KB"); }
