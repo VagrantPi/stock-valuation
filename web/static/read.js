@@ -22,7 +22,7 @@
   // 判定線在畫面 55%～65% 之間：桌機在文字卡中段，手機剛好在黏住的圖下方
   const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && set(steps.indexOf(e.target))),
     { rootMargin: "-55% 0px -35% 0px" });
-  steps.forEach((s) => io.observe(s));
+  if (!rd.querySelector(".rd-sc.full")) steps.forEach((s) => io.observe(s));   // 滿版場景由下面的 tick 判斷
   // 一開始還沒捲到任何一段時，先顯示第一段的圖
   requestAnimationFrame(() => cur < 0 && set(0));
 
@@ -33,21 +33,28 @@
   const full = rd.querySelector(".rd-sc.full");
   if (full) {
     const items = [full, ...full.querySelectorAll(".rd-step")];
-    let S = [], P = [], raf = 0;
-    // 每一段「圖演完」時的捲動高度。文字卡是 sticky：y0 開始停住、停 len 那麼長才被下一張頂走；
-    // 取停留的 80% 處，配合 story.js hold() 的停留節奏，圖會在文字卡到位前後開始動、停留到一半左右演完，剩下的時間不動讓人讀
+    let S = [], P = [], Y = [], h = 0, raf = 0;
+    // 文字卡是一疊 sticky 卡片：第 k 張捲到 Y[k] 時停住，之後一直留著，等下一張疊上來。
+    // S[k]＝第 k 段的圖演完時的捲動高度，取停留的 76% 處：配合 story.js hold() 的停留節奏，新卡快疊好時圖才開始動、演完再停一下讓人讀
     const measure = () => {
-      const H = innerHeight, m = matchMedia("(max-width: 720px)").matches;
+      const H = innerHeight, m = matchMedia("(max-width: 720px)").matches, box = full.querySelector(".rd-steps"), last = items.length - 1;
+      const cards = items.slice(1).map((x) => x.firstElementChild);
+      full.style.removeProperty("--ch");
+      full.style.setProperty("--ch", Math.max(...cards.map((c) => c.offsetHeight)) + "px");
       const end = full.getBoundingClientRect().bottom + scrollY - H;
-      P = [];
-      S = items.map((x, k) => {
-        if (!k) return full.getBoundingClientRect().top + scrollY;
-        // 最後一段置中：文字黏在下方不動（CSS sticky），動作在場景捲走前剛好做完
-        const c = x.firstElementChild, r = x.getBoundingClientRect(), y0 = r.top + scrollY - (parseFloat(getComputedStyle(c).top) || 0), len = r.height - (parseFloat(getComputedStyle(x).paddingBottom) || 0) - c.offsetHeight;
-        P[k] = k === items.length - 1 && !m ? [y0, end - y0] : [y0, len];   // 文字停住的起點與長度（進度線用）
-        if (k === items.length - 1 && x.dataset.side === "c") return end - (m ? 0 : H * 0.12);   // 手機：下一張卡片露出來之前就演完
-        return y0 + len * 0.8;
-      });
+      // sticky 的元素量不到原本的位置，從容器頂端一段一段加
+      let at = box.getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(box).paddingTop);
+      Y = [full.getBoundingClientRect().top + scrollY];
+      for (let k = 1; k <= last; k++) {
+        const cs = getComputedStyle(items[k]);
+        if (k > 1) at += parseFloat(cs.marginTop);
+        Y[k] = at - (cs.position === "sticky" ? parseFloat(cs.top) : H * 0.93 - cards[k - 1].offsetHeight);   // 桌機收尾那張停在畫面下方：整張露出來的那一刻
+        at += items[k].offsetHeight;
+      }
+      h = cards[0].offsetHeight;
+      const center = items[last].dataset.side === "c";
+      P = Y.map((y, k) => (k ? [y, (k < last ? Y[k + 1] : end) - y] : 0));   // 文字停住的起點與長度（進度線用）
+      S = Y.map((y, k) => (!k ? y : k === last && center ? end - (m ? 0 : H * 0.12) : y + P[k][1] * (k === last - 1 && center && !m ? (H < 700 ? 0.8 : 0.9) : 0.76)));   // 手機：下一張卡片露出來之前就演完
       tick();
     };
     const tick = () => {
@@ -59,12 +66,22 @@
       const e = still.matches ? 1 : Math.max(0, Math.min(1, y / Math.max(1, S[0])));
       full.style.setProperty("--e", e.toFixed(4));
       const f = Math.max(0, Math.min(1, (y - S[k]) / (S[k + 1] - S[k]))), u = k + f;
-      P.forEach(([a, l], n) => items[n].firstElementChild.style.setProperty("--p", Math.max(0, Math.min(1, (y - a) / Math.max(1, l))).toFixed(3)));
-      // 置中的文字往上捲時會壓到主角，先淡出
-      items.forEach((x, n) => { if (n && n < items.length - 1 && x.dataset.side === "c") x.firstElementChild.style.opacity = matchMedia("(max-width: 720px)").matches ? "" : Math.max(0, Math.min(1, 1 - (u - n - 0.08) / 0.12)); });
-      // 桌機：鏡頭要移到中間收尾時，左右那張卡先淡出，免得壓到圖（這時下方的收尾文字已經出現）
-      const L = items.length - 2;
-      if (L > 0 && items[L + 1].dataset.side === "c") items[L].firstElementChild.style.opacity = matchMedia("(max-width: 720px)").matches ? "" : Math.max(0, Math.min(1, 1 - (u - L - 0.05) / 0.08));
+      const m = matchMedia("(max-width: 720px)").matches, last = items.length - 1, side = !m && items[last].dataset.side === "c";
+      let on = 1, deep = 0;
+      for (let n = last; n; n--) {
+        const c = items[n].firstElementChild, [a, l] = P[n];
+        c.style.setProperty("--p", Math.max(0, Math.min(1, (y - a) / Math.max(1, l))).toFixed(3));
+        if (y >= a - h * .5) on = Math.max(on, n);
+        if (side && n === last) continue;
+        // deep＝上面疊了幾張（新卡蓋上來的途中是小數）：每疊一張就往上露出 6px、縮小一點，超過兩張就看不到
+        c.style.transform = deep ? `translateY(${(-6 * Math.min(deep, 2)).toFixed(2)}px) scale(${(1 - .035 * Math.min(deep, 2)).toFixed(4)})` : "";
+        // 桌機：下方的收尾文字整張出現後，旁邊這疊淡出，鏡頭才移到中間。先藏掉下面幾張，免得字透出來疊在一起
+        const o = side ? Math.max(0, Math.min(1, 1 - (y - P[last][0]) / (innerHeight * .09))) : 1;
+        c.style.opacity = o < 1 ? o : "";
+        c.style.visibility = deep > 2 || !o || (o < 1 && n < last - 1) ? "hidden" : "";
+        deep += Math.max(0, Math.min(1, 1 - (a - y) / Math.max(1, h)));
+      }
+      set(on - 1);
       dispatchEvent(new CustomEvent("rd:progress", { detail: { u, e } }));
     };
     addEventListener("scroll", () => { raf ||= requestAnimationFrame(tick); }, { passive: true });
