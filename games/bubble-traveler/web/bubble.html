@@ -6,6 +6,16 @@
 <title>泡沫時光旅人（試玩版）｜理財白話文</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="搭飛船回到 1637 荷蘭和 1990 台北，翻牌選續抱或出場，趕在崩盤前收下點數。五分鐘認識泡沫的五種警訊。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="理財白話文">
+<meta property="og:title" content="泡沫時光旅人（試玩版）｜崩盤前，你會先走嗎？">
+<meta property="og:description" content="翻牌選續抱或出場，趕在崩盤前收下點數，還能和朋友比同一副牌。五分鐘認識泡沫的五種警訊，不構成投資建議。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/bubble.html">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-bubble.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="泡沫時光旅人：巨大的飛船停在運河城市上空">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#14181B">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -75,6 +85,12 @@ body[data-scr="home"] #s-home, body[data-scr="deal"] #s-deal { display: flex; }
 .d-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 8px; } .pg-bb .d-two .btn { min-height: 66px; font-size: 23px; line-height: 1.15; touch-action: manipulation; } .d-two .btn small { font-size: 15px; } .pg-bb .d-two #d-hold { background: #39444C; color: #fff; border-color: #8B98A1; } .pg-bb .d-two #d-out { background: #F2B84B; color: #1B1F22; } .pg-bb .d-two .btn:disabled { opacity: .45; } .pg-bb .d-two .btn.sel { opacity: 1; outline: 3px solid #5CF0FF; } .scr > .btn.d-skip { min-height: 66px; margin: 4px 0 8px; }
 #s-deal .f-msg { border-radius: 12px; z-index: 4; background: #12171A; border: 2px solid var(--steel); } #s-deal .f-msg p, .d-pair i { text-wrap: balance; } #s-deal:has(.f-msg:not([hidden])) .d-two { visibility: hidden; } @media (min-height: 700px) { .d-ico svg { width: 120px; height: 120px; } .d-card { gap: 10px; } } .d-ride, .d-end { flex: 1 !important; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; } .d-ride .art { max-height: 42dvh; } .d-ride h1, .d-end h1 { margin: 0; font: 700 32px/1.25 "Noto Serif TC", serif; color: #fff; } .d-ride p { margin: 0; font-size: 18px; line-height: 1.5; } .d-ride .d-key { font-size: 22px; font-weight: 700; color: #F2B84B; }
 .d-end { gap: 8px; } .d-end h2 { margin: 6px 0 0; font-size: 18px; color: #F2B84B; } .d-rank { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; } .d-rank div { display: grid; justify-items: center; padding: 5px 0; border-radius: 8px; background: #232B30; } .d-rank .me { outline: 2px solid #F2B84B; } .d-rank small { font-size: 13px; } .d-rank b { font-size: 21px; line-height: 1.1; color: #fff; }
+.d-p.pal { box-shadow: inset 0 0 0 2px #F2B84B; } .d-p span { min-width: 0; } .d-p b { overflow: hidden; text-overflow: ellipsis; }
+.d-duel { width: 100%; display: grid; gap: 3px; } .d-duel p { margin: 0; display: grid; grid-template-columns: 58px 1fr 1fr; gap: 4px; align-items: center; text-align: center; font-size: 15px; } .d-duel span { font-size: 14px; color: var(--ink-2); } .d-duel b { color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .d-duel i { padding: 4px 2px; border-radius: 6px; background: #232B30; font-style: normal; } .d-duel i.zero { background: #7A1F19; color: #fff; } .d-duel .sum b { font-size: 24px; line-height: 1.1; }
+@media (max-height: 600px) { .d-end.d-end { gap: 4px; } .d-end .d-pair { gap: 3px; } .d-end .d-pair i { padding: 3px 5px; } .d-duel { gap: 2px; } .d-duel p { font-size: 14px; } .d-duel i { padding: 2px; } .d-duel .sum b { font-size: 20px; } .d-duel ~ .d-pair p:nth-child(n+3) { display: none; } }
+.d-go2 small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .d-go2 .btn { min-width: 0; padding-inline: 6px; }
+.d-style { margin: 0; font-size: 14px; } .d-style b { margin-right: 8px; font-size: 17px; color: #F2B84B; } .d-go2 { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sh-n { display: grid; gap: 4px; margin: 0 0 10px; font-size: 14px; } .sh-n input, .sh-n textarea { box-sizing: border-box; width: 100%; padding: 8px 10px; border: 1.5px solid #5F6B73; border-radius: 8px; background: #fff; color: #1B1F22; font: inherit; font-size: 16px; line-height: 1.5; } .sh-n textarea { resize: none; font-size: 15px; }
 .d-pair { width: 100%; display: grid; gap: 5px; } .d-pair p { margin: 0; display: grid; grid-template-columns: 58px repeat(3, 1fr); gap: 4px; align-items: stretch; } .d-pair span { display: grid; justify-items: center; align-content: center; } .d-pair small { font-size: 12px; white-space: nowrap; } .d-pair i { padding: 6px; border-radius: 6px; background: #F4EFE3; color: #1B1F22; font-style: normal; font-size: 13.5px; line-height: 1.35; display: grid; place-items: center; } .d-pair .hd b { font-size: 14px; } .d-end .lk { padding: 6px; } .bigtext .d-coach p { font-size: 19px; }
 @media (max-height: 670px) { .d-card strong { font-size: 38px; } .d-card h2 { font-size: 21px; } .d-card p { font-size: 16.5px; } .d-card .d-sub { font-size: 14.5px; } .d-ico svg { width: 50px; height: 50px; } .d-card { gap: 2px; margin: 3px 0 5px; } .d-lamps svg { width: 26px; height: 26px; } .pg-bb .d-two .btn, .scr > .btn.d-skip { min-height: 54px; font-size: 20px; } .d-held b { font-size: 27px; } .d-rank svg, .d-pair svg { width: 26px; height: 26px; } .d-end { gap: 5px; } .d-end h1 { font-size: 25px; } .d-pair i { font-size: 13.5px; padding: 3px 5px; } }
 @media (max-height: 600px) { .d-p { grid-template-columns: 30px 1fr; } .d-p > svg { width: 30px; height: 30px; } .d-p small { display: none; } .d-p em { left: auto; right: 3px; top: 5px; padding: 1px 7px; font-size: 14px; } .d-ico svg { width: 40px; height: 40px; } #s-deal .f-msg .art, #s-deal .f-msg .hi { height: 50px; } }

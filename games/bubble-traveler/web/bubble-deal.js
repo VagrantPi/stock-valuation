@@ -16,10 +16,12 @@ export const GOOD = [8, 8, 8, 12, 12, 12, 16, 16, 24, 24, 32, 32], KINDS = 5, CO
 const MEAN = GOOD.reduce((a, b) => a + b, 0) / GOOD.length;
 /** 座位 0 是玩家；1 小安：容易怕；2 老K：會算；3 阿凡：跟風。 */
 export const BOTS = ["you", "scared", "calc", "herd"];
-export const newGame = (seed, waves = 3) => ({ seed, waves, wave: -1, bank: [0, 0, 0, 0], copies: Array(KINDS).fill(COPIES), W: null });
-/** 開一波：第一張一定是好消息。崩盤過的警訊會少一張，帶到下一波。 */
+export const newGame = (seed, waves = 3) => ({ seed, waves, wave: -1, bank: [0, 0, 0, 0], copies: Array(KINDS).fill(COPIES), W: null, log: [], ghost: null });
+/** 這副牌照順序翻下去，會崩在哪一種警訊。 */
+const doom = (d) => { const s = new Set(); for (const c of d) if (c.h !== undefined) { if (s.has(c.h)) return c.h; s.add(c.h); } return null; };
+/** 開一波：第一張一定是好消息。上一波那副牌會崩在哪一種，下一波就少一張；只看牌、不看有沒有人走光，所以同一個種子三波的牌永遠一樣（挑戰連結靠這個）。 */
 export function open(G) {
-  G.wave++; const r = rngOf(G.seed, "deal", G.wave), d = [...GOOD.map((v) => ({ v })), ...G.copies.flatMap((n, h) => Array.from({ length: n }, () => ({ h })))];
+  if (G.W) { const h = doom(G.W.deck); if (h !== null) G.copies[h]--; } G.wave++; const r = rngOf(G.seed, "deal", G.wave), d = [...GOOD.map((v) => ({ v })), ...G.copies.flatMap((n, h) => Array.from({ length: n }, () => ({ h })))];
   for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } const f = d.findIndex((c) => c.v); [d[0], d[f]] = [d[f], d[0]];
   G.W = { r, deck: d, i: 0, in: [0, 1, 2, 3], held: 0, lit: Array(KINDS).fill(false), crash: null, over: false, out: [null, null, null, null], left: [], hist: [], mood: [0, 9 + r() * 9, .6 + r() * 1, r()] }; return G.W;
 }
@@ -27,22 +29,22 @@ export function open(G) {
 export function practice() { const G = newGame("practice", 1), W = open(G); W.deck = [{ v: 8 }, { h: 1 }, { v: 24 }, { h: 1 }]; W.plan = [0, 2, 99, 99]; return G; }
 /** 翻一張。回傳 {v, h, share, crash}。 */
 export function flip(G) {
-  const W = G.W, c = W.deck[W.i++]; let share = 0; if (c.v) { share = Math.floor(c.v / W.in.length); W.held += share; } else if (W.lit[c.h]) { W.crash = c.h; W.over = true; W.lost = W.held; G.copies[c.h]--; for (const p of W.in) W.out[p] = { x: 0, at: W.i, crash: true }; } else W.lit[c.h] = true;
+  const W = G.W, c = W.deck[W.i++]; let share = 0; if (c.v) { share = Math.floor(c.v / W.in.length); W.held += share; } else if (W.lit[c.h]) { W.crash = c.h; W.over = true; W.lost = W.held; for (const p of W.in) W.out[p] = { x: 0, at: W.i, k: lamps(W), crash: true }; G.log[G.wave] = W.out; } else W.lit[c.h] = true;
   const e = { ...c, share, crash: W.crash !== null, held: W.held, n: W.in.length }; W.hist.push(e); return e;
 }
 /** 下一張崩盤的機會。 */
 export const risk = (G) => { const W = G.W, rest = W.deck.slice(W.i); return rest.length ? rest.filter((c) => c.h !== undefined && W.lit[c.h]).length / rest.length : 1; };
 const lamps = (W) => W.lit.filter(Boolean).length;
-/** 對手只看檯面上看得到的：亮幾盞燈、記著幾點、上一張誰走了。 */
+/** 對手只看檯面上看得到的：亮幾盞燈、記著幾點、上一張誰走了。朋友的戰帖坐 3 號位，照他當時第幾張走；0＝抱到崩盤。 */
 export function bot(G, p) {
-  if (G.W.plan) return G.W.i >= G.W.plan[p]; const W = G.W, k = lamps(W), n = W.in.length, m = W.mood[p], r = W.r();
+  if (G.W.plan) return G.W.i >= G.W.plan[p]; if (p === 3 && G.ghost) { const t = G.ghost[G.wave]; return t > 0 && G.W.i >= t; } const W = G.W, k = lamps(W), n = W.in.length, m = W.mood[p], r = rngOf(G.seed, "bot", G.wave, W.i, p)();
   if (p === 1) return W.held >= m || r < [0, .1, .3, .55, .8, 1][k];
   if (p === 2) { const q = risk(G), gain = (1 - q) * .5 * MEAN / Math.max(1, n - .5); return q * W.held > gain * m; }
   const gone = W.left.at(-1)?.length || 0; return gone ? r < .35 + .2 * gone : k >= 4 ? r < .5 : r < .04;
 }
 /** 大家同時亮出選擇。me：玩家要不要出場。回傳這次走的座位。 */
 export function choose(G, me) {
-  const W = G.W, go = W.in.filter((p) => (p ? bot(G, p) : me)); for (const p of go) { W.out[p] = { x: W.held, at: W.i, k: lamps(W) }; G.bank[p] += W.held; } W.in = W.in.filter((p) => !go.includes(p)); W.left.push(go); if (!W.in.length || W.i >= W.deck.length) { W.over = true; } return go;
+  const W = G.W, go = W.in.filter((p) => (p ? bot(G, p) : me)); for (const p of go) { W.out[p] = { x: W.held, at: W.i, k: lamps(W), after: !!W.left.at(-1)?.length }; G.bank[p] += W.held; } W.in = W.in.filter((p) => !go.includes(p)); W.left.push(go); if (!W.in.length || W.i >= W.deck.length) { W.over = true; for (const p of W.in) W.out[p] = { x: 0, at: W.i, k: lamps(W), crash: true }; G.log[G.wave] = W.out; } return go;
 }
 export const lit = (G) => lamps(G.W);
 /** 名次：同分並列。 */

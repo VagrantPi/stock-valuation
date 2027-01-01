@@ -1,6 +1,7 @@
 // 泡沫時光旅人的外殼：存檔、音效、彈窗、設定、開場同意。規則在 bubble-deal.js，牌桌在 bubble-deal-ui.js，文字在 bubble-text.js。
 import { createDeal } from "./bubble-deal-ui.js";
 import { scene } from "./bubble-art.js";
+import { clean, decode, link } from "./bubble-share.js";
 import { TEXT as C, SOURCES, CHECKED } from "./bubble-text.js";
 
 const $ = (id) => document.getElementById(id);
@@ -8,8 +9,9 @@ const Q = new URLSearchParams(location.search);
 
 // ───────── 存檔（沿用試玩版的鍵，只留用得到的欄位）─────────
 const KEY = "sv.bubble", SET = { sfx: true, buzz: true, still: null, big: false };
-let D = { v: 1, ok: false, set: { ...SET }, deal: { n: 0, win: 0, best: 0, tut: 0 } };
+let D = { v: 1, ok: false, set: { ...SET }, deal: { n: 0, win: 0, best: 0, tut: 0, name: "", seen: [] } };
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o?.v === 1) D = { v: 1, ok: !!o.ok, set: Object.fromEntries(Object.keys(SET).map((k) => [k, o.set?.[k] ?? SET[k]])), deal: { ...D.deal, ...o.deal } }; } catch {}
+D.deal.name = clean(D.deal.name); if (!Array.isArray(D.deal.seen)) D.deal.seen = [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch {} };
 const sysStill = matchMedia("(prefers-reduced-motion: reduce)");
 const still = () => D.set.still ?? sysStill.matches;
@@ -43,7 +45,7 @@ const ask = (html, btns, escV) => new Promise((res) => {
   sheet(html + `<div class="btns">${btns.map((b, i) => `<button type="button" class="btn ${b[2] ?? (i ? "" : "pri")}" data-i="${i}">${b[0]}</button>`).join("")}</div>`, escV === undefined ? null : () => end(escV));
   $("sheet").querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => end(btns[+b.dataset.i][1])));
 });
-const about = () => ask(`<h2>${C.CM03}</h2>${[C.CM04, C.AB05, C.AB06, C.AB07, C.CM09, C.CM10].map((t) => `<p>${t}</p>`).join("")}<p><a href="privacy.html" target="_blank" rel="noopener">${C.CM16}</a></p>`, [[C.CM11, 0]], 0);
+const about = () => ask(`<h2>${C.CM03}</h2>${[C.CM04, C.AB05, C.AB06, C.AB07, C.AB08, C.CM09, C.CM10].map((t) => `<p>${t}</p>`).join("")}<p><a href="privacy.html" target="_blank" rel="noopener">${C.CM16}</a></p>`, [[C.CM11, 0]], 0);
 document.addEventListener("click", (e) => { if (e.target.closest("[data-about]")) about(); });
 addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen()) sheetEsc?.(); });
 const DISC = `<p class="disc"><span>${C.CM01.replace(" ⓘ", "")}</span><button type="button" data-about aria-label="${C.CM02}">ⓘ</button></p>`;
@@ -60,6 +62,19 @@ function settings() {
   });
 }
 
+// ───────── 挑戰朋友 ─────────
+/** 貼文只寫每一波的結果，不寫第幾張崩盤，朋友才有得玩。連結另外帶，Threads 會接成附件。 */
+function share({ G, title, rows, vs }) {
+  const fill = (id, v) => C[id].replace(/\{(\w+)\}/g, (_, k) => v[k]), base = location.origin + location.pathname, url = () => link(base, G, D.deal.name);
+  const text = [fill("ND-x0", { t: title }), ...rows.map(([y, x]) => fill(x === null ? "ND-x2" : "ND-x1", { y, x })), ...(vs ? [fill("ND-x4", { a: vs[0], b: vs[1] })] : []), C["ND-x3"]].join("\n"), all = () => `${text}\n${url()}`;
+  sheet(`<h2>${C["ND-sh"]}</h2><p>${C["ND-sh1"]}</p><label class="sh-n"><span>${C["ND-sh2"]}</span><input id="sh-n" autocomplete="off" enterkeyhint="done" value="${D.deal.name}"></label><label class="sh-n"><span>${C["ND-sh3"]}</span><textarea id="sh-x" readonly rows="${rows.length + (vs ? 5 : 4)}"></textarea></label>
+    <div class="btns"><a class="btn pri" id="sh-go" target="_blank" rel="noopener">${C["ND-sh4"]}</a><button type="button" class="btn" id="sh-c">${C["ND-sh5"]}</button>${navigator.share ? `<button type="button" class="btn" id="sh-o">${C["ND-sh8"]}</button>` : ""}<button type="button" class="lk" data-x>${C.CM11}</button></div><p class="sm" id="sh-m" role="status"></p>`);
+  const put = () => { $("sh-x").value = all(); $("sh-go").href = `https://www.threads.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url())}`; }; put();
+  $("sh-n").oninput = (e) => { D.deal.name = clean(e.target.value); save(); put(); }; $("sh-n").onchange = (e) => (e.target.value = D.deal.name);
+  $("sh-c").onclick = async () => { try { await navigator.clipboard.writeText(all()); $("sh-m").textContent = C["ND-sh6"]; } catch { $("sh-x").select(); $("sh-m").textContent = C["ND-sh7"]; } };
+  if ($("sh-o")) $("sh-o").onclick = () => navigator.share({ text, url: url() }).catch(() => {});
+}
+
 // ───────── 教學的亮框 ─────────
 let lit = null;
 /** 壓暗畫面，只留 holes 亮著；rings 那幾塊再加跳動的青色框。 */
@@ -73,12 +88,15 @@ addEventListener("resize", () => { if (lit) light(...lit); });
 
 // ───────── 開始 ─────────
 const show = (s) => { document.body.dataset.scr = s; hush(); $("load").hidden = true; };
-const deal = createDeal({ $, show, sfx, buzz, isOpen, still, light, hush, settings, sources, disc: DISC, saved: () => D.deal, speed: Math.min(8, +Q.get("speed") || 1),
-  onTaught: () => { D.deal.tut = 1; save(); }, onEnd: ({ win, x }) => { const d = D.deal; d.n++; d.win += +win; d.best = Math.max(d.best, x); save(); } });
+const deal = createDeal({ $, show, sfx, buzz, isOpen, still, light, hush, settings, sources, share, disc: DISC, saved: () => D.deal, speed: Math.min(8, +Q.get("speed") || 1),
+  onTaught: () => { D.deal.tut = 1; save(); }, next: (k) => (Q.get("seed") ? `${Q.get("seed").replace(/[^a-z0-9]/g, "").slice(0, 8)}${k}` : Array.from(crypto.getRandomValues(new Uint8Array(7)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("")),
+  // 玩過的牌再玩一次不算紀錄，也記下來提醒「你玩過」
+  onEnd: ({ win, x, seed, again }) => { const d = D.deal; if (!again) { d.n++; d.win += +win; d.best = Math.max(d.best, x); } d.seen = [seed, ...d.seen.filter((s) => s !== seed)].slice(0, 30); save(); } });
 applySet(); sysStill.addEventListener("change", applySet);
 if (!D.ok) {
   show("home"); $("s-home").innerHTML = `<h1 class="logo">${C.HM01}</h1>${scene("home")}`;
   while (!(await ask(`<h2>${C.FI01}</h2><p>${C.FI02}</p><p>${C.FI03}</p>`, [[C.FI05, 1], [C.FI04, 0, ""]]))) await about();
   D.ok = true; save();
 }
-deal.play(Q.get("seed") || `${Date.now()}-${Math.random()}`);
+const chal = decode(Q.get("f"), Q.get("n"));
+deal.play(chal && { ...chal, again: D.deal.seen.includes(chal.seed) });

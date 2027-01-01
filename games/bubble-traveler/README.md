@@ -9,9 +9,11 @@
 |---|---|
 | `web/bubble-deal.js` | 規則與對手，純計算 |
 | `web/bubble-deal-ui.js` | 牌桌、教學、結算畫面 |
+| `web/bubble-share.js` | 挑戰連結、暱稱過濾、玩法稱號，純計算 |
 | `web/bubble-text.js` | 所有文字與出處 |
 | `web/bubble-art.js` | 向量佔位圖 |
-| `web/bubble.js`、`bubble.html` | 存檔、音效、設定、同意頁、樣式 |
+| `web/bubble.js`、`bubble.html` | 存檔、音效、設定、同意頁、分享視窗、樣式 |
+| `web/og-bubble.png` | 連結預覽圖，由 `scripts/og.mjs` 產生 |
 
 ## 測試
 
@@ -22,4 +24,4 @@ node games/bubble-traveler/scripts/deal_sim.mjs
 NODE_PATH=~/.claude/skills/gstack/node_modules node games/bubble-traveler/scripts/smoke_deal.mjs [網址] [截圖資料夾] [寬x高]
 ```
 
-網址參數：`?seed=` 固定牌序，`?speed=` 加快（最多 8）。
+網址參數：`?f=`、`&n=` 是挑戰連結（格式見 `SPEC.md` 第 5 節，發出去的不能失效），`?seed=` 固定牌序，`?speed=` 加快（最多 8）。

@@ -2,6 +2,7 @@
  *  學習長在牌裡：五種警訊的圖示固定，兩個年代各有自己的樣子。 */
 import * as R from "./bubble-deal.js";
 import { TEXT as NEW } from "./bubble-text.js";
+import { style } from "./bubble-share.js";
 import { hazIcon, face, scene } from "./bubble-art.js";
 
 const F = (id, v = {}) => NEW[id].replace(/\{(\w+)\}/g, (_, k) => v[k]);
@@ -16,16 +17,18 @@ const THING = [(k) => `${BG("dg0", "#3D4A53", "#D6BE8E")}<path d="M-400 158h1160
   (k) => `${BG("dg1", "#1B2630", "#4C5A63")}<g transform="translate(180 168) scale(${k})"><rect x="-34" y="-118" width="68" height="118" rx="9" fill="#0B0E10" stroke="#8B98A1" stroke-width="3"/><path d="M-27-108h54v96h-54z" fill="#F4EFE3"/><path d="M-21-26l11-8 9 5 10-24 7 6 8-38" fill="none" stroke="#C2502E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`];
 const thing = (w, i) => `<svg class="art" viewBox="95 0 170 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${THING[w](Math.min(1.35, .7 + i * .13))}</svg>`;
 
-export function createDeal({ $, show, sfx, buzz, isOpen, still, disc, saved, onEnd, settings, sources, light, hush, onTaught, speed = 1 }) {
-  let run = 0, G = null, pick = null, fast = false, seen = [[], [], []];
+export function createDeal({ $, show, sfx, buzz, isOpen, still, disc, saved, onEnd, settings, sources, light, hush, onTaught, next, share, speed = 1 }) {
+  let run = 0, G = null, vs = null, reply = null, pick = null, fast = false, seen = [[], [], []];
   const wait = async (ms, my) => { for (let t = 0; t < ms / (fast ? 6 : speed) && my === run; t += 30) { await new Promise((r) => setTimeout(r, 30)); while (my === run && (isOpen() || document.hidden)) await new Promise((r) => setTimeout(r, 100)); } };
+  /** 座位上的名字：接戰帖時，3 號位是朋友。暱稱在 bubble-share.js 已用白名單洗過。 */
+  const pal = (c) => c?.name || NEW["ND-pal"], nm = (p) => (p === 3 && G.ghost ? pal(vs) : NEW[WHO[p][1]]), STYLE = ["ND-v0", "ND-v1", "ND-v2", "ND-v3", "ND-v4", "ND-v5", "ND-v6"], WHY = ["ND-w0", "ND-w1", "ND-w2", "ND-w3", "ND-w4", "ND-w5", "ND-w6"];
   const say = (t) => { $("live").textContent = t.replace(/<[^>]+>/g, " "); };
   const click = (id) => new Promise((r) => ($(id).onclick = () => { sfx("tap"); r(); }));
 
   function draw() {
     const w = G.wave; show("deal");
     $("s-deal").innerHTML = `<div class="f-top"><div class="f-goal">${NEW["ND-goal"]}</div><button type="button" class="lk" id="d-set">${NEW["CM14"]}</button></div>
-      <div class="d-who">${[1, 2, 3].map((p) => `<div class="d-p" id="d-p${p}">${face(WHO[p][0], 40)}<span><b>${NEW[WHO[p][1]]}</b><small>${NEW[WHO[p][2]]}</small></span><i>${F("ND-has", { x: G.bank[p] })}</i><em hidden></em></div>`).join("")}</div>
+      <div class="d-who">${[1, 2, 3].map((p) => `<div class="d-p${p === 3 && G.ghost ? " pal" : ""}" id="d-p${p}">${face(WHO[p][0], 40)}<span><b>${nm(p)}</b><small>${NEW[p === 3 && G.ghost ? "ND-pal2" : WHO[p][2]]}</small></span><i>${F("ND-has", { x: G.bank[p] })}</i><em hidden></em></div>`).join("")}</div>
       <div class="d-mid"><div class="d-era"><b>${NEW[ERA[w]]}</b><span>${G.W.plan ? NEW["ND-tt"] : F("ND-wave", { n: w + 1, all: G.waves })}</span></div><div class="d-card" id="d-card"></div>
       <div class="d-lamps">${KIND.map((k, h) => `<div id="d-l${h}">${hazIcon(h, 34)}<small>${NEW[k]}</small></div>`).join("")}</div><div class="f-msg" id="d-msg" hidden></div></div>
       <div class="d-held" id="d-held"><span>${NEW["ND-held"]}<b id="d-x">0</b></span><span class="safe">${NEW["ND-safe"]}<b id="d-b">${G.bank[0]}</b></span></div>
@@ -60,7 +63,7 @@ export function createDeal({ $, show, sfx, buzz, isOpen, still, disc, saved, onE
       const was = [...W.in], go = R.choose(G, me); if (my !== run) return;
       // 同時亮出選擇
       for (const p of [1, 2, 3]) if (was.includes(p)) { const b = $(`d-p${p}`), t = b.querySelector("em"), out = go.includes(p); t.hidden = false; t.textContent = NEW[out ? "ND-out" : "ND-hold"]; t.className = out ? "out" : ""; if (out) { b.classList.add("gone"); b.querySelector("i").textContent = F("ND-has", { x: G.bank[p] }); } }
-      if (go.length) { sfx("out"); if (me) buzz(25); say(go.filter(Boolean).map((p) => `${NEW[WHO[p][1]]} ${NEW["ND-out"]}`).join("，")); } held(); if (me) { $("d-two").hidden = true; $("d-skip").hidden = false; }
+      if (go.length) { sfx("out"); if (me) buzz(25); say(go.filter(Boolean).map((p) => `${nm(p)} ${NEW["ND-out"]}`).join("，")); } held(); if (me) { $("d-two").hidden = true; $("d-skip").hidden = false; }
       await wait(go.length ? 1100 : 700, my); if (my !== run) return; for (const b of document.querySelectorAll("#s-deal .sel")) b.classList.remove("sel"); for (const p of W.in) if (p) $(`d-p${p}`).querySelector("em").hidden = true;
     }
   }
@@ -69,23 +72,29 @@ export function createDeal({ $, show, sfx, buzz, isOpen, still, disc, saved, onE
     const W = G.W, o = W.out[0]; if (o.crash) return [F("ND-r0", { x: W.lost }), F("ND-s0", { w: NEW[KIND[W.crash]] })];
     const top = R.best(G), near = W.crash !== null && W.i - o.at <= 2; return [F("ND-r1", { x: o.x }), near ? F("ND-s1", { n: W.i - o.at }) : top >= o.x + 6 ? F("ND-s2", { m: top }) : W.crash !== null ? NEW["ND-s3"] : NEW["ND-s4"]];
   }
-  const ride = async (my) => { const w = G.wave + 1; show("deal"); $("s-deal").innerHTML = `<div class="d-ride">${scene(RIDE[w])}<h1>${NEW[ERA[w]]}</h1><p>${NEW[ARRIVE[w]]}</p>${w ? "" : `<p class="d-key">${NEW["ND-goal"]}</p>`}<button type="button" class="btn pri" id="d-go">${NEW["ND-go"]}</button></div>${disc}`; $("d-go").focus({ preventScroll: true }); await click("d-go"); return my === run; };
+  const ride = async (my) => { const w = G.wave + 1; show("deal"); $("s-deal").innerHTML = `<div class="d-ride">${scene(RIDE[w])}${!w && vs ? `<h1>${F("ND-vs", { p: pal(vs) })}</h1><p>${NEW[vs.again ? "ND-vs3" : "ND-vs2"]}</p>` : `<h1>${NEW[ERA[w]]}</h1><p>${NEW[ARRIVE[w]]}</p>`}${w ? "" : `<p class="d-key">${NEW["ND-goal"]}</p>`}<button type="button" class="btn pri" id="d-go">${NEW["ND-go"]}</button></div>${disc}`; $("d-go").focus({ preventScroll: true }); await click("d-go"); return my === run; };
   async function taught() { const [h, t] = lesson(), m = $("d-msg"); m.innerHTML = `${thing(0, 5)}<h1>${h}</h1><p class="f-learn">${t}</p><p>${NEW["ND-t3"]}</p><button type="button" class="btn pri" id="d-next">${NEW["ND-tgo"]}</button>`; m.hidden = false; $("d-two").hidden = false; $("d-skip").hidden = true; lock(true); $("d-next").focus({ preventScroll: true }); await click("d-next"); }
   async function after() {
     const [h, t] = lesson(), m = $("d-msg"); m.classList.toggle("boom", !!G.W.out[0].crash); m.innerHTML = `${G.W.out[0].crash ? hazIcon(G.W.crash, 84) : thing(G.wave, 5)}<h1>${h}</h1><p class="f-learn">${t}</p><button type="button" class="btn pri" id="d-next">${NEW[G.wave < G.waves - 1 ? "ND-next" : "ND-see"]}</button>`; m.hidden = false; $("d-two").hidden = false; $("d-skip").hidden = true; lock(true); say(`${h} ${t}`); $("d-next").focus({ preventScroll: true }); await click("d-next");
   }
+  /** 逐波對照：你和朋友各在第幾張走、收下多少。 */
+  const duel = () => `<div class="d-duel"><p class="hd"><span></span><b>${NEW["ND-me"]}</b><b>${pal(vs)}</b></p>${G.log.map((o, w) => `<p><span>${NEW[YEAR[w]]}</span>${[0, 3].map((p) => `<i class="${o[p].crash ? "zero" : ""}">${o[p].crash ? NEW["ND-zero"] : F("ND-at", { n: o[p].at, x: o[p].x })}</i>`).join("")}</p>`).join("")}<p class="sum"><span>${NEW["ND-sum"]}</span><b>${G.bank[0]}</b><b>${G.bank[3]}</b></p></div>`;
   async function end() {
-    const n = R.rank(G), times = (h) => seen.filter((s) => s.includes(h)).length, three = [0, 1, 2, 3, 4].sort((a, b) => times(b) - times(a) || a - b).slice(0, 3), win = n === 1; if (win) sfx("stamp"); onEnd({ win, x: G.bank[0] }); const d = saved();
-    const rows = [0, 1, 2, 3].sort((a, b) => G.bank[b] - G.bank[a] || a - b);
-    $("s-deal").className = "scr"; $("s-deal").innerHTML = `<div class="d-end"><h1>${win ? NEW["ND-win"] : F("ND-lose", { n })}</h1><div class="d-rank">${rows.map((p) => `<div class="${p ? "" : "me"}">${face(p ? WHO[p][0] : "me", 34)}<small>${NEW[p ? WHO[p][1] : "ND-me"]}</small><b>${G.bank[p]}</b></div>`).join("")}</div>
+    const n = R.rank(G), count = (h) => seen.filter((s) => s.includes(h)).length, three = [0, 1, 2, 3, 4].sort((a, b) => count(b) - count(a) || a - b).slice(0, vs ? 2 : 3), win = n === 1, gap = G.bank[0] - G.bank[3], good = vs ? gap > 0 : win; if (good) sfx("stamp");
+    const [k, why] = style(G), title = NEW[STYLE[k]]; onEnd({ win, x: G.bank[0], seed: G.seed, again: !!vs?.again }); const d = saved();
+    const rows = [0, 1, 2, 3].sort((a, b) => G.bank[b] - G.bank[a] || a - b), head = vs ? F(gap > 0 ? "ND-dw" : gap < 0 ? "ND-dl" : "ND-de", { p: pal(vs) }) : win ? NEW["ND-win"] : F("ND-lose", { n });
+    const mine = { G, title, vs: vs && [G.bank[0], G.bank[3]], rows: G.log.map((o, w) => [NEW[ERA[w]], o[0].crash ? null : o[0].x]) }, to = reply; reply = null;
+    $("s-deal").className = "scr"; $("s-deal").innerHTML = `<div class="d-end"><h1>${head}</h1>${vs ? duel() : `<div class="d-rank">${rows.map((p) => `<div class="${p ? "" : "me"}">${face(p ? WHO[p][0] : "me", 34)}<small>${NEW[p ? WHO[p][1] : "ND-me"]}</small><b>${G.bank[p]}</b></div>`).join("")}</div>`}
+      <p class="d-style"><b>${title}</b>${F(WHY[k], { n: why })}</p>
       <h2>${NEW["ND-same"]}</h2><div class="d-pair"><p class="hd"><span></span>${YEAR.map((y) => `<b>${NEW[y]}</b>`).join("")}</p>${three.map((h) => `<p><span>${hazIcon(h, 34)}<small>${NEW[KIND[h]]}</small></span>${WARN.map((w) => `<i>${NEW[w[h]]}</i>`).join("")}</p>`).join("")}</div><p class="d-real">${NEW["ND-real"]}</p>
-      <button type="button" class="btn pri" id="d-again">${NEW["ND-again"]}<small>${F("ND-rec", { n: d.n, w: d.win })}</small></button><div class="d-lk"><button type="button" class="lk" id="d-tut">${NEW["ND-tut"]}</button><button type="button" class="lk" id="d-src">${NEW["ND-src"]}</button></div></div>${disc}`;
-    $("d-src").onclick = sources; $("d-again").focus({ preventScroll: true }); return Promise.race([click("d-again").then(() => false), click("d-tut").then(() => true)]);
+      <div class="d-go2"><button type="button" class="btn ${to ? "" : "pri"}" id="d-again">${vs ? NEW["ND-back"] : NEW["ND-again"]}<small>${vs ? NEW["ND-back2"] : F("ND-rec", { n: d.n, w: d.win })}</small></button><button type="button" class="btn ${to ? "pri" : ""}" id="d-share">${NEW[to ? "ND-send" : "ND-chal"]}<small>${to ? F("ND-send2", { p: pal(to) }) : NEW["ND-chal2"]}</small></button></div><div class="d-lk"><button type="button" class="lk" id="d-tut">${NEW["ND-tut"]}</button><button type="button" class="lk" id="d-src">${NEW["ND-src"]}</button></div></div>${disc}`;
+    $("d-src").onclick = sources; $("d-share").onclick = () => { sfx("tap"); share(mine); }; $(to ? "d-share" : "d-again").focus({ preventScroll: true }); const tut = await Promise.race([click("d-again").then(() => false), click("d-tut").then(() => true)]); if (vs && !tut) reply = vs; vs = null; return tut;
   }
-  async function play(seed) {
-    const my = ++run; let teach = !saved()?.tut; for (let k = 0; my === run; k++) { seen = [[], [], []]; let rode = k > 0;
+  /** chal：朋友的戰帖 {seed, at, name, again}，只用在第一局。 */
+  async function play(chal = null) {
+    const my = ++run; let teach = !saved()?.tut; vs = chal; reply = null; for (let k = 0; my === run; k++) { seen = [[], [], []]; let rode = k > 0;
       if (teach) { G = { wave: -1 }; if (!k && !(await ride(my))) return; rode = true; G = R.practice(); $("s-deal").className = "scr"; const done = await wave(my, true); if (my !== run) return; if (done !== false) await taught(); if (my !== run) return; teach = false; onTaught(); }
-      G = R.newGame(`${seed}/${k}`); while (G.wave < G.waves - 1) { if ((G.wave >= 0 || !rode) && !(await ride(my))) return; $("s-deal").className = "scr"; await wave(my); if (my !== run) return; await after(); if (my !== run) return; } teach = await end(); }
+      G = R.newGame(vs ? vs.seed : next(k)); if (vs) G.ghost = vs.at; while (G.wave < G.waves - 1) { if ((G.wave >= 0 || !rode) && !(await ride(my))) return; $("s-deal").className = "scr"; await wave(my); if (my !== run) return; await after(); if (my !== run) return; } teach = await end(); }
   }
   return { play };
 }
