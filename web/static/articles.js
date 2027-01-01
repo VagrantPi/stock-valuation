@@ -35,6 +35,7 @@
     ["install", 3, "2027-01-01", "手機分期零利率，真的不用多付錢嗎？", "同一支手機有三種價錢，最貴的多付 6,560 元。"],
     ["credit", 3, "2027-01-01", "我沒欠過錢，銀行為什麼不給我辦卡？", "銀行翻開你的檔案，裡面一片空白。"],
     ["scam", 3, "2027-01-02", "老師說保證月賺 5%，可以信嗎？", "1 萬元照這樣賺 10 年會變 349 萬，所以呢？"],
+    ["hike", 3, "2027-01-02", "新聞說升息，跟我的存款有什麼關係？", "存 10 萬多拿 125 元，借 1,000 萬卻多付 1.2 萬。"],
   ];
   const list = R.map(([id, season, date, title, dek]) => ({ id, season, series: SEASON[season], date, title, dek, mins: [0, 2, 2, 1, 5][season], href: `read-${id}.html`, img: `banner/${id}.svg` }));
   const read = () => { try { return JSON.parse(localStorage.getItem("sv.read") || "{}"); } catch { return {}; } };
