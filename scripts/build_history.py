@@ -136,6 +136,22 @@ def latest_shares(fs):
     return out
 
 
+def fix_share_units(fs, tk):
+    """有些財報把股數的單位填錯（以千股或百萬股為單位，卻當成股數申報；例：AXP 2018Q1 寫 861、NVDA 2009～2010 年少三個零）。
+    和整段中位數差到約一千倍、一百萬倍時才補正，其他差異一律不動。"""
+    vs = sorted(f["val"] * f["adj"] for f in fs if f["val"] > 0)
+    if not vs:
+        return
+    mid = vs[len(vs) // 2]
+    for f in fs:
+        x = f["val"] * f["adj"]
+        for k in (1e3, 1e6):
+            if x > 0 and 0.2 < x * k / mid < 5:
+                print(f"  ⚠ {tk} {f['start']}～{f['end']} 股數單位有誤，{f['val']:,.0f} × {k:,.0f}")
+                f["val"] *= k
+                break
+
+
 def split_factor(splits, filed):
     """申報日之後發生的分割累積倍數（EDGAR 數字需乘上它才與今日股價可比）。"""
     f = 1.0
@@ -164,6 +180,7 @@ def build(tk, rf=None, peer=False):
             f["adj"] = split_factor(splits, f["val_filed"]) ** mult
             if k == "dps":
                 f["val"] *= f["adj"]
+    fix_share_units(series["shares"], tk)
     ttm = {k: ttm_series(series[k], tk in ANNUALIZE and not peer) for k in ("revenue", "net_income", "ocf", "capex", "dps",
                                                 "gross_profit", "op_income", "sbc")}
     inst = {k: instants(g, v) for k, v in INSTANT.items()}

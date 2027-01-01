@@ -116,6 +116,7 @@ function drawMain(res) {
   }
   series.push(line("股價", rows.map((r) => [r.date, r.price]), css("--ink"), { lineStyle: { width: 2 }, z: 5 }));
 
+  $("hind").hidden = !(m === "mix" || m in res.river);   // 這兩類用到整段期間的倍數中位數，過去那段會偷看到後來的資料
   const narrow = MOBILE.matches;  // 手機：圖例改單行可左右捲，避免換行蓋到線
   chart("main").setOption({
     animation: false,
