@@ -21,6 +21,8 @@ const FACE = {
   anti: ["#4F7A5B", `<path d="M9 17l2-9 4 3 4-6 4 5 5-4 3 11c-7-5-15-5-22 0z"/>`, `<path d="M16 27l8-2M12 16l6 2M28 15l-5 2"/>`],
   heng: ["#2E3A44", `<path d="M9 18C7 5 33 5 31 18L27 11H11z"/>`, `<path d="M16 26h8M15 34l5-4 5 4"/><path d="M12 19h7v5h-7zM21 19h7v5h-7zM19 21h2"/>`],
 };
+/** 每個人的代表色，座位邊框和介紹卡用。 */
+export const tint = (id) => FACE[id][0];
 export function face(id, s = 34) {
   const [c, hair, extra] = FACE[id];
   return `<svg width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true"><g ${st} stroke-width="1.600"><path d="M5 40c0-14 30-14 30 0z" fill="${c}"/><circle cx="20" cy="19" r="11" fill="#F3D3B5"/><g fill="${I}">${hair}</g></g><circle cx="16" cy="21" r="1.500" fill="${I}"/><circle cx="24" cy="21" r="1.500" fill="${I}"/><g fill="none" stroke="${I}" stroke-width="1.400" stroke-linecap="round">${extra}</g></svg>`;

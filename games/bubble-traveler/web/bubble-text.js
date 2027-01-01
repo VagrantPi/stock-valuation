@@ -37,6 +37,8 @@ export const TEXT = {
   "ND-m6": "唱反調",
   "ND-n7": "阿衡",
   "ND-m7": "只看警訊",
+  "ND-meet": "這桌坐了誰",
+  "ND-new": "換人",
   "ND-got": "稱號 {n}／{all}",
   "ND-got1": "新稱號！",
   "ND-got2": "稱號收集",
