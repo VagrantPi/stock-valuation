@@ -1,7 +1,7 @@
 /** 挑戰連結、玩法稱號、分享文字：純計算，不碰畫面。連結只帶牌的種子、每一波第幾張走、暱稱；沒有伺服器。
  *  網址裡的東西任何人都能改，所以全部用白名單檢查，不對就當作沒有挑戰。 */
 /** 規則版本：會改變「同一個種子發出的牌」的修改，這個數字要加 1，舊連結才不會對到不同的牌。 */
-export const VER = 1;
+export const VER = 2;
 const MAX = 27;
 /** 暱稱：只留文字、數字、空白、表情符號和 . _ -，最多 6 個字。 */
 export const clean = (s) => [...String(s ?? "").normalize("NFC").replace(/[^\p{L}\p{N}\p{Extended_Pictographic} ._-]/gu, "").replace(/\s+/g, " ").trim()].slice(0, 6).join("").trim();

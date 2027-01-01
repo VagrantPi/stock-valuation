@@ -3,7 +3,7 @@
 import * as R from "./bubble-deal.js";
 import { TEXT as NEW } from "./bubble-text.js";
 import { style } from "./bubble-share.js";
-import { hazIcon, face, scene, tint } from "./bubble-art.js";
+import { hazIcon, buyerIcon, face, scene, tint } from "./bubble-art.js";
 
 const F = (id, v = {}) => NEW[id].replace(/\{(\w+)\}/g, (_, k) => v[k]);
 const KIND = ["ND-k0", "ND-k1", "ND-k2", "ND-k3", "ND-k4"], WARN = [["ND-a0", "ND-a1", "ND-a2", "ND-a3", "ND-a4"], ["ND-f0", "ND-f1", "ND-f2", "ND-f3", "ND-f4"], ["ND-b0", "ND-b1", "ND-b2", "ND-b3", "ND-b4"]];
@@ -32,13 +32,13 @@ export function createDeal({ $, show, sfx, buzz, isOpen, still, disc, saved, onE
       <div class="d-who">${[1, 2, 3].map((p) => `<div class="d-p${p === 3 && G.ghost ? " pal" : ""}" id="d-p${p}" style="--who:${tint(who(p))}">${face(who(p), 40)}<span><b>${nm(p)}</b><small>${NEW[p === 3 && G.ghost ? "ND-pal2" : WHO[who(p)][1]]}</small></span><i>${F("ND-has", { x: G.bank[p] })}</i><em hidden></em></div>`).join("")}</div>
       <div class="d-mid"><div class="d-era"><b>${NEW[ERA[w]]}</b><span>${G.W.plan ? NEW["ND-tt"] : F("ND-wave", { n: w + 1, all: G.waves })}</span></div><div class="d-card" id="d-card"></div>
       <div class="d-lamps">${KIND.map((k, h) => `<div id="d-l${h}">${hazIcon(h, 34)}<small>${NEW[k]}</small></div>`).join("")}</div><div class="f-msg" id="d-msg" hidden></div></div>
-      <div class="d-held" id="d-held"><span>${NEW["ND-held"]}<b id="d-x">0</b></span><span class="safe">${NEW["ND-safe"]}<b id="d-b">${G.bank[0]}</b></span></div>
+      <div class="d-held" id="d-held"><span>${NEW["ND-held"]}<b id="d-x">0</b></span><em class="d-pot" id="d-pot" hidden></em><span class="safe">${NEW["ND-safe"]}<b id="d-b">${G.bank[0]}</b></span></div>
       <div class="d-two" id="d-two"><button type="button" class="btn" id="d-hold">${NEW["ND-hold"]}<small>${NEW["ND-hold2"]}</small></button><button type="button" class="btn" id="d-out">${NEW["ND-out"]}<small id="d-o2"></small></button></div><button type="button" class="btn d-skip" id="d-skip" hidden>${NEW["ND-skip"]}</button>${disc}`;
     $("d-set").onclick = settings; $("d-hold").onclick = () => pick?.(false); $("d-out").onclick = () => pick?.(true); $("d-skip").onclick = () => { fast = true; }; lock(true);
   }
   const lock = (on) => { $("d-hold").disabled = $("d-out").disabled = on; };
   /** 練習：一張牌只講一句，壓暗其他地方，要按的那個鍵加亮框。[句子, 亮著的地方, 要按的鍵, 說明放哪裡] */
-  const COACH = [["ND-t0", ["d-card", "d-held"], "d-hold", "top"], ["ND-t1", ["d-card", "d-l1"], "d-hold", "top"], ["ND-t2", ["d-card", "d-held", "d-p1"], "d-out", "low"]];
+  const COACH = [["ND-t0", ["d-card", "d-held"], "d-hold", "top"], ["ND-t1", ["d-card", "d-l1"], "d-hold", "top"], ["ND-t2", ["d-card", "d-held", "d-p1"], "d-hold", "low"], ["ND-t4", ["d-card", "d-held"], "d-out", "low"]];
   function coach(i) {
     const [id, holes, btn, at] = COACH[i], el = document.createElement("div"); el.className = "d-coach"; el.id = "d-coach"; el.innerHTML = `<p>${NEW[id]}</p><button type="button" class="lk">${NEW["ND-tskip"]}</button>`; $("s-deal").append(el);
     $("d-card").classList.remove("in");  // 翻牌動畫停掉再量位置，亮的範圍才對
@@ -47,32 +47,34 @@ export function createDeal({ $, show, sfx, buzz, isOpen, still, disc, saved, onE
   }
   /** 翻開的牌。警訊牌上寫「第幾次」，翻到前面年代看過的警訊，就把當時的樣子一起擺出來。 */
   function card(e) {
-    const w = G.wave, el = $("d-card"), h = e.h, i = G.W.hist.filter((q) => q.v).length - 1; el.className = `d-card ${e.v ? "good" : e.crash ? "boom" : "warn"}`; void el.offsetWidth; if (!still()) el.classList.add("in");
+    const w = G.wave, el = $("d-card"), h = e.h, i = G.W.hist.filter((q) => q.v).length - 1; el.className = `d-card ${e.s ? "buyer" : e.v ? "good" : e.crash ? "boom" : "warn"}`; void el.offsetWidth; if (!still()) el.classList.add("in");
     const was = h === undefined ? -1 : [1, 0].find((k) => k < w && seen[k].includes(h)) ?? -1, old = was < 0 ? "" : `<p class="d-old">${F("ND-old", { y: NEW[YEAR[was]], t: NEW[WARN[was][h]] })}</p>`;
-    el.innerHTML = e.v ? `<div class="d-art">${thing(w, i)}</div><strong>+${e.v}<small>${NEW["ND-pt"]}</small></strong><p>${NEW[NEWS[w][(i + shift) % 6]]}</p><p class="d-sub">${e.n > 1 ? F("ND-share", { n: e.n, x: e.share }) : F("ND-solo", { x: e.share })}</p>`
+    el.innerHTML = e.s ? `<div class="d-ico">${buyerIcon(76)}</div><h2>${NEW["ND-sc"]}</h2><p>${F("ND-sc1", { x: e.pot })}</p><p class="d-sub">${NEW["ND-sc2"]}</p>` : e.v ? `<div class="d-art">${thing(w, i)}</div><strong>+${e.v}<small>${NEW["ND-pt"]}</small></strong><p>${NEW[NEWS[w][(i + shift) % 6]]}</p><p class="d-sub">${e.n > 1 ? F("ND-share", { n: e.n, x: e.share }) : F("ND-solo", { x: e.share })}</p>`
       : `<div class="d-ico">${hazIcon(h, 76)}</div><h2>${NEW[KIND[h]]}</h2><p>${NEW[WARN[w][h]]}</p>${old}<p class="d-sub">${NEW[e.crash ? "ND-two" : "ND-one"]}</p>`;
     say(el.innerText);
   }
-  let shift = 0;
-  const held = () => { $("d-x").textContent = G.W.in.includes(0) ? G.W.held : 0; $("d-b").textContent = G.bank[0]; $("d-o2").textContent = F("ND-out2", { x: G.W.held }); };
+  let shift = 0, mine = 0;
+  const held = () => { const c = $("d-pot"); c.className = "d-pot"; c.hidden = !G.W.pot; c.innerHTML = buyerIcon(18) + F("ND-pot", { x: G.W.pot }); $("d-x").textContent = G.W.in.includes(0) ? G.W.held : 0; $("d-b").textContent = G.bank[0]; $("d-o2").textContent = F("ND-out2", { x: G.W.held }); };
   /** 這次的選擇看得出他的個性嗎？看得出來就讓那行字跳一下。prev：上一張有人走；k：亮幾盞燈。 */
   const typical = (id, out, prev, k) => ({ fan: out && prev, le: !out && (prev || k >= 2), anti: out !== prev, pal: false })[id] ?? out;
   async function wave(my, teach = false) {
-    const W = teach ? G.W : R.open(G); fast = false; shift = teach ? 1 : Math.floor(W.r() * 6); draw(); held();
+    const W = teach ? G.W : R.open(G); fast = false; mine = 0; shift = teach ? 1 : Math.floor(W.r() * 6); draw(); held();
     while (!W.over && my === run) {
       const e = R.flip(G); card(e); if (e.h !== undefined) { $(`d-l${e.h}`).className = e.crash ? "on boom" : "on"; if (!teach && !seen[G.wave].includes(e.h)) seen[G.wave].push(e.h); }
-      sfx(e.crash ? "crash" : e.v ? "gain" : "haz"); if (e.crash) { $("s-deal").classList.add("crash"); if (W.out[0].crash) buzz([40, 60, 40]); for (const p of [1, 2, 3]) if (W.out[p].crash) { const t = $(`d-p${p}`).querySelector("em"); t.hidden = false; t.className = "zero"; t.textContent = NEW["ND-zero"]; } await wait(1500, my); break; } held();
+      sfx(e.crash ? "crash" : e.v || e.s ? "gain" : "haz"); if (e.crash) { $("s-deal").classList.add("crash"); if (W.out[0].crash) buzz([40, 60, 40]); for (const p of [1, 2, 3]) if (W.out[p].crash) { const t = $(`d-p${p}`).querySelector("em"); t.hidden = false; t.className = "zero"; t.textContent = NEW["ND-zero"]; } await wait(1500, my); break; } held();
       let me = false; if (W.in.includes(0)) { await wait(350, my); if (my !== run) return; lock(false); if (teach) coach(W.i - 1); me = await new Promise((r) => (pick = r)); pick = null; if (my !== run) return; if (teach) { hush(); $("d-coach").remove(); if (me === null) return false; } lock(true); $(me ? "d-out" : "d-hold").classList.add("sel"); sfx("tap"); } else await wait(1100, my);
-      const was = [...W.in], prev = !!W.left.at(-1)?.length, k = R.lit(G), go = R.choose(G, me); if (my !== run) return;
+      const was = [...W.in], pot = W.pot, prev = !!W.left.at(-1)?.length, k = R.lit(G), go = R.choose(G, me); if (my !== run) return;
       // 同時亮出選擇
       for (const p of [1, 2, 3]) if (was.includes(p)) { const b = $(`d-p${p}`), t = b.querySelector("em"), out = go.includes(p); t.hidden = false; t.textContent = NEW[out ? "ND-out" : "ND-hold"]; t.className = out ? "out" : ""; b.classList.toggle("hit", typical(who(p), out, prev, k)); if (out) { b.classList.add("gone"); b.querySelector("i").textContent = F("ND-has", { x: G.bank[p] }); } }
-      if (go.length) { sfx("out"); if (me) buzz(25); say(go.filter(Boolean).map((p) => `${nm(p)} ${NEW["ND-out"]}`).join("，")); } held(); if (me) { $("d-two").hidden = true; $("d-skip").hidden = false; }
+      const got = W.got, chip = (t, c) => { const e = $("d-pot"); e.hidden = false; e.className = `d-pot ${c}`; e.textContent = t; }; if (got?.p) $(`d-p${got.p}`).querySelector("em").textContent = F("ND-took", { x: got.x });
+      if (go.length) { sfx(got?.p === 0 ? "stamp" : "out"); if (me) buzz(25); say(go.filter(Boolean).map((p) => `${nm(p)} ${NEW["ND-out"]}`).join("，")); } held(); if (got) chip(F(got.p ? "ND-took" : "ND-mine", { x: got.x }), got.p ? "miss" : "win"); else if (pot && go.length > 1) chip(NEW["ND-clash"], "miss"); if (me) { mine = got?.p === 0 ? 1 : pot && go.length > 1 ? 2 : 0; $("d-two").hidden = true; $("d-skip").hidden = false; }
       await wait(go.length ? 1100 : 700, my); if (my !== run) return; for (const b of document.querySelectorAll("#s-deal .sel")) b.classList.remove("sel"); for (const p of [1, 2, 3]) $(`d-p${p}`).classList.remove("hit"); for (const p of W.in) if (p) $(`d-p${p}`).querySelector("em").hidden = true;
     }
   }
   /** 只講一句，講的是玩家剛剛那個決定。 */
   function lesson() {
     const W = G.W, o = W.out[0]; if (o.crash) return [F("ND-r0", { x: W.lost }), F("ND-s0", { w: NEW[KIND[W.crash]] })];
+    if (mine) return [F("ND-r1", { x: o.x }), mine === 1 ? F("ND-s5", { x: o.s }) : NEW["ND-s6"]];
     const top = R.best(G), near = W.crash !== null && W.i - o.at <= 2; return [F("ND-r1", { x: o.x }), near ? F("ND-s1", { n: W.i - o.at }) : top >= o.x + 6 ? F("ND-s2", { m: top }) : W.crash !== null ? NEW["ND-s3"] : NEW["ND-s4"]];
   }
   /** 每局開場先介紹同桌三位；和上一局不同的人標「換人」。 */

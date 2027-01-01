@@ -21,6 +21,8 @@ const FACE = {
   anti: ["#4F7A5B", `<path d="M9 17l2-9 4 3 4-6 4 5 5-4 3 11c-7-5-15-5-22 0z"/>`, `<path d="M16 27l8-2M12 16l6 2M28 15l-5 2"/>`],
   heng: ["#2E3A44", `<path d="M9 18C7 5 33 5 31 18L27 11H11z"/>`, `<path d="M16 26h8M15 34l5-4 5 4"/><path d="M12 19h7v5h-7zM21 19h7v5h-7zM19 21h2"/>`],
 };
+/** 大買家：一張掛著繩子的標價牌。 */
+export const buyerIcon = (s = 28) => `<svg class="hi" width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 14 15 3h12l2 2v12L18 28a2 2 0 0 1-3 0L4 17a2 2 0 0 1 0-3z" fill="#FFE58A" ${st}/><circle cx="23" cy="9" r="2.200" fill="${I}"/><path d="M11 16l5 5M15 12l5 5" fill="none" stroke="${I}" stroke-width="1.800" stroke-linecap="round"/></svg>`;
 /** 每個人的代表色，座位邊框和介紹卡用。 */
 export const tint = (id) => FACE[id][0];
 export function face(id, s = 34) {
