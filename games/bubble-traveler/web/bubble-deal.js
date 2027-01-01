@@ -14,19 +14,20 @@ export function rngOf(...keys) {
 }
 export const GOOD = [8, 8, 8, 12, 12, 12, 16, 16, 24, 24, 32, 32], KINDS = 5, COPIES = 3;
 const MEAN = GOOD.reduce((a, b) => a + b, 0) / GOOD.length;
-/** 座位 0 是玩家；1 小安：容易怕；2 老K：會算；3 阿凡：跟風。 */
-export const BOTS = ["you", "scared", "calc", "herd"];
-export const newGame = (seed, waves = 3) => ({ seed, waves, wave: -1, bank: [0, 0, 0, 0], copies: Array(KINDS).fill(COPIES), W: null, log: [], ghost: null });
+/** 對手七人，每局由種子抽三位坐 1–3 號位；座位 0 是玩家。an 小安容易怕、k 老K會算、fan 阿凡愛跟風、le 阿樂從不先走、mei 梅姐賺了就走、anti 小反唱反調、heng 阿衡只看警訊。 */
+export const CAST = ["an", "k", "fan", "le", "mei", "anti", "heng"];
+const draw3 = (seed) => { const r = rngOf(seed, "cast"), a = [...CAST]; return [0, 1, 2].map(() => a.splice(Math.floor(r() * a.length), 1)[0]); };
+export const newGame = (seed, waves = 3, cast = draw3(seed)) => ({ seed, cast, waves, wave: -1, bank: [0, 0, 0, 0], copies: Array(KINDS).fill(COPIES), W: null, log: [], ghost: null });
 /** 這副牌照順序翻下去，會崩在哪一種警訊。 */
 const doom = (d) => { const s = new Set(); for (const c of d) if (c.h !== undefined) { if (s.has(c.h)) return c.h; s.add(c.h); } return null; };
 /** 開一波：第一張一定是好消息。上一波那副牌會崩在哪一種，下一波就少一張；只看牌、不看有沒有人走光，所以同一個種子三波的牌永遠一樣（挑戰連結靠這個）。 */
 export function open(G) {
   if (G.W) { const h = doom(G.W.deck); if (h !== null) G.copies[h]--; } G.wave++; const r = rngOf(G.seed, "deal", G.wave), d = [...GOOD.map((v) => ({ v })), ...G.copies.flatMap((n, h) => Array.from({ length: n }, () => ({ h })))];
   for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } const f = d.findIndex((c) => c.v); [d[0], d[f]] = [d[f], d[0]];
-  G.W = { r, deck: d, i: 0, in: [0, 1, 2, 3], held: 0, lit: Array(KINDS).fill(false), crash: null, over: false, out: [null, null, null, null], left: [], hist: [], mood: [0, 9 + r() * 9, .6 + r() * 1, r()] }; return G.W;
+  G.W = { r, deck: d, i: 0, in: [0, 1, 2, 3], held: 0, lit: Array(KINDS).fill(false), crash: null, over: false, out: [null, null, null, null], left: [], hist: [], mood: [0, 1, 2, 3].map((p) => rngOf(G.seed, "mood", G.wave, p)()) }; return G.W;
 }
 /** 新手練習：固定四張牌。好消息 → 警訊亮燈（小安走）→ 好消息、人少分得多 → 同一種警訊再來，崩盤。 */
-export function practice() { const G = newGame("practice", 1), W = open(G); W.deck = [{ v: 8 }, { h: 1 }, { v: 24 }, { h: 1 }]; W.plan = [0, 2, 99, 99]; return G; }
+export function practice() { const G = newGame("practice", 1, ["an", "k", "fan"]), W = open(G); W.deck = [{ v: 8 }, { h: 1 }, { v: 24 }, { h: 1 }]; W.plan = [0, 2, 99, 99]; return G; }
 /** 翻一張。回傳 {v, h, share, crash}。 */
 export function flip(G) {
   const W = G.W, c = W.deck[W.i++]; let share = 0; if (c.v) { share = Math.floor(c.v / W.in.length); W.held += share; } else if (W.lit[c.h]) { W.crash = c.h; W.over = true; W.lost = W.held; for (const p of W.in) W.out[p] = { x: 0, at: W.i, k: lamps(W), crash: true }; G.log[G.wave] = W.out; } else W.lit[c.h] = true;
@@ -38,9 +39,16 @@ const lamps = (W) => W.lit.filter(Boolean).length;
 /** 對手只看檯面上看得到的：亮幾盞燈、記著幾點、上一張誰走了。朋友的戰帖坐 3 號位，照他當時第幾張走；0＝抱到崩盤。 */
 export function bot(G, p) {
   if (G.W.plan) return G.W.i >= G.W.plan[p]; if (p === 3 && G.ghost) { const t = G.ghost[G.wave]; return t > 0 && G.W.i >= t; } const W = G.W, k = lamps(W), n = W.in.length, m = W.mood[p], r = rngOf(G.seed, "bot", G.wave, W.i, p)();
-  if (p === 1) return W.held >= m || r < [0, .1, .3, .55, .8, 1][k];
-  if (p === 2) { const q = risk(G), gain = (1 - q) * .5 * MEAN / Math.max(1, n - .5); return q * W.held > gain * m; }
-  const gone = W.left.at(-1)?.length || 0; return gone ? r < .35 + .2 * gone : k >= 4 ? r < .5 : r < .04;
+  const gone = W.left.at(-1)?.length || 0;
+  switch (G.cast[p - 1]) {
+    case "an": return W.held >= 9 + m * 9 || r < [0, .1, .3, .55, .8, 1][k];
+    case "k": { const q = risk(G), gain = (1 - q) * .5 * MEAN / Math.max(1, n - .5); return q * W.held > gain * (.6 + m); }
+    case "fan": return gone ? r < .35 + .2 * gone : r < [.02, .03, .08, .3, .6, 1][k];
+    case "le": return false;
+    case "mei": return W.held >= 10 + m * 6 || r < .06 * k;
+    case "anti": return n === 1 ? r < .15 + .1 * k : gone ? r < .03 : W.i > 1 && r < .1 + .1 * k;
+    case "heng": return k >= 3;
+  }
 }
 /** 大家同時亮出選擇。me：玩家要不要出場。回傳這次走的座位。 */
 export function choose(G, me) {

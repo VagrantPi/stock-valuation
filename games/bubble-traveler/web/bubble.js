@@ -9,9 +9,9 @@ const Q = new URLSearchParams(location.search);
 
 // ───────── 存檔（沿用試玩版的鍵，只留用得到的欄位）─────────
 const KEY = "sv.bubble", SET = { sfx: true, buzz: true, still: null, big: false };
-let D = { v: 1, ok: false, set: { ...SET }, deal: { n: 0, win: 0, best: 0, tut: 0, name: "", seen: [] } };
+let D = { v: 1, ok: false, set: { ...SET }, deal: { n: 0, win: 0, best: 0, tut: 0, name: "", seen: [], styles: [] } };
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o?.v === 1) D = { v: 1, ok: !!o.ok, set: Object.fromEntries(Object.keys(SET).map((k) => [k, o.set?.[k] ?? SET[k]])), deal: { ...D.deal, ...o.deal } }; } catch {}
-D.deal.name = clean(D.deal.name); if (!Array.isArray(D.deal.seen)) D.deal.seen = [];
+D.deal.name = clean(D.deal.name); if (!Array.isArray(D.deal.seen)) D.deal.seen = []; D.deal.styles = Array.isArray(D.deal.styles) ? [...new Set(D.deal.styles)].filter((i) => Number.isInteger(i) && i >= 0 && i < 7) : [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch {} };
 const sysStill = matchMedia("(prefers-reduced-motion: reduce)");
 const still = () => D.set.still ?? sysStill.matches;
@@ -75,6 +75,9 @@ function share({ G, title, rows, vs }) {
   if ($("sh-o")) $("sh-o").onclick = () => navigator.share({ text, url: url() }).catch(() => {});
 }
 
+/** 稱號收集：拿過的亮起來，還沒拿到的只有名字。 */
+const album = (a) => ask(`<h2>${C["ND-got2"]}</h2><ul class="alb">${a.map(([t, on]) => `<li class="${on ? "on" : ""}">${on ? "✓ " : ""}${t}</li>`).join("")}</ul><p>${C["ND-got3"]}</p>`, [[C.CM11, 0]], 0);
+
 // ───────── 教學的亮框 ─────────
 let lit = null;
 /** 壓暗畫面，只留 holes 亮著；rings 那幾塊再加跳動的青色框。 */
@@ -88,10 +91,10 @@ addEventListener("resize", () => { if (lit) light(...lit); });
 
 // ───────── 開始 ─────────
 const show = (s) => { document.body.dataset.scr = s; hush(); $("load").hidden = true; };
-const deal = createDeal({ $, show, sfx, buzz, isOpen, still, light, hush, settings, sources, share, disc: DISC, saved: () => D.deal, speed: Math.min(8, +Q.get("speed") || 1),
+const deal = createDeal({ $, show, sfx, buzz, isOpen, still, light, hush, settings, sources, share, album, disc: DISC, saved: () => D.deal, speed: Math.min(8, +Q.get("speed") || 1),
   onTaught: () => { D.deal.tut = 1; save(); }, next: (k) => (Q.get("seed") ? `${Q.get("seed").replace(/[^a-z0-9]/g, "").slice(0, 8)}${k}` : Array.from(crypto.getRandomValues(new Uint8Array(7)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("")),
   // 玩過的牌再玩一次不算紀錄，也記下來提醒「你玩過」
-  onEnd: ({ win, x, seed, again }) => { const d = D.deal; if (!again) { d.n++; d.win += +win; d.best = Math.max(d.best, x); } d.seen = [seed, ...d.seen.filter((s) => s !== seed)].slice(0, 30); save(); } });
+  onEnd: ({ win, x, seed, again, style }) => { const d = D.deal; d.fresh = !again && !d.styles.includes(style); if (d.fresh) d.styles.push(style); if (!again) { d.n++; d.win += +win; d.best = Math.max(d.best, x); } d.seen = [seed, ...d.seen.filter((s) => s !== seed)].slice(0, 30); save(); } });
 applySet(); sysStill.addEventListener("change", applySet);
 if (!D.ok) {
   show("home"); $("s-home").innerHTML = `<h1 class="logo">${C.HM01}</h1>${scene("home")}`;

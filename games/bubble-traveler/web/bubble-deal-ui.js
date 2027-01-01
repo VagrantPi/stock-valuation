@@ -8,7 +8,8 @@ import { hazIcon, face, scene } from "./bubble-art.js";
 const F = (id, v = {}) => NEW[id].replace(/\{(\w+)\}/g, (_, k) => v[k]);
 const KIND = ["ND-k0", "ND-k1", "ND-k2", "ND-k3", "ND-k4"], WARN = [["ND-a0", "ND-a1", "ND-a2", "ND-a3", "ND-a4"], ["ND-f0", "ND-f1", "ND-f2", "ND-f3", "ND-f4"], ["ND-b0", "ND-b1", "ND-b2", "ND-b3", "ND-b4"]];
 const NEWS = [["ND-c0", "ND-c1", "ND-c2", "ND-c3", "ND-c4", "ND-c5"], ["ND-g0", "ND-g1", "ND-g2", "ND-g3", "ND-g4", "ND-g5"], ["ND-d0", "ND-d1", "ND-d2", "ND-d3", "ND-d4", "ND-d5"]];
-const ERA = ["ND-e0", "ND-e1", "ND-e2"], YEAR = ["ND-y0", "ND-y1", "ND-y2"], ARRIVE = ["ND-i0", "ND-i1", "ND-i2"], RIDE = ["home", "taipei", "p0"], WHO = [null, ["an", "ND-n1", "ND-m1"], ["k", "ND-n2", "ND-m2"], ["fan", "ND-n3", "ND-m3"]];
+const ERA = ["ND-e0", "ND-e1", "ND-e2"], YEAR = ["ND-y0", "ND-y1", "ND-y2"], ARRIVE = ["ND-i0", "ND-i1", "ND-i2"], RIDE = ["home", "taipei", "p0"], WHO = { an: ["ND-n1", "ND-m1"], k: ["ND-n2", "ND-m2"], fan: ["ND-n3", "ND-m3"], le: ["ND-n4", "ND-m4"], mei: ["ND-n5", "ND-m5"], anti: ["ND-n6", "ND-m6"], heng: ["ND-n7", "ND-m7"] };
+const STYLE = ["ND-v0", "ND-v1", "ND-v2", "ND-v3", "ND-v4", "ND-v5", "ND-v6"], WHY = ["ND-w0", "ND-w1", "ND-w2", "ND-w3", "ND-w4", "ND-w5", "ND-w6"];
 
 /** 好消息的圖：東西每漲一次就大一點。0 鬱金香、1 紙本股票、2 手機上的走勢。 */
 const BG = (id, a, b) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path d="M-400-400h1160v980H-400z" fill="url(#${id})"/>`;
@@ -17,18 +18,18 @@ const THING = [(k) => `${BG("dg0", "#3D4A53", "#D6BE8E")}<path d="M-400 158h1160
   (k) => `${BG("dg1", "#1B2630", "#4C5A63")}<g transform="translate(180 168) scale(${k})"><rect x="-34" y="-118" width="68" height="118" rx="9" fill="#0B0E10" stroke="#8B98A1" stroke-width="3"/><path d="M-27-108h54v96h-54z" fill="#F4EFE3"/><path d="M-21-26l11-8 9 5 10-24 7 6 8-38" fill="none" stroke="#C2502E" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`];
 const thing = (w, i) => `<svg class="art" viewBox="95 0 170 180" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${THING[w](Math.min(1.35, .7 + i * .13))}</svg>`;
 
-export function createDeal({ $, show, sfx, buzz, isOpen, still, disc, saved, onEnd, settings, sources, light, hush, onTaught, next, share, speed = 1 }) {
+export function createDeal({ $, show, sfx, buzz, isOpen, still, disc, saved, onEnd, settings, sources, light, hush, onTaught, next, share, album, speed = 1 }) {
   let run = 0, G = null, vs = null, reply = null, pick = null, fast = false, seen = [[], [], []];
   const wait = async (ms, my) => { for (let t = 0; t < ms / (fast ? 6 : speed) && my === run; t += 30) { await new Promise((r) => setTimeout(r, 30)); while (my === run && (isOpen() || document.hidden)) await new Promise((r) => setTimeout(r, 100)); } };
   /** 座位上的名字：接戰帖時，3 號位是朋友。暱稱在 bubble-share.js 已用白名單洗過。 */
-  const pal = (c) => c?.name || NEW["ND-pal"], nm = (p) => (p === 3 && G.ghost ? pal(vs) : NEW[WHO[p][1]]), STYLE = ["ND-v0", "ND-v1", "ND-v2", "ND-v3", "ND-v4", "ND-v5", "ND-v6"], WHY = ["ND-w0", "ND-w1", "ND-w2", "ND-w3", "ND-w4", "ND-w5", "ND-w6"];
+  const pal = (c) => c?.name || NEW["ND-pal"], who = (p) => (!p ? "me" : p === 3 && G.ghost ? "pal" : G.cast[p - 1]), nm = (p) => (p ? (p === 3 && G.ghost ? pal(vs) : NEW[WHO[who(p)][0]]) : NEW["ND-me"]);
   const say = (t) => { $("live").textContent = t.replace(/<[^>]+>/g, " "); };
   const click = (id) => new Promise((r) => ($(id).onclick = () => { sfx("tap"); r(); }));
 
   function draw() {
     const w = G.wave; show("deal");
     $("s-deal").innerHTML = `<div class="f-top"><div class="f-goal">${NEW["ND-goal"]}</div><button type="button" class="lk" id="d-set">${NEW["CM14"]}</button></div>
-      <div class="d-who">${[1, 2, 3].map((p) => `<div class="d-p${p === 3 && G.ghost ? " pal" : ""}" id="d-p${p}">${face(WHO[p][0], 40)}<span><b>${nm(p)}</b><small>${NEW[p === 3 && G.ghost ? "ND-pal2" : WHO[p][2]]}</small></span><i>${F("ND-has", { x: G.bank[p] })}</i><em hidden></em></div>`).join("")}</div>
+      <div class="d-who">${[1, 2, 3].map((p) => `<div class="d-p${p === 3 && G.ghost ? " pal" : ""}" id="d-p${p}">${face(who(p), 40)}<span><b>${nm(p)}</b><small>${NEW[p === 3 && G.ghost ? "ND-pal2" : WHO[who(p)][1]]}</small></span><i>${F("ND-has", { x: G.bank[p] })}</i><em hidden></em></div>`).join("")}</div>
       <div class="d-mid"><div class="d-era"><b>${NEW[ERA[w]]}</b><span>${G.W.plan ? NEW["ND-tt"] : F("ND-wave", { n: w + 1, all: G.waves })}</span></div><div class="d-card" id="d-card"></div>
       <div class="d-lamps">${KIND.map((k, h) => `<div id="d-l${h}">${hazIcon(h, 34)}<small>${NEW[k]}</small></div>`).join("")}</div><div class="f-msg" id="d-msg" hidden></div></div>
       <div class="d-held" id="d-held"><span>${NEW["ND-held"]}<b id="d-x">0</b></span><span class="safe">${NEW["ND-safe"]}<b id="d-b">${G.bank[0]}</b></span></div>
@@ -81,14 +82,14 @@ export function createDeal({ $, show, sfx, buzz, isOpen, still, disc, saved, onE
   const duel = () => `<div class="d-duel"><p class="hd"><span></span><b>${NEW["ND-me"]}</b><b>${pal(vs)}</b></p>${G.log.map((o, w) => `<p><span>${NEW[YEAR[w]]}</span>${[0, 3].map((p) => `<i class="${o[p].crash ? "zero" : ""}">${o[p].crash ? NEW["ND-zero"] : F("ND-at", { n: o[p].at, x: o[p].x })}</i>`).join("")}</p>`).join("")}<p class="sum"><span>${NEW["ND-sum"]}</span><b>${G.bank[0]}</b><b>${G.bank[3]}</b></p></div>`;
   async function end() {
     const n = R.rank(G), count = (h) => seen.filter((s) => s.includes(h)).length, three = [0, 1, 2, 3, 4].sort((a, b) => count(b) - count(a) || a - b).slice(0, vs ? 2 : 3), win = n === 1, gap = G.bank[0] - G.bank[3], good = vs ? gap > 0 : win; if (good) sfx("stamp");
-    const [k, why] = style(G), title = NEW[STYLE[k]]; onEnd({ win, x: G.bank[0], seed: G.seed, again: !!vs?.again }); const d = saved();
+    const [k, why] = style(G), title = NEW[STYLE[k]]; onEnd({ win, x: G.bank[0], seed: G.seed, again: !!vs?.again, style: k }); const d = saved(), fresh = d.fresh;
     const rows = [0, 1, 2, 3].sort((a, b) => G.bank[b] - G.bank[a] || a - b), head = vs ? F(gap > 0 ? "ND-dw" : gap < 0 ? "ND-dl" : "ND-de", { p: pal(vs) }) : win ? NEW["ND-win"] : F("ND-lose", { n });
     const mine = { G, title, vs: vs && [G.bank[0], G.bank[3]], rows: G.log.map((o, w) => [NEW[ERA[w]], o[0].crash ? null : o[0].x]) }, to = reply; reply = null;
-    $("s-deal").className = "scr"; $("s-deal").innerHTML = `<div class="d-end"><h1>${head}</h1>${vs ? duel() : `<div class="d-rank">${rows.map((p) => `<div class="${p ? "" : "me"}">${face(p ? WHO[p][0] : "me", 34)}<small>${NEW[p ? WHO[p][1] : "ND-me"]}</small><b>${G.bank[p]}</b></div>`).join("")}</div>`}
-      <p class="d-style"><b>${title}</b>${F(WHY[k], { n: why })}</p>
+    $("s-deal").className = "scr"; $("s-deal").innerHTML = `<div class="d-end"><h1>${head}</h1>${vs ? duel() : `<div class="d-rank">${rows.map((p) => `<div class="${p ? "" : "me"}">${face(who(p), 34)}<small>${nm(p)}</small><b>${G.bank[p]}</b></div>`).join("")}</div>`}
+      <p class="d-style"><b>${title}</b>${F(WHY[k], { n: why })}<button type="button" class="lk${fresh ? " new" : ""}" id="d-got">${fresh ? NEW["ND-got1"] : ""}${F("ND-got", { n: d.styles.length, all: STYLE.length })}</button></p>
       <h2>${NEW["ND-same"]}</h2><div class="d-pair"><p class="hd"><span></span>${YEAR.map((y) => `<b>${NEW[y]}</b>`).join("")}</p>${three.map((h) => `<p><span>${hazIcon(h, 34)}<small>${NEW[KIND[h]]}</small></span>${WARN.map((w) => `<i>${NEW[w[h]]}</i>`).join("")}</p>`).join("")}</div><p class="d-real">${NEW["ND-real"]}</p>
       <div class="d-go2"><button type="button" class="btn ${to ? "" : "pri"}" id="d-again">${vs ? NEW["ND-back"] : NEW["ND-again"]}<small>${vs ? NEW["ND-back2"] : F("ND-rec", { n: d.n, w: d.win })}</small></button><button type="button" class="btn ${to ? "pri" : ""}" id="d-share">${NEW[to ? "ND-send" : "ND-chal"]}<small>${to ? F("ND-send2", { p: pal(to) }) : NEW["ND-chal2"]}</small></button></div><div class="d-lk"><button type="button" class="lk" id="d-tut">${NEW["ND-tut"]}</button><button type="button" class="lk" id="d-src">${NEW["ND-src"]}</button></div></div>${disc}`;
-    $("d-src").onclick = sources; $("d-share").onclick = () => { sfx("tap"); share(mine); }; $(to ? "d-share" : "d-again").focus({ preventScroll: true }); const tut = await Promise.race([click("d-again").then(() => false), click("d-tut").then(() => true)]); if (vs && !tut) reply = vs; vs = null; return tut;
+    $("d-src").onclick = sources; $("d-got").onclick = () => album(STYLE.map((id, i) => [NEW[id], d.styles.includes(i)])); $("d-share").onclick = () => { sfx("tap"); share(mine); }; $(to ? "d-share" : "d-again").focus({ preventScroll: true }); const tut = await Promise.race([click("d-again").then(() => false), click("d-tut").then(() => true)]); if (vs && !tut) reply = vs; vs = null; return tut;
   }
   /** chal：朋友的戰帖 {seed, at, name, again}，只用在第一局。 */
   async function play(chal = null) {
