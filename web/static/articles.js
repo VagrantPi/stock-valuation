@@ -32,6 +32,7 @@
     ["oddlot", 3, "2026-12-30", "一張股票要上百萬，學生怎麼買？", "台積電一張 214 萬，其實可以只買 1 股。"],
     ["fx", 3, "2026-12-30", "去日本玩，現在換錢划算嗎？", "換 10 萬日圓，最便宜和最貴差多少？"],
     ["pay", 3, "2027-01-01", "打工薪水為什麼少一截？", "做了 40 小時，戶頭少了 288 元，去哪了？"],
+    ["install", 3, "2027-01-01", "手機分期零利率，真的不用多付錢嗎？", "同一支手機有三種價錢，最貴的多付 6,946 元。"],
   ];
   const list = R.map(([id, season, date, title, dek]) => ({ id, season, series: SEASON[season], date, title, dek, mins: [0, 2, 2, 1, 5][season], href: `read-${id}.html`, img: `banner/${id}.svg` }));
   const read = () => { try { return JSON.parse(localStorage.getItem("sv.read") || "{}"); } catch { return {}; } };
