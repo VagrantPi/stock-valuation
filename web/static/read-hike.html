@@ -134,7 +134,7 @@
       const a2 = clamp((u - 1.15) / .2), g2 = sm(clamp((u - 1.45) / .3)), a3 = clamp((u - 2.2) / .3), s = k * .92;
       P(A, xa, gy, s, mix(.999, 1, a2)); const gh = Math.max(1.500, bh * .125) * g2; gain.setAttribute("x", xa - 25 * s); gain.setAttribute("width", 50 * s); gain.setAttribute("y", gy - 91 * s - gh); gain.setAttribute("height", gh); gain.setAttribute("opacity", g2);
       // 收尾：那一片 125 元飛到 1.2 萬旁邊比大小
-      const f = sm(clamp((v - .18) / .5)), gx = mix(xa, xs - bw * 1.25, f); gain.setAttribute("x", gx - 25 * s * mix(1, bw / (50 * s), f)); gain.setAttribute("width", mix(50 * s, bw, f)); gain.setAttribute("y", mix(gy - 91 * s - gh, gy - NB * bh * .62, f) - Math.sin(Math.PI * f) * 46 * k - 0);
+      const f = sm(clamp((v - .18) / .5)), gx = mix(xa, xs - bw * 2, f); gain.setAttribute("x", gx - 25 * s * mix(1, bw / (50 * s), f)); gain.setAttribute("width", mix(50 * s, bw, f)); gain.setAttribute("y", mix(gy - 91 * s - gh, gy - NB * bh * .62, f) - Math.sin(Math.PI * f) * 46 * k - 0);
       P(Bk, xo, gy, s, a3 * .6);
       T(lA, xa, gy + 23, clamp((u - .6) / .3), "存 10 萬"); T(rA, xa, gy - 91 * s - 24, a2 * clamp(2.2 - u + 1.4), g2 > .5 ? "1.825%" : "1.7%"); T(lB, xo, gy + 23, a3, "去年存的"); T(rB, xo, gy - 91 * s - 10, a3, "還是 1.7%"); T(pA, gx, mix(gy - 91 * s, gy - NB * bh * .62, f) - Math.sin(Math.PI * f) * 46 * k - 9, g2, "+125 元");
       pA.setAttribute("style", "fill:#4E7A52;font-weight:800"); pD.setAttribute("style", "fill:#A8452F;font-weight:800");
