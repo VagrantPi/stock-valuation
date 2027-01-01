@@ -18,6 +18,8 @@ export const SCOOP = { n: 2, v: 15 };
 const MEAN = GOOD.reduce((a, b) => a + b, 0) / GOOD.length;
 /** 對手七人，每局由種子抽三位坐 1–3 號位；座位 0 是玩家。an 小安容易怕、k 老K會算、fan 阿凡愛跟風、le 阿樂從不先走、mei 梅姐賺了就走、anti 小反唱反調、heng 阿衡只看警訊。 */
 export const CAST = ["an", "k", "fan", "le", "mei", "anti", "heng"];
+/** 六關的同桌，由好應付到難；最後一關（現在）隨機抽。七個人都會出場。難度依 deal_sim.mjs 的各桌勝率排。 */
+export const TABLES = [["an", "fan", "le"], ["fan", "mei", "anti"], ["an", "mei", "heng"], ["k", "le", "anti"], ["k", "fan", "heng"], null];
 /** 桌上有大買家時，每個人每一張搶著走的機會；沒列的人不為所動。 */
 export const WANT = { an: .3, k: .45, fan: .15, mei: .75, anti: .3 };
 const draw3 = (seed) => { const r = rngOf(seed, "cast"), a = [...CAST]; return [0, 1, 2].map(() => a.splice(Math.floor(r() * a.length), 1)[0]); };

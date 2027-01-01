@@ -1,4 +1,4 @@
-/** 玩家看得到的所有文字。牌文每句 16 字以內；1637、1990 要對得上 SOURCES，改了先查證。「現在」不寫公司名、不給買賣建議。
+/** 玩家看得到的所有文字。牌文每句 16 字以內；五個年代的牌文和結局（ND-z）要對得上 SOURCES（順序：1637、1720、1929、1990、2000），改了先查證。「現在」不寫公司名、不給買賣建議。
  *  CM、FI、ST、HM 開頭的是定稿原文（含免責說明），不要改寫；AB 開頭的是配合這一版改寫的說明，要請律師一起看。 */
 export const TEXT = {
   "ND-goal": "崩盤前出場，收得比對手多。",
@@ -92,6 +92,71 @@ export const TEXT = {
   "ND-next": "搭泡沫號離開",
   "ND-see": "看誰贏了",
   "ND-again": "再玩一局",
+  "ND-e3": "1720 英國",
+  "ND-e4": "1929 美國",
+  "ND-e5": "2000 美國",
+  "ND-y3": "1720",
+  "ND-y4": "1929",
+  "ND-y5": "2000",
+  "ND-i3": "泡沫號載你來到倫敦的交易巷。",
+  "ND-i4": "泡沫號載你來到華爾街。",
+  "ND-i5": "泡沫號載你來到網路剛起飛的年代。",
+  "ND-h0": "咖啡館擠滿人，都在談南海",
+  "ND-h1": "男僕也拿積蓄搶著買",
+  "ND-h2": "承諾的貿易利潤，一直沒出現",
+  "ND-h3": "公司借錢給人買自家股票",
+  "ND-h4": "國會通過《泡沫法》管募股",
+  "ND-o0": "南海公司接手國債",
+  "ND-o1": "國會通過換債方案",
+  "ND-o2": "新股只付頭期款就能買",
+  "ND-o3": "連國王都買了南海股票",
+  "ND-o4": "半年從一百多鎊漲到上千鎊",
+  "ND-o5": "巴黎、阿姆斯特丹也在漲",
+  "ND-j0": "雜誌教大家：人人都該變有錢",
+  "ND-j1": "上班族把積蓄投進股市",
+  "ND-j2": "景氣已放慢，股價還在衝",
+  "ND-j3": "只付一成現金，九成用借的",
+  "ND-j4": "聯準會警告，貼現率升到 6%",
+  "ND-p0": "美股指數八年漲了六倍",
+  "ND-p1": "汽車、冰箱，新產品接連上市",
+  "ND-p2": "投資信託一家家成立",
+  "ND-p3": "小跌後銀行出手，行情回來",
+  "ND-p4": "新型收報機，行情傳得更快",
+  "ND-p5": "名經濟學家：站上永久高原",
+  "ND-l0": "網路聊天室互相推薦股票",
+  "ND-l1": "網路券商一天開上萬新帳戶",
+  "ND-l2": "還沒賺錢，有「.com」就搶",
+  "ND-l3": "借錢買股比率創三十年新高",
+  "ND-l4": "聯準會不到一年升息六次",
+  "ND-q0": "科技股指數衝破五千點",
+  "ND-q1": "新股第一天就漲兩倍多",
+  "ND-q2": "在家上網就能下單",
+  "ND-q3": "券商廣告：上網投資變有錢",
+  "ND-q4": "撥接上網走進家庭",
+  "ND-q5": "網路公司一家家上市",
+  "ND-z0": "二月初，拍賣突然沒人出價，許多買家不肯照約付錢。",
+  "ND-z1": "股價六月衝到一千鎊上下，九月只剩 175 鎊。",
+  "ND-z2": "道瓊指數從 381 點跌到 41 點，不到三年少了 89%。",
+  "ND-z3": "指數從 12,682 點跌到 2,485 點，大約八個月少了八成。",
+  "ND-z4": "科技股指數從 5,048 點跌到 1,114 點，15 年後才再創新高。",
+  "ND-zh": "後來呢？",
+  "ND-same2": "換了年代，警訊還是這幾種",
+  "ND-wv": "第 {n} 波",
+  "ND-nextw": "下一波",
+  "ND-lvn": "第 {n} 關",
+  "ND-lt0": "鬱金香",
+  "ND-lt1": "南海公司",
+  "ND-lt2": "華爾街股市",
+  "ND-lt3": "台股",
+  "ND-lt4": "網路股",
+  "ND-lt5": "你每天看到的事",
+  "ND-mh": "選關卡",
+  "ND-mlock": "先過上一關",
+  "ND-mnew": "還沒玩",
+  "ND-free": "自由牌局",
+  "ND-free2": "三個年代，隨機對手",
+  "ND-free3": "六關都過了才開放",
+  "ND-nl": "下一關",
   "ND-pal": "朋友",
   "ND-pal2": "真人打法",
   "ND-vs": "{p} 下戰帖",
@@ -166,7 +231,7 @@ export const TEXT = {
   "ND-i2": "泡沫號載你回來了。留意眼熟的警訊。",
   "ND-rec": "玩過 {n} 局，拿過 {w} 次第一",
   "ND-real": "兩次就崩盤是遊戲規則。現實中，沒有人算得準哪天崩盤。",
-  "ND-srcp": "1637 和 1990 的牌依史實改寫；點數和對手是遊戲設定；「現在」是舉例。",
+  "ND-srcp": "五個年代的牌依史實改寫；點數、對手和大買家是遊戲設定；「現在」是舉例。",
   "CM01": "教育遊戲・不構成投資建議・歷史改編，點數不能兌換 ⓘ",
   "CM02": "看完整說明",
   "CM03": "關於泡沫時光旅人：熱錢行情",
@@ -192,7 +257,7 @@ export const TEXT = {
   "ST19": "跟隨系統",
   "ST20": "大字模式",
   "ST27": "iPhone 靜音模式開著時不會出聲。",
-  "AB05": "1637 年荷蘭鬱金香、1990 年台股兩波依史實改編；「現在」那一波是舉例。牌上的點數、角色和「大買家」都是遊戲設定，不代表真實的價格或人物。現代的公司一律不出現。",
+  "AB05": "1637 荷蘭鬱金香、1720 英國南海公司、1929 美國股市、1990 台股、2000 美國網路股五個年代依史實改編；「現在」那一波是舉例。牌上的點數、角色和「大買家」都是遊戲設定，不代表真實的價格或人物。現代的公司一律不出現。",
   "AB06": "遊戲裡的「還沒收下」「已收下」都是點數，只在這一局有效，不能儲值、不能兌換、不能轉讓，也不代表真實的報酬。",
   "AB07": "結算會告訴你多等最多能記到幾點，但那是事後才知道的。真實市場裡沒有人看得到下一張牌，也沒有人一定能在崩盤前出場。同一種警訊來兩次就崩盤是遊戲規則，不是買賣訊號。",
   "SRCD": "資料查證日期：{d}",
@@ -212,6 +277,78 @@ export const SOURCES = [
     {
       "t": "McClure & Thomas (2017), Explaining the timing of tulipmania's boom and bust, Financial History Review 24(2)",
       "u": "https://www.cambridge.org/core/journals/financial-history-review/article/explaining-the-timing-of-tulipmanias-boom-and-bust-historical-context-sequestered-capital-and-market-signals/20BEB345A7BB4BF2E84C07F9077361A1"
+    },
+    {
+      "t": "Reviews in History：Tulipmania: Money, Honour, and Knowledge in the Dutch Golden Age 書評（2008）",
+      "u": "https://reviews.history.ac.uk/review/666"
+    }
+  ],
+  [
+    {
+      "t": "Baker Library, Harvard Business School, South Sea Bubble 1720",
+      "u": "https://www.library.hbs.edu/hc/ssb/whatis.html"
+    },
+    {
+      "t": "UK National Archives 部落格，Alice Marples, The South Sea Bubble of 1720（2020）",
+      "u": "https://blog.nationalarchives.gov.uk/the-south-sea-bubble-of-1720"
+    },
+    {
+      "t": "Royal Museums Greenwich, South Sea Bubble",
+      "u": "https://www.rmg.co.uk/stories/maritime-history/south-sea-bubble"
+    },
+    {
+      "t": "Andrew Odlyzko, Isaac Newton and the perils of the financial South Sea（2020 修訂；原文 Notes and Records 73(1), 2019）",
+      "u": "https://www-users.cse.umn.edu/%7Eodlyzko/doc/mania13c.pdf"
+    },
+    {
+      "t": "Yale SOM International Center for Finance, The South Sea Bubble: 14 June 1720（Leydse Courant 剪報，2020-06-26）",
+      "u": "https://som.yale.edu/blog/the-south-sea-bubble-14-june-1720"
+    },
+    {
+      "t": "Ron Harris (1994), The Bubble Act: Its Passage and Its Effects on Business Organization, Journal of Economic History（經 Wikipedia〈Bubble Act〉條目轉引，本次未讀原文）",
+      "u": "https://en.wikipedia.org/wiki/Bubble_Act"
+    },
+    {
+      "t": "Yale SOM International Center for Finance, Looking Back 300 Years at the South Sea Bubble of 1720（2020-02-25，引 Frehen, Goetzmann & Rouwenhorst, JFE 2013）",
+      "u": "https://som.yale.edu/blog/looking-back-300-years-at-the-south-sea-bubble-of-1720"
+    },
+    {
+      "t": "Federal Reserve Bank of New York, Liberty Street Economics, Historical Echoes: South Sea Bubble Deals Speculators a Bad Hand（2011-07-22）",
+      "u": "https://libertystreeteconomics.newyorkfed.org/2011/07/historical-echoes-south-sea-bubble-deals-speculators-a-bad-hand"
+    },
+    {
+      "t": "Harvard Library 特展 South Sea Bubble 1720: Narratives of the First International Crash（2023-02-03 至 10-15，Baker Library）",
+      "u": "https://library.harvard.edu/exhibits/south-sea-bubble-1720-narratives-first-international-crash"
+    }
+  ],
+  [
+    {
+      "t": "Teaching American History, Everybody Ought to Be Rich（Ladies' Home Journal 1929 年 8 月，一手文件）",
+      "u": "https://teachingamericanhistory.org/document/everybody-ought-to-be-rich"
+    },
+    {
+      "t": "Federal Reserve History, Stock Market Crash of 1929（Richardson 等，2013-11-22）",
+      "u": "https://www.federalreservehistory.org/essays/stock-market-crash-of-1929"
+    },
+    {
+      "t": "Jeff Nilsson, 6 Myths about the Stock Market Crash of 1929, Saturday Evening Post（2019-10-29，引 David M. Kennedy、Galbraith）",
+      "u": "https://www.saturdayeveningpost.com/2019/10/6-myths-about-the-stock-market-crash-of-1929/"
+    },
+    {
+      "t": "PBS American Experience, Optimism in the 1920s（Robert Sobel、Galbraith 訪談）",
+      "u": "https://www.pbs.org/wgbh/americanexperience/features/crash-optimism-1920s/"
+    },
+    {
+      "t": "PBS American Experience, The Crash of 1929: Selected Wall Street Chronology",
+      "u": "https://www.pbs.org/wgbh/americanexperience/features/crash-selected-wall-street-chronology/"
+    },
+    {
+      "t": "Smithsonian National Museum of American History, Stock Ticker（1873）",
+      "u": "https://si.edu/object/stock-ticker%3Anmah_703474"
+    },
+    {
+      "t": "UW News, Documents that changed the world: Delayed stock market ticker tape, October 1929（2017-05-02）",
+      "u": "https://www.washington.edu/news/2017/05/02/documents-that-changed-the-world-delayed-stock-market-ticker-tape-october-1929/"
     }
   ],
   [
@@ -242,6 +379,48 @@ export const SOURCES = [
     {
       "t": "工商時報，于國欽〈1990泡沫紀實〉，2024-03-25",
       "u": "https://www.ctee.com.tw/news/20240325700288-431301"
+    },
+    {
+      "t": "TVBS 新聞網〈台股史上最大跌點紀錄改寫！歷年股災跌幅、底部訊號一次看〉",
+      "u": "https://news.tvbs.com.tw/money/3260284"
+    }
+  ],
+  [
+    {
+      "t": "SEC 主委 Arthur Levitt 國家記者俱樂部演講（1999-05-04）",
+      "u": "https://www.sec.gov/news/speech/speecharchive/1999/spch274.htm"
+    },
+    {
+      "t": "NPR, A Decade Later, Nasdaq Is Half Its All-Time High（2010-03-10）",
+      "u": "https://www.npr.org/2010/03/10/124537450/a-decade-later-nasdaq-is-half-its-all-time-high"
+    },
+    {
+      "t": "Ofek & Richardson, DotCom Mania: The Rise and Fall of Internet Stock Prices（NBER w8630；Journal of Finance 58(3), 2003）",
+      "u": "https://www.nber.org/papers/w8630"
+    },
+    {
+      "t": "Simon Kwan, Margin Requirements as a Policy Tool?, FRBSF Economic Letter 2000-09（2000-03-24）",
+      "u": "https://www.frbsf.org/research-and-insights/publications/economic-letter/2000/03/margin-requirements-as-a-policy-tool/"
+    },
+    {
+      "t": "Board of Governors of the Federal Reserve System, Open Market Operations 歷史紀錄",
+      "u": "https://www.federalreserve.gov/monetarypolicy/openmarket_archive.htm"
+    },
+    {
+      "t": "CBS News, Almanac: The dot-com bubble（2019-03-10）",
+      "u": "https://cbsnews.com/news/almanac-the-dot-com-bubble"
+    },
+    {
+      "t": "Science Museum Group Collection, 56K external modem（約 1995）",
+      "u": "https://collection.sciencemuseumgroup.org.uk/objects/co8103427/jetway-56k-external-modem-modem"
+    },
+    {
+      "t": "NPR, 15 Years After The Dot-Com Bust, A Nasdaq Record（2015-04-23）",
+      "u": "https://www.npr.org/sections/thetwo-way/2015/04/23/397113284/15-years-after-the-dot-com-bust-nasdaq-closes-at-new-record"
+    },
+    {
+      "t": "FOX Business, Milestones for the Nasdaq composite",
+      "u": "https://www.foxbusiness.com/markets/milestones-for-the-nasdaq-composite"
     }
   ]
 ];

@@ -5,12 +5,13 @@ export const VER = 2;
 const MAX = 27;
 /** 暱稱：只留文字、數字、空白、表情符號和 . _ -，最多 6 個字。 */
 export const clean = (s) => [...String(s ?? "").normalize("NFC").replace(/[^\p{L}\p{N}\p{Extended_Pictographic} ._-]/gu, "").replace(/\s+/g, " ").trim()].slice(0, 6).join("").trim();
+/** 連結最後的 -l<n> 是第幾關（0–5）；沒有就是自由牌局。 */
 /** 每一波第幾張走；0＝抱到崩盤。 */
 export const times = (G, p = 0) => G.log.map((o) => (o[p].crash ? 0 : o[p].at));
-export const encode = (G) => [VER, G.seed, ...times(G)].join("-");
+export const encode = (G) => [VER, G.seed, ...times(G)].join("-") + (G.lv == null ? "" : `-l${G.lv}`);
 export function decode(f, n) {
-  const m = /^(\d+)-([a-z0-9]{1,12})-(\d{1,2})-(\d{1,2})-(\d{1,2})$/.exec(f || ""); if (!m || +m[1] !== VER) return null;
-  const at = m.slice(3).map(Number); return at.some((x) => x > MAX) ? null : { seed: m[2], at, name: clean(n) };
+  const m = /^(\d+)-([a-z0-9]{1,12})-(\d{1,2})-(\d{1,2})-(\d{1,2})(?:-l([0-5]))?$/.exec(f || ""); if (!m || +m[1] !== VER) return null;
+  const at = m.slice(3, 6).map(Number); return at.some((x) => x > MAX) ? null : { seed: m[2], at, name: clean(n), lv: m[6] === undefined ? null : +m[6] };
 }
 export const link = (base, G, name) => { const n = clean(name); return `${base}?f=${encode(G)}${n ? `&n=${encodeURIComponent(n)}` : ""}`; };
 /** 這一局的打法。回傳 [稱號編號, 依據用的數字]。只看玩家自己做過的事。 */
