@@ -9,12 +9,12 @@ const F = (id, v = {}) => NEW[id].replace(/\{(\w+)\}/g, (_, k) => v[k]);
 const KIND = ["ND-k0", "ND-k1", "ND-k2", "ND-k3", "ND-k4"];
 /** 六個年代，照關卡順序：1637、1720、1929、1990、2000、現在。自由牌局用第 0、3、5 個。 */
 const ERAS = [
-  { e: "ND-e0", y: "ND-y0", i: "ND-i0", warn: ["ND-a0", "ND-a1", "ND-a2", "ND-a3", "ND-a4"], news: ["ND-c0", "ND-c1", "ND-c2", "ND-c3", "ND-c4", "ND-c5"], ride: "home", th: 0, z: "ND-z0", s: "ND-tl0", lt: "ND-lt0" },
-  { e: "ND-e3", y: "ND-y3", i: "ND-i3", warn: ["ND-h0", "ND-h1", "ND-h2", "ND-h3", "ND-h4"], news: ["ND-o0", "ND-o1", "ND-o2", "ND-o3", "ND-o4", "ND-o5"], ride: "london", th: 3, z: "ND-z1", s: "ND-tl1", lt: "ND-lt1" },
-  { e: "ND-e4", y: "ND-y4", i: "ND-i4", warn: ["ND-j0", "ND-j1", "ND-j2", "ND-j3", "ND-j4"], news: ["ND-p0", "ND-p1", "ND-p2", "ND-p3", "ND-p4", "ND-p5"], ride: "ny", th: 4, z: "ND-z2", s: "ND-tl2", lt: "ND-lt2" },
-  { e: "ND-e1", y: "ND-y1", i: "ND-i1", warn: ["ND-f0", "ND-f1", "ND-f2", "ND-f3", "ND-f4"], news: ["ND-g0", "ND-g1", "ND-g2", "ND-g3", "ND-g4", "ND-g5"], ride: "taipei", th: 1, z: "ND-z3", s: "ND-tl3", lt: "ND-lt3" },
-  { e: "ND-e5", y: "ND-y5", i: "ND-i5", warn: ["ND-l0", "ND-l1", "ND-l2", "ND-l3", "ND-l4"], news: ["ND-q0", "ND-q1", "ND-q2", "ND-q3", "ND-q4", "ND-q5"], ride: "web", th: 5, z: "ND-z4", s: "ND-tl4", lt: "ND-lt4" },
-  { e: "ND-e2", y: "ND-y2", i: "ND-i2", warn: ["ND-b0", "ND-b1", "ND-b2", "ND-b3", "ND-b4"], news: ["ND-d0", "ND-d1", "ND-d2", "ND-d3", "ND-d4", "ND-d5"], ride: "p0", th: 2, z: null, s: "ND-tl5", lt: "ND-lt5" }
+  { e: "ND-e0", y: "ND-y0", i: "ND-i0", warn: ["ND-a0", "ND-a1", "ND-a2", "ND-a3", "ND-a4"], news: ["ND-c0", "ND-c1", "ND-c2", "ND-c3", "ND-c4", "ND-c5"], ride: "home", th: 0, z: "ND-z0", s: ["ND-tl0a", "ND-tl0b"], bye: ["ND-tl0z"], lt: "ND-lt0" },
+  { e: "ND-e3", y: "ND-y3", i: "ND-i3", warn: ["ND-h0", "ND-h1", "ND-h2", "ND-h3", "ND-h4"], news: ["ND-o0", "ND-o1", "ND-o2", "ND-o3", "ND-o4", "ND-o5"], ride: "london", th: 3, z: "ND-z1", s: ["ND-tl1a", "ND-tl1b"], bye: ["ND-tl1z"], lt: "ND-lt1" },
+  { e: "ND-e4", y: "ND-y4", i: "ND-i4", warn: ["ND-j0", "ND-j1", "ND-j2", "ND-j3", "ND-j4"], news: ["ND-p0", "ND-p1", "ND-p2", "ND-p3", "ND-p4", "ND-p5"], ride: "ny", th: 4, z: "ND-z2", s: ["ND-tl2a", "ND-tl2b"], bye: ["ND-tl2z"], lt: "ND-lt2" },
+  { e: "ND-e1", y: "ND-y1", i: "ND-i1", warn: ["ND-f0", "ND-f1", "ND-f2", "ND-f3", "ND-f4"], news: ["ND-g0", "ND-g1", "ND-g2", "ND-g3", "ND-g4", "ND-g5"], ride: "taipei", th: 1, z: "ND-z3", s: ["ND-tl3a", "ND-tl3b"], bye: ["ND-tl3z"], lt: "ND-lt3" },
+  { e: "ND-e5", y: "ND-y5", i: "ND-i5", warn: ["ND-l0", "ND-l1", "ND-l2", "ND-l3", "ND-l4"], news: ["ND-q0", "ND-q1", "ND-q2", "ND-q3", "ND-q4", "ND-q5"], ride: "web", th: 5, z: "ND-z4", s: ["ND-tl4a", "ND-tl4b"], bye: ["ND-tl4z"], lt: "ND-lt4" },
+  { e: "ND-e2", y: "ND-y2", i: "ND-i2", warn: ["ND-b0", "ND-b1", "ND-b2", "ND-b3", "ND-b4"], news: ["ND-d0", "ND-d1", "ND-d2", "ND-d3", "ND-d4", "ND-d5"], ride: "p0", th: 2, z: null, s: ["ND-tl5a", "ND-tl5b"], bye: ["ND-tl6a", "ND-tl6b", "ND-tl6c"], lt: "ND-lt5" }
 ], FREE = [0, 3, 5];
 const WHO = { an: ["ND-n1", "ND-m1"], k: ["ND-n2", "ND-m2"], fan: ["ND-n3", "ND-m3"], le: ["ND-n4", "ND-m4"], mei: ["ND-n5", "ND-m5"], anti: ["ND-n6", "ND-m6"], heng: ["ND-n7", "ND-m7"] };
 const STYLE = ["ND-v0", "ND-v1", "ND-v2", "ND-v3", "ND-v4", "ND-v5", "ND-v6"], WHY = ["ND-w0", "ND-w1", "ND-w2", "ND-w3", "ND-w4", "ND-w5", "ND-w6"];
@@ -132,11 +132,11 @@ export function createDeal({ $, show, sfx, buzz, isOpen, still, disc, saved, onE
   const tale = async (my, frames) => { for (const [sc, k] of frames) { show("deal"); $("s-deal").className = "scr"; $("s-deal").innerHTML = `<div class="d-ride d-tale">${scene(sc)}<p class="d-say">${NEW[k]}</p><button type="button" class="btn pri" id="d-tale">${NEW["ND-tgo"]}</button>${frames.length > 1 ? `<button type="button" class="lk" id="d-tskip">${NEW["ND-tskip"]}</button>` : ""}</div>${disc}`; $("d-tale").focus({ preventScroll: true }); const skip = await Promise.race([click("d-tale"), ...($("d-tskip") ? [click("d-tskip").then(() => 1)] : [])]); if (my !== run) return false; if (skip) break; } return true; };
   async function play({ lv = null, chal = null } = {}) {
     const my = ++run; let teach = !saved()?.tut; vs = chal; reply = null; if (chal) lv = chal.lv; for (let k = 0; my === run; k++) { seen = [[], [], []];
-      if (teach && !k && !vs && !(await tale(my, [["p0", "ND-tla"], ["home", "ND-tlb"]]))) return;
+      if (teach && !k && !vs && !(await tale(my, [["p0", "ND-tla"], ["p0", "ND-tlb"], ["home", "ND-tlc"], ["home", "ND-tld"], ["home", "ND-tle"]]))) return;
       if (teach) { G = { wave: -1 }; if (!k && !(await ride(my))) return; G = R.practice(); $("s-deal").className = "scr"; const done = await wave(my, true); if (my !== run) return; if (done !== false) await taught(); if (my !== run) return; teach = false; onTaught(); }
-      G = R.newGame(vs ? vs.seed : next(k), 3, (lv != null && R.TABLES[lv]) || undefined); G.lv = lv; G.eras = lv == null ? FREE : [lv, lv, lv]; if (vs) G.ghost = vs.at; else if (lv != null && !(await tale(my, [[ERAS[lv].ride, ERAS[lv].s]]))) return;
+      G = R.newGame(vs ? vs.seed : next(k), 3, (lv != null && R.TABLES[lv]) || undefined); G.lv = lv; G.eras = lv == null ? FREE : [lv, lv, lv]; if (vs) G.ghost = vs.at; else if (lv != null && !(await tale(my, ERAS[lv].s.map((k) => [ERAS[lv].ride, k])))) return;
       while (G.wave < G.waves - 1) { if ((!level() || G.wave < 0) && !(await ride(my))) return; $("s-deal").className = "scr"; await wave(my); if (my !== run) return; await after(); if (my !== run) return; }
-      if (lv === 5 && !vs && !(await tale(my, [["home", "ND-tl6"]]))) return;
+      if (lv != null && !vs && !(await tale(my, ERAS[lv].bye.map((k) => ["home", k])))) return;
       const [go, to] = await end(); if (my !== run) return; if (go === "menu") return menu(); teach = go === "tut"; lv = to; }
   }
   return { play, menu };
