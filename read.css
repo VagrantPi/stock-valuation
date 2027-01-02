@@ -1,0 +1,273 @@
+/* 入門文章（報導者式捲動故事）：桌機左邊文字卡、右邊固定的圖；手機圖固定在上半部，文字卡從下面捲上來。
+   每段 .rd-step 帶 data-step，read.js 依目前捲到哪一段發 rd:step 事件，該篇自己的腳本換圖。
+   沒有 JS（.rd 沒有 .js）時：不顯示圖，文字全部照常可讀。顏色只用中性的墨色與黃銅色，不借用估值／漲跌／品質的語意色。 */
+.rd { max-width: 1120px; margin: 0 auto; }
+/* blog 開頭：標籤 → 標題 → 日期與分享 → 一句開場 → banner（後面墊一塊錯開的黃銅色） */
+.rd-head { max-width: 960px; margin: 0 auto; padding: 22px 0 26px; }
+.rd-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.rd-tags a { text-decoration: none; } .rd-tags a:hover { color: var(--brass-2); }
+.rd-head h2 { margin: 16px 0 14px; font-family: var(--serif); font-weight: 700; font-size: clamp(30px, 4vw, 46px); line-height: 1.28; color: var(--ink); text-wrap: balance; }
+.rd-head h2::after { content: none; }
+.rd-by { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 13.5px; color: var(--ink-mut); }
+.rd-by time { font-family: var(--num); } .rd-by span:first-child { font-weight: 700; color: var(--ink-2); }
+.rd-share { margin-left: auto; min-height: 40px; padding: 0 16px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 99px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--grid); font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.rd-share:hover { box-shadow: inset 0 0 0 1px var(--brass); }
+.rd-share svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rd-dek { margin: 18px 0 0; font-size: 19px; line-height: 1.75; color: var(--ink-2); }
+.rd-dek .rd-big { font-family: var(--num); font-stretch: 80%; font-weight: 700; font-size: 1.5em; color: var(--brass-2); }
+.rd-banner { position: relative; max-width: 960px; margin: 0 auto; }
+.rd-banner::before, .js .rd-sc.full::before { content: ""; position: absolute; z-index: -1; background: var(--brass); border-radius: 14px; }
+.rd-banner::before { inset: 16px -16px -16px 38%; }
+.rd-banner img { display: block; width: 100%; height: auto; border-radius: 14px; }
+.rd { position: relative; z-index: 0; }
+/* 延伸閱讀 */
+.rd-more { max-width: 1080px; margin: 30px auto 0; padding: 28px 0 20px; border-top: 1px solid var(--grid); }
+.rd-more > h2 { margin: 0 0 18px; font-family: var(--serif); font-weight: 700; font-size: 22px; color: var(--ink); } .rd-more > h2::after { content: none; }
+.rd-more > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+/* 回目錄：開頭的連結；捲過之後由 read.js 換成右上角固定的小按鈕（.rd-toc） */
+.rd-back { display: inline-block; margin: 0 0 12px; padding: 8px 0; font-size: 14px; font-weight: 600; color: var(--ink-2); text-decoration: none; }
+.rd-back:hover { color: var(--brass-2); text-decoration: underline; }
+.rd-toc { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: 14px; z-index: 3; display: flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 99px;
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--grid), 0 4px 14px var(--shadow-md); font-size: 13.5px; font-weight: 600; color: var(--ink); text-decoration: none; transition: opacity .25s; }
+.rd-toc.off { opacity: 0; visibility: hidden; }
+.rd-scroll-hint { max-width: 960px; margin: 34px auto 0; font-size: 13px; color: var(--ink-mut); display: flex; align-items: center; gap: 8px; }
+.rd-scroll-hint::before { content: ""; width: 1px; height: 26px; background: linear-gradient(var(--brass), transparent); }
+
+/* ── 捲動區 ── */
+.rd-sc { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 0 56px; margin-top: 12px; }
+.rd-fig { grid-column: 2; grid-row: 1; position: sticky; top: 10vh; height: 80vh; align-self: start; display: flex; flex-direction: column; justify-content: center; }
+.rd-steps { grid-column: 1; grid-row: 1; padding: 8vh 0 30vh; }
+.rd-step { min-height: 78vh; display: flex; align-items: center; }
+.rd-step > div { width: 100%; padding: 22px 24px; background: var(--surface); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--grid);
+  font-size: 18px; line-height: 1.75; color: var(--ink); transition: opacity .35s, box-shadow .35s; }
+.rd.js .rd-step > div { opacity: .32; }
+.rd.js .rd-step.on > div { opacity: 1; box-shadow: inset 0 0 0 1px var(--brass), 0 10px 30px var(--shadow-md); }
+.rd-step b { color: var(--brass-2); font-family: var(--num); }
+.rd:not(.js) .rd-fig { display: none; }
+.rd:not(.js) .rd-sc { grid-template-columns: minmax(0, 560px); }
+.rd:not(.js) .rd-step { min-height: 0; margin: 14px 0; }
+.rd:not(.js) .rd-steps { padding: 0; }
+
+/* 圖：SVG 與上方的大數字 */
+.rd-fig svg { width: 100%; height: auto; max-height: 62vh; overflow: visible; }
+.rd-num { font-family: var(--serif); font-weight: 700; font-size: 15px; color: var(--ink-2); min-height: 1.6em; }
+.rd-num b { display: block; font-family: var(--num); font-stretch: 80%; font-size: clamp(34px, 4.6vw, 56px); line-height: 1.05; color: var(--ink); }
+.rd-note { min-height: 2.6em; margin-top: 6px; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.rd-note em { font-style: normal; font-weight: 700; color: var(--brass-2); }
+.rd-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12.5px; color: var(--ink-mut); }
+.rd-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+/* ── 捲動區之後：動手、真實例子、小測驗、下一篇 ── */
+.rd-after { max-width: 640px; margin: 0 auto; display: grid; gap: 22px; padding-bottom: 20px; }
+.rd-card { padding: 22px 24px; background: var(--surface); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--grid); }
+.rd-card h3 { margin: 0 0 4px; font-size: 12.5px; font-weight: 700; letter-spacing: .14em; color: var(--brass-2); }
+.rd-card h3::after { content: none; }
+.rd-card p { margin: 8px 0 0; font-size: 16px; line-height: 1.75; color: var(--ink); }
+.rd-card .muted { font-size: 12.5px; line-height: 1.6; }
+.rd-q { font-family: var(--serif); font-weight: 700; font-size: 19px; line-height: 1.5; color: var(--ink); margin: 4px 0 0; }
+.rd-out { font-family: var(--num); font-stretch: 80%; font-weight: 700; font-size: 40px; line-height: 1.1; color: var(--ink); margin-top: 10px; }
+.rd-out small { font-family: var(--sans); font-weight: 500; font-size: 14px; color: var(--ink-mut); margin-left: 6px; }
+.rd-range { width: 100%; margin: 14px 0 4px; accent-color: var(--brass); height: 28px; }
+/* 動手試試：按一下就有結果的選項（.row＝排成一列） */
+.rd-picks { display: grid; gap: 8px; margin: 14px 0 4px; } .rd-picks.row { grid-auto-flow: column; grid-auto-columns: 1fr; }
+.rd-picks button { min-height: 44px; padding: 10px 14px; border: 0; border-radius: var(--r-md); background: var(--raised); color: var(--ink); font: 600 15px var(--sans); text-align: left; cursor: pointer; } .rd-picks.row button { text-align: center; }
+.rd-picks button:hover { box-shadow: inset 0 0 0 1px var(--brass); } .rd-picks button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--brass-2); }
+.rd-picks button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.rd-scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-mut); font-family: var(--num); }
+.rd-bar { height: 10px; margin-top: 12px; border-radius: 99px; background: var(--raised); overflow: hidden; }
+.rd-bar span { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--brass); transform-origin: left; transition: transform .35s cubic-bezier(.4,0,.2,1); }
+.rd-opts { display: grid; gap: 8px; margin-top: 14px; }
+.rd-opts button { text-align: left; padding: 12px 14px; border: 0; border-radius: var(--r-md); background: var(--raised); color: var(--ink); font: inherit; font-size: 15.5px; cursor: pointer; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .15s, opacity .2s; }
+.rd-opts button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--brass); }
+.rd-opts button:disabled { cursor: default; }
+.rd-quiz.done .rd-opts button { opacity: .45; }
+.rd-quiz.done .rd-opts .rd-right { opacity: 1; box-shadow: inset 0 0 0 2px var(--brass); font-weight: 700; }
+.rd-quiz.done .rd-opts .rd-wrong { opacity: .7; text-decoration: line-through; }
+.rd-why { margin-top: 12px; }
+.rd-real a, .rd-next a { color: var(--brass-2); font-weight: 600; }
+.rd-real .rd-out { font-size: 34px; }
+.rd-next { text-align: center; padding: 26px 0 6px; }
+.rd-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; padding-top: 14px; border-top: 1px solid var(--grid); }
+.rd-nav a { padding: 10px 0; font-size: 14px; font-weight: 600; color: var(--ink-2); text-decoration: none; }
+.rd-nav a:hover { color: var(--brass-2); text-decoration: underline; }
+.rd-next p { margin: 0 0 6px; font-family: var(--serif); font-weight: 700; font-size: 19px; color: var(--ink); }
+
+@media (max-width: 720px) {
+  .rd-head { padding: 8px 0 20px; }
+  .rd-dek { font-size: 17px; }
+  .rd-banner::before { inset: 12px -8px -10px 38%; }
+  .rd-more > div { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px; margin: 0 -14px; padding: 0 14px 8px; scroll-padding: 14px; scrollbar-width: none; }
+  .rd-more .ac { flex: 0 0 76%; scroll-snap-align: start; }
+  .rd-back { margin-bottom: 6px; }
+  .rd-sc { display: block; margin-top: 4px; }
+  /* 手機：圖黏在上半部（不透明底），文字卡從下面捲上來、捲到圖底下就被蓋住 */
+  .rd.js .rd-fig { position: sticky; top: 0; z-index: 2; height: auto; padding: 10px 0 12px; background: var(--page); box-shadow: 0 10px 14px -12px var(--shadow-md); }
+  .rd-fig svg { max-height: 34vh; }
+  .rd-num { font-size: 13px; } .rd-num b { font-size: 30px; }
+  .rd-note { font-size: 13px; min-height: 2.4em; margin-top: 2px; }
+  .rd-legend { margin-top: 4px; font-size: 11.5px; }
+  .rd-steps { padding: 4vh 0 24vh; }
+  .rd-step { min-height: 62vh; align-items: flex-start; padding-top: 6vh; }
+  .rd-step > div { font-size: 16.5px; padding: 18px 18px; }
+  .rd-card { padding: 18px; }
+  .rd-out { font-size: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rd-step > div, .rd-bar span, .rd-opts button { transition: none; }
+}
+@media (prefers-reduced-motion: reduce) { .rd-toc { transition: none; } }
+@media print { .rd-toc { display: none; } }
+
+/* ── 滿版場景（.rd-sc.full）：場景固定、佔滿視窗，文字卡依 data-side 從左／中／右捲過去。場景由各篇自己畫 ── */
+.pg-rd:has(.rd-sc.full) { overflow-x: clip; }
+.js .rd-sc.full { display: grid; grid-template-columns: 100%; width: 100vw; margin: 0 0 40px calc(50% - 50vw); }
+.js .full .rd-fig { grid-area: 1 / 1; top: 0; height: 100vh; height: 100svh; display: block; overflow: hidden; }
+.js .full .rd-fig > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; }
+.js .full .rd-steps { grid-area: 1 / 1; position: relative; z-index: 1; padding: 0 max(5vw, 50vw - 600px) 60vh; pointer-events: none; }
+.js .full .rd-steps > * > * { pointer-events: auto; }
+/* 一開始場景裁成 banner 大小，捲動時（--e 0→1，read.js 設）放大到滿版 */
+.js .rd-sc.full { position: relative; --e: 0; --bw: min(960px, 100vw - 40px); --bh: calc(var(--bw) * .5625); }
+.js .full .rd-fig { clip-path: inset(0 calc((100vw - var(--bw)) / 2 * (1 - var(--e))) calc((100% - var(--bh)) * (1 - var(--e))) round calc(14px * (1 - var(--e)))); }
+.js .rd-sc.full::before { top: 16px; height: var(--bh); width: calc(var(--bw) * .62); left: calc(50% + var(--bw) / 2 + 16px - var(--bw) * .62); opacity: calc(1 - var(--e) * 5); }
+.js .full .rd-scroll-hint { position: absolute; top: calc(var(--bh) + 34px); left: 0; right: 0; margin: 0 auto; width: var(--bw); opacity: calc(1 - var(--e) * 4); }
+.js .full .rd-steps { padding-top: 62vh; }
+/* 文字卡像一疊卡片：每張從下面滑上來，停住（sticky）等圖演完，下一張再疊在它上面，舊的留在後面露出一點上緣（位移與縮小由 read.js 設）。
+   停的位置＝top、每張的間隔＝margin-top，read.js 會讀這兩個值算進度；--ch＝整篇最高那張的高度，讓每張一樣高、疊起來剛好蓋住 */
+.js .full .rd-step { position: sticky; top: max(84px, 50vh - 90px); min-height: 0; align-items: flex-start; }
+.js .full .rd-step + .rd-step { margin-top: 140vh; }
+.js .full .rd-step > div { position: relative; min-height: var(--ch, 0); transform-origin: 50% 0; width: min(400px, 40vw); opacity: 1; box-shadow: inset 0 0 0 1px var(--grid), 0 10px 30px var(--shadow-md); }
+.js .full .rd-step[data-side="r"] { justify-content: flex-end; }
+.js .full .rd-step[data-side="c"] { justify-content: center; }
+.js .full .rd-step[data-side="c"] > div { width: min(560px, 80vw); text-align: center; text-wrap: balance; }
+/* 收尾的置中段：文字黏在畫面下方，看著上面的圖動完 */
+.js .full .rd-step[data-side="c"]:last-child { position: relative; top: auto; min-height: 190vh; align-items: flex-end; padding-bottom: 7vh; }
+.js .full .rd-step[data-side="c"]:last-child > div { position: sticky; top: auto; bottom: 7vh; min-height: 0; }
+.js .full .rd-steps:has(> [data-side="c"]:last-child) { padding-bottom: 0; }
+/* 收尾的圖沒有大動作的文章（data-short）：縮短，免得捲了半天畫面都沒變 */
+.js .full .rd-step[data-side="c"][data-short]:last-child { min-height: 150vh; }
+/* 卡片底部的進度線（--p 由 read.js 設）：文字停著的時候，看得出還在往前 */
+.js .full .rd-step > div { overflow: hidden; }
+.js .full .rd-step > div::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--brass-2); transform: scaleX(var(--p, 0)); transform-origin: 0 50%; }
+/* 場景上方的數字與說明，跟著主角左右移動（left 由各篇設定） */
+.full .rd-cap { position: absolute; top: 5vh; left: 50%; width: min(400px, 44vw); transform: translateX(-50%); text-align: center; transition: opacity .3s; }
+.full .rd-legend { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; justify-content: center; color: var(--ink-2); transition: opacity .3s; }
+
+/* 捲動區之後：單欄置中（和報導者的長文一樣），卡片間距放大；山雀站在旁邊 */
+.rd-pal { position: relative; }
+.svb.act.qz-pal { right: 14px; bottom: calc(100% - 7px); width: 74px; height: 61px; }
+@media (min-width: 1000px) { .svb.act.qz-pal { right: auto; left: calc(100% + 24px); bottom: 10px; width: 150px; height: 123px; } }
+.rd-next p { text-wrap: balance; }
+.rd:not(.js) .nx-pal { display: none; }
+.nx-pal { position: relative; height: 92px; width: 190px; margin: 0 auto 10px; }
+/* 卡片裡的小圖 */
+.st-g { position: relative; margin-top: 12px; } .st-g > svg { display: block; width: 100%; height: auto; overflow: visible; }
+@media (min-width: 1000px) {
+  .rd-after.zig { gap: 40px; }
+}
+
+@media (max-width: 720px) {
+  .js .rd-sc.full { display: block; }
+  .rd-quiz.rd-pal { margin-top: 34px; }
+  .js.rd .full .rd-fig { height: 54vh; height: 54svh; padding: 0; z-index: 2; }
+  .js .full .rd-steps { padding: 26vh 16px 30vh; }
+  .js .rd-sc.full::before { left: calc(50% + var(--bw) / 2 + 8px - var(--bw) * .62); top: 10px; }
+  .js .rd-sc.full { --bw: calc(100vw - 28px); --bh: min(calc(var(--bw) * .62), 50vh); }
+  .js .full .rd-step, .js .full .rd-step[data-side="c"]:last-child, .js .full .rd-step[data-side="c"][data-short]:last-child { position: sticky; top: calc(54vh + 18px); top: calc(54svh + 18px); min-height: 0; padding: 0; align-items: flex-start; }
+  .js .full .rd-step + .rd-step { margin-top: 92vh; margin-top: 92svh; }
+  .js .full .rd-step[data-side="c"]:last-child > div { position: relative; bottom: auto; min-height: var(--ch, 0); text-wrap: wrap; }
+  /* 最後一張之後的距離：讓整疊停到圖演完 */
+  .js .full .rd-steps::after { content: ""; display: block; height: 112vh; height: 112svh; }
+  .js .full .rd-steps:has(> [data-short]:last-child)::after { height: 82vh; height: 82svh; }
+  .js .full .rd-step > div, .js .full .rd-step[data-side="c"] > div { width: 100%; text-align: left; font-size: 17.5px; }
+  .full .rd-cap { top: 10px; width: min(330px, 92vw); }
+  .full .rd-cap .rd-note { min-height: 0; }
+  .full .rd-legend { bottom: 6px; gap: 2px 12px; font-size: 11px; }
+}
+/* 關鍵字小卡與反向連結（links.js） */
+.kw { display: inline; margin: 0; padding: 0 1px; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; cursor: pointer; text-decoration: underline dotted var(--brass) 2px; text-underline-offset: 5px; }
+.kw:hover, .kw.on { background: color-mix(in srgb, var(--brass) 20%, transparent); border-radius: 4px; } .kw:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; border-radius: 3px; }
+.kw-card { position: absolute; z-index: 60; width: 340px; padding: 18px 20px 16px; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--grid), 0 14px 40px var(--shadow-md); opacity: 0; transform: translateY(6px); transition: opacity .18s, transform .18s; }
+.kw-card.on { opacity: 1; transform: none; }
+.kw-card > b { font-family: var(--serif); font-size: 19px; color: var(--ink); } .kw-card p { margin: 6px 0 0; font-size: 15.5px; line-height: 1.7; color: var(--ink); }
+.kw-card h4 { margin: 14px 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .1em; color: var(--ink-mut); } .kw-card ul { list-style: none; margin: 0; padding: 0; }
+.kw-card li a { display: block; padding: 7px 0; font-size: 14.5px; font-weight: 600; line-height: 1.5; color: var(--brass-2); }
+.kw-x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; background: none; color: var(--ink-2); font-size: 24px; line-height: 1; cursor: pointer; }
+.rd-back2 { max-width: 640px; margin: 34px auto 0; } .rd-back2 h2 { margin: 0 0 12px; font-family: var(--serif); font-weight: 700; font-size: 20px; color: var(--ink); } .rd-back2 h2::after { content: none; }
+.rd-back2 ul { list-style: none; margin: 0; padding: 0; } .rd-back2 li { border-top: 1px solid var(--grid); }
+.rd-back2 a { display: block; padding: 13px 0; text-decoration: none; } .rd-back2 b { display: block; font-size: 15.5px; color: var(--ink); } .rd-back2 a:hover b { text-decoration: underline; }
+.rd-back2 span { display: block; margin-top: 3px; font-size: 14px; line-height: 1.65; color: var(--ink-2); } .rd-back2 mark { background: color-mix(in srgb, var(--brass) 28%, transparent); color: inherit; border-radius: 3px; padding: 0 2px; }
+/* 短篇結尾接到深入篇 */
+.rd-deepl { display: block; padding: 20px 24px; border-radius: var(--r-lg); text-decoration: none; background: var(--raised); } .rd-deepl small { font-size: 12.5px; font-weight: 700; letter-spacing: .1em; color: var(--brass-2); }
+.rd-deepl b { display: block; margin: 4px 0 2px; font-family: var(--serif); font-size: 20px; line-height: 1.45; color: var(--ink); } .rd-deepl span { font-size: 15px; line-height: 1.7; color: var(--ink-2); } .rd-deepl:hover b { text-decoration: underline; }
+/* 深入篇：在資料報導的單欄上加小標、清單與出處 */
+.rd-deep h3 { margin: 52px 0 14px; font-family: var(--serif); font-weight: 700; font-size: 24px; line-height: 1.45; color: var(--ink); } .rd-deep h3::after { content: none; }
+.rd-deep > p a, .rd-deep li a { color: var(--brass-2); font-weight: 600; } .rd-deep > p > b.w, .rd-deep li b { font-family: inherit; font-size: 1em; color: var(--ink); }
+.rd-deep > ul { margin: 0 0 24px; padding-left: 1.2em; } .rd-deep > ul li { margin: 0 0 12px; font-size: 17px; line-height: 1.85; color: var(--ink); }
+.rd-data .b0 { fill: var(--ink-mut); opacity: .42; } .rd-data .b1 { fill: var(--brass-2); } .rd-data .ln { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; } .rd-data .ln.b { stroke: var(--brass-2); stroke-width: 3; } .rd-data .ln.d { stroke-dasharray: 3 5; } .rd-data .zero { stroke: var(--ink-mut); } .rd-data .med { stroke: var(--surface); stroke-width: 3; }
+.rd-src { margin: 40px 0 0; padding: 18px 20px; border-radius: var(--r-lg); background: var(--raised); font-size: 13.5px; line-height: 1.8; color: var(--ink-2); } .rd-src b { color: var(--ink); } .rd-src p { margin: 6px 0 0; } .rd-src a { color: var(--brass-2); }
+@media (max-width: 720px) { .kw-card { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; padding: 20px 20px calc(22px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; transform: translateY(100%); transition: transform .24s cubic-bezier(.2,.8,.2,1), opacity .1s; } .rd-deep h3 { font-size: 21px; margin-top: 42px; } .rd-deep > ul li { font-size: 16.5px; } .rd-deepl { padding: 18px; } }
+@media (prefers-reduced-motion: reduce) { .kw-card { transition: none; } }
+/* 資料報導：單欄內文，同一種圖重複幾次。標題、圖例、來源的位置每張都一樣；圖捲進畫面時由左往右畫出來（read.js 加 .on） */
+.rd-data { max-width: 640px; margin: 44px auto 20px; }
+.rd-data > p { font-size: 18px; line-height: 1.95; color: var(--ink); margin: 0 0 22px; }
+.rd-data > p b { font-family: var(--num); font-size: 1.1em; color: var(--brass-2); }
+.rd-data figure { margin: 6px 0 52px; padding: 18px 20px 14px; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--grid); }
+.rd-data figcaption { font-family: var(--serif); font-weight: 700; font-size: 15px; color: var(--ink-2); }
+.rd-data figcaption b { display: block; margin-top: 2px; font-family: var(--num); font-stretch: 80%; font-size: 38px; line-height: 1.1; color: var(--ink); }
+.rd-data svg { display: block; width: 100%; height: auto; margin-top: 10px; overflow: visible; }
+.rd-data svg text { font: 600 13px var(--num); fill: var(--ink-mut); } .rd-data svg text.k { font-weight: 700; font-size: 15px; fill: var(--ink); } .rd-data svg text.m { font-weight: 700; font-size: 15px; fill: var(--brass-2); }
+.rd-data .gl { stroke: var(--grid); } .rd-data .one { stroke: var(--ink-mut); stroke-dasharray: 3 4; }
+.rd-data small { display: block; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--grid); font-size: 12.5px; line-height: 1.7; color: var(--ink-mut); }
+.rd-data .draw { clip-path: inset(-10px 100% -10px -10px); transition: clip-path 1.6s cubic-bezier(.4,0,.2,1); } .rd-data .on .draw { clip-path: inset(-10px -10px -10px -10px); }
+@media (prefers-reduced-motion: reduce) { .rd-data .draw { clip-path: none; transition: none; } }
+@media print { .rd-data .draw { clip-path: none; } }
+@media (max-width: 720px) { .rd-data { margin-top: 30px; } .rd-data > p { font-size: 17px; } .rd-data figure { padding: 16px 12px 12px; margin-bottom: 40px; } .rd-data figcaption b { font-size: 32px; } .rd-data svg text { font-size: 20px; } .rd-data svg text.k, .rd-data svg text.m { font-size: 21px; } }
+/* 共用場景（story.js 的 scene()）：配色由 body 的 class 選；深色模式都換成夜景 */
+.pal { --sky1: #E2DACA; --sky2: #F7F2E8; --mt1: #DCD3C2; --mt2: #CFC5B1; --gr1: #F3ECDD; --gr2: #E3D9C4; --sun: #FFF6DF; --leaf: #6F8A6B; --leaf2: #8DA487; --trunk: #80591A; }
+.pal.sage { --sky1: #C3CFC0; --sky2: #F0F1E6; --mt1: #C6D1C2; --mt2: #B4C3B1; --gr1: #E9EDDD; --gr2: #D3DCC8; }
+.pal.dusk { --sky1: #E9C393; --sky2: #FAEEDB; --mt1: #E3C29B; --mt2: #D3AC82; --gr1: #F8EBD6; --gr2: #EBD3AE; --sun: #FFF3D6; }
+.pal.rain { --sky1: #A9B3AF; --sky2: #DDE1DB; --mt1: #B0BAB5; --mt2: #9FABA5; --gr1: #E3E5DE; --gr2: #C9CFC9; }
+.pal.clay { --sky1: #E3BDA8; --sky2: #F9ECE1; --mt1: #E0BBA6; --mt2: #D2A68F; --gr1: #F6E3D5; --gr2: #E6C5B0; }
+html[data-theme="dark"] .pal { --sky1: #0D1513; --sky2: #26362F; --mt1: #1B2823; --mt2: #23332C; --gr1: #33443B; --gr2: #2A3A32; --sun: #D9C79A; --leaf: #4B6450; --leaf2: #3E5444; --trunk: #6A4D22; }
+html[data-theme="dark"] .pal.dusk, html[data-theme="dark"] .pal.clay { --sky1: #12100E; --sky2: #3B2C1F; --mt1: #2B2119; --mt2: #372A1E; --gr1: #4B3A29; --gr2: #3D2F21; }
+.js .pal .full .rd-fig, .pal .js .full .rd-fig { background: linear-gradient(var(--sky1), var(--sky2) 82%); }
+.st-sc .m1 { fill: var(--mt1); } .st-sc .m2 { fill: var(--mt2); } .st-sc .gd { fill: var(--gr1); } .st-sc .gd2 { fill: var(--gr2); } .st-sc .sun { fill: var(--sun); }
+.st-sc .lb { font: 700 15px var(--num); fill: var(--ink); text-anchor: middle; } .st-sc .lb.s { font-weight: 600; font-size: 14px; fill: var(--ink-2); } .st-sc .lb.g { fill: var(--brass-2); } .st-sc .lb.l { text-anchor: start; }
+.st-sc .ghost { fill: none; stroke: var(--brass-2); stroke-width: 2.5; stroke-dasharray: 2 8; stroke-linecap: round; }
+@media (max-width: 720px) { .st-sc .lb { font-size: 13px; } .st-sc .lb.s { font-size: 12px; } }
+@media print { .rd-sc.full .rd-fig { display: none; } }
+@media (max-height: 520px) and (min-width: 721px) { .full .rd-cap { top: 8px; } .full .rd-cap .rd-num b { font-size: 32px; } }
+
+/* ── 插圖穿插在文字裡（備用元件，目前沒有文章使用；何時用見 docs/article-styles.md）：文字固定在中間一欄，去背的插圖左、右、跨欄交錯，文字繞著圖走。
+   .rd-art 是浮動的「讓位區」，寬＝壓進文字欄的部分（--in）；真正的圖 .in 比較寬（--w），往欄外伸出去 ── */
+/* 左右滿版（插圖可以伸到畫面邊緣再裁掉），文字用 padding 留在中間 */
+.rd-flow { width: 100vw; margin: 0 0 0 calc(50% - 50vw); padding: 20px max(14px, 50vw - 300px) 60px; overflow-x: clip; font-size: 18px; line-height: 2.05; color: var(--ink-2); }
+.rd-flow::after { content: ""; display: block; clear: both; }
+.rd-flow h3 { margin: 0 0 10px; padding-top: 88px; font-family: var(--serif); font-weight: 700; font-size: 24px; line-height: 1.5; color: var(--ink); text-wrap: balance; }
+.rd-flow h3::after { content: none; }
+.rd-flow p { margin: 0 0 18px; }
+.rd-flow p b { font-family: var(--num); color: var(--brass-2); }
+.rd-art { position: relative; margin: 0; --in: 170px; --w: 420px; --h: 280px; }
+.rd-art .in { position: absolute; top: 0; width: var(--w); height: var(--h); }
+.rd-art .in > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rd-art.l, .rd-art.r { width: var(--in); height: var(--h); margin-top: 70px; }
+.rd-art.l { float: left; clear: left; shape-margin: 26px; } .rd-art.l .in { right: 0; }
+.rd-art.r { float: right; clear: right; shape-margin: 26px; } .rd-art.r .in { left: 0; }
+.rd-art.wide { clear: both; height: var(--h); width: 100%; margin: 90px 0 10px; } .rd-art.wide .in { left: 50%; transform: translateX(-50%); }
+.rd:not(.js) .rd-art, .rd:not(.js) .rd-open { display: none; }
+/* 開頭：banner 的背景隨捲動淡掉，只剩山雀和雪球留在紙上 */
+.rd-open { position: relative; width: 100vw; margin-left: calc(50% - 50vw); overflow-x: clip; height: calc(var(--oh) + 46vh); --ow: min(960px, 100vw - 28px); --oh: calc(var(--ow) * .5625); }
+.rd-open > div { position: sticky; top: max(12px, calc(46vh - var(--oh) / 2)); width: var(--ow); height: var(--oh); margin: 0 auto; }
+.rd-open .bg { position: absolute; inset: 0; border-radius: 14px; overflow: hidden; } .rd-open .bg svg, .rd-open .fg { display: block; width: 100%; height: 100%; }
+.rd-open .bg::before { content: none; }
+.rd-open .bk { position: absolute; inset: 16px -16px -16px 38%; border-radius: 14px; background: var(--brass); }
+.rd-open .fg { position: absolute; inset: 0; overflow: visible; }
+.rd-open .rd-scroll-hint { position: absolute; left: 0; bottom: -62px; margin: 0; }
+@media (max-width: 720px) {
+  .rd-flow { font-size: 17px; line-height: 1.95; }
+  .rd-flow h3 { padding-top: 60px; font-size: 20px; }
+  .rd-art.l, .rd-art.r { margin-top: 56px; }
+  .rd-art.l, .rd-art.r { shape-margin: 14px; }
+  .rd-art.wide { margin-top: 64px; }
+}
+@media (max-width: 1000px) { .rd-open .bk { inset: 12px -8px -10px 38%; } }

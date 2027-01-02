@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html class="site" lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一張股票要上百萬，學生怎麼買？｜理財白話文</title>
+<meta name="description" content="台積電一股 2,140 元，一張卻要 214 萬。往下捲，看一張和一股差在哪裡，順便弄懂零股。理財白話文「欸，這是什麼意思？」系列。">
+<meta name="theme-color" content="#F0EBE1">
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-12-30">
+<meta property="og:site_name" content="理財白話文">
+<meta property="og:title" content="一張股票要上百萬，學生怎麼買？｜理財白話文">
+<meta property="og:description" content="台積電一股 2,140 元，一張卻要 214 萬。往下捲，看一張和一股差在哪裡，順便弄懂零股。理財白話文「欸，這是什麼意思？」系列。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/read-oddlot.html">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-read-oddlot.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="一張股票要上百萬，學生怎麼買？">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="理財白話文">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=202701021437">
+<link rel="stylesheet" href="read.css?v=202701021437">
+<script>/* "202701021437" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "202701021437"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
+
+<style>
+.rt-src { font-size: 13.5px; } .rt-ls { margin: 12px 0 0; padding-left: 1.3em; line-height: 1.9; color: var(--ink); } .rt-ls b { color: var(--brass-2); }
+</style>
+</head>
+<body class="pg-rd pal dusk">
+<header>
+  <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
+  <span class="statusline">欸，這是什麼意思？</span>
+  <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html">學習</a></nav>
+</header>
+<main class="rd" data-id="oddlot" data-links="4">
+<section class="rd-head">
+  <a class="rd-back" href="read.html#s3">← 全部文章</a>
+  <div class="rd-tags"><a href="read.html#s3">欸，這是什麼意思？</a></div>
+  <h2>一張股票要上百萬，學生怎麼買？</h2>
+  <div class="rd-by"><span>理財白話文</span><time datetime="2026-12-30">2026/12/30</time><span>約 1 分鐘</span></div>
+  <p class="rd-dek">第一次打開券商 App，想買一點台積電。</p>
+</section>
+<noscript><figure class="rd-banner"><img src="banner/oddlot.svg" alt="" width="1200" height="675"></figure></noscript>
+
+<section class="rd-sc full" aria-label="一瓶飲料是一股，一整箱 1,000 瓶是一張；其實可以只拿一瓶">
+  <div class="rd-scroll-hint">往下捲，看一張有多大</div>
+  <figure class="rd-fig" aria-hidden="true">
+    <svg id="rt-svg"></svg>
+    <div class="rd-cap"><div class="rd-num" id="rt-num"></div><div class="rd-note" id="rt-note"></div></div>
+    <div class="rd-legend"><span>一瓶＝1 股</span><span>一整箱 1,000 瓶＝1 張</span></div>
+  </figure>
+  <div class="rd-steps">
+    <div class="rd-step" data-side="r" data-note="2026/12/29 收盤價"><div>台積電一股 <b>2,140</b> 元。你戶頭有 3,000 元，好像買得起？</div></div>
+    <div class="rd-step" data-side="r" data-note="2,140 元 × 1,000 股"><div>仔細看，單位寫的是「<b style="font-family:inherit">張</b>」。1 張是 <b>1,000</b> 股，要 <b>214 萬</b>。</div></div>
+    <div class="rd-step" data-side="r" data-note="3,000 元真的買得起"><div>不用買一整箱。拿 <b>1</b> 瓶也可以結帳，就是 2,140 元。</div></div>
+    <div class="rd-step" data-side="c" data-short data-note="拿幾瓶，就付幾瓶的錢"><div>不滿 1,000 股的買法，叫<b style="font-family:inherit">零股</b>，1 股到 999 股都可以。下單時選「零股」，不要選「整股」。</div></div>
+  </div>
+</section>
+
+<section class="rd-after zig">
+  <div class="rd-card rd-real">
+    <h3>只買 1 股，手續費會不會很貴？</h3>
+    <p>手續費是成交金額的 0.1425%，買 2,140 元算起來大約是</p>
+    <div class="rd-out">3 元</div>
+    <p>但券商有「最低手續費」。如果最低收 20 元，買 1 股就要付 20 元；有些券商的零股收得低很多。</p>
+    <p class="muted rt-src">賣出時另外要付 0.3% 的交易稅。零股規定見<a href="https://academy.twse.com.tw/article/8a8221129f2abf22019fb1ca10cd0003" target="_blank" rel="noopener">臺灣證券交易所</a>，最低 20 元的說明見<a href="https://www.cna.com.tw/news/afe/202010260311.aspx" target="_blank" rel="noopener">中央社 2020/10/26</a>，各家現在收多少要看官網。股價來源：<a href="https://finance.ettoday.net/news/3296485" target="_blank" rel="noopener">ETtoday 2026/12/29</a>。台積電只是舉例，不構成投資建議。</p>
+  </div>
+
+  <div class="rd-card">
+    <h3>現在就能做</h3>
+    <p>有券商帳戶的話，查一下「零股最低手續費」是多少。還沒開戶也沒關係，之後比較券商時，先問這一題。</p>
+  </div>
+
+
+  <div class="rd-next">
+    <p>買了 1 股，你到底買到了什麼？</p>
+    <a href="read-share.html">接著看：股票，買下一小塊公司 →</a>
+  </div>
+  <nav class="rd-nav" aria-label="其他文章"><a href="read.html#s3">全部文章</a></nav>
+</section>
+</main>
+
+<nav class="tabbar" aria-label="頁面">
+  <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 3.8l8.5 6.7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg>首頁</a>
+  <a href="fair.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>合理價</a>
+  <a href="calendar.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</a>
+  <a href="learn.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
+</nav>
+
+<script src="articles.js?v=202701021437"></script>
+<script src="read.js?v=202701021437"></script>
+<script src="links-data.js"></script>
+<script src="links.js?v=202701021437"></script>
+<script src="mascot.js?v=202701021437"></script>
+<script src="story.js?v=202701021437"></script>
+<script>
+/* 「欸，這是什麼意思？」第 4 篇：零股。一箱 40×25＝1,000 瓶，和 1 張＝1,000 股一樣多；股價是台積電 2026/12/29 收盤 2,140 元 */
+(() => {
+  const { clamp, mix, sm, el, txt, scene } = window.SVStory, CX = 40, CY = 25;
+  let crate, one, tag, tT, tB, hole;
+  const bottle = '<path d="M-9-1V-26Q-9-33-4-36V-39H4V-36Q9-33 9-26V-1Q9 2 6 2H-6Q-9 2-9-1Z" fill="#D9A93F"/><rect x="-9" y="-25" width="18" height="15" fill="#6F8A6B"/><path d="M0-22Q6-18 0-13-6-18 0-22Z" fill="#FFFDF8"/><rect x="-5" y="-44" width="10" height="6" rx="1.5" fill="#FFFDF8" stroke="#80591A" stroke-width=".8"/>';
+  scene({
+    ground: [.76, .65, .82], seed: 5.2, sun: .1,
+    init(c) {
+      crate = el("g", {}, c.g); let b = "", l = "", k = "";
+      for (let y = 0; y < CY; y++) for (let x = 0; x < CX; x++) { const X = x * 10 + 5, Y = y * 14 + 13; b += `M${X - 3} ${Y}v-6q0-2 1.6-2.6v-2.4h2.8v2.4q1.6.6 1.6 2.6v6Z`; l += `M${X - 3} ${Y - 4.6}h6v2.6h-6Z`; k += `M${X - 1.6} ${Y - 12.2}h3.2v1.6h-3.2Z`; }
+      crate.innerHTML = `<rect x="-10" y="-8" width="420" height="368" rx="8" fill="#80591A"/><rect x="-3" y="-1" width="406" height="354" rx="4" fill="#F3DFAE"/><path d="${b}" fill="#C9962F"/><path d="${l}" fill="#6F8A6B"/><path d="${k}" fill="#FFFDF8"/>`;
+      hole = el("rect", { x: 390, y: 336, width: 10, height: 14, fill: "#80591A" }, crate);
+      one = el("g", {}, c.g); one.innerHTML = bottle; tag = el("g", {}, c.g); tag.innerHTML = '<rect x="-46" y="-15" width="92" height="30" rx="8" fill="#FFFDF8" stroke="#80591A" stroke-width="2"/>'; tT = txt(tag, "", { y: 6, "text-anchor": "middle", style: "font:800 17px var(--num);fill:#A8452F" }); tB = txt(c.g, "lb s");
+    },
+    draw(c) {
+      const { u, v, m, gy, H } = c, sp = c.zone(c.bn.h * .7, c.g1 - c.capB - 20, c.g2 - c.capB - 20), full = Math.min(sp / 372, c.cw * .56 / 420), bw = c.zone(c.bn.h * .3, m ? 58 : clamp(H * .125, 54, 108), m ? 58 : clamp(H * .125, 54, 108));
+      const show = Math.max(1 - clamp(u / .4), sm(clamp((u - 1.2) / .45))), cs = full * mix(.2, 1, show), rx = c.cx + c.cw * .47;
+      crate.setAttribute("transform", `translate(${rx - 410 * cs} ${gy - 360 * cs}) scale(${cs})`); crate.setAttribute("opacity", clamp(show * 4)); hole.setAttribute("opacity", u > 2.3 ? 1 : 0);
+      // 一瓶：先在山雀旁邊；第 2 段放回箱子；第 3 段再拿出來
+      const bx = c.cx - c.cw * (m ? .37 : .34), hx = bx + bw * .68, inX = rx - 410 * full + 395 * full, inY = gy - 10 * full, os = bw / 62, t = u < 2.2 ? 1 - sm(clamp((u - 1.3) / .3)) : sm(clamp((u - 2.3) / .5));
+      const X = mix(inX, hx, t), Y = mix(inY, gy + 1, t) - Math.sin(Math.PI * t) * 90 * (m ? .5 : 1);
+      one.setAttribute("transform", `translate(${X} ${Y}) scale(${mix(full * .3, os, t)})`); one.setAttribute("opacity", Math.max(u < .4 ? 1 : 0, t > .02 ? 1 : 0));
+      const big = u > 1.35 && u < 2.45, px = big ? rx - 205 * full : hx + bw * .1, py = big ? gy - 372 * full - 4 : gy - 46 * os - 26, ts = m ? .85 : 1.1, on = clamp((u - .5) / .3) * clamp(Math.min(Math.abs(u - 1.35), Math.abs(u - 2.45)) / .12);
+      tag.setAttribute("transform", `translate(${big ? rx - 205 * full : Math.max(px, 52)} ${big ? gy - 180 * full : py}) scale(${big ? ts * 1.35 : ts})`); tag.setAttribute("opacity", on); tT.textContent = big ? "214 萬" : "2,140 元";
+      tB.setAttribute("x", rx - 205 * full); tB.setAttribute("y", gy + 22); tB.setAttribute("opacity", clamp((u - 1.6) / .2)); tB.textContent = "1 張＝1,000 股";
+      c.bird.put(bx, gy + 3, bw, true); c.bird.pose(Math.abs(u - 1) < .14 || (u > 2.8 && u < 3.2) || v > .7 ? "joy" : u > 1.3 && u < 2.3 ? "look" : "");
+      return u < 1.5 ? ["a", "台積電一股<b>2,140 元</b>"] : u < 2.5 ? ["b", "買一張要<b>214 萬</b>"] : v < .2 ? ["c", "只買 1 股<b>2,140 元</b>"] : ["d", "零股可以買<b>1～999 股</b>"];
+    },
+  });
+})();
+</script>
+<script src="settings.js?v=202701021437"></script>
+</body>
+</html>

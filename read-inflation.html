@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html class="site" lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>通膨：你的錢在偷偷變小｜理財白話文入門</title>
+<meta name="description" content="10 萬放抽屜 30 年還是 10 萬，卻只買得到現在 4.1 萬的東西。往下捲，看物價怎麼偷偷吃掉你的錢。理財白話文入門系列「錢怎麼會長大」第 2 篇。">
+<meta name="theme-color" content="#F0EBE1">
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-12-20">
+<meta property="og:site_name" content="理財白話文">
+<meta property="og:title" content="通膨：你的錢在偷偷變小｜理財白話文入門">
+<meta property="og:description" content="10 萬放抽屜 30 年還是 10 萬，卻只買得到現在 4.1 萬的東西。往下捲，看物價怎麼偷偷吃掉你的錢。理財白話文入門系列「錢怎麼會長大」第 2 篇。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/read-inflation.html">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-read-inflation.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="通膨：你的錢在偷偷變小。理財白話文入門">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="理財白話文">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=202701021437">
+<link rel="stylesheet" href="read.css?v=202701021437">
+<script>/* "202701021437" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "202701021437"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
+
+<style>
+/* 這篇的場景：山雀站在便當堆上。一盒＝10 個便當，堆的高度就是 10 萬買得到的數量；物價漲、便當變少，牠就往下沉 */
+.pg-rd { --sky1: #E9C393; --sky2: #FAEEDB; --mt1: #E3C29B; --mt2: #D3AC82; --gr1: #F8EBD6; --gr2: #EBD3AE; --sun: #FFF3D6; --leaf: #7F9676; --leaf2: #98AB8E; --trunk: #80591A; --bx: #80591A; --rice: #FFFDF8; --plum: #B5543C; --egg: #E9C46A; --veg: #8DA487; --paper: #E4EAD9; --paper2: #6F8A6B; }
+html[data-theme="dark"] .pg-rd { --sky1: #12100E; --sky2: #3B2C1F; --mt1: #2B2119; --mt2: #372A1E; --gr1: #4B3A29; --gr2: #3D2F21; --sun: #E8CFA0; --leaf: #3F5142; --leaf2: #34443A; --trunk: #5B4220; --bx: #A87A34; }
+.js .full .rd-fig { background: linear-gradient(var(--sky1), var(--sky2) 82%); }
+.m1 { fill: var(--mt1); } .m2 { fill: var(--mt2); } .gd { fill: var(--gr1); } .gd2 { fill: var(--gr2); } .sun { fill: var(--sun); }
+.tr circle { fill: var(--leaf); } .tr.b circle { fill: var(--leaf2); } .tr rect { fill: var(--trunk); }
+.ghost { fill: none; stroke: var(--brass-2); stroke-width: 2; stroke-dasharray: 2 8; stroke-linecap: round; }
+.lb { font: 700 15px var(--num); fill: var(--ink); text-anchor: middle; } .lb.s { font-weight: 600; font-size: 14px; fill: var(--ink-2); } .lb.g { fill: var(--brass-2); }
+.sg rect { fill: var(--rice); stroke: var(--trunk); stroke-width: 3; } .sg .po { fill: var(--trunk); stroke: none; } .sg text { text-anchor: middle; fill: #15221C; font: 600 14px var(--sans); } .sg .n { font: 700 30px var(--num); font-stretch: 80%; fill: #A8452F; }
+.bill rect { fill: var(--paper); stroke: var(--paper2); } .bill .in { fill: none; } .bill text { fill: #35513A; font-family: var(--num); font-weight: 700; text-anchor: middle; }
+#if-hold { position: absolute; left: 0; top: 0; overflow: visible; }
+@media (max-width: 720px) { .lb { font-size: 13px; } .lb.s { font-size: 12px; } .st-g .lb { font-size: 22px; } .st-g .lb.s { font-size: 20px; } }
+</style>
+</head>
+<body class="pg-rd">
+<header>
+  <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
+  <span class="statusline">入門・錢怎麼會長大</span>
+  <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html">學習</a></nav>
+</header>
+<main class="rd" data-id="inflation" data-links="4">
+<section class="rd-head">
+  <a class="rd-back" href="read.html#s1">← 全部文章</a>
+  <div class="rd-tags"><a href="read.html#s1">入門</a><a href="read.html#s1">錢怎麼會長大・第 2 篇</a></div>
+  <h2>通膨：你的錢在偷偷變小</h2>
+  <div class="rd-by"><span>理財白話文</span><time datetime="2026-12-20">2026/12/20</time><span>約 2 分鐘</span></div>
+  <p class="rd-dek">10 萬放抽屜 30 年，還是 10 萬，卻只買得到現在 <span class="rd-big">4.1</span> 萬的東西。</p>
+</section>
+<noscript><figure class="rd-banner"><img src="banner/inflation.svg" alt="" width="1200" height="675"></figure></noscript>
+
+<section class="rd-sc full" aria-label="物價上漲，10 萬能買的便當越來越少">
+  <div class="rd-scroll-hint">往下捲，看便當剩幾個</div>
+  <figure class="rd-fig" aria-hidden="true">
+    <svg id="if-svg"></svg>
+    <div class="rd-cap" id="if-cap"><div class="rd-num" id="if-num"></div><div class="rd-note" id="if-note"></div></div>
+    <div class="rd-legend" id="if-leg"><span>一盒＝10 個便當</span></div>
+  </figure>
+  <div class="rd-steps">
+    <div class="rd-step" data-side="r" data-note="10 萬全拿去買便當，可以堆這麼高"><div>今天一個便當 <b>100</b> 元。10 萬元可以買 <b>1,000</b> 個。</div></div>
+    <div class="rd-step" data-side="r" data-note="少了 &lt;em&gt;29&lt;/em&gt; 個，可是錢一塊都沒少"><div>假設物價每年漲 <b>3%</b>。明年便當變 <b>103</b> 元，10 萬只買得到 <b>971</b> 個。</div></div>
+    <div class="rd-step" data-side="r" data-note="10 年，少了大約 &lt;em&gt;四分之一&lt;/em&gt;"><div>10 年後，便當 <b>134</b> 元，只買得到 <b>744</b> 個。</div></div>
+    <div class="rd-step" data-side="r" data-note="能買的東西 &lt;em&gt;不到一半&lt;/em&gt;"><div>30 年後，便當 <b>243</b> 元，只剩 <b>412</b> 個。</div></div>
+    <div class="rd-step" data-side="r" data-note="抽屜裡的 10 萬，30 年後只像現在的 &lt;em&gt;4.1 萬&lt;/em&gt;"><div>錢的數字沒變，能買的東西卻一直變少。這就是<b style="font-family:inherit">通膨</b>。</div></div>
+    <div class="rd-step" data-side="c" data-note="每年賺 6% 的 10 萬，30 年後買得到 &lt;em&gt;2,366&lt;/em&gt; 個便當"><div>所以錢要長得比物價快。上一篇的每年 <b>6%</b>，扣掉物價漲的 3%，真正長大的大約 <b>3%</b>。</div></div>
+  </div>
+</section>
+
+<section class="rd-after zig">
+  <div class="rd-card rd-real" id="if-real" data-side="r">
+    <h3>真實例子</h3>
+    <p>美國最新公布的物價：<span id="cpi-m">最近一個月</span>比去年同一個月貴了</p>
+    <div class="rd-out" id="cpi-out">—</div>
+    <div class="st-g" id="cpi-g" aria-hidden="true"></div>
+    <p id="cpi-dbl"></p>
+    <p class="muted">這是美國的消費者物價指數（CPI），每個月公布一次。<span id="cpi-next"></span><a href="calendar.html">看行事曆 →</a></p>
+  </div>
+
+  <div class="rd-card rd-quiz" data-side="l">
+    <h3>小測驗</h3>
+    <p class="rd-q">物價每年漲 3%，大約幾年後，東西會變成兩倍貴？</p>
+    <div class="rd-opts">
+      <button type="button">大約 10 年</button>
+      <button type="button" data-ok="1">大約 24 年</button>
+      <button type="button">大約 50 年</button>
+    </div>
+    <p class="rd-why" hidden><b></b>用 72 除以每年漲幅：72 ÷ 3 = 24 年。這招叫「72 法則」，算錢翻倍也能用：每年賺 6%，大約 12 年翻一倍。</p>
+  </div>
+
+  <a class="rd-deepl" href="read-inflation-deep.html"><small>想知道更多？・認真讀 5 分鐘</small><b>錢放定存，追得上物價嗎？</b><span>用主計總處和中央銀行 25 年的紀錄，看定存、活儲和放抽屜各剩多少。</span></a>
+
+  <div class="rd-next">
+    <p>錢要跑贏物價，投資是一個辦法。可是只買一檔股票，會怎樣？</p>
+    <a href="read-diversify.html">下一篇：分散，別把雞蛋放同一個籃子 →</a>
+  </div>
+  <nav class="rd-nav" aria-label="其他文章"><a href="read-compound.html">← 上一篇：複利</a><a href="read.html#s1">全部入門文章</a></nav>
+</section>
+</main>
+
+<nav class="tabbar" aria-label="頁面">
+  <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 3.8l8.5 6.7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg>首頁</a>
+  <a href="fair.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>合理價</a>
+  <a href="calendar.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</a>
+  <a href="learn.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
+</nav>
+
+<script src="articles.js?v=202701021437"></script>
+<script src="read.js?v=202701021437"></script>
+<script src="links-data.js"></script>
+<script src="links.js?v=202701021437"></script>
+<script src="mascot.js?v=202701021437"></script>
+<script src="story.js?v=202701021437"></script>
+<script>
+/* 第 2 篇：通膨。圖的數字都用公式算（便當 100 元、10 萬、每年漲 3%）；真實例子讀 data/events.json 裡最近一次有年增率的 CPI */
+(() => {
+  const { clamp, mix, sm, el, still, hold, at, banner, mobile, hill, actor, quizPal } = window.SVStory;
+  const P = 1e5, B = 100, R = 0.03, G = 0.06, N = 6;
+  const price = (y, r = R) => B * (1 + r) ** y, count = (y) => P / price(y), grow = (y) => (P * (1 + G) ** y) / price(y);
+  const $ = (id) => document.getElementById(id), fmt = (x) => Math.round(x).toLocaleString();
+
+  // ── 便當堆：一排 10 盒，一盒＝10 個便當。先放中間再放兩邊，山雀站中間才不會踩空 ──
+  const ORDER = [4, 5, 3, 6, 2, 7, 1, 8, 0, 9], BH = .6;   // BH：盒子高／寬
+  function pile(parent, max) {
+    const g = el("g", {}, parent), box = [];
+    for (let i = 0; i < max; i++) {
+      const b = el("g", { style: "display:none" }, g);
+      el("rect", { x: .04, y: .03, width: .92, height: BH - .05, rx: .09, fill: "var(--bx)" }, b);
+      el("rect", { x: .11, y: .1, width: .42, height: BH - .19, rx: .05, fill: "var(--rice)" }, b); el("circle", { cx: .32, cy: BH / 2, r: .06, fill: "var(--plum)" }, b);
+      el("rect", { x: .59, y: .1, width: .3, height: .17, rx: .05, fill: "var(--egg)" }, b); el("rect", { x: .59, y: .32, width: .3, height: .17, rx: .05, fill: "var(--veg)" }, b);
+      box.push({ b, col: ORDER[i % 10], row: Math.floor(i / 10), p: -1 });
+    }
+    // n 個便當：最上面那盒依比例淡掉；正在消失的盒子往上飄走
+    return { g, set(n) { const c = n / 10; box.forEach((o, i) => { const p = clamp(c - i); if (p === o.p) return; o.p = p; o.b.style.display = p ? "" : "none"; o.b.setAttribute("opacity", p); o.b.setAttribute("transform", `translate(${o.col - 5} ${-(o.row + 1) * BH - (1 - p) * .35})`); }); } };
+  }
+  // 山雀腳下的高度（單位：盒寬）：一排快拿光時才慢慢降到下一排
+  const topOf = (n) => { const r = n / 100, k = Math.floor(r + 1e-9), f = r - k; return (k + clamp(f / .2)) * BH; };
+
+  // ── 場景 ──
+  const svg = $("if-svg"), fig = svg.parentNode, cap = $("if-cap"), num = $("if-num"), note = $("if-note"), leg = $("if-leg");
+  const steps = [...document.querySelectorAll(".rd-step")];
+  const sun = el("circle", { class: "sun" }, svg), m1 = el("path", { class: "m1" }, svg), m2 = el("path", { class: "m2" }, svg);
+  const gd2 = el("path", { class: "gd2" }, svg), gd = el("path", { class: "gd" }, svg), gT = el("g", {}, svg);
+  // 樹跟著年份長大，看得出時間過了多久
+  const trees = [[.03, 1.1], [.56, .7], [.66, .95], [.86, .75], [.97, 1.2]].map(([x, s], i) => { const g = el("g", { class: "tr" + (i % 2 ? " b" : "") }, gT); el("rect", { x: -5, y: -62, width: 10, height: 64 }, g); el("circle", { cy: -88, r: 44 }, g); el("circle", { cx: -24, cy: -70, r: 28 }, g); el("circle", { cx: 25, cy: -68, r: 26 }, g); return { g, x, s }; });
+  const ghost = el("path", { class: "ghost" }, svg), ghT = el("text", { class: "lb s", style: "text-anchor:start" }, svg); ghT.textContent = "原本的高度";
+  const A = pile(svg, 100), C = pile(svg, 240);
+  const lA = el("text", { class: "lb s" }, svg), lC = el("text", { class: "lb g" }, svg);
+  const sign = el("g", { class: "sg" }, svg); el("rect", { class: "po", x: -4, y: -80, width: 8, height: 82 }, sign); el("rect", { x: -56, y: -148, width: 112, height: 74, rx: 9 }, sign);
+  el("text", { y: -126 }, sign).textContent = "一個便當"; const sN = el("text", { class: "n", y: -92 }, sign);
+  // 大鈔票：上面寫的還是 10 萬，實際只剩一部分有顏色
+  const big = el("g", { class: "bill" }, svg); big.innerHTML = `<rect x="-100" y="-44" width="200" height="88" rx="8" stroke-width="3" opacity=".32" stroke-dasharray="5 6"/><clipPath id="if-cut"><rect x="-103" y="-48" width="206" height="96"/></clipPath><g clip-path="url(#if-cut)"><rect x="-100" y="-44" width="200" height="88" rx="8" stroke-width="3"/><rect class="in" x="-90" y="-34" width="180" height="68" rx="4" stroke-width="1.5"/></g><text y="13" font-size="38">10 萬</text>`;
+  const part = big.querySelector("#if-cut rect"), bT = el("text", { class: "lb g" }, svg); bT.textContent = "只像現在的 4.1 萬";
+  const bird = actor(fig, cap);
+  // 牠手上那張鈔票：從頭到尾都是 10 萬
+  const held = el("svg", { id: "if-hold", class: "bill", viewBox: "0 0 100 46" }); held.innerHTML = `<rect x="1.5" y="1.5" width="97" height="43" rx="5" stroke-width="2.5"/><rect class="in" x="6.5" y="6.5" width="87" height="33" rx="3" stroke-width="1.2"/><text x="50" y="31" font-size="23">10 萬</text>`;
+  fig.insertBefore(held, cap);
+
+  const YEAR = [0, 0, 1, 10, 30, 30, 30];
+  let W = 0, H = 0, L = null, U = -1, E = 0;
+  function layout() {
+    W = fig.clientWidth; H = fig.clientHeight; if (!W || !H) return;
+    const m = mobile(), bn = banner(W, m), q = Math.min(H, W * .72);
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const b = m ? Math.min(W * .062, H * .052) : Math.min(W * .028, H * .046);   // 一盒的寬
+    L = { m, b: [bn.h * .052, b, b, b, b, b, b * (m ? .6 : H < 520 ? .33 : .54)], x: m ? [.62, .42, .42, .42, .42, .42, .5] : [.57, .35, .35, .35, .35, .35, .5],
+      g: [bn.h * .84, ...(m ? [.84, .84, .84, .84, .84, .84] : [.82, .82, .82, .82, .82, H < 520 ? .6 : .7]).map((v) => v * H)], g0: bn.h * .84, b0: bn.h * .36, bw: m ? clamp(H * .16, 50, 78) : clamp(q * .125, 46, 108) };
+    m1.setAttribute("d", hill(W * 1.4, H * .36, W / 5 + 60, 3, H)); m2.setAttribute("d", hill(W * 1.6, H * .2, W / 7 + 40, 6.9, H));
+    if (U >= 0) draw(U);
+  }
+  function draw(raw) {
+    U = raw; if (!L) return;
+    L.g[0] = mix(L.g0, L.g[1], E);
+    const u = still() ? Math.round(raw) : hold(raw, N), uc = u > N - 1 ? N - 1 + sm(clamp((u - N + 1) / .3)) : u, g = at(L.g, uc), b = at(L.b, uc), x = at(L.x, uc) * W, y = at(YEAR, u), n = count(y), z = L.m ? .66 : clamp(H / 900, .6, 1.1);
+    const v = clamp(u - 5);                                   // 最後一段：分成兩堆，右邊每年賺 6%
+    const split = sm(clamp(v / .25)), yB = clamp((v - .34) / .62) * 30, nB = grow(yB);
+    // 背景：太陽往山後慢慢落下（位置避開上方的數字）
+    sun.setAttribute("cx", W * (L.m ? .87 : .62)); sun.setAttribute("cy", H * mix(L.m ? .27 : .2, L.m ? .36 : .34, u / N)); sun.setAttribute("r", Math.min(W, H) * .075);
+    m1.setAttribute("transform", `translate(0 ${g + 4})`); m2.setAttribute("transform", `translate(0 ${g + 4})`);
+    if (L.lastG !== g) { L.lastG = g; gd2.setAttribute("d", `M0 ${g - 5}Q${W * .3} ${g - 13} ${W * .55} ${g - 3}T${W} ${g - 6}V${H}H0Z`); gd.setAttribute("d", `M0 ${g}H${W}V${H}H0Z`); }
+    const ty = mix(.3, 1.35, sm(y / 30));
+    trees.forEach((t) => t.g.setAttribute("transform", `translate(${(t.x * W).toFixed(1)} ${g + 1}) scale(${(t.s * ty * z).toFixed(3)})`));
+    // 便當堆
+    const off = (L.m ? 5.7 : H < 520 ? 14 : 7) * b * split, ax = x - off, cx = x + off;
+    A.set(n); A.g.setAttribute("transform", `translate(${ax} ${g}) scale(${b})`); A.g.setAttribute("opacity", 1 - split * .35);
+    const cO = clamp((v - .1) / .08); C.g.setAttribute("opacity", cO); if (cO) { C.set(nB); C.g.setAttribute("transform", `translate(${cx} ${g}) scale(${b})`); }
+    lA.setAttribute("x", ax); lC.setAttribute("x", cx); lA.setAttribute("y", g + 22); lC.setAttribute("y", g + 22); lA.setAttribute("opacity", split); lC.setAttribute("opacity", cO);
+    lA.textContent = `放抽屜 ${fmt(n)} 個`; lC.textContent = `每年賺 6% ${fmt(grow(Math.floor(yB + 1e-6)))} 個`;
+    // 原本的高度（虛線）
+    const gh = clamp((u - 2.2) / .5) * (1 - clamp((u - 4.25) / .3)), w5 = 5 * b, top0 = g - 10 * BH * b;
+    ghost.setAttribute("d", `M${x - w5} ${g}V${top0}H${x + w5}V${g}`); ghost.setAttribute("opacity", gh); ghT.setAttribute("x", x - w5); ghT.setAttribute("y", top0 - 9); ghT.setAttribute("opacity", gh);
+    // 價目牌
+    const yr = Math.floor(y + 1e-6), sx = L.m ? x + w5 + 78 * z : x - w5 - 82 * z, so = clamp((u - .3) / .3) * (1 - clamp((u - 5) / .12));
+    sN.textContent = `${Math.round(price(yr))} 元`; sign.setAttribute("opacity", so); sign.setAttribute("transform", `translate(${sx} ${g + 1}) scale(${(z * mix(.95, 1.25, sm(y / 30))).toFixed(3)})`);
+    // 大鈔票
+    const bo = clamp((u - 4.55) / .3) * (1 - clamp((u - 5.02) / .12)), bs = L.m ? .92 : 1.35 * z, by = g - topOf(n) * b - L.bw * .95 - 62 * bs;
+    big.setAttribute("opacity", bo); bT.setAttribute("opacity", bo);
+    if (bo) { big.setAttribute("transform", `translate(${x} ${by}) scale(${bs})`); part.setAttribute("width", 3 + 200 * mix(1, n / 1000, sm(clamp((u - 4.7) / .26))) + (u < 4.7 ? 3 : 0)); bT.setAttribute("x", x); bT.setAttribute("y", by - 54 * bs); }
+    // 山雀：開場站旁邊 → 飛上便當堆 → 跟著往下沉 → 飛到另一堆被頂高
+    const bw = mix(L.b0, L.bw, clamp(u * 1.3)), f = sm(clamp((u - .2) / .6));
+    let X = mix(x - w5 - bw * .62, x, f), Y = mix(g + 2, g - topOf(n) * b + 2, f) - Math.sin(Math.PI * f) * bw * .5, right = f < 1;
+    if (v > 0) { const h = sm(clamp((v - .06) / .24)); X = mix(ax, cx, h); Y = mix(g - topOf(n) * b, g - topOf(nB) * b, h) + 2 - Math.sin(Math.PI * h) * bw * .4; right = h < 1; }
+    bird.put(X, Y, bw, right);
+    bird.pose((f > .04 && f < .96) || (v > .07 && v < .3) ? "fly" : (u > .9 && u < 1.1) || v > .95 ? "joy" : Math.abs(u - 2) < .12 || Math.abs(u - 4) < .12 ? "look" : "");
+    const hw = bw * .66; held.style.width = hw + "px"; held.style.height = hw * .46 + "px"; held.style.transform = `translate(${X - hw * (right ? .42 : .58)}px, ${Y - bw * .325}px)`; held.style.opacity = 1 - clamp(v / .06);
+    // 數字與說明
+    const k = clamp(Math.round(u) - 1, 0, N - 1), win = v > .3;
+    cap.style.left = (L.m ? W / 2 : clamp(x + (split ? 0 : 0), W * .22, W * .78)) + "px";
+    cap.style.opacity = leg.style.opacity = clamp((u - .45) / .3);
+    const key = win ? "w" + Math.floor(yB + 1e-6) : String(yr);
+    if (num.dataset.y !== key) { num.dataset.y = key; const wy = Math.floor(yB + 1e-6); num.innerHTML = win ? `每年賺 6%・${wy ? `第 ${wy} 年` : "今天"}<b>${fmt(grow(wy))} 個</b>` : `${yr ? `第 ${yr} 年` : "今天"}・便當 ${Math.round(price(yr))} 元<b>${fmt(count(yr))} 個</b>`; }
+    note.style.opacity = clamp(1.3 - Math.abs(u - Math.round(u)) * 6);
+    if (note.dataset.k !== String(k)) { note.dataset.k = k; note.innerHTML = steps[k].dataset.note; }
+  }
+  new ResizeObserver(layout).observe(fig); layout();
+  addEventListener("rd:progress", (e) => { E = e.detail.e; draw(e.detail.u); });
+  setInterval(() => { if (U < .1 && !still() && !document.hidden) bird.play("tilt", 950); }, 3800);
+  window.SVBird.away(true);
+
+  quizPal();
+  // 真實例子：最近一次公布、有年增率的 CPI，以及下一次公布的日子
+  const md = (d) => `${+d.slice(5, 7)} 月 ${+d.slice(8, 10)} 日`;
+  fetch("data/events.json" + (window.SV_Q || ""), window.SV_OPT).then((x) => x.ok ? x.json() : Promise.reject()).then((E) => {
+    const cpi = E.events.filter((e) => e.type === "cpi"), today = new Date().toISOString().slice(0, 10);
+    let m = null, last = null;
+    for (const e of cpi) { const t = e.result && e.result.match(/(\d+) 月 CPI 年增 (-?[\d.]+)%/); if (t) { m = t; last = e; } }
+    if (!m) throw 0;
+    const k = +m[2];
+    $("cpi-m").textContent = `${m[1]} 月`;
+    $("cpi-out").textContent = `${k}%`;
+    $("cpi-dbl").innerHTML = k > 0 ? `照這個速度，大約 <b>${Math.round(Math.log(2) / Math.log(1 + k / 100))}</b> 年後，同樣的東西就要付兩倍的錢。` : "";
+    // 去年 100 元的便當，今年多少錢
+    if (k > 0) {
+      const g = el("svg", { viewBox: "0 0 560 150" }); $("cpi-g").append(g);
+      const tag = (x, t, v, c) => { const q = el("g", { transform: `translate(${x} 74)` }, g); el("rect", { x: -78, y: -40, width: 156, height: 84, rx: 12, fill: "var(--raised)" }, q); el("text", { class: "lb s", y: -14 }, q).textContent = t; el("text", { class: "lb" + c, y: 26, style: "font-size:32px" }, q).textContent = v; };
+      tag(110, "去年的便當", "100 元", ""); tag(330, "今年同一個", `${(100 + k).toFixed(1)} 元`, " g");
+      el("path", { d: "M202 74H238M228 64L239 74L228 84", fill: "none", stroke: "var(--brass)", "stroke-width": 4, "stroke-linecap": "round", "stroke-linejoin": "round" }, g);
+    }
+    const nx = cpi.find((e) => !e.result && e.date >= today);
+    if (nx) $("cpi-next").textContent = `下次公布：${md(nx.date)}。`;
+  }).catch(() => { $("cpi-out").innerHTML = `<small>資料暫時讀不到，請稍後再試。</small>`; });
+})();
+</script>
+<script src="settings.js?v=202701021437"></script>
+</body>
+</html>

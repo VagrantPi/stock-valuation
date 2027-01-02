@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html class="site" lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>複利的 6%，真的每年都有嗎？｜理財白話文</title>
+<meta name="description" content="平均每年賺 11%，可是 37 年裡只有 3 年真的接近這個數字。用 S&P 500 的真實紀錄，看複利遇到大跌、費用和物價時會怎樣。理財白話文「認真讀」系列。">
+<meta name="theme-color" content="#F0EBE1">
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-12-30">
+<meta property="og:site_name" content="理財白話文">
+<meta property="og:title" content="複利的 6%，真的每年都有嗎？｜理財白話文">
+<meta property="og:description" content="平均每年賺 11%，可是 37 年裡只有 3 年真的接近這個數字。用 S&P 500 的真實紀錄，看複利遇到大跌、費用和物價時會怎樣。理財白話文「認真讀」系列。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/read-compound-deep.html">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-read-compound-deep.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="複利的 6%，真的每年都有嗎？">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="理財白話文">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=202701021437">
+<link rel="stylesheet" href="read.css?v=202701021437">
+<script>/* "202701021437" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "202701021437"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
+
+<style>
+/* 長條與區間圖：平常用墨色淡階，要看的那幾根用黃銅 */
+.b0 { fill: var(--ink-mut); opacity: .42; } .b1 { fill: var(--brass-2); } .ln { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; } .zero { stroke: var(--ink-mut); }
+</style>
+</head>
+<body class="pg-rd">
+<header>
+  <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
+  <span class="statusline">認真讀</span>
+  <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html">學習</a></nav>
+</header>
+<main class="rd" data-id="compound-deep" data-links="8">
+<section class="rd-head">
+  <a class="rd-back" href="read.html#s4">← 全部文章</a>
+  <div class="rd-tags"><a href="read.html#s4">認真讀</a></div>
+  <h2><span><span style="white-space:nowrap">複利的 6%，</span><wbr><span style="white-space:nowrap">真的每年都有嗎？</span></span></h2>
+  <div class="rd-by"><span>理財白話文</span><time datetime="2026-12-30">2026/12/30</time><span>約 5 分鐘</span></div>
+  <p class="rd-dek">〈複利〉那篇用每年 6% 來算，10 萬放 30 年變 57 萬。真實世界不會每年都剛好 6%。</p>
+</section>
+<figure class="rd-banner"><img src="banner/compound-deep.svg" alt="" width="1200" height="675" fetchpriority="high"></figure>
+
+<section class="rd-data rd-deep">
+  <p>這篇拿美國 S&amp;P 500 的紀錄來對照。它是全世界最多人看的股票指數之一，資料也夠長。下面的數字都把股利算進去，沒有扣掉費用和稅。</p>
+
+  <h3>平均 11%，但幾乎沒有哪一年是 11%</h3>
+  <p>從 1989 年到 2025 年，S&amp;P 500 平均每年賺 <b>11.3%</b>，比 6% 還高。聽起來很穩，把每一年攤開來看就不是這樣了。</p>
+  <figure>
+    <figcaption>37 年裡，落在 8%～12% 之間的<b>只有 3 年</b></figcaption>
+    <svg id="cd-y" viewBox="0 0 640 300" role="img" aria-label="37 年裡，落在 8%～12% 之間的：只有 3 年"></svg>
+    <div class="rd-legend"><span><i style="background:var(--brass-2)"></i>接近平均的 3 年</span><span><i style="background:var(--ink-mut);opacity:.5"></i>其他年份</span></div>
+    <small>資料：S&amp;P 500 含股利指數（^SP500TR），Yahoo Finance，截至 2026 年 12 月 30 日查詢。每根長條是一年的漲跌，單位是 %。</small>
+  </figure>
+  <p>有 7 年是賠錢的，2008 年一年就跌了 <b>37%</b>；也有好幾年一口氣賺超過 30%。「平均」是把 37 年的結果，換算成每年都一樣多，不是你每年會拿到的數字。</p>
+
+  <h3>跌下去之後，要賺更多才回得來</h3>
+  <p>10 萬跌 50% 剩 5 萬。要回到 10 萬，得再賺 <b>100%</b>，不是 50%。跌得越深，回來的路越長。</p>
+  <figure>
+    <figcaption>2007 年 10 月放進去的 10 萬，最慘剩<b>4.5 萬</b></figcaption>
+    <svg id="cd-c" viewBox="0 0 640 300" role="img" aria-label="2007 年 10 月放進去的 10 萬，最慘剩：4.5 萬"></svg>
+    <div class="rd-legend"><span><i style="background:var(--ink)"></i>10 萬變成多少</span><span><i style="background:none;border-top:2px dashed var(--ink-mut);height:0;width:14px"></i>當初的 10 萬</span></div>
+    <small>資料：S&amp;P 500 含股利指數（^SP500TR），Yahoo Finance，截至 2026 年 12 月 30 日查詢。線是每週一個點，最低點用每日收盤算，縱軸單位是萬。</small>
+  </figure>
+  <p>金融海嘯那次，從最高點跌掉 55%，一直到 2012 年 4 月才回到原點，花了 <b>4 年半</b>。這段時間要是急著用錢，就只能賣在低點。所以在投資之前，要先存<a href="read-emergency.html">緊急預備金</a>。</p>
+
+  <h3>放得越久，越不容易賠，但不保證</h3>
+  <p>假設你隨便挑一個月放進去，放滿 1 年、5 年、10 年、20 年，最好和最差的結果差多少？</p>
+  <figure>
+    <figcaption>放 20 年，最差的一次平均每年還有<b>4.8%</b></figcaption>
+    <svg id="cd-w" viewBox="0 0 640 300" role="img" aria-label="放 20 年，最差的一次平均每年還有：4.8%"></svg>
+    <div class="rd-legend"><span><i style="background:var(--brass-2)"></i>最差到最好的範圍</span><span>數字是平均每年的 %</span></div>
+    <small>資料：S&amp;P 500 含股利指數（^SP500TR），Yahoo Finance，截至 2026 年 12 月 30 日查詢。每個月當起點各算一次，到 2026 年 11 月為止。</small>
+  </figure>
+  <p>放 1 年，最差賠掉 43%。放 20 年，過去沒有一次賠錢。但放 10 年還是有大約 <b>7%</b> 的情況是賠的，最慘的一次，10 萬只剩大約 7 萬。</p>
+
+  <h3>費用也會利滾利</h3>
+  <p>基金和 ETF 每年會收費用。1% 聽起來很少，可是每年都扣，30 年下來就差很多。同樣是 10 萬、每年賺 6%：</p>
+  <figure>
+    <figcaption>每年多付 1.5% 的費用，30 年後少拿<b>約 20 萬</b></figcaption>
+    <svg id="cd-f" viewBox="0 0 640 300" role="img" aria-label="每年多付 1.5% 的費用，30 年後少拿：約 20 萬"></svg>
+    <div class="rd-legend"><span><i style="background:var(--brass-2)"></i>30 年後剩下的錢</span><span>單位是萬</span></div>
+    <small>計算：10 萬 ×（1＋6%－費用）的 30 次方。固定 6% 是為了比較費用，不是預測。</small>
+  </figure>
+  <p>物價也一樣。如果東西每年貴 3%，30 年後的 57.4 萬，只能買到現在 <b>23.7 萬</b>的東西。這件事在<a href="read-inflation.html">〈通膨〉</a>講過。</p>
+
+  <h3>這些數字沒有告訴你的事</h3>
+  <ul>
+    <li><b>美國是成績很好的市場。</b>這 37 年如果換成別的國家，結果可能差很多。日經 225 指數在 1989 年底創下高點，過了 34 年才又超過（不含股利）。</li>
+    <li><b>過去不代表以後。</b>沒有人知道接下來 30 年會是幾 %。</li>
+    <li><b>你拿到的會少一點。</b>台灣人買美股還有匯率的變化，領到的股利通常要先扣 30% 的稅。</li>
+    <li><b>20 年的例子其實不多。</b>每個月當起點會有兩百多個結果，但時間大多重疊，真正不同的 20 年只有一兩段。</li>
+  </ul>
+
+  <h3>那複利還有用嗎？</h3>
+  <p>有用，只是不能把 6% 當成銀行給你的利息。每年賺多少你決定不了，下面三件事可以：</p>
+  <ul>
+    <li><b>早一點開始</b>，讓時間夠長。</li>
+    <li><b>選費用低的</b>，少讓別人分走。</li>
+    <li><b>留一筆預備金</b>，大跌的時候不用被迫賣掉。</li>
+  </ul>
+
+  <div class="rd-src"><b>資料與算法</b>
+    <p>S&amp;P 500 含股利指數取自 <a href="https://finance.yahoo.com/quote/%5ESP500TR/history/" target="_blank" rel="noopener">Yahoo Finance（^SP500TR）</a>，2026 年 12 月 30 日查詢；年報酬用每年最後一個交易日的收盤計算。日經 225 指數在 1989 年 12 月 29 日收在 38,915.87 點，2024 年 2 月 22 日才超過，見<a href="https://www.japantimes.co.jp/business/2024/02/22/markets/japan-stocks-hits-record-high/" target="_blank" rel="noopener">The Japan Times 2024/2/22</a>。</p>
+    <p>這篇是在說明複利怎麼運作，不構成投資建議。過去的漲跌不代表未來。</p>
+  </div>
+</section>
+
+<section class="rd-after">
+  <nav class="rd-nav" aria-label="其他文章"><a href="read-compound.html">← 回到短篇：複利</a><a href="read.html#s4">全部文章</a></nav>
+</section>
+</main>
+
+<nav class="tabbar" aria-label="頁面">
+  <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 3.8l8.5 6.7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg>首頁</a>
+  <a href="fair.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>合理價</a>
+  <a href="calendar.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</a>
+  <a href="learn.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
+</nav>
+
+<script src="articles.js?v=202701021437"></script>
+<script src="read.js?v=202701021437"></script>
+<script src="links-data.js"></script>
+<script src="links.js?v=202701021437"></script>
+<script src="mascot.js?v=202701021437"></script>
+<script>
+/* 認真讀：複利。數字是 2026-12-30 從 Yahoo Finance ^SP500TR 算好寫死的（內文引用同一組，不隨每天更新而變） */
+(() => {
+  const YEAR = [[1989,31.7],[1990,-3.1],[1991,30.5],[1992,7.6],[1993,10.1],[1994,1.3],[1995,37.6],[1996,23.0],[1997,33.4],[1998,28.6],[1999,21.0],[2000,-9.1],[2001,-11.9],[2002,-22.1],[2003,28.7],[2004,10.9],[2005,4.9],[2006,15.8],[2007,5.5],[2008,-37.0],[2009,26.5],[2010,15.1],[2011,2.1],[2012,16.0],[2013,32.4],[2014,13.7],[2015,1.4],[2016,12.0],[2017,21.8],[2018,-4.4],[2019,31.5],[2020,18.4],[2021,28.7],[2022,-18.1],[2023,26.3],[2024,25.0],[2025,17.9]];
+  const CRASH = [10.0,9.83,9.71,9.79,9.72,9.48,9.22,9.15,9.37,9.47,9.33,9.6,9.42,8.93,8.87,8.42,8.75,8.59,8.68,8.68,8.89,8.55,8.51,8.58,8.73,8.84,8.82,8.62,8.89,8.98,9.16,9.07,9.14,8.97,8.92,8.8,8.76,8.52,8.34,8.27,7.89,8.29,8.2,8.35,8.38,8.24,8.27,8.32,7.98,7.91,7.75,7.61,6.5,6.52,6.24,6.14,6.57,5.88,5.63,5.62,5.57,5.83,5.99,5.67,5.85,6.15,5.74,5.3,5.57,5.52,5.45,5.21,5.11,4.6,4.76,5.15,5.34,5.28,5.41,5.58,5.64,5.67,6.0,6.03,6.04,6.05,6.28,6.27,6.07,5.96,6.13,5.87,6.04,6.37,6.53,6.71,6.64,6.61,6.87,6.68,6.86,7.05,7.18,7.1,7.07,7.19,7.31,7.13,7.01,7.34,7.46,7.43,7.46,7.34,7.46,7.52,7.58,7.65,7.66,7.75,7.36,7.44,7.22,7.39,7.39,7.56,7.71,7.84,7.94,7.94,8.05,8.11,8.17,8.02,7.95,7.84,7.6,7.29,7.27,7.21,7.58,7.45,7.08,6.99,7.45,7.37,7.58,7.63,7.64,7.45,7.17,7.16,7.45,7.66,7.79,7.84,7.94,8.0,7.98,8.11,8.17,8.31,8.08,8.1,8.1,8.4,8.52,8.62,8.64,8.73,8.76,8.9,8.88,8.99,9.12,9.15,9.06,9.0,9.11,8.84,8.93,9.11,9.2,9.08,9.07,9.31,9.37,9.38,9.2,9.11,9.32,8.9,8.93,8.98,8.99,9.28,9.12,9.21,9.25,8.71,8.15,8.3,8.09,8.44,8.11,8.17,8.38,8.19,7.84,8.34,8.55,8.58,8.51,8.92,8.8,8.31,8.37,8.82,8.59,8.7,8.87,8.96,9.07,9.08,9.23,9.22,9.47,9.5,9.58,9.66,9.46,9.84,9.91,9.96,9.97,9.59,9.82,9.69,9.93];   // 2007-10-09 的 10 萬，每週，單位萬
+  const WIN = [["1 年", -43.3, 56.4], ["5 年", -6.6, 28.6], ["10 年", -3.4, 19.5], ["20 年", 4.8, 11.5]];   // 最差、最好（年化 %）
+  const NS = "http://www.w3.org/2000/svg", L = 44, R = 624, T = 16, B = 262, $ = (i) => document.getElementById(i);
+  const el = (g, n, a, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t !== undefined) e.textContent = t; g.append(e); return e; };
+  function base(id, lo, hi, ticks, f = (v) => v) { const s = $(id), Y = (v) => B - (v - lo) / (hi - lo) * (B - T); ticks.forEach((v) => { el(s, "line", { class: v ? "gl" : "zero", x1: L, x2: R, y1: Y(v), y2: Y(v) }); el(s, "text", { x: L - 8, y: Y(v) + 5, "text-anchor": "end" }, f(v)); }); return [s, Y, el(s, "g", { class: "draw" })]; }
+  { const [s, Y, g] = base("cd-y", -40, 40, [-40, -20, 0, 20, 40]), w = (R - L) / YEAR.length;
+    YEAR.forEach(([y, v], i) => { const near = v >= 8 && v <= 12.04; el(g, "rect", { class: near ? "b1" : "b0", x: L + i * w + w * .14, width: w * .72, y: Math.min(Y(v), Y(0)), height: Math.max(1, Math.abs(Y(v) - Y(0))), rx: 2 }); if ([1990, 2000, 2008, 2016, 2025].includes(y)) el(s, "text", { x: L + (i + .5) * w, y: B + 26, "text-anchor": "middle" }, y); }); }
+  { const [s, Y, g] = base("cd-c", 0, 12, [0, 5, 10]), X = (i) => L + i / (CRASH.length - 1) * (R - L); el(s, "line", { class: "one", x1: L, x2: R, y1: Y(10), y2: Y(10) }); el(g, "path", { class: "ln", d: CRASH.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join("") });
+    const lo = CRASH.indexOf(Math.min(...CRASH)); el(g, "circle", { class: "b1", cx: X(lo), cy: Y(CRASH[lo]), r: 6 }); el(g, "text", { class: "m", x: X(lo) + 12, y: Y(CRASH[lo]) + 18 }, "2009 年 3 月"); [[0, "2007 年 10 月", "start"], [CRASH.length - 1, "2012 年 5 月", "end"]].forEach(([i, t, a]) => el(s, "text", { x: X(i), y: B + 26, "text-anchor": a }, t)); }
+  { const [s, Y, g] = base("cd-w", -50, 60, [-40, -20, 0, 20, 40, 60]), w = (R - L) / 4; WIN.forEach(([t, a, b], i) => { const x = L + (i + .5) * w; el(g, "rect", { class: "b1", x: x - 26, width: 52, y: Y(b), height: Y(a) - Y(b), rx: 6 }); el(g, "text", { class: "k", x, y: Y(b) - 8, "text-anchor": "middle" }, b); el(g, "text", { class: "k", x, y: Y(a) + 21, "text-anchor": "middle" }, String(a).replace("-", "−")); el(s, "text", { x, y: B + 30, "text-anchor": "middle" }, `放 ${t}`); }); }
+  { const [s, Y, g] = base("cd-f", 0, 65, [0, 20, 40, 60]), F = [0, .5, 1, 1.5], w = (R - L) / 4; F.forEach((f, i) => { const v = 10 * (1.06 - f / 100) ** 30, x = L + (i + .5) * w; el(g, "rect", { class: i ? "b0" : "b1", x: x - 38, width: 76, y: Y(v), height: Y(0) - Y(v), rx: 4 }); el(g, "text", { class: "k", x, y: Y(v) - 9, "text-anchor": "middle" }, v.toFixed(1)); el(s, "text", { x, y: B + 26, "text-anchor": "middle" }, f ? `費用 ${f}%` : "沒有費用"); }); }
+})();
+</script>
+<script src="settings.js?v=202701021437"></script>
+</body>
+</html>

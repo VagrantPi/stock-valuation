@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html class="site" lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>合理價量尺：把幾種算法合起來｜理財白話文入門</title>
+<meta name="description" content="同一家早餐店，四種算法算出 800 到 1,200 元。網站怎麼把它們合成一個合理價，又怎麼分便宜和偏貴？理財白話文入門系列「看懂股價貴不貴」第 6 篇。">
+<meta name="theme-color" content="#F0EBE1">
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:site_name" content="理財白話文">
+<meta property="og:title" content="合理價量尺：把幾種算法合起來｜理財白話文入門">
+<meta property="og:description" content="同一家早餐店，四種算法算出 800 到 1,200 元。網站怎麼把它們合成一個合理價，又怎麼分便宜和偏貴？理財白話文入門系列「看懂股價貴不貴」第 6 篇。">
+<meta property="og:url" content="https://vagrantpi.github.io/stock-valuation/read-ruler.html">
+<meta property="og:image" content="https://vagrantpi.github.io/stock-valuation/og-read-ruler.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="合理價量尺：把幾種算法合起來。理財白話文入門">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="理財白話文">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script>try{document.documentElement.dataset.updown=localStorage.getItem("sv.updown")==="us"?"us":"tw"}catch(e){}</script>
+<script>/* 外觀：預設淺色；設定可選深色或跟著手機。第一次繪製前套用，不會閃 */try{var t=localStorage.getItem("sv.theme")||"light";document.documentElement.dataset.themePref=t;if(t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0F1A17":"#F0EBE1"}catch(e){document.documentElement.dataset.theme="light";document.documentElement.dataset.themePref="light"}</script>
+<link rel="preload" href="vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=202701021437">
+<link rel="stylesheet" href="read.css?v=202701021437">
+<script>/* "202701021437" 由 publish_pages.sh 換成版本；本機不帶版本、每次重抓 */{ const v = "202701021437"; window.SV_Q = v.startsWith("__") ? "" : "?v=" + v; window.SV_OPT = SV_Q ? {} : { cache: "no-cache" }; }</script>
+
+<style>
+/* 真實例子 */
+.ru-rows { list-style: none; margin: 12px 0 4px; padding: 0; }
+.ru-rows li { display: grid; grid-template-columns: 62px 48px 56px 1fr; align-items: center; gap: 8px; padding: 6px 0; font-family: var(--num); font-size: 14px; border-top: 1px solid var(--grid); }
+.ru-rows li.hd { border: 0; padding: 0 0 2px; font-family: var(--sans); font-size: 12px; color: var(--ink-mut); }
+.ru-rows li > :not(:first-child) { text-align: right; }
+.ru-rows a { color: var(--ink); font-weight: 700; text-decoration: none; } .ru-rows a:hover { text-decoration: underline; }
+.ru-rows b { color: var(--ink); font-family: var(--sans); font-size: 13.5px; }
+.ru-rows em { font-style: normal; color: var(--ink-2); }
+</style>
+</head>
+<body class="pg-rd pal ">
+<header>
+  <h1><a href="./" aria-label="理財白話文，回首頁"><svg class="mark" viewBox="0 0 26 26" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path class="tk" d="M3 20h20M5 20v-3M9 20v-2M13 20v-4M17 20v-2M21 20v-3"/><path class="nd" d="M15.5 5v17" stroke-width="2.6"/></svg>理財白話文</a></h1>
+  <span class="statusline">入門・看懂股價貴不貴</span>
+  <nav class="pages"><a href="./">首頁</a><a href="fair.html">合理價</a><a href="calendar.html">行事曆</a><a href="learn.html">學習</a></nav>
+</header>
+<main class="rd" data-id="ruler" data-links="4">
+<section class="rd-head">
+  <a class="rd-back" href="read.html#s2">← 全部文章</a>
+  <div class="rd-tags"><a href="read.html#s2">入門</a><a href="read.html#s2">看懂股價貴不貴・第 6 篇</a></div>
+  <h2>合理價量尺：把幾種算法合起來</h2>
+  <div class="rd-by"><span>理財白話文</span><time datetime="2026-12-22">2026/12/22</time><span>約 2 分鐘</span></div>
+  <p class="rd-dek">同一家早餐店，<span class="rd-big">4</span> 種算法，4 個答案。到底該信哪一個？</p>
+</section>
+<noscript><figure class="rd-banner"><img src="banner/ruler.svg" alt="" width="1200" height="675"></figure></noscript>
+
+<section class="rd-sc full" aria-label="地上一把量尺，四面旗子是四種算法的答案，合成一根指針，再把股價放上去">
+  <div class="rd-scroll-hint">往下捲，看四個答案怎麼變一個</div>
+  <figure class="rd-fig" aria-hidden="true">
+    <svg id="ru-svg"></svg>
+    <div class="rd-cap"><div class="rd-num" id="ru-num"></div><div class="rd-note" id="ru-note"></div></div>
+    <div class="rd-legend"><span>旗子＝一種算法的答案</span><span>指針＝合理價</span></div>
+  </figure>
+  <div class="rd-steps">
+    <div class="rd-step" data-side="r" data-note="每種算法都有&lt;em&gt;看不到的地方&lt;/em&gt;"><div>早餐店一股值多少？跟自己過去比、跟同業比、看以後的現金、看股利，算出 <b>4</b> 個答案。</div></div>
+    <div class="rd-step" data-side="r" data-note="這家店又穩又發股利，所以&lt;em&gt;本益比&lt;/em&gt;占最多，30%"><div>不用選一個，依公司的類型<b style="font-family:inherit">加權平均</b>。合起來 <b>1,000</b> 元，就是<b style="font-family:inherit">合理價</b>。</div></div>
+    <div class="rd-step" data-side="r" data-note="差不到 10%，都算&lt;em&gt;合理&lt;/em&gt;"><div>算不了那麼準，所以留一段空間：上下 <b>10%</b> 都算合理。便宜在左邊，偏貴在右邊，就是一把量尺。</div></div>
+    <div class="rd-step" data-side="r" data-note="差超過 30%，網站會寫「&lt;em&gt;明顯&lt;/em&gt;」低於或高於"><div>把現在的股價放上去。<b>850</b> 元，比合理價低 <b>15%</b>，落在「偏便宜」。</div></div>
+    <div class="rd-step" data-side="c" data-note="今年特別好，不代表&lt;em&gt;每年都這麼好&lt;/em&gt;"><div>萬一今年剛好遇到大活動，賺了兩倍？本益比會算出 <b>2,000</b> 元。所以網站改用<b style="font-family:inherit">平常賺的錢</b>來算。</div></div>
+  </div>
+</section>
+
+<section class="rd-after zig">
+  <div class="rd-card rd-real" id="ru-real">
+    <h3>真實例子</h3>
+    <p>網站追蹤的股票，現在落在量尺的哪裡（美元）：</p>
+    <ul class="ru-rows" id="ru-rows"><li class="muted">載入中…</li></ul>
+    <p id="ru-sum"></p>
+    <p class="muted">差很多的時候，可能是股價真的太高或太低，也可能是算法漏看了什麼，例如大家期待的成長。合理價是估計，不是答案，也不構成投資建議。</p>
+  </div>
+
+  <div class="rd-card rd-quiz">
+    <h3>小測驗</h3>
+    <p class="rd-q">一檔股票比合理價便宜 50%。第一件該做的事是什麼？</p>
+    <div class="rd-opts">
+      <button type="button">趕快買，撿到寶了</button>
+      <button type="button" data-ok="1">先查為什麼這麼便宜</button>
+      <button type="button">等它再跌一點</button>
+    </div>
+    <p class="rd-why" hidden><b></b>便宜通常有原因。可能是大家看錯了，也可能是公司正在變差，只是財報還沒反映出來。後面這種叫「價值陷阱」。</p>
+  </div>
+
+  <a class="rd-deepl" href="read-ruler-deep.html"><small>想知道更多？・認真讀 5 分鐘</small><b>我們的合理價量尺，過去準不準？</b><span>回到過去算 970 次，看「偏便宜」的後來有沒有漲比較多。</span></a>
+
+  <div class="rd-next">
+    <p>第二季「看懂股價貴不貴」讀完了。</p>
+    <div class="rd-fin">
+      <p>股票是一小塊公司，EPS 是每一塊賺多少，本益比看幾年賺回來；股利是發給你的，成長是大家的期待。合起來，就是一把量尺。</p>
+      <p>現在你看得懂了：<a href="fair.html">去合理價頁，看每檔股票落在哪裡</a>。</p>
+    </div>
+    <span class="muted">第三季「看懂財經新聞」即將推出</span>
+  </div>
+  <nav class="rd-nav" aria-label="其他文章"><a href="read-growth.html">← 上一篇：成長</a><a href="read.html#s2">全部入門文章</a></nav>
+</section>
+</main>
+
+<nav class="tabbar" aria-label="頁面">
+  <a href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5L12 3.8l8.5 6.7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg>首頁</a>
+  <a href="fair.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>合理價</a>
+  <a href="calendar.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</a>
+  <a href="learn.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="12" height="16" rx="2" transform="rotate(-8 11 11.5)"/><rect x="8" y="5" width="12" height="16" rx="2"/><path d="M11.5 13.2l2 2 3.2-3.8"/></svg>學習</a>
+</nav>
+
+<script src="articles.js?v=202701021437"></script>
+<script src="read.js?v=202701021437"></script>
+<script src="links-data.js"></script>
+<script src="links.js?v=202701021437"></script>
+<script src="mascot.js?v=202701021437"></script>
+<script src="story.js?v=202701021437"></script>
+<script>
+/* 第二季第 6 篇：合理價量尺。圖是固定的例子，比重和分級跟 engine.js 一致（TYPES.A：本益比 30%、同業 25%、現金流 25%、股利 20%；verdict：±10%、±30%）；真實例子直接讀 data/summary.json，和合理價頁同一份結果 */
+(() => {
+  const { clamp, mix, sm, el, txt, scene } = window.SVStory;
+  const W = [["跟同業比", 1200, 0.25], ["跟自己過去比", 1000, 0.30], ["看以後的現金", 960, 0.25], ["看股利", 800, 0.20]];
+  const fair = Math.round(W.reduce((s, [, v, w]) => s + v * w, 0)), yuan0 = (x) => `${x.toLocaleString()} 元`;
+  let rule, bands, ticks, flags, needle, nT, tri, pT, pk, pkG, pkGT;
+  scene({
+    ground: [.72, .6, .74], low: .47, seed: 5.5, sun: .62,
+    init(c) {
+      rule = el("rect", { rx: 8, fill: "#E8C987" }, c.g);
+      bands = [[600, 900, "便宜"], [900, 1100, "合理"], [1100, 2100, "偏貴"]].map(([a, b, t], i) => ({ a, b, r: el("rect", { fill: i === 1 ? "#B08636" : "#D9B878" }, c.g), t: txt(c.g, "lb", { style: "fill:#2b221a" }, t) }));
+      ticks = el("path", { stroke: "#80591A", "stroke-linecap": "round", fill: "none" }, c.g);
+      flags = W.map(([n, v], i) => ({ v, p: el("path", { stroke: "#80591A", "stroke-width": 3, "stroke-linecap": "round" }, c.g), f: el("path", { fill: ["#C0693F", "#6F8A6B", "#B08636", "#8DA487"][i] }, c.g), t: txt(c.g, "lb s l", {}, `${n} ${yuan0(v)}`) }));
+      needle = el("g", {}, c.g); needle.innerHTML = '<rect x="-4" y="-100" width="8" height="112" rx="4" fill="#80591A"/><circle cy="14" r="10" fill="#80591A"/><circle cy="14" r="4" fill="#E8C987"/>'; nT = txt(c.g, "lb g", {}, `合理價 ${yuan0(fair)}`);
+      tri = el("path", { style: "fill:var(--ink)", d: "M0 0l-9 14h18z" }, c.g); pT = txt(c.g, "lb", {}, "股價 850 元");
+      pkG = el("path", { class: "ghost" }, c.g); pkGT = txt(c.g, "lb s", {}, "照今年算 2,000 元"); pk = el("g", {}, c.g); pk.innerHTML = '<path d="M0 0V-84" stroke="#80591A" stroke-width="4" stroke-linecap="round"/><path d="M-1-84H-46l9 12-9 12H-1Z" fill="#C0693F"/>';
+    },
+    draw(c) {
+      const { u, v, m, gy, H } = c, w = c.cw * .98, x0 = c.cx - w / 2, X = (p) => x0 + (p - 600) / 1500 * w, th = m ? 40 : clamp(H * .075, 34, 64), k = m ? .62 : clamp(H / 900, .6, 1);
+      rule.setAttribute("x", x0); rule.setAttribute("width", w); rule.setAttribute("y", gy); rule.setAttribute("height", th);
+      let d = ""; for (let p = 600; p <= 2100; p += 50) d += `M${X(p) + (p === 600 ? 4 : p === 2100 ? -4 : 0)} ${gy + 2}v${th * (p % 500 === 0 ? .42 : p % 100 === 0 ? .3 : .16)}`; ticks.setAttribute("d", d); ticks.setAttribute("stroke-width", m ? 1.6 : 2.5);
+      const bo = clamp((u - 2.3) / .4); bands.forEach((b) => { b.r.setAttribute("x", X(b.a) + (b.a === 600 ? 0 : 1)); b.r.setAttribute("width", X(b.b) - X(b.a) - 1); b.r.setAttribute("y", gy + th * .5); b.r.setAttribute("height", th * .5); b.r.setAttribute("opacity", bo); b.t.setAttribute("x", (X(b.a) + X(b.b)) / 2); b.t.setAttribute("y", gy + th * .5 + th * .25 + 5); b.t.setAttribute("opacity", bo); });
+      const bw = c.zone(c.bn.h * .28, m ? 54 : clamp(H * .12, 50, 104), m ? 54 : clamp(H * .12, 50, 104)), row = m ? 25 : H < 520 ? 22 : 38, low = bw * .86 + 14, merge = sm(clamp((u - 1.2) / .6));
+      // 旗子：越左邊越高，名字寫在旗子右邊才不會被別的旗杆穿過；合成時一起滑到合理價
+      flags.forEach((f, i) => { const up = Math.max(1 - clamp((u - .3) / .2), clamp((u - .45 - i * .1) / .2)), x = X(mix(f.v, fair, merge)), y = gy - (low + i * row) * sm(up) * mix(1, .8, merge) - 2, o = up * (1 - clamp((u - 1.72) / .2)), s = m ? .7 : k; f.p.setAttribute("d", `M${x} ${gy}V${y}`); f.p.setAttribute("opacity", o); f.f.setAttribute("d", `M${x} ${y}h${-30 * s}l${7 * s} ${9 * s}l${-7 * s} ${9 * s}h${30 * s}Z`); f.f.setAttribute("opacity", o); f.t.setAttribute("x", x + 8); f.t.setAttribute("y", y + 13); f.t.setAttribute("opacity", o * clamp((u - .5) / .3) * (1 - clamp((u - 1.15) / .2))); });
+      const no = clamp((u - 1.68) / .18), nh = bw * 1.25 / 100, ns = nh * no; needle.setAttribute("transform", `translate(${X(fair)} ${gy}) scale(${Math.min(1, nh)} ${Math.max(.01, ns)})`); needle.setAttribute("opacity", no); nT.setAttribute("x", X(fair)); nT.setAttribute("y", gy - 100 * nh - 12); nT.setAttribute("opacity", no);
+      const po = clamp((u - 3.7) / .2) * (!m && H < 520 ? 1 - clamp(v / .1) : 1); tri.setAttribute("transform", `translate(${X(850)} ${gy + th + 3}) scale(${m ? .7 : 1})`); tri.setAttribute("opacity", po); pT.setAttribute("x", X(850)); pT.setAttribute("y", gy + th + (m ? 27 : 36)); pT.setAttribute("opacity", po);
+      // 收尾：今年賺兩倍，算出 2,000；山雀把旗子推回平常賺的 1,000
+      const pop = clamp((v - .12) / .12), push = sm(clamp((v - .48) / .4)), pv = mix(2000, fair, push), ph = nh * (m ? 1 : .95); pk.setAttribute("transform", `translate(${X(pv)} ${gy}) scale(${ph} ${ph * pop})`); pk.setAttribute("opacity", pop * (1 - clamp((v - .88) / .06)));
+      const gx = X(2000), gt = gy - 84 * ph; pkG.setAttribute("d", `M${gx} ${gy}V${gt}H${gx - 44 * ph}`); pkG.setAttribute("opacity", clamp((v - .5) / .1)); pkGT.setAttribute("x", Math.min(gx, c.W - 62) - (m ? 0 : 20)); pkGT.setAttribute("y", gt - 11); pkGT.setAttribute("opacity", pop);
+      // 山雀：先站在尺的右邊看，走到 850 的位置，最後飛到右邊把旗子推回來
+      const home = X(1550), at4 = X(850), t4 = sm(clamp((u - 3.15) / .5)), t5 = sm(clamp(v / .14)), pushX = X(pv) + bw * .46, bx = v ? mix(at4, Math.min(X(2000) + bw * .46, c.W - bw * .5), t5) : mix(home, at4, t4), px = v > .46 ? Math.min(pushX, c.W - bw * .5) : bx;
+      const fly = v > .01 && v < .13, walk = t4 > .02 && t4 < .98, pushing = v > .48 && v < .87;
+      c.bird.put(px, gy + 3 - Math.sin(Math.PI * t5) * (v < .14 ? bw * 1.5 : 0), bw, fly);
+      c.bird.pose(fly ? "fly" : walk ? "go" : pushing ? "push" : v > .88 || Math.abs(u - 2) < .12 ? "joy" : Math.abs(u - 1) < .12 || Math.abs(u - 4) < .1 ? "look" : "");
+      if (v > .12) return push < .6 ? ["pk", "照今年賺的算<b>2,000 元</b>"] : ["ok", "照平常賺的算<b>1,000 元</b>"];
+      return u < 1.5 ? ["four", "四種算法<b>800～1,200 元</b>"] : u < 2.5 ? ["mix", `合起來<b>${yuan0(fair)}</b>`] : u < 3.5 ? ["band", "合理的範圍<b>900～1,100 元</b>"] : ["p", "股價 850 元<b>便宜 15%</b>"];
+    },
+  });
+
+  const $ = (id) => document.getElementById(id);
+  // 真實例子：直接用合理價頁的結果
+  fetch("data/summary.json" + (window.SV_Q || ""), window.SV_OPT).then((x) => x.ok ? x.json() : Promise.reject()).then((S) => {
+    const R = S.stocks.filter((s) => s.fair > 0 && s.price > 0).sort((a, b) => a.prem - b.prem);
+    if (!R.length) throw 0;
+    $("ru-rows").innerHTML = `<li class="hd"><span></span><span>股價</span><span>合理價</span><span>落在哪裡</span></li>` +
+      R.map((s) => `<li><a href="stock.html#/${s.ticker}">${s.ticker}</a><em>${Math.round(s.price)}</em><em>${Math.round(s.fair)}</em><b>${s.level === 0 ? "合理" : s.verdict}</b></li>`).join("");
+    const peak = R.filter((s) => s.peak).map((s) => s.ticker), trap = R.filter((s) => s.trap).map((s) => s.ticker);
+    let t = "";
+    if (peak.length) t += `${peak.join("、")} 最近賺得特別多，所以網站算本益比時，用的是<b style="font-family:inherit">平常賺的錢</b>，不是今年的。`;
+    if (trap.length) t += `${trap.join("、")} 看起來很便宜，可是財報體質分數偏低，合理價頁會標出「價值陷阱」。`;
+    $("ru-sum").innerHTML = t;
+  }).catch(() => { $("ru-rows").innerHTML = `<li class="muted">資料暫時讀不到，請稍後再試。</li>`; });
+})();
+</script>
+<script src="settings.js?v=202701021437"></script>
+</body>
+</html>
